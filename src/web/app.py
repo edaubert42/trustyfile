@@ -11,6 +11,7 @@ How a document travels through it:
     POST /analyse          the upload: checked, analysed, put in the store
       -> 303 /r/<token>    the results page (GET, so reload and "back" work)
          /r/<token>/page/1.png      preview, rendered on demand
+         /r/<token>/original/1.png  the same page before the edits (before/after bar)
          /r/<token>/report.json     same bytes as the API answer
          /r/<token>/feedback        thumbs up / down
 
@@ -62,6 +63,7 @@ from src.web.documents import (
     StoredDocument,
     StoredPhoto,
     analyse_item,
+    original_png,
     page_png,
     summary_for,
     to_document,
@@ -475,6 +477,9 @@ def _results_page(request: Request, token: str, document: StoredDocument, lang: 
         vote=document.vote,
         comment_sent=document.comment_sent,
         max_comment_chars=MAX_COMMENT_CHARS,
+        # 1-based pages where the earlier version looks different: the
+        # preview gets the before/after bar on those pages only.
+        changed_pages=[i + 1 for i in document.recovered.pages] if document.recovered else [],
         **blocks,
     )
 
@@ -520,6 +525,20 @@ def preview_page(token: str, number: int) -> Response:
         logger.exception("preview rendering failed")
         return Response(status_code=500)
     # private: the image is one visitor's document, never for a shared cache.
+    return Response(image, media_type="image/png", headers={"Cache-Control": "private, max-age=900"})
+
+
+@app.get("/r/{token}/original/{number}.png")
+def original_page(token: str, number: int) -> Response:
+    """The "before" layer of the preview: a changed page as it was first saved."""
+    document = _stored_document(token)
+    if document is None or document.recovered is None or number - 1 not in document.recovered.pages:
+        return Response(status_code=404)
+    try:
+        image = original_png(document, number - 1)
+    except Exception:
+        logger.exception("before/after rendering failed")
+        return Response(status_code=500)
     return Response(image, media_type="image/png", headers={"Cache-Control": "private, max-age=900"})
 
 

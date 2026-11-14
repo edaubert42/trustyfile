@@ -49,7 +49,20 @@
                         </select>
                     </div>
 {% endif %}
+{% if changed_pages %}
+                    <div class="tf-preview tf-ba{% if page_number not in changed_pages %} tf-ba-off{% endif %}" style="--pos:50%"
+                         data-pages="{{ changed_pages|join(',') }}" data-src="/r/{{ token }}/original/">
+                        <img id="tf-preview-img" src="/r/{{ token }}/page/{{ page_number }}.png" alt="{{ t('preview') }}">
+                        <img class="tf-ba-original" src="/r/{{ token }}/original/{{ page_number if page_number in changed_pages else changed_pages[0] }}.png" alt="{{ t('before_after_before') }}">
+                        <span class="tf-ba-label tf-ba-label-left">{{ t('before_after_before') }}</span>
+                        <span class="tf-ba-label tf-ba-label-right">{{ t('before_after_after') }}</span>
+                        <input class="tf-ba-range" type="range" min="0" max="100" value="50" aria-label="{{ t('before_after_slider') }}">
+                        <span class="tf-ba-bar" aria-hidden="true"></span>
+                    </div>
+                    <p class="tf-ba-note">{{ t('before_after_note') }}</p>
+{% else %}
                     <div class="tf-preview"><img id="tf-preview-img" src="/r/{{ token }}/page/{{ page_number }}.png" alt="{{ t('preview') }}"></div>
+{% endif %}
                     <div class="tf-el"><div class="md">{{ properties }}</div></div>
                 </div>
             </div>

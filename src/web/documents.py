@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 
 from src.analyzer import TrustyFileAnalyzer
 from src.batch import BatchItem, analyse_document
+from src.before_after import RecoveredVersion, find_recovered_version, render_version_page
 from src.models import AnalysisResult
 from src.pipeline import temporary_pdf
 from src.preview import collect_evidence_boxes, collect_numbered_boxes, render_pdf_page
@@ -54,6 +55,10 @@ class StoredDocument:
         vote: "up" or "down" once they voted, so a reload shows it again.
         comment_sent: True once the comment after a thumbs down was sent.
         demo: True for the sample document.
+        recovered: The earlier version still inside the file, when it looks
+            different (the before/after slider), else None.
+        version_pages: Rendered pages of the earlier version, by 0-based
+            page index.
     """
 
     name: str
@@ -69,6 +74,8 @@ class StoredDocument:
     vote: str | None = None
     comment_sent: bool = False
     demo: bool = False
+    recovered: RecoveredVersion | None = None
+    version_pages: dict[int, bytes] = field(default_factory=dict)
 
 
 @dataclass
@@ -174,7 +181,8 @@ def to_document(name: str, data: bytes, item: BatchItem, lang: str, demo: bool =
 
     Returns:
         A StoredDocument with its view computed (text extraction, revision
-        history, VirusTotal lookup: done once, here).
+        history, earlier version for the slider, VirusTotal lookup: done
+        once, here).
     """
     # The view model reads the PDF by path, like the analyzer.
     with temporary_pdf(data) as path:
@@ -189,6 +197,7 @@ def to_document(name: str, data: bytes, item: BatchItem, lang: str, demo: bool =
         view=view,
         summaries={lang: item.summary},
         demo=demo,
+        recovered=find_recovered_version(data),
     )
 
 
@@ -221,3 +230,21 @@ def page_png(document: StoredDocument, page_index: int) -> bytes:
                 path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered,
             )
     return document.pages[page_index]
+
+
+def original_png(document: StoredDocument, page_index: int) -> bytes:
+    """
+    One page of the earlier version as PNG, kept once rendered: the "before"
+    layer the results page lays over the preview.
+
+    Drawn without highlights: the preview under it keeps its own.
+
+    Args:
+        document: A stored document whose `recovered` is set.
+        page_index: 0-based; the caller checks it is in `recovered.pages`.
+    """
+    if page_index not in document.version_pages:
+        document.version_pages[page_index] = render_version_page(
+            document.data, document.recovered.end, page_index, zoom=PREVIEW_ZOOM,
+        )
+    return document.version_pages[page_index]

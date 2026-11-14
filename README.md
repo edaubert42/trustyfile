@@ -237,6 +237,7 @@ trustyfile/
 │   ├── intake.py, pipeline.py, batch.py  # Upload limits, shared temp file, batch items
 │   ├── report.py             # Versioned JSON report (download + API)
 │   ├── preview.py            # Page render + evidence boxes
+│   ├── before_after.py       # Earlier version still in the file (before/after bar)
 │   ├── render_safety.py      # Render caps against hostile page geometry
 │   ├── feedback.py           # Thumbs up/down storage + owner CSV export
 │   ├── evidence.py           # Evidence ledger — the scoring engine (log-odds)
