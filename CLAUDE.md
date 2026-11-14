@@ -99,6 +99,8 @@ trustyfile/
 │   ├── evidence.py           # Ledger primitives
 │   ├── summary.py            # EN/FR verdict + narrative generation
 │   ├── preview.py            # Page render + evidence-box overlay
+│   ├── before_after.py       # Earlier version still in the file: the "before"
+│   │                         # layer of the preview's before/after bar
 │   ├── report.py             # AnalysisResult -> versioned JSON report (download + API)
 │   ├── intake.py             # Shared limits + PDF checks (batch page, API)
 │   ├── pipeline.py           # Shared temp file + 2D-Doc scan/signatures (page, batch, API)

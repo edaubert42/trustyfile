@@ -416,6 +416,40 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-preview img { display: block; width: 100%; height: auto; border-radius: 0.5rem; animation: tf-fade 0.3s ease-in; }
 @keyframes tf-fade { from { opacity: 0; } to { opacity: 1; } }
 
+/* Before / after, inside the preview: the earlier version lies over the
+   preview, clipped at --pos, so the preview (with its red boxes) shows on
+   the right of the bar. The invisible range input drives --pos (app.js).
+   .tf-ba-off: the page on screen did not change, the preview stays alone. */
+.tf-ba { position: relative; overflow: hidden; border-radius: 0.5rem; user-select: none; touch-action: pan-y; }
+.tf-preview img.tf-ba-original {
+    position: absolute; inset: 0; height: 100%;
+    clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.tf-ba-off .tf-ba-original, .tf-ba-off .tf-ba-label, .tf-ba-off .tf-ba-range, .tf-ba-off .tf-ba-bar,
+.tf-ba-off + .tf-ba-note { display: none; }
+.tf-ba-note { margin: 0.4rem 0 0; font-size: 0.85rem; color: rgba(250, 250, 250, 0.7); }
+.tf-ba-label {
+    position: absolute; top: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 1rem;
+    background: rgba(14, 17, 23, 0.8); color: #fafafa; font-size: 0.75rem; pointer-events: none;
+}
+.tf-ba-label-left { left: 0.5rem; }
+.tf-ba-label-right { right: 0.5rem; }
+.tf-ba-range {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    opacity: 0; cursor: ew-resize;
+}
+.tf-ba-bar {
+    position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px;
+    background: #4a90e2; pointer-events: none;
+}
+/* The handle: a disc on the bar, outlined while the keyboard has the focus. */
+.tf-ba-bar::after {
+    content: ""; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: #4a90e2; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.tf-ba-range:focus-visible + .tf-ba-bar::after { outline: 2px solid #fff; outline-offset: 3px; }
+
 /* Page selector above the preview. */
 .tf-select { position: relative; }
 .tf-select select {
@@ -557,7 +591,8 @@ details[open] > .tf-disclosure .tf-when-open { display: inline; }
     html, body { background: #fff !important; color: #000 !important; }
     .tf-print-only { display: block; }
     .custom-header, .tf-footer, #tf-print-wrap, #tf-new-analysis, .tf-feedback, .tf-download,
-    .tf-select, .tf-btn, .tf-btn-tertiary, #tf-splash {
+    .tf-select, .tf-btn, .tf-btn-tertiary, #tf-splash,
+    .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
         display: none !important;
     }
     /* Results above the preview, instead of two narrow columns */

@@ -476,3 +476,42 @@ def test_batch_report_lists_every_row(client):
 def test_unknown_batch_goes_back_to_the_upload_page(client):
     assert client.get("/b/no-such-token").status_code == 303
     assert client.get("/b/no-such-token/report.json").status_code == 404
+
+
+# --------------------------------------------------------------------------
+# Before / after slider (the sample document is an edited file: its total
+# went from 1 200 to 2 200 EUR in a second version)
+# --------------------------------------------------------------------------
+
+
+def test_sample_report_puts_the_before_after_bar_in_the_preview(client):
+    page = client.get("/demo?lang=fr").text
+    # One preview only: the "before" layer sits inside it, over the usual image.
+    assert page.count('class="tf-preview') == 1
+    assert 'src="/r/demo/page/1.png"' in page
+    assert 'src="/r/demo/original/1.png"' in page
+    assert 'data-pages="1"' in page
+    assert "tf-ba-off" not in page
+    assert "Avant" in page and "Après" in page
+
+
+def test_original_page_is_a_png(client):
+    client.get("/demo")
+    image = client.get("/r/demo/original/1.png")
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert image.headers["cache-control"].startswith("private")
+
+
+def test_original_of_unchanged_page_or_unknown_token_is_404(client):
+    client.get("/demo")
+    assert client.get("/r/demo/original/2.png").status_code == 404
+    assert client.get("/r/demo/submitted/1.png").status_code == 404
+    assert client.get("/r/unknown-token/original/1.png").status_code == 404
+
+
+def test_single_version_upload_has_no_before_after_bar(client):
+    response = _upload(client, ("one.pdf", _pdf_with_pages(1)))
+    path = response.headers["location"].split("?")[0]
+    assert "tf-ba" not in client.get(path).text
+    assert client.get(f"{path}/original/1.png").status_code == 404

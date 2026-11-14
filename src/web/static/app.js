@@ -1,11 +1,12 @@
-// TrustyFile — the page's script. Four small jobs, none of them required for
+// TrustyFile — the page's script. Five small jobs, none of them required for
 // the site to work: without JavaScript the upload form still posts, the page
 // selector is simply absent of effect and the thumbs do nothing.
 //
 //   1. Upload: clicking or dropping on the zone sends the form.
 //   2. Splash: one overlay while the server analyses the document.
 //   3. Preview: the page selector swaps the image.
-//   4. Feedback: thumbs up/down and the optional comment.
+//   4. Before / after: the comparison bar follows the pointer or the keys.
+//   5. Feedback: thumbs up/down and the optional comment.
 (function () {
     'use strict';
 
@@ -86,11 +87,32 @@
     }
 
     // ---- Preview page selector ---------------------------------------------
+    // Swaps the preview image; on a file that still holds an earlier version,
+    // also swaps the "before" layer, or hides the bar on a page that did not
+    // change.
     var pageSelect = document.getElementById('tf-page-select');
     var previewImage = document.getElementById('tf-preview-img');
+    var compare = document.querySelector('.tf-ba');
     if (pageSelect && previewImage) {
         pageSelect.addEventListener('change', function () {
             previewImage.src = pageSelect.dataset.src + pageSelect.value + '.png';
+            if (!compare) return;
+            var changed = compare.dataset.pages.split(',').indexOf(pageSelect.value) !== -1;
+            compare.classList.toggle('tf-ba-off', !changed);
+            if (changed) {
+                compare.querySelector('.tf-ba-original').src = compare.dataset.src + pageSelect.value + '.png';
+            }
+        });
+    }
+
+    // ---- Before / after ----------------------------------------------------
+    // The range input lies, invisible, over the preview: dragging it (or the
+    // arrow keys) moves --pos, which clips the "before" layer and places the
+    // bar. Without JavaScript the bar stays in the middle.
+    if (compare) {
+        var range = compare.querySelector('.tf-ba-range');
+        range.addEventListener('input', function () {
+            compare.style.setProperty('--pos', range.value + '%');
         });
     }
 
