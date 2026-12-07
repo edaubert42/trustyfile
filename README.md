@@ -16,6 +16,8 @@
 in a later revision, and its VAT number is invalid. Regenerate the GIF with
 `python scripts/record_demo.py`.*
 
+**Contents:** [Why it exists](#why-it-exists) · [Engineering highlights](#engineering-highlights) · [Detection modules](#detection-modules) · [Quick start](#quick-start) · [Scoring](#scoring-the-evidence-ledger) · [Example output](#example-output) · [Usage as library](#usage-as-library) · [Running tests](#running-tests) · [API](#api) · [Next](#next)
+
 ## Why it exists
 
 Invoice and document fraud is cheap to commit. A PDF editor is enough to change an
@@ -23,6 +25,9 @@ amount or an IBAN, and the result looks perfect on screen. TrustyFile reads what
 eye cannot see: the file's revision history, text hidden under a white box, font
 subsets, producer fingerprints, checksums, and signed barcodes. It explains each
 finding in plain English or French, and draws a box around the spot on the page.
+
+It is for accounting teams checking supplier invoices, landlords and banks checking
+payslips and tax notices, and insurers checking claims.
 
 ## Engineering highlights
 
@@ -57,16 +62,6 @@ flowchart LR
     S --> J[JSON report<br/>download + API]
 ```
 
-## What is TrustyFile?
-
-TrustyFile analyzes PDF documents (invoices, receipts, payslips, contracts) to detect signs of tampering or fraud. It runs **14 detection modules** (plus opt-in external verification), combines every finding into an evidence ledger (see [Scoring](#scoring-the-evidence-ledger) below), and returns a **trust score** from 0 to 100.
-
-**Use cases:**
-- Accounting teams verifying supplier invoices
-- Landlords and banks checking payslips and tax notices
-- Insurance companies analyzing claims
-- Anyone who receives PDFs and wants to verify authenticity
-
 ## Detection Modules
 
 | Module | What it checks |
@@ -86,7 +81,7 @@ TrustyFile analyzes PDF documents (invoices, receipts, payslips, contracts) to d
 | payslip | Net paid = net before tax − withholding tax, tax = base × rate, payment date vs pay period (conditional: payslips) |
 | twod_doc | French 2D-Doc barcodes vs visible text, ECDSA signature checked offline against bundled certificates (needs libdmtx) |
 
-**Bonus features:**
+**Also:**
 - **VirusTotal lookup** — Check file hash against malware databases (requires API key)
 - **2D-DOC data panel** — View the decoded barcode fields (name, amount, dates) side by side with the document; the cross-check itself is scored by the `twod_doc` module above
 - **Modification history** — View what changed between PDF revisions with content diffs
@@ -99,7 +94,7 @@ TrustyFile analyzes PDF documents (invoices, receipts, payslips, contracts) to d
 
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.13 or 3.14
 - Tesseract OCR (for scanned documents)
 - libdmtx (for 2D-Doc barcode scanning — French tax notices, payslips, etc.)
 
@@ -217,7 +212,8 @@ for module_result in result.modules:
         print(f"  [{flag.severity}] {flag.message}")
 ```
 
-## Project Structure
+<details>
+<summary><b>Project structure</b></summary>
 
 ```
 trustyfile/
@@ -280,6 +276,8 @@ trustyfile/
 └── tests/                    # Unit tests
 ```
 
+</details>
+
 ## Running Tests
 
 ```bash
@@ -315,7 +313,8 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 Documents are analysed on a temporary file that is deleted when the answer is
 sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
 
-### Managing keys (owner)
+<details>
+<summary><b>Managing keys (owner)</b></summary>
 
 Keys live in the SQLite file named by `TRUSTYFILE_API_DB` (on Railway, a path
 on the Volume such as `/data/api.db`); only their SHA-256 is stored. Without
@@ -337,24 +336,13 @@ curl -u admin:$TOKEN -X PATCH -H 'Content-Type: application/json' \
 curl -u admin:$TOKEN -X DELETE https://www.trustyfile.com/api/v1/admin/keys/1
 ```
 
-## Roadmap
+</details>
 
-- [x] MVP with 5 core detection modules (metadata, content, visual, fonts, images)
-- [x] Web interface with dark theme (Streamlit at first, now FastAPI + Jinja)
-- [x] PDF structure analysis (incremental saves, modification history)
-- [x] External verification (SIREN/SIRET via INSEE API, VAT validation)
-- [x] Image forensics (ELA, editor detection)
-- [x] VirusTotal hash lookup
-- [x] 2D-DOC barcode scanning (French government documents)
-- [x] Rich summary with verdict and bullet findings
-- [x] QR code scanning (OpenCV — QR URLs vs document sender)
-- [x] 2D-Doc ECDSA signature verification (offline certificates)
-- [ ] Template matching (compare against known legitimate invoice layouts)
-- [x] API endpoint (FastAPI, `POST /api/v1/analyze`)
-- [x] Batch upload — several PDFs at once, one row per document, batch JSON report
-- [x] Export analysis report — print/save as PDF, JSON download
-- [ ] Browser extension
-- [ ] Paid access to the extra information (full details, report download) through a payment module such as Stripe — idea, not started; first measure how often the details are opened
+## Next
+
+- Template matching: compare a document against known genuine layouts.
+- A browser extension.
+- Paid access to the full details and the report download. Not started: first measure how often the details are opened.
 
 ## Disclaimer
 
@@ -363,7 +351,3 @@ TrustyFile provides a **risk assessment**, not a definitive fraud verdict. A low
 ## License
 
 Proprietary — all rights reserved. See [LICENSE](LICENSE).
-
----
-
-Made with coffee by [Edouard Aubert](https://github.com/edaubert42)
