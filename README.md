@@ -16,6 +16,10 @@
 in a later revision, and its VAT number is invalid. Regenerate the GIF with
 `python scripts/record_demo.py`.*
 
+| The evidence, boxed on the page | The verdict |
+|---|---|
+| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the invalid VAT number are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="Trust score of 1 out of 100, critical risk, with the advice not to rely on the document and the three main findings" width="400"> |
+
 **Contents:** [Why it exists](#why-it-exists) · [Engineering highlights](#engineering-highlights) · [Detection modules](#detection-modules) · [Quick start](#quick-start) · [Scoring](#scoring-the-evidence-ledger) · [Example output](#example-output) · [Usage as library](#usage-as-library) · [Running tests](#running-tests) · [API](#api) · [Next](#next)
 
 ## Why it exists
