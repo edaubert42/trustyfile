@@ -299,6 +299,13 @@ def test_non_pdf_shows_the_error_card(client):
     assert len(web_app.store) == 0
 
 
+def test_demo_report_json_answers_before_anyone_opens_the_demo(client):
+    # A fresh process (after a deploy) has an empty store; crawlers fetch this URL directly.
+    response = client.get("/r/demo/report.json?lang=en")
+    assert response.status_code == 200
+    assert response.json()["file"]["name"]
+
+
 def test_too_many_pages_shows_the_error_card(client):
     response = _upload(client, ("long.pdf", _pdf_with_pages(MAX_PAGES + 1)))
     assert response.status_code == 422

@@ -563,6 +563,9 @@ def results_page(request: Request, token: str) -> Response:
 
 
 def _stored_document(token: str) -> StoredDocument | None:
+    # The demo's URLs are public and crawled: build it if no one opened /demo since the restart.
+    if token == DEMO_TOKEN:
+        return _demo_document(DEFAULT_LANG)
     entry = store.get(token)
     return entry if isinstance(entry, StoredDocument) else None
 
