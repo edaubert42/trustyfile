@@ -90,6 +90,9 @@ def test_openapi_is_served_under_the_api_prefix(client):
     assert '<html lang="en" data-theme="dark">' in docs.text
     # It follows the theme chosen on the site, like every other page.
     assert 'localStorage.getItem("tf-theme")' in docs.text
+    # The site's header (toggle, no FR · EN: English only) and footer.
+    assert 'class="tf-header"' in docs.text and "tf-theme-toggle" in docs.text
+    assert "tf-lang" not in docs.text and 'class="tf-footer"' in docs.text
     # No self-service signup yet: the page and the schema say how to get a key.
     assert 'href="mailto:contact@trustyfile.com?subject=TrustyFile%20API%20key"' in docs.text
     assert "contact@trustyfile.com" in spec.json()["info"]["description"]

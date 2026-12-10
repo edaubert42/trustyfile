@@ -160,13 +160,10 @@ CHROME = {
             "TrustyFile effectue ces contrôles automatiquement et gratuitement."
         ),
         "cta": "Analyser un document gratuitement",
-        "nav_home": "Accueil",
         "nav_guides": "Guides",
-        "other_lang_label": "English",
         "read_more": "Lire le guide",
         "toc": "Sommaire",
         "related": "Autres guides",
-        "footer_contact": "Contact",
         "updated": "Mis à jour le {date}",
         "key_points": "En bref",
         # The method page (Organization.publishingPrinciples on the landing).
@@ -350,13 +347,10 @@ CHROME = {
             "TrustyFile runs these checks automatically and for free."
         ),
         "cta": "Analyse a document for free",
-        "nav_home": "Home",
         "nav_guides": "Guides",
-        "other_lang_label": "Français",
         "read_more": "Read the guide",
         "toc": "Contents",
         "related": "More guides",
-        "footer_contact": "Contact",
         "updated": "Updated {date}",
         "key_points": "In short",
         "method_slug": "how-trustyfile-works",

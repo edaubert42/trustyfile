@@ -181,18 +181,4 @@
 
         show();
     }
-
-    // ---- Theme -------------------------------------------------------------
-    // The choice is applied before the first paint by base.html; this only
-    // flips it and keeps it for the next visit. Pages without the button
-    // (not yet redesigned) stay dark.
-    var toggle = document.querySelector('.tf-theme-toggle');
-    if (toggle) {
-        toggle.addEventListener('click', function () {
-            var root = document.documentElement;
-            var next = root.dataset.theme === 'light' ? 'dark' : 'light';
-            root.dataset.theme = next;
-            try { localStorage.setItem('tf-theme', next); } catch (e) { /* private mode */ }
-        });
-    }
 })();

@@ -303,37 +303,14 @@ TOOL_GLUE_JS = r"""(function () {
 
 
 STYLESHEET = """\
-/* The site's fonts and colour tokens (src/web/static/app.css), so a guide
-   follows the theme the visitor chose there: dark or light. */
-@font-face {
-    font-family: "Geist"; font-weight: 100 900; font-style: normal; font-display: swap;
-    src: url("/assets/fonts/Geist-Variable.woff2") format("woff2");
-}
-[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #07090d; --card: #0b0f16; --line: #1c2431; --text: #e6edf7;
-    --muted: #8794a8; --soft-text: #b6c1d1; --accent: #4ea8ff; --accent-soft: #4ea8ff1a;
-    --ink: #04101f; --ok: #5fd39a; --ok-bg: #0f2a1d; --red: #ff8a65; --sus-bg: #2a1510;
-    --amber: #ffd27a; --amber-bg: #2a2210;
-}
-[data-theme="light"] {
-    color-scheme: light;
-    --bg: #f6f8fb; --card: #ffffff; --line: #e3e8ef; --text: #0b1526;
-    --muted: #5b6778; --soft-text: #3a4657; --accent: #1f6fe5; --accent-soft: #1f6fe514;
-    --ink: #ffffff; --ok: #15803d; --ok-bg: #e3f6ea; --red: #f0683f; --sus-bg: #ffe9e2;
-    --amber: #b77f00; --amber-bg: #fff4d6;
-}
+/* The fonts, the two themes, the page background, the header and the footer
+   come from /assets/chrome.css (src/web/static), shared with the whole site;
+   this styles what sits between them. */
 * { box-sizing: border-box; }
-body {
-    font-family: "Geist", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem 4rem;
-    color: var(--soft-text); line-height: 1.65; background: var(--bg);
+main.guide {
+    display: block; max-width: 760px; margin: 0 auto; padding: 1.5rem 24px 4rem;  /* header gutter */
+    color: var(--soft-text); line-height: 1.65;
 }
-nav.top { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; }
-nav.top a { color: var(--accent); text-decoration: none; }
-nav.top a:hover { text-decoration: underline; }
-nav.top .sep { margin: 0 0.4rem; color: var(--line); }
-nav.top .lang { float: right; }
 h1 { color: var(--text); font-size: 1.9rem; line-height: 1.25; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
 h2 { color: var(--text); font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
 h3 { color: var(--text); font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
@@ -367,10 +344,6 @@ a { color: var(--accent); }
 .card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; color: var(--text); }
 .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
 .card .more { color: var(--accent); font-size: 0.88rem; }
-footer {
-    margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--line);
-    text-align: center; color: var(--muted); font-size: 0.85rem;
-}
 /* Guides index FAQ */
 dl.faq dt { font-weight: 600; color: var(--text); margin-top: 1.25rem; }
 dl.faq dd { margin: 0.3rem 0 0; color: var(--muted); }

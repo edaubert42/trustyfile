@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.site.assets import CHECKSUM_JS, STYLESHEET, TOOL_GLUE_JS
+from src.site.chrome import HEAD_TAGS, THEME_SCRIPT, footer_html, header_html
 from src.site.content import (
     AUDIENCES,
     CHROME,
@@ -198,47 +199,23 @@ def head_inner(
 {extra_head}"""
 
 
-# The theme the visitor chose on the site (the toggle saves it), else the
-# system's; before the first paint, so a light-theme visitor sees no dark flash.
-# Same logic as src/web/templates/base.html.
-THEME_SCRIPT = (
-    '    <script>(function(){var r=document.documentElement,s=null;'
-    'try{s=localStorage.getItem("tf-theme")}catch(e){}'
-    'if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";'
-    'r.dataset.theme=s})();</script>'
-)
-
-
 def _head(*, lang: str, **kwargs) -> str:
     """A generated page from <!DOCTYPE> to <body> (see head_inner for the arguments)."""
     return (
         f'<!DOCTYPE html>\n<html lang="{lang}" data-theme="dark">\n<head>\n'
-        f"{THEME_SCRIPT}\n{head_inner(lang=lang, **kwargs)}</head>\n<body>"
+        f"{THEME_SCRIPT}\n{HEAD_TAGS}\n{head_inner(lang=lang, **kwargs)}</head>\n<body>"
     )
 
 
 def _nav(lang: str, other_url: str) -> str:
-    """Breadcrumb-ish top nav plus the language switch."""
-    chrome = CHROME[lang]
-    return f"""    <nav class="top">
-        <a href="{chrome['app_url']}">{chrome['nav_home']}</a>
-        <span class="sep">/</span>
-        <a href="{chrome['index_path']}">{chrome['nav_guides']}</a>
-        <a class="lang" href="{other_url}">{chrome['other_lang_label']}</a>
-    </nav>
-"""
+    """The site's header (logo, menu, theme, FR · EN), then the page column opens."""
+    other = "en" if lang == "fr" else "fr"
+    return header_html(lang, lang_urls={lang: "", other: other_url}) + '    <main class="guide">\n'
 
 
 def _footer(lang: str) -> str:
-    chrome = CHROME[lang]
-    return f"""    <footer>
-        <p><a href="{chrome['app_url']}">TrustyFile</a>
-        &middot; <a href="{chrome['index_path']}">{chrome['nav_guides']}</a>
-        &middot; <a href="mailto:contact@trustyfile.com">{chrome['footer_contact']}</a></p>
-    </footer>
-</body>
-</html>
-"""
+    """Closes the page column, then the site's footer."""
+    return "    </main>\n" + footer_html(lang) + "</body>\n</html>\n"
 
 
 def _key_points_html(lang: str, points: list[str]) -> list[str]:

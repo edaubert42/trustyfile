@@ -178,6 +178,8 @@ def test_unknown_address_is_an_honest_404_page(client):
 def test_static_assets_are_served(client):
     assert client.get("/assets/app.css").status_code == 200
     assert client.get("/assets/app.js").status_code == 200
+    assert client.get("/assets/chrome.css").status_code == 200
+    assert client.get("/assets/chrome.js").status_code == 200
     assert client.get("/favicon.ico").status_code == 200
     assert client.get("/logo.png").headers["content-type"] == "image/png"
 

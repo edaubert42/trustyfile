@@ -148,12 +148,15 @@ def test_page_declares_its_own_canonical(lang, guide):
     assert expected in rendered
 
 
-def test_guide_follows_the_theme_chosen_on_the_site():
-    """The toggle saves the choice in localStorage; a guide reads it before painting."""
+def test_guide_has_the_site_header_and_follows_the_theme():
+    """Same header as the rest of the site (toggle and FR · EN included), and
+    the saved theme is applied before painting."""
     lang, guide = _all_guides()[0]
     rendered = render.render_guide(lang, guide)
     assert 'data-theme="dark"' in rendered and 'localStorage.getItem("tf-theme")' in rendered
-    assert '[data-theme="light"]' in rendered and "#fff;" not in rendered
+    assert "/assets/chrome.css?v=" in rendered and "/assets/chrome.js?v=" in rendered
+    assert 'class="tf-header"' in rendered and "tf-theme-toggle" in rendered
+    assert 'class="tf-footer"' in rendered and "#fff;" not in rendered
 
 
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
@@ -614,8 +617,9 @@ def test_internal_links_resolve_to_generated_files():
                     break
             else:
                 # Not a generated section: an app route (the landing pages, the
-                # API docs the method page links to) or a static asset.
-                assert href in ("/", "/en", "/api/docs") or "." in href.rsplit("/", 1)[-1], href
+                # API docs, the pricing pages in the shared header) or a static asset.
+                app_routes = ("/", "/en", "/api/docs", "/tarifs", "/en/pricing")
+                assert href in app_routes or "." in href.rsplit("/", 1)[-1], href
     assert not broken, broken
 
 

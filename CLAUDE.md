@@ -126,7 +126,8 @@ trustyfile/
 │   │   ├── store.py          # In-memory TTL store behind /r/<token> (15 min,
 │   │   │                     # capped in count and bytes, nothing on disk)
 │   │   ├── templates/        # Jinja: base, landing, results, batch, message
-│   │   ├── static/           # app.css, landing.css, pricing.css, app.js, fonts/ (served under /assets)
+│   │   ├── static/           # chrome.css/.js (shared header, footer, themes), app.css,
+│   │   │                     # landing.css, pricing.css, app.js, fonts/ (served under /assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
@@ -135,7 +136,8 @@ trustyfile/
 │   │                         # actions, errors, links, common, twod_doc,
 │   │                         # history, pricing
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
-│   │                         # content.py (data), assets.py (CSS/JS), render.py
+│   │                         # content.py (data), assets.py (CSS/JS), render.py,
+│   │                         # chrome.py (header + footer of EVERY page: app, guides, API)
 │   ├── modules/              # 14 detection modules (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B
