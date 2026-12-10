@@ -1,47 +1,132 @@
 {% extends "base.html" %}
 {% block page_class %}tf-page-landing{% endblock %}
 {% block content %}
-        <form id="tf-upload" class="tf-uploader" method="post" action="/analyse" enctype="multipart/form-data"
-              data-max-bytes="{{ max_bytes }}">
-            <input type="hidden" name="lang" value="{{ lang }}">
-            {# Optional, and above the drop zone: dropping a file sends the form at once. #}
-            <div class="tf-doctype">
-                <label for="tf-doctype">{{ t('doctype_pick_label') }}</label>
-                <div class="tf-select">
-                    <select id="tf-doctype" name="document_type">
-                        <option value="">{{ t('doctype_pick_auto') }}</option>
+{% set guides_prefix = '/guides/' if lang == 'fr' else '/en/guides/' %}
+{% set tools_prefix = '/outils/' if lang == 'fr' else '/en/tools/' %}
+        <section class="tf-hero">
+            <div class="tf-hero-main">
+                <span class="tf-kicker tf-badge"><i aria-hidden="true"></i>{{ t('landing_badge') }}</span>
+                <h1>{{ t('landing_headline_lead') }}<br><span>{{ t('landing_headline_accent') }}</span></h1>
+                <p class="tf-lead">{{ t('landing_tagline') }}</p>
+                <form id="tf-upload" class="tf-uploader" method="post" action="/analyse" enctype="multipart/form-data"
+                      data-max-bytes="{{ max_bytes }}">
+                    <input type="hidden" name="lang" value="{{ lang }}">
+                    {# Optional, and above the drop zone: dropping a file sends the form at once. #}
+                    <fieldset class="tf-types">
+                        <legend class="tf-kicker">{{ t('doctype_pick_label') }}</legend>
+                        <label class="tf-type"><input type="radio" name="document_type" value="" checked><span>{{ t('doctype_pick_auto') }}</span></label>
 {% for type in declarable_types %}
-                        <option value="{{ type }}">{{ t('doctype_' ~ type) }}</option>
+                        <label class="tf-type"><input type="radio" name="document_type" value="{{ type }}"><span>{{ t('doctype_chip_' ~ type) }}</span></label>
 {% endfor %}
-                    </select>
-                </div>
+                    </fieldset>
+                    <div class="tf-dropzone" id="tf-dropzone">
+                        <span class="tf-dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+                        <span class="tf-dz-text">{{ t('drop_pdf_here') }}</span>
+                        <button type="button" class="tf-dz-browse">{{ t('browse_file') }}</button>
+                        <input id="tf-file" class="tf-dz-input" type="file" name="files" multiple
+                               accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                               aria-label="{{ t('drop_pdf_here') }}">
+                    </div>
+                    {# Without JavaScript the file input above stays visible and this button sends the form. #}
+                    <noscript><button type="submit" class="tf-dz-browse tf-noscript-submit">{{ t('browse_file') }}</button></noscript>
+                </form>
+                <p class="tf-upload-note">{{ t('disclaimer_upload') }}</p>
             </div>
-            <div class="tf-dropzone" id="tf-dropzone">
-                <div class="tf-dz-instructions">
-                    <span class="tf-dz-icon"></span>
-                    <span class="tf-dz-text">{{ t('drop_pdf_here') }}</span>
+            <div class="tf-hero-art">
+                <div class="tf-blob" aria-hidden="true"></div>
+                <div class="tf-blob-dot tf-blob-dot-top" aria-hidden="true"></div>
+                <div class="tf-blob-dot tf-blob-dot-bottom" aria-hidden="true"></div>
+                {# An illustration of a report, not a real one: hidden from screen readers. #}
+                <div class="tf-sample" aria-hidden="true">
+                    <div class="tf-sample-head">
+                        <div class="tf-sample-file">
+                            <span class="tf-sample-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+                            <span><b>{{ t('landing_sample_file') }}</b><span class="tf-mono">{{ t('landing_sample_meta') }}</span></span>
+                        </div>
+                        <span class="tf-sample-band">{{ t('landing_sample_band') }}</span>
+                    </div>
+                    <div class="tf-sample-page">
+                        <div class="tf-bar tf-bar-title"></div>
+                        <div class="tf-bar" style="width: 64%"></div>
+                        <div class="tf-bar" style="width: 52%"></div>
+                        <div class="tf-bar tf-bar-gap"></div>
+                        <div class="tf-bar"></div>
+                        <div class="tf-sample-total"><span class="tf-flagged">{{ t('landing_sample_amount') }}</span></div>
+                        <div class="tf-scan"></div>
+                    </div>
+                    <div class="tf-sample-verdict">
+                        <div class="tf-sample-ring"><div>21</div></div>
+                        <p>{{ t('landing_sample_verdict') }}</p>
+                    </div>
+                    <ul class="tf-sample-reasons">
+                        <li><i></i>{{ t('landing_sample_reason1') }}</li>
+                        <li><i></i>{{ t('landing_sample_reason2') }}</li>
+                        <li><i class="tf-amber"></i>{{ t('landing_sample_reason3') }}</li>
+                    </ul>
                 </div>
-                <span class="tf-dz-or">{{ t('drop_or') }}</span>
-                <button type="button" class="tf-dz-browse">{{ t('browse_file') }}</button>
-                <input id="tf-file" class="tf-dz-input" type="file" name="files" multiple
-                       accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                       aria-label="{{ t('drop_pdf_here') }}">
-            </div>
-            {# Without JavaScript the file input above stays visible and this button sends the form. #}
-            <noscript><button type="submit" class="tf-btn tf-noscript-submit">{{ t('browse_file') }}</button></noscript>
-        </form>
-        {# The upload's own caption (formats, limits, not retained) sits right
-           under it; the sample is a second path and comes after. #}
-        <div class="tf-el"><div class="md">{{ disclaimer }}</div></div>
 {% if demo_available %}
-        <div class="tf-demo-invite">
-            <a class="tf-demo-cta tf-splash-link" href="/demo?lang={{ lang }}">{{ t('demo_button') }}<span class="tf-demo-arrow" aria-hidden="true">→</span></a>
-        </div>
+                <a class="tf-demo-cta tf-splash-link" href="/demo?lang={{ lang }}">
+                    <span class="tf-demo-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>{{ t('demo_button') }}</a>
 {% endif %}
-        <div class="tf-cols">
-            <div class="tf-col" style="--w:25%"></div>
-            <div class="tf-col" style="--w:50%"><div class="tf-el"><div class="md">{{ headline }}</div></div></div>
-            <div class="tf-col" style="--w:25%"></div>
-        </div>
-        <div class="tf-el"><div class="md">{{ steps }}</div></div>
+            </div>
+        </section>
+
+        <section class="tf-how">
+            <h2 class="tf-kicker">{{ t('landing_how') }}</h2>
+            <ol class="tf-steps">
+{% for n in (1, 2, 3) %}
+{% if not loop.first %}
+                <li class="tf-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></li>
+{% endif %}
+                <li class="tf-step">
+                    <span class="tf-step-n">{{ n }}</span>
+                    <b>{{ t('step%d_title' % n) }}</b>
+                    <span>{{ t('step%d_desc' % n) }}</span>
+                </li>
+{% endfor %}
+            </ol>
+        </section>
+
+        <section class="tf-checks">
+            <div class="tf-checks-inner">
+                <h2>{{ t('landing_checks_title') }}</h2>
+                <p class="tf-checks-lead">{{ t('landing_checks_lead') }}</p>
+                <div class="tf-check-grid">
+                    <div class="tf-check">
+                        <span class="tf-check-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                        <h3>{{ t('landing_check1_title') }}</h3>
+                        <p>{{ t('landing_check1_desc') }}</p>
+                    </div>
+                    <div class="tf-check">
+                        <span class="tf-check-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20 10 4h1l6 16M6.5 14h8"/></svg></span>
+                        <h3>{{ t('landing_check2_title') }}</h3>
+                        <p>{{ t('landing_check2_desc') }}</p>
+                    </div>
+                    <div class="tf-check">
+                        <span class="tf-check-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 16h3"/></svg></span>
+                        <h3>{{ t('landing_check3_title') }}</h3>
+                        <p>{{ t('landing_check3_desc') }}</p>
+                    </div>
+                    <div class="tf-check">
+                        <span class="tf-check-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h8"/><path d="m16 17 2 2 3-4"/></svg></span>
+                        <h3>{{ t('landing_check4_title') }}</h3>
+                        <p>{{ t('landing_check4_desc') }}</p>
+                    </div>
+                </div>
+                {# Direct links from the home page to every guide and checker tool:
+                   without them those pages sit one hop further from it. Folded,
+                   so they stay out of the way of the design. #}
+{% if guides or tools %}
+                <details class="tf-site-links">
+                    <summary>{{ t('landing_all_links') }}</summary>
+{% if guides %}
+                    <p>{{ t('footer_guides') }}{{ ' :' if lang == 'fr' else ':' }} {% for g in guides %}{% if not loop.first %} · {% endif %}<a href="{{ guides_prefix }}{{ g.slug }}">{{ g.title }}</a>{% endfor %}</p>
+{% endif %}
+{% if tools %}
+                    <p>{{ t('footer_tools') }}{{ ' :' if lang == 'fr' else ':' }} {% for tool in tools %}{% if not loop.first %} · {% endif %}<a href="{{ tools_prefix }}{{ tool.slug }}">{{ tool.title }}</a>{% endfor %}</p>
+{% endif %}
+                </details>
+{% endif %}
+            </div>
+        </section>
 {% endblock %}

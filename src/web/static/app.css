@@ -8,7 +8,8 @@
    The rest still reproduces the Streamlit look the site started with:
      1. Base: the browser defaults Streamlit set (margins, sizes).
      2. Layout: page padding, stacks and columns, sized like Streamlit's.
-     3. Widgets: the dropzone, buttons, page selector, thumbs, comment form.
+     3. Widgets: buttons, page selector, thumbs, comment form.
+   The landing page has its own stylesheet, landing.css.
    The HTML blocks themselves (gauge, findings, panels) come from
    src/web/views and carry their own inline styles. */
 
@@ -37,6 +38,8 @@
     --red-soft: #ff8a6533; --amber: #ffd27a; --amber-bg: #2a2210; --ok: #5fd39a;
     --ok-bg: #0f2a1d; --accent: #4ea8ff; --accent-soft: #4ea8ff1a;
     --glow: #4ea8ff26; --ink: #04101f; --shadow: #000000;
+    --blob: #0d1d36; --blob-dot: #16335c; --bar: #1c2431; --bar2: #263042;
+    --dash: #2a3a52; --alt: #0a0d13;
 }
 [data-theme="light"] {
     color-scheme: light;
@@ -46,6 +49,8 @@
     --red-soft: #f0683f2e; --amber: #b77f00; --amber-bg: #fff4d6; --ok: #15803d;
     --ok-bg: #e3f6ea; --accent: #1f6fe5; --accent-soft: #1f6fe514;
     --glow: #1f6fe51f; --ink: #ffffff; --shadow: #0b15262e;
+    --blob: #dcebff; --blob-dot: #bcd8fb; --bar: #e3e8ef; --bar2: #cdd6e2;
+    --dash: #b9c6d8; --alt: #eef2f7;
 }
 
 /* Header: logo and name on the left, the menu and the two chips on the right.
@@ -199,7 +204,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     overflow-x: clip;
 }
 /* Each page starts where Streamlit drew its first visible element. */
-.tf-page-landing { padding-top: 72px; }
 .tf-page-results { gap: 0; }
 .tf-page-batch { gap: 0.5rem; padding-top: 55.5px; }
 .tf-page-message { gap: 0; }
@@ -235,8 +239,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     /* More space between collapsible sections on mobile */
     details { margin-bottom: 8px !important; }
     .tf-page { padding-left: 0.4rem; padding-right: 0.4rem; max-width: 100vw; }
-    #landing-content p { margin-top: 1rem !important; margin-bottom: 1rem !important; font-size: 2.5rem !important; }
-    #landing-tagline p { font-size: 0.85rem !important; margin-top: 0.8rem !important; }
     img { max-width: 100% !important; height: auto !important; }
 }
 
@@ -321,121 +323,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 }
 .tf-btn-tertiary:hover { color: #4a90e2; }
 
-/* Upload zone: a dashed frame with the icon, a line of text, "or", a button. */
-.tf-uploader { width: 100%; }
-/* Optional document type, on one line above the drop zone. */
-.tf-doctype { display: flex; align-items: center; gap: 0.75rem; max-width: 420px; margin: 0 auto 0.75rem; }
-.tf-doctype label { color: rgba(250, 250, 250, 0.7); font-size: 0.9rem; white-space: nowrap; }
-.tf-doctype .tf-select { flex: 1; }
-/* Too narrow for the label and the select side by side: stack them. */
-@media (max-width: 480px) {
-    .tf-doctype { flex-direction: column; align-items: stretch; gap: 0.4rem; }
-}
-.tf-dropzone {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    max-width: 420px;
-    min-height: 340px;
-    margin: 0 auto;
-    padding: 2rem;
-    border: 2px dashed #444;
-    border-radius: 16px;
-    background: transparent;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.3s, background 0.3s;
-}
-.tf-dropzone:hover, .tf-dropzone.tf-drag { border-color: #888; background: rgba(255, 255, 255, 0.03); }
-.tf-dz-instructions { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 0 0 auto; }
-.tf-dz-icon {
-    display: block;
-    width: 140px;
-    height: 140px;
-    margin: 0 auto 1rem auto;
-    background: url("/logo.png") center/contain no-repeat;
-    opacity: 0.85;
-}
-.tf-dz-text {
-    display: block;
-    text-align: center;
-    color: #bbb;
-    font-size: 1.05rem;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    line-height: 1.3;
-}
-.tf-dz-or { display: block; margin: 0.6rem 0 0.9rem; color: #888; font-size: 0.95rem; line-height: 1; }
-.tf-dz-browse {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.5rem;
-    padding: 0.4rem 1.5rem;
-    border: 1.5px solid #666;
-    border-radius: 8px;
-    background: transparent;
-    color: #bbb;
-    font-size: 0.9rem;
-    font-weight: 600;
-    line-height: 1.6;
-}
-.tf-dz-browse:hover { border-color: #999; color: #eee; }
-/* With JavaScript the native input is hidden and the zone drives it; without,
-   it stays visible next to the <noscript> submit button. */
-.tf-js .tf-dz-input { display: none; }
-.tf-noscript-submit { max-width: 420px; margin: 0.5rem auto 0; display: flex; }
-@media (max-width: 480px) {
-    .tf-uploader { max-width: 65%; margin: 0 auto; }
-    .tf-dropzone { gap: 0.75rem; }
-    .tf-dz-icon { width: 80px; height: 80px; margin-bottom: 0.5rem; }
-    .tf-dz-text { font-size: 0.9rem; }
-}
-/* Short viewports (phone landscape, small windows): shrink the zone so the
-   Browse button is not clipped below the fold. */
-@media (max-height: 500px) {
-    .tf-dropzone { min-height: 0; padding: 0.6rem 1rem; }
-    .tf-dz-icon { width: 70px; height: 70px; margin-bottom: 0.3rem; }
-    .tf-dz-text { font-size: 0.85rem; line-height: 1.3; }
-    .tf-dz-or { margin: 0.4rem 0; font-size: 0.8rem; }
-}
-
-/* Invitation to the sample report, right under the upload zone. Tinted rather
-   than solid at rest so it draws the eye without outranking the upload; it
-   fills in on hover and the arrow moves to say "this goes somewhere". */
-.tf-demo-invite { display: flex; justify-content: center; }
-.tf-demo-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0.45rem 1.25rem;
-    border: 1px solid #4a90e2;
-    border-radius: 999px;
-    background: rgba(74, 144, 226, 0.12);
-    color: #8ab8f0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.3;
-    text-decoration: none;
-    transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
-}
-.tf-demo-cta:hover {
-    border-color: #2563eb;
-    background: #2563eb;
-    color: #fff;
-    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
-    transform: translateY(-1px);
-}
-.tf-demo-cta:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
-.tf-demo-arrow { transition: transform 0.2s; }
-.tf-demo-cta:hover .tf-demo-arrow { transform: translateX(4px); }
-@media (prefers-reduced-motion: reduce) {
-    .tf-demo-cta, .tf-demo-arrow { transition: none; }
-    .tf-demo-cta:hover, .tf-demo-cta:hover .tf-demo-arrow { transform: none; }
-}
 /* One quiet line above the sample report: without it, a very low score could
    be read as a verdict on the visitor's own document. */
 .tf-demo-note { margin: 0; color: #9aa4b2; font-size: 0.85rem; text-align: center; }

@@ -70,7 +70,7 @@ from src.web.documents import (
     to_document,
 )
 from src.web.store import TTLStore
-from src.web.views import actions, details, errors, findings, landing, properties, verdict
+from src.web.views import actions, details, errors, findings, properties, verdict
 from src.web.views import batch as batch_views
 from src.web.views.links import GUIDES, TOOLS
 
@@ -120,7 +120,7 @@ def _asset_version() -> str:
     """Short hash of the stylesheet and script, appended to their URLs so a
     deploy is picked up at once while browsers cache the files for long."""
     digest = hashlib.sha256()
-    for name in ("app.css", "app.js"):
+    for name in ("app.css", "landing.css", "app.js"):
         digest.update((WEB_DIR / "static" / name).read_bytes())
     return digest.hexdigest()[:10]
 
@@ -189,7 +189,8 @@ def _app_head(lang: str, description: str | None = None) -> Markup:
 
 def _landing_head(lang: str) -> Markup:
     """<head> of the landing page: the same metadata the crawler copy declares."""
-    return Markup(head_inner(**landing_head_args(lang), style=STYLE_TAGS))
+    style = STYLE_TAGS + f'\n    <link rel="stylesheet" href="/assets/landing.css?v={ASSET_VERSION}">'
+    return Markup(head_inner(**landing_head_args(lang), style=style))
 
 
 def _page(template: str, lang: str, *, status: int = 200, head: Markup | None = None, **context) -> HTMLResponse:
@@ -237,9 +238,9 @@ def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
         "landing.html",
         lang,
         head=_landing_head(lang),
-        disclaimer=Markup(landing.upload_disclaimer_html(lang)),
-        headline=Markup(landing.headline_html(lang)),
-        steps=Markup(landing.steps_html(GUIDES.get(lang, []), TOOLS.get(lang, []), lang)),
+        themable=True,
+        guides=GUIDES.get(lang, []),
+        tools=TOOLS.get(lang, []),
         demo_available=DEMO_PDF.exists(),
         max_bytes=MAX_BYTES,
         declarable_types=DECLARABLE_TYPES,
