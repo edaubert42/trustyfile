@@ -180,7 +180,7 @@ def test_upload_redirects_to_a_results_page(client):
 def test_results_page_shows_the_verdict_and_is_not_indexed(client):
     page = client.get(_analysed(client))
     assert page.status_code == 200
-    assert 'stroke-dasharray="' in page.text          # the score ring
+    assert 'class="tf-card tf-score"' in page.text    # the score card
     assert 'id="tf-preview-img"' in page.text
     assert 'id="tf-feedback"' in page.text
     assert "noindex" in page.text
@@ -312,7 +312,7 @@ def test_photo_gets_a_scan_page_without_a_score(client):
     assert response.status_code == 303
     page = client.get(response.headers["location"])
     assert page.status_code == 200
-    assert 'stroke-dasharray="' not in page.text      # no score ring
+    assert 'tf-score' not in page.text                # no score card
     assert 'id="tf-feedback"' not in page.text
 
 
@@ -324,7 +324,7 @@ def test_photo_gets_a_scan_page_without_a_score(client):
 def test_demo_page_shows_the_sample_document(client):
     page = client.get("/demo")
     assert page.status_code == 200
-    assert 'stroke-dasharray="' in page.text          # the score ring
+    assert 'class="tf-card tf-score"' in page.text    # the score card
     # Analysed once, then kept under a fixed token whatever its age.
     assert web_app.store.get(web_app.DEMO_TOKEN).demo is True
     assert client.get("/r/demo/page/1.png").status_code == 200
@@ -346,13 +346,13 @@ def test_landing_invites_to_the_sample_report(client):
 
 def test_sample_report_has_one_link_to_analyse_another_document(client):
     page = client.get("/demo?lang=fr").text
-    assert page.count("Analyser un autre document") == 1
+    assert page.count("Nouvelle analyse") == 1
     assert "Analyser mon document" not in page
 
 
 def test_real_report_offers_to_analyse_another_document(client):
     page = client.get(_analysed(client) + "?lang=fr").text
-    assert "Analyser un autre document" in page
+    assert "Nouvelle analyse" in page
     assert "Analyser mon document" not in page
 
 
@@ -511,7 +511,7 @@ def test_sample_report_puts_the_before_after_bar_in_the_preview(client):
     assert 'src="/r/demo/original/1.png"' in page
     assert 'data-pages="1"' in page
     assert "tf-ba-off" not in page
-    assert "Avant" in page and "Après" in page
+    assert "Soumis" in page and "Original récupéré" in page
 
 
 def test_original_page_is_a_png(client):

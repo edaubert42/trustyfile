@@ -46,12 +46,12 @@ def issues_html(all_flags: list, document_type: str, lang: str) -> str:
 
             # Details content — show as readable key/value rows
             details_content = (
-                f'<div style="color:#666; font-size:0.75rem; margin-top:6px; margin-bottom:8px;">{safe_code}</div>'
+                f'<div style="color:var(--muted); font-size:0.75rem; margin-top:6px; margin-bottom:8px;">{safe_code}</div>'
             )
             if flag.details:
-                detail_row = "display:flex; padding:5px 0; border-bottom:1px solid #222;"
-                detail_key = "color:#888; font-size:0.8rem; width:140px; flex-shrink:0;"
-                detail_val = "color:#ddd; font-size:0.8rem; word-break:break-word;"
+                detail_row = "display:flex; padding:5px 0; border-bottom:1px solid var(--line);"
+                detail_key = "color:var(--muted); font-size:0.8rem; width:140px; flex-shrink:0;"
+                detail_val = "color:var(--text); font-size:0.8rem; word-break:break-word;"
 
                 rows_html = ""
                 for key, val in flag.details.items():
@@ -70,7 +70,7 @@ def issues_html(all_flags: list, document_type: str, lang: str) -> str:
                         f'</div>'
                     )
                 details_content += (
-                    f'<div style="background:#111; border-radius:6px; padding:8px 14px; margin-top:4px;">'
+                    f'<div style="background:var(--sunk); border-radius:6px; padding:8px 14px; margin-top:4px;">'
                     f'{rows_html}</div>'
                 )
 
@@ -83,7 +83,7 @@ def issues_html(all_flags: list, document_type: str, lang: str) -> str:
             if tool_url:
                 details_content += (
                     f'<div style="margin-top:8px;"><a href="{tool_url}" target="_blank" rel="noopener" '
-                    f'style="color:#8ab4f8; font-size:0.8rem; text-decoration:none;">'
+                    f'style="color:var(--accent); font-size:0.8rem; text-decoration:none;">'
                     f'{html.escape(t("flag_check_tool"))} &rarr;</a></div>'
                 )
             elif guide_url:
@@ -92,12 +92,12 @@ def issues_html(all_flags: list, document_type: str, lang: str) -> str:
                 # that explains what was found and what to do next.
                 details_content += (
                     f'<div style="margin-top:8px;"><a href="{guide_url}" target="_blank" rel="noopener" '
-                    f'style="color:#8ab4f8; font-size:0.8rem; text-decoration:none;">'
+                    f'style="color:var(--accent); font-size:0.8rem; text-decoration:none;">'
                     f'{html.escape(t("flag_read_guide"))} &rarr;</a></div>'
                 )
 
             issues_html += (
-                f'<details style="background:#1a1a2e; border:1px solid #2a2a2a; '
+                f'<details style="background:var(--card); border:1px solid var(--line); '
                 f'border-radius:8px; padding:0; margin-bottom:8px;">'
                 f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
                 f'display:flex; align-items:center; gap:10px;">'
@@ -105,9 +105,9 @@ def issues_html(all_flags: list, document_type: str, lang: str) -> str:
                 f'font-weight:bold; padding:2px 0; border-radius:10px; '
                 f'width:70px; text-align:center; flex-shrink:0; '
                 f'display:inline-block;">{t(f"severity_{flag.severity}")}</span>'
-                f'<span style="color:#eee; font-size:0.85rem;">{safe_msg}</span>'
+                f'<span style="color:var(--text); font-size:0.85rem;">{safe_msg}</span>'
                 f'</summary>'
-                f'<div style="padding:4px 14px 14px 14px; border-top:1px solid #2a2a2a;">'
+                f'<div style="padding:4px 14px 14px 14px; border-top:1px solid var(--line);">'
                 f'{details_content}'
                 f'</div></details>'
             )
@@ -127,19 +127,19 @@ def history_panel_html(view: DocumentView, lang: str) -> str:
     if history["version_count"] > 1 and history.get("diffs"):
 
         # Reusable styles
-        _card = ("background:#111; border:1px solid #2a2a2a; border-radius:8px; "
+        _card = ("background:var(--sunk); border:1px solid var(--line); border-radius:8px; "
                  "padding:14px 18px; margin-bottom:8px;")
-        _vlabel = "font-size:0.85rem; font-weight:bold; color:white; margin:0 0 8px 0;"
+        _vlabel = "font-size:0.85rem; font-weight:bold; color:var(--text); margin:0 0 8px 0;"
         _mrow = "display:flex; gap:6px; align-items:center; margin-bottom:4px;"
-        _mkey = "color:#888; font-size:0.78rem; width:70px; flex-shrink:0;"
-        _mval = "color:#ccc; font-size:0.78rem;"
-        _diff = ("background:#0a0a0a; border-radius:6px; padding:10px 14px; "
+        _mkey = "color:var(--muted); font-size:0.78rem; width:70px; flex-shrink:0;"
+        _mval = "color:var(--soft-text); font-size:0.78rem;"
+        _diff = ("background:var(--sunk); border-radius:6px; padding:10px 14px; "
                  "margin-top:10px; font-family:monospace; font-size:0.78rem; "
                  "line-height:1.6; overflow-x:auto;")
-        _badge = ("display:inline-block; background:#2a2a2a; color:#aaa; "
+        _badge = ("display:inline-block; background:var(--chip); color:var(--muted); "
                   "font-size:0.7rem; padding:2px 8px; border-radius:10px; "
                   "margin:2px 4px 2px 0;")
-        _arrow = "text-align:center; color:#555; font-size:1.2rem; margin:4px 0;"
+        _arrow = "text-align:center; color:var(--muted); font-size:1.2rem; margin:4px 0;"
 
         # Build the full content as one HTML string
         hist_content = ""
@@ -184,7 +184,7 @@ def history_panel_html(view: DocumentView, lang: str) -> str:
                     delta_str = f"+{int(delta.total_seconds())}s"
                 v_meta += (f'<div style="{_mrow}"><span style="{_mkey}">{t("label_date")}</span>'
                            f'<span style="{_mval}">{view.metadata.mod_date.strftime("%Y-%m-%d %H:%M")} '
-                           f'<span style="color:#e06060;">({delta_str} {t("after_creation")})</span></span></div>')
+                           f'<span style="color:var(--red);">({delta_str} {t("after_creation")})</span></span></div>')
 
             if to_sw and to_sw != from_sw:
                 v_meta += (f'<div style="{_mrow}"><span style="{_mkey}">{t("label_editor")}</span>'
@@ -193,16 +193,16 @@ def history_panel_html(view: DocumentView, lang: str) -> str:
             diff_html = ""
             if diff["changes"]:
                 for change in diff["changes"]:
-                    diff_html += f'<div style="color:#888; font-size:0.7rem; margin-bottom:4px;">{t("label_page")} {change["page"]}</div>'
+                    diff_html += f'<div style="color:var(--muted); font-size:0.7rem; margin-bottom:4px;">{t("label_page")} {change["page"]}</div>'
                     for line in change.get("removed", []):
                         if line.strip():
-                            diff_html += f'<div style="color:#e06060;">- {html.escape(line)}</div>'
+                            diff_html += f'<div style="color:var(--red);">- {html.escape(line)}</div>'
                     for line in change.get("added", []):
                         if line.strip():
-                            diff_html += f'<div style="color:#60c060;">+ {html.escape(line)}</div>'
+                            diff_html += f'<div style="color:var(--ok);">+ {html.escape(line)}</div>'
                 diff_html = f'<div style="{_diff}">{diff_html}</div>'
             else:
-                diff_html = f'<div style="color:#888; font-size:0.78rem; font-style:italic; margin-top:8px;">{t("no_text_changes")}</div>'
+                diff_html = f'<div style="color:var(--muted); font-size:0.78rem; font-style:italic; margin-top:8px;">{t("no_text_changes")}</div>'
 
             obj_html = ""
             obj_changes = diff.get("object_changes", [])
@@ -211,7 +211,7 @@ def history_panel_html(view: DocumentView, lang: str) -> str:
                 for oc in obj_changes:
                     by_type.setdefault(oc.get("type", "unknown"), []).append(oc)
                 badges = "".join(f'<span style="{_badge}">{obj_t} ({len(items)})</span>' for obj_t, items in by_type.items())
-                obj_html = f'<div style="margin-top:10px;"><span style="color:#888; font-size:0.7rem;">{t("modified_objects")}</span>{badges}</div>'
+                obj_html = f'<div style="margin-top:10px;"><span style="color:var(--muted); font-size:0.7rem;">{t("modified_objects")}</span>{badges}</div>'
 
             hist_content += (
                 f'<div style="{_card}">'
@@ -223,15 +223,15 @@ def history_panel_html(view: DocumentView, lang: str) -> str:
 
         version_count = history["version_count"]
         more_details_html += (
-            f'<details style="background:#1a1a2e; border:1px solid #2a2a2a; '
+            f'<details style="background:var(--card); border:1px solid var(--line); '
             f'border-radius:8px; padding:0; margin-bottom:8px;">'
             f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
             f'display:flex; align-items:center; gap:10px;">'
-            f'<span style="color:#eee; font-size:0.85rem;">{t("detailed_modification_history")}</span>'
-            f'<span style="background:#2563eb; color:white; font-size:0.68rem; font-weight:bold; '
+            f'<span style="color:var(--text); font-size:0.85rem;">{t("detailed_modification_history")}</span>'
+            f'<span style="background:var(--accent); color:var(--ink); font-size:0.68rem; font-weight:bold; '
             f'padding:2px 10px; border-radius:10px;">{t("n_versions").format(n=version_count)}</span>'
             f'</summary>'
-            f'<div style="padding:14px; border-top:1px solid #2a2a2a;">'
+            f'<div style="padding:14px; border-top:1px solid var(--line);">'
             f'{hist_content}'
             f'</div></details>'
         )
@@ -257,9 +257,9 @@ def modules_panel_html(result: AnalysisResult, lang: str) -> str:
                 # Flag details as key/value rows
                 details_html = ""
                 if f.details:
-                    _drow = "display:flex; padding:3px 0; border-bottom:1px solid #151515;"
-                    _dkey = "color:#777; font-size:0.73rem; width:130px; flex-shrink:0;"
-                    _dval = "color:#bbb; font-size:0.73rem; word-break:break-word;"
+                    _drow = "display:flex; padding:3px 0; border-bottom:1px solid var(--line);"
+                    _dkey = "color:var(--muted); font-size:0.73rem; width:130px; flex-shrink:0;"
+                    _dval = "color:var(--soft-text); font-size:0.73rem; word-break:break-word;"
 
                     detail_rows = ""
                     for dk, dv in f.details.items():
@@ -278,30 +278,30 @@ def modules_panel_html(result: AnalysisResult, lang: str) -> str:
                             f'<span style="{_dval}">{safe_dv}</span></div>'
                         )
                     details_html = (
-                        f'<div style="background:#0a0a0a; border-radius:4px; '
+                        f'<div style="background:var(--sunk); border-radius:4px; '
                         f'padding:6px 12px; margin:6px 0 0 0;">{detail_rows}</div>'
                     )
 
                 flags_html += (
-                    f'<div style="padding:8px 0; border-bottom:1px solid #1a1a1a;">'
+                    f'<div style="padding:8px 0; border-bottom:1px solid var(--line);">'
                     f'<div style="display:flex; align-items:center; gap:8px;">'
                     f'<span style="background:{f_color}; color:white; font-size:0.62rem; '
                     f'font-weight:bold; padding:1px 0; border-radius:8px; width:58px; '
                     f'text-align:center; display:inline-block; flex-shrink:0;">{t(f"severity_{f.severity}")}</span>'
-                    f'<span style="color:#ccc; font-size:0.78rem;">{safe_msg}</span>'
+                    f'<span style="color:var(--soft-text); font-size:0.78rem;">{safe_msg}</span>'
                     f'</div>'
-                    f'<div style="color:#666; font-size:0.72rem; margin-top:3px; padding-left:66px;">{safe_code}</div>'
+                    f'<div style="color:var(--muted); font-size:0.72rem; margin-top:3px; padding-left:66px;">{safe_code}</div>'
                     f'{f"<div style=padding-left:66px;>{details_html}</div>" if details_html else ""}'
                     f'</div>'
                 )
         else:
-            flags_html = f'<div style="color:#666; font-size:0.78rem; padding:4px 0;">{t("no_flags")}</div>'
+            flags_html = f'<div style="color:var(--muted); font-size:0.78rem; padding:4px 0;">{t("no_flags")}</div>'
 
         raw_content += (
-            f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+            f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
             f'padding:12px 16px; margin-bottom:8px;">'
             f'<div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">'
-            f'<span style="color:white; font-size:0.88rem; font-weight:bold;">{mod_name}</span>'
+            f'<span style="color:var(--text); font-size:0.88rem; font-weight:bold;">{mod_name}</span>'
             f'</div>'
             # No per-module "NN/100" pill (2026-11-12): module.score is not
             # what the verdict is built from (the evidence ledger is), so it
@@ -313,8 +313,8 @@ def modules_panel_html(result: AnalysisResult, lang: str) -> str:
             # never reads it (flag_to_evidence pins confidence to 1.0), so a
             # "Fiabilité : 30 %" next to the module score had no bearing on
             # the verdict and read as a document-reliability figure it is not.
-            f'<div style="display:flex; gap:16px; color:#888; font-size:0.75rem; margin-bottom:8px; '
-            f'padding-bottom:8px; border-bottom:1px solid #1a1a1a;">'
+            f'<div style="display:flex; gap:16px; color:var(--muted); font-size:0.75rem; margin-bottom:8px; '
+            f'padding-bottom:8px; border-bottom:1px solid var(--line);">'
             f'<span>{t("label_flags")}: {len(module.flags)}</span>'
             f'</div>'
             f'{flags_html}'
@@ -324,15 +324,15 @@ def modules_panel_html(result: AnalysisResult, lang: str) -> str:
     # Analysis Details — collapsible block with per-module raw data
     module_count = len(result.modules)
     more_details_html += (
-        f'<details style="background:#1a1a2e; border:1px solid #2a2a2a; '
+        f'<details style="background:var(--card); border:1px solid var(--line); '
         f'border-radius:8px; padding:0; margin-bottom:8px;">'
         f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
         f'display:flex; align-items:center; gap:10px;">'
-        f'<span style="color:#eee; font-size:0.85rem;">{t("analysis_details")}</span>'
-        f'<span style="background:#2563eb; color:white; font-size:0.68rem; font-weight:bold; '
+        f'<span style="color:var(--text); font-size:0.85rem;">{t("analysis_details")}</span>'
+        f'<span style="background:var(--accent); color:var(--ink); font-size:0.68rem; font-weight:bold; '
         f'padding:2px 10px; border-radius:10px;">{t("n_modules").format(n=module_count)}</span>'
         f'</summary>'
-        f'<div style="padding:14px; border-top:1px solid #2a2a2a;">'
+        f'<div style="padding:14px; border-top:1px solid var(--line);">'
         f'{raw_content}'
         f'</div></details>'
     )
@@ -440,9 +440,9 @@ def entities_panel_html(result: AnalysisResult, full_text: str, lang: str) -> st
         else:
             status_pill = ""
 
-        _row = "display:flex; padding:4px 0; border-bottom:1px solid #151515;"
-        _key = "color:#888; font-size:0.75rem; width:80px; flex-shrink:0;"
-        _val = "color:#ccc; font-size:0.75rem;"
+        _row = "display:flex; padding:4px 0; border-bottom:1px solid var(--line);"
+        _key = "color:var(--muted); font-size:0.75rem; width:80px; flex-shrink:0;"
+        _val = "color:var(--soft-text); font-size:0.75rem;"
 
         rows = ""
         if siren:
@@ -455,10 +455,10 @@ def entities_panel_html(result: AnalysisResult, full_text: str, lang: str) -> st
             rows += f'<div style="{_row}"><span style="{_key}">{t("label_creation_date")}</span><span style="{_val}">{creation}</span></div>'
 
         entities_html += (
-            f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+            f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
             f'padding:12px 16px; margin-bottom:8px;">'
             f'<div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">'
-            f'<span style="color:white; font-size:0.88rem; font-weight:bold;">{name}</span>'
+            f'<span style="color:var(--text); font-size:0.88rem; font-weight:bold;">{name}</span>'
             f'{status_pill}'
             f'</div>'
             f'{rows}'
@@ -467,11 +467,11 @@ def entities_panel_html(result: AnalysisResult, full_text: str, lang: str) -> st
         entity_count += 1
 
     # 2) Unverified entities: group all identifiers by SIREN into one card per entity
-    not_verified_pill = (f'<span style="background:#555; color:#ccc; font-size:0.62rem; '
+    not_verified_pill = (f'<span style="background:var(--chip); color:var(--muted); font-size:0.62rem; '
                          f'font-weight:bold; padding:2px 8px; border-radius:8px;">{t("status_not_verified")}</span>')
-    _row = "display:flex; padding:4px 0; border-bottom:1px solid #151515;"
-    _key = "color:#888; font-size:0.75rem; width:80px; flex-shrink:0;"
-    _val = "color:#ccc; font-size:0.75rem;"
+    _row = "display:flex; padding:4px 0; border-bottom:1px solid var(--line);"
+    _key = "color:var(--muted); font-size:0.75rem; width:80px; flex-shrink:0;"
+    _val = "color:var(--soft-text); font-size:0.75rem;"
 
     # Build one entity per unique SIREN, attaching all related identifiers
     # Key = SIREN (9 digits), Value = dict with all identifiers
@@ -527,10 +527,10 @@ def entities_panel_html(result: AnalysisResult, full_text: str, lang: str) -> st
             rows += f'<div style="{_row}"><span style="{_key}">{t("label_address")}</span><span style="{_val}">{html.escape(entity_address)}</span></div>'
 
         entities_html += (
-            f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+            f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
             f'padding:12px 16px; margin-bottom:8px;">'
             f'<div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">'
-            f'<span style="color:white; font-size:0.88rem; font-weight:bold;">{label}</span>'
+            f'<span style="color:var(--text); font-size:0.88rem; font-weight:bold;">{label}</span>'
             f'{not_verified_pill}'
             f'</div>'
             f'{rows}'
@@ -541,15 +541,15 @@ def entities_panel_html(result: AnalysisResult, full_text: str, lang: str) -> st
     # Show Entities panel if any entities were found
     if entity_count > 0:
         more_details_html += (
-            f'<details style="background:#1a1a2e; border:1px solid #2a2a2a; '
+            f'<details style="background:var(--card); border:1px solid var(--line); '
             f'border-radius:8px; padding:0; margin-bottom:8px;">'
             f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
             f'display:flex; align-items:center; gap:10px;">'
-            f'<span style="color:#eee; font-size:0.85rem;">{t("entities")}</span>'
-            f'<span style="background:#2563eb; color:white; font-size:0.68rem; font-weight:bold; '
+            f'<span style="color:var(--text); font-size:0.85rem;">{t("entities")}</span>'
+            f'<span style="background:var(--accent); color:var(--ink); font-size:0.68rem; font-weight:bold; '
             f'padding:2px 10px; border-radius:10px;">{t("n_entities").format(n=entity_count)}</span>'
             f'</summary>'
-            f'<div style="padding:14px; border-top:1px solid #2a2a2a;">'
+            f'<div style="padding:14px; border-top:1px solid var(--line);">'
             f'{entities_html}'
             f'</div></details>'
         )
@@ -579,9 +579,9 @@ def bank_panel_html(result: AnalysisResult, full_text: str, lang: str) -> str:
         bank_count = 0
         shown_ibans = set()
 
-        _row = "display:flex; padding:4px 0; border-bottom:1px solid #151515;"
-        _key = "color:#888; font-size:0.75rem; width:80px; flex-shrink:0;"
-        _val = "color:#ccc; font-size:0.75rem;"
+        _row = "display:flex; padding:4px 0; border-bottom:1px solid var(--line);"
+        _key = "color:var(--muted); font-size:0.75rem; width:80px; flex-shrink:0;"
+        _val = "color:var(--soft-text); font-size:0.75rem;"
 
         # 1) API-verified IBANs
         for iban_data in verified_ibans:
@@ -619,10 +619,10 @@ def bank_panel_html(result: AnalysisResult, full_text: str, lang: str) -> str:
             title_raw = "".join(c for c in title_raw if unicodedata.category(c) != "Mn")
             title = html.escape(title_raw).upper() if bank_name else t("bank_account").upper()
             bank_html += (
-                f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+                f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
                 f'padding:12px 16px; margin-bottom:8px;">'
                 f'<div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">'
-                f'<span style="color:white; font-size:0.88rem; font-weight:bold;">'
+                f'<span style="color:var(--text); font-size:0.88rem; font-weight:bold;">'
                 f'{title}</span>'
                 f'{status_pill}'
                 f'</div>'
@@ -631,7 +631,7 @@ def bank_panel_html(result: AnalysisResult, full_text: str, lang: str) -> str:
             )
 
         # 2) IBANs found in text but not API-verified
-        not_verified_pill = (f'<span style="background:#555; color:#ccc; font-size:0.62rem; '
+        not_verified_pill = (f'<span style="background:var(--chip); color:var(--muted); font-size:0.62rem; '
                              f'font-weight:bold; padding:2px 8px; border-radius:8px;">{t("status_not_verified")}</span>')
         for iban_str, is_checksum_valid, context in found_ibans:
             if iban_str in shown_ibans:
@@ -647,10 +647,10 @@ def bank_panel_html(result: AnalysisResult, full_text: str, lang: str) -> str:
             rows += f'<div style="{_row}"><span style="{_key}">{t("label_check")}</span><span style="{_val}">{checksum_note}</span></div>'
 
             bank_html += (
-                f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+                f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
                 f'padding:12px 16px; margin-bottom:8px;">'
                 f'<div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">'
-                f'<span style="color:white; font-size:0.88rem; font-weight:bold;">{t("bank_account")}</span>'
+                f'<span style="color:var(--text); font-size:0.88rem; font-weight:bold;">{t("bank_account")}</span>'
                 f'{not_verified_pill}'
                 f'</div>'
                 f'{rows}'
@@ -659,15 +659,15 @@ def bank_panel_html(result: AnalysisResult, full_text: str, lang: str) -> str:
 
         if bank_count > 0:
             more_details_html += (
-                f'<details style="background:#1a1a2e; border:1px solid #2a2a2a; '
+                f'<details style="background:var(--card); border:1px solid var(--line); '
                 f'border-radius:8px; padding:0; margin-bottom:8px;">'
                 f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
                 f'display:flex; align-items:center; gap:10px;">'
-                f'<span style="color:#eee; font-size:0.85rem;">{t("bank_information")}</span>'
-                f'<span style="background:#2563eb; color:white; font-size:0.68rem; font-weight:bold; '
+                f'<span style="color:var(--text); font-size:0.85rem;">{t("bank_information")}</span>'
+                f'<span style="background:var(--accent); color:var(--ink); font-size:0.68rem; font-weight:bold; '
                 f'padding:2px 10px; border-radius:10px;">{t("n_accounts_plural").format(n=bank_count) if bank_count > 1 else t("n_accounts").format(n=bank_count)}</span>'
                 f'</summary>'
-                f'<div style="padding:14px; border-top:1px solid #2a2a2a;">'
+                f'<div style="padding:14px; border-top:1px solid var(--line);">'
                 f'{bank_html}'
                 f'</div></details>'
             )
@@ -711,12 +711,12 @@ def mrz_panel_html(result: AnalysisResult, lang: str) -> str:
             badge_bg = "#28a745"
             badge_label = t("mrz_badge_valid")
 
-        _mrz_row = "display:flex; padding:4px 0; border-bottom:1px solid #151515;"
-        _mrz_key = "color:#888; font-size:0.75rem; width:160px; flex-shrink:0;"
-        _mrz_val = "color:#ccc; font-size:0.75rem;"
-        _mrz_val_bold = "color:white; font-size:0.75rem; font-weight:bold;"
-        _mrz_ok = "color:#28a745; margin-right:4px;"
-        _mrz_warn = "color:#f59e0b; margin-right:4px;"
+        _mrz_row = "display:flex; padding:4px 0; border-bottom:1px solid var(--line);"
+        _mrz_key = "color:var(--muted); font-size:0.75rem; width:160px; flex-shrink:0;"
+        _mrz_val = "color:var(--soft-text); font-size:0.75rem;"
+        _mrz_val_bold = "color:var(--text); font-size:0.75rem; font-weight:bold;"
+        _mrz_ok = "color:var(--ok); margin-right:4px;"
+        _mrz_warn = "color:var(--amber); margin-right:4px;"
 
         # --- Champs principaux MRZ ---
         mrz_rows = ""
@@ -893,7 +893,7 @@ def mrz_panel_html(result: AnalysisResult, lang: str) -> str:
 
         # --- Assembler le panneau complet ---
         mrz_inner = (
-            f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+            f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
             f'padding:12px 16px; margin-bottom:8px;">'
             f'{mrz_rows}'
             f'</div>'
@@ -901,9 +901,9 @@ def mrz_panel_html(result: AnalysisResult, lang: str) -> str:
 
         if coherence_rows:
             mrz_inner += (
-                f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+                f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
                 f'padding:12px 16px; margin-bottom:8px;">'
-                f'<p style="color:#888; font-size:0.72rem; font-weight:bold; margin:0 0 6px 0;">'
+                f'<p style="color:var(--muted); font-size:0.72rem; font-weight:bold; margin:0 0 6px 0;">'
                 f'{t("mrz_coherence_title")}</p>'
                 f'{coherence_rows}'
                 f'</div>'
@@ -911,25 +911,25 @@ def mrz_panel_html(result: AnalysisResult, lang: str) -> str:
 
         if photo_rows:
             mrz_inner += (
-                f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+                f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
                 f'padding:12px 16px; margin-bottom:0;">'
-                f'<p style="color:#888; font-size:0.72rem; font-weight:bold; margin:0 0 6px 0;">'
+                f'<p style="color:var(--muted); font-size:0.72rem; font-weight:bold; margin:0 0 6px 0;">'
                 f'{t("mrz_scan_auth_title")}</p>'
                 f'{photo_rows}'
                 f'</div>'
             )
 
         more_details_html += (
-            f'<details open style="background:#0a1e3a; border:1px solid #2563eb; '
+            f'<details open style="background:var(--accent-soft); border:1px solid var(--accent); '
             f'border-radius:8px; padding:0; margin-bottom:8px;">'
             f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
             f'display:flex; align-items:center; gap:10px;">'
-            f'<span style="color:#eee; font-size:0.85rem;">{t("mrz_zone_title")}</span>'
+            f'<span style="color:var(--text); font-size:0.85rem;">{t("mrz_zone_title")}</span>'
             f'<span style="background:{badge_bg}; color:white; font-size:0.68rem; font-weight:bold; '
             f'padding:2px 10px; border-radius:10px;">{badge_label}</span>'
-            f'<span style="color:#888; font-size:0.72rem;">{html.escape(doc_type_label)}</span>'
+            f'<span style="color:var(--muted); font-size:0.72rem;">{html.escape(doc_type_label)}</span>'
             f'</summary>'
-            f'<div style="padding:14px; border-top:1px solid #2563eb;">'
+            f'<div style="padding:14px; border-top:1px solid var(--accent);">'
             f'{mrz_inner}'
             f'</div></details>'
         )
@@ -947,25 +947,46 @@ def _detail_section(title: str, intro: str, body_html: str) -> str:
     return (
         '<section style="margin-top:1.6rem;">'
         + SECTION_TITLE.format(esc(title))
-        + f'<p style="color:#888; font-size:0.8rem; line-height:1.5; margin:0 0 0.7rem 0;">{esc(intro)}</p>'
+        + f'<p style="color:var(--muted); font-size:0.8rem; line-height:1.5; margin:0 0 0.7rem 0;">{esc(intro)}</p>'
         + body_html
         + '</section>'
     )
 
 
-def all_details_html(bars_html: str, issues: str, file_panels: str,
-                     technical_panels: str, lang: str, has_score: bool = True) -> str:
-    """
-    The single fold holding everything below the verdict.
+_STATUS_COLOR = {"bad": "var(--red)", "warn": "var(--amber)", "ok": "var(--ok)", "na": "var(--line)"}
 
-    The page opens on the verdict and the preview only; a reader who wants
-    the evidence opens this block. It answers four questions in order,
-    each a titled section with one line of explanation:
+
+def _check_result(status: str, problems: int, t) -> str:
+    """Right side of a check row: "2 problèmes", "OK", "Non applicable"."""
+    if status in ("bad", "warn"):
+        return t("check_problems_one") if problems == 1 else t("check_problems_many").format(n=problems)
+    return t("check_ok") if status == "ok" else t("check_na")
+
+
+def _checks_summary(checks: list[tuple[str, str, int]]) -> str:
+    """Coloured dots with a count per status, for the fold's title line."""
+    parts = []
+    for status in ("bad", "warn", "ok", "na"):
+        count = sum(1 for _, s, _ in checks if s == status)
+        if count:
+            parts.append(f'<span class="tf-dots-item"><span class="tf-dot" style="background:{_STATUS_COLOR[status]}"></span>{count}</span>')
+    return f'<span class="tf-hidephone tf-dots">{"".join(parts)}</span>'
+
+
+def all_details_html(bars_html: str, issues: str, file_panels: str,
+                     technical_panels: str, lang: str, has_score: bool = True,
+                     checks: list[tuple[str, str, int]] | None = None) -> str:
+    """
+    The single fold at the bottom of the page: every check, then the evidence.
+
+    Its title counts the checks ("14 checks run", coloured dots per status).
+    Inside, one row per check (viewmodel.module_checks), then four titled
+    sections, each with one line of explanation:
 
         Why this score?          the four bars
         Every point found        each point, foldable to its raw data
         What the file contains   history, companies, bank, 2D-Doc, MRZ
-        Going further            the result of each check
+        Going further            the raw result of each check
 
     The caveat about the score closes the block, as a note.
 
@@ -976,25 +997,34 @@ def all_details_html(bars_html: str, issues: str, file_panels: str,
             (may be empty).
         technical_panels: The per-check panel (may be empty).
         lang: "fr" or "en".
+        has_score: False on an UNVERIFIABLE result (no caveat to give).
+        checks: viewmodel.module_checks() of the result.
 
     Returns:
         The fold as an HTML string.
     """
     t = translator(lang)
+    checks = checks or []
+    check_rows = "".join(
+        f'<div class="tf-row"><span style="display:inline-flex; gap:8px; align-items:center">'
+        f'<span class="tf-dot" style="background:{_STATUS_COLOR[status]}"></span>{esc(t(f"check_{name}"))}</span>'
+        f'<span class="tf-muted" style="text-align:right">{_check_result(status, problems, t)}</span></div>'
+        for name, status, problems in checks
+    )
     body = (
-        _detail_section(t("detail_why_title"), t("detail_why_intro"),
-                        f'<div style="max-width:440px;">{bars_html}</div>')
+        check_rows
+        + _detail_section(t("detail_why_title"), t("detail_why_intro"),
+                          f'<div style="max-width:440px;">{bars_html}</div>')
         + _detail_section(t("detail_points_title"), t("detail_points_intro"), issues)
         + _detail_section(t("detail_file_title"), t("detail_file_intro"), file_panels)
         + _detail_section(t("detail_tech_title"), t("detail_tech_intro"), technical_panels)
-        + (f'<p style="color:#888; font-size:0.8rem; line-height:1.5; margin:1.6rem 0 0 0;">'
+        + (f'<p style="color:var(--muted); font-size:0.8rem; line-height:1.5; margin:1.6rem 0 0 0;">'
            f'{esc(t("score_caveat"))}</p>' if has_score else "")
     )
+    title = t("n_checks_done").format(n=len(checks)) if checks else t("show_all_details")
     return (
-        '<details class="tf-all-details" style="margin-top:1.5rem;">'
-        '<summary class="tf-disclosure tf-disclosure-large">'
-        f'<span class="tf-when-closed">{esc(t("show_all_details"))}</span>'
-        f'<span class="tf-when-open">{esc(t("hide_all_details"))}</span></summary>'
-        f'{body}'
+        '<details class="tf-all-details">'
+        f'<summary>{esc(title)}{_checks_summary(checks)}<span class="tf-chev">▸</span></summary>'
+        f'<div class="tf-foldbody">{body}</div>'
         '</details>'
     )

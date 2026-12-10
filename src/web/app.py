@@ -70,6 +70,7 @@ from src.web.documents import (
     to_document,
 )
 from src.web.store import TTLStore
+from src.web.viewmodel import module_checks
 from src.web.views import actions, details, errors, findings, properties, verdict
 from src.web.views import batch as batch_views
 from src.web.views.links import GUIDES, TOOLS
@@ -427,7 +428,7 @@ def _demo_document(lang: str) -> StoredDocument | None:
     return document
 
 
-def _results_blocks(document: StoredDocument, lang: str) -> dict:
+def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
     """Every HTML block of the results page, built by src/web/views."""
     result, view = document.result, document.view
     summary = summary_for(document, lang)
@@ -440,15 +441,20 @@ def _results_blocks(document: StoredDocument, lang: str) -> dict:
         + twod_pdf_panel_html(document.twod_docs, document.twod_signatures, lang)
         + details.mrz_panel_html(result, lang)
     )
+    t = translator(lang)
+    meta = actions.meta_line(t(f"doctype_{result.document_type}"), view.page_count,
+                             result.analysis_time_ms, document.analysed_at, lang, demo=document.demo)
     blocks = {
         "print_header": verdict.print_header_html(document.name, result.file_hash, document.analysed_at, lang),
-        "gauge": verdict.gauge_html(result, summary, lang),
+        "top_row": actions.top_row_html(document.name, meta, _url(f"/r/{token}/report.json", lang=lang),
+                                        lang, demo=document.demo),
+        "score_card": verdict.score_card_html(result, summary, lang),
+        "reasons": findings.reasons_html(result, view, lang),
         "feedback_question": actions.feedback_question_html(lang),
         "feedback_thanks": actions.feedback_thanks_html(lang),
         "feedback_privacy": actions.feedback_privacy_html(lang),
-        "summary": findings.summary_html(result, view, lang),
-        "new_analysis": actions.new_analysis_link_html(lang, demo=document.demo),
-        "print_button": actions.print_button_html(lang),
+        "history": findings.history_html(view, lang),
+        "properties_label": properties.properties_label_html(view, lang),
         "properties": properties.file_properties_html(view, lang),
         "all_details": details.all_details_html(
             findings.evidence_bars_html(result, lang),
@@ -457,6 +463,7 @@ def _results_blocks(document: StoredDocument, lang: str) -> dict:
             details.modules_panel_html(result, lang),
             lang,
             has_score=result.band != "UNVERIFIABLE",
+            checks=module_checks(result),
         ),
     }
     return {name: Markup(html) for name, html in blocks.items()}
@@ -465,7 +472,7 @@ def _results_blocks(document: StoredDocument, lang: str) -> dict:
 def _results_page(request: Request, token: str, document: StoredDocument, lang: str) -> HTMLResponse:
     """The results page of one stored document."""
     try:
-        blocks = _results_blocks(document, lang)
+        blocks = _results_blocks(document, token, lang)
     except Exception:
         # The analyzer isolates each detection module, but nothing guards the
         # rendering: one odd flag detail must show the usual card, not a
@@ -489,7 +496,7 @@ def _results_page(request: Request, token: str, document: StoredDocument, lang: 
         batch_url=batch_url,
         page_count=page_count,
         page_number=page_number,
-        report_url=_url(f"/r/{token}/report.json", lang=lang),
+        themable=True,
         vote=document.vote,
         comment_sent=document.comment_sent,
         max_comment_chars=MAX_COMMENT_CHARS,

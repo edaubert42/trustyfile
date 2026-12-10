@@ -6,9 +6,9 @@ import html
 
 # Section heading used across the results page ("SUMMARY", "DETECTED ISSUES"
 # ...). A template: call SECTION_TITLE.format(title).
-SECTION_TITLE = ('<span style="color:white; font-size:0.95rem; font-weight:bold; '
+SECTION_TITLE = ('<span style="color:var(--text); font-size:0.95rem; font-weight:bold; '
                  'text-transform:uppercase; letter-spacing:0.5px;">{}</span>'
-                 '<hr style="border:none; border-top:1px solid #2a2a2a; margin:6px 0 8px 0;">')
+                 '<hr style="border:none; border-top:1px solid var(--line); margin:6px 0 8px 0;">')
 
 # One colour per finding severity (pills and dots).
 SEVERITY_COLORS = {
