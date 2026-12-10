@@ -174,10 +174,9 @@ def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
     """
     "Why": the few most severe findings, numbered like the boxes on the preview.
 
-    A reason with a region on the page shows the same number as its box
-    (src/preview.py draws it); one without shows a dot, since a number with
-    no counterpart on the page would confuse. Every other finding is in the
-    checks fold at the bottom of the page.
+    Each reason shows its position; a reason with a region on the page has
+    the same number on its box (src/preview.py draws it, the located reasons
+    come first). Every other finding is in the checks fold at the bottom.
 
     Args:
         result: The analysis (band, document type).
@@ -189,7 +188,7 @@ def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
     """
     t = translator(lang)
     rows = ""
-    for flag, number in zip(view.reasons, view.reason_numbers):
+    for number, flag in enumerate(view.reasons, start=1):
         title, description = _title_and_description(get_flag_sentence(flag, lang), lang)
         if flag.code in GENUINE_CODES:
             badge_class, pill = "p-ok", ""
@@ -200,7 +199,7 @@ def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
         description_html = f'<div class="tf-reason-text">{esc(description)}</div>' if description else ""
         rows += (
             '<div class="tf-reason">'
-            f'<span class="tf-num {badge_class}">{number if number is not None else "&bull;"}</span>'
+            f'<span class="tf-num {badge_class}">{number}</span>'
             '<div style="min-width:0; flex:1">'
             f'<div class="tf-reason-head"><b>{esc(title)}</b>{pill}</div>'
             f'{description_html}</div></div>'

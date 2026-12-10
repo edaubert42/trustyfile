@@ -4,27 +4,32 @@ WHY A GENERATED, FICTITIOUS INVOICE
 
 The real corpus under samples/ is gitignored because it holds genuine
 documents. The demo needs something a first-time visitor can analyse without
-uploading anything, that ships with the repo, and that shows the detector
-doing its job. So this script builds an invoice for a company that does not
-exist, then tampers with it the way a fraudster would — and every anomaly is
-one the app is meant to catch:
+uploading anything, that ships with the repo, and that shows as many of the
+detector's features as one page can: boxes on the preview, the recovered
+original behind the before/after bar, an edit history, a doubtful producer.
+So this script builds an invoice for a company that does not exist, written
+by "Microsoft Word", then edits it three times in "iLovePDF", the way a
+fraudster would. Each edit is a PDF incremental update, so every earlier
+version stays in the file:
 
-1. The total is changed AFTER the first save, through a PDF incremental
-   update (a second revision appended to the file). A PDF keeps both
-   versions; the structure module diffs them and the overlay module sees the
-   new text drawn over the old.
-2. The VAT number's key does not match the SIRET printed next to it
-   (SIREN 732 829 320 implies key 44; the invoice prints 40).
-3. The IBAN's mod-97 check digits are wrong (one digit changed).
+1. The total is covered with a white box and retyped: 1 025,00 € -> 2 025,00 €
+   (overlay module; the structure module diffs the revisions).
+2. The date is covered and retyped in another font: 04/11/2026 -> 14/11/2026
+   (font module: a font change in the middle of a line).
+3. A change with no text (a white box over an empty corner), 18 days later.
+
+The layout and the figures are the ones of the results-page mockup (RV12), so
+the demo, the landing's preview card and the mockup tell the same story.
 
 Usage:
-    .venv/bin/python scripts/make_demo_invoice.py   # writes public/static/demo/facture-exemple.pdf
+    venv/bin/python scripts/make_demo_invoice.py   # writes public/static/demo/facture-exemple.pdf
 
 The file is committed; rerun only when the content changes.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -35,96 +40,157 @@ from build_corpus import stamp_issuer_header
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
 
-# Fictitious issuer. 732 829 320 is the textbook example SIREN (Luhn-valid,
-# not registered), so the INSEE lookup, when enabled, reports it as not found.
-# Fixed dates (PDF date syntax: D:YYYYMMDDHHmmSS+HH'mm'), so the file is
-# reproducible and the results page has something to show: created the day of
-# the invoice, modified two days later when the total is retyped. Without
-# them the sample showed "—" for both dates, which a real document rarely does.
-CREATED_AT = "D:20260812093000+02'00'"
-MODIFIED_AT = "D:20260814174500+02'00'"
+# Fixed dates (PDF syntax D:YYYYMMDDHHmmSS+HH'mm'), so the file is reproducible;
+# UTC, the zone the results page shows times in.
+CREATED_AT = "D:20261114091200+00'00'"
+# The three iLovePDF saves: the same day, then 18 days later.
+EDITED_AT = ("D:20261114093400+00'00'", "D:20261114094100+00'00'", "D:20261202214700+00'00'")
+EDITOR = "iLovePDF"
 
-ORIGINAL_TOTAL = "1 200,00 EUR"
-TAMPERED_TOTAL = "2 200,00 EUR"
+ORIGINAL_TOTAL, TAMPERED_TOTAL = "1 025,00 €", "2 025,00 €"
+ORIGINAL_DATE, TAMPERED_DATE = "04/11/2026", "14/11/2026"
 
-# (label, amount, size, bold). Amounts are written as their own text objects
-# in a right-hand column, as invoicing software does — which is also what lets
-# the overlay detector see a cover box that swallows the whole amount span.
-AMOUNT_X = 380.0
-LINES = [
-    ("FACTURE N° 2026-0912", None, 16, True),
-    ("Exemple Services SAS", None, 11, True),
-    ("12 rue de l'Exemple, 75000 Paris", None, 10, False),
-    ("SIRET : 732 829 320 00074", None, 10, False),
-    ("TVA intracommunautaire : FR40 732 829 320", None, 10, False),
-    ("", None, 10, False),
-    ("Client : Société Fictive SARL", None, 10, False),
-    ("Date : 12/08/2026", None, 10, False),
-    ("Échéance : 11/09/2026", None, 10, False),
-    ("", None, 10, False),
-    ("Prestation de conseil (10 jours)", None, 10, False),
-    ("Montant HT", "1 000,00 EUR", 10, False),
-    ("TVA 20 %", "200,00 EUR", 10, False),
-    ("Total TTC", ORIGINAL_TOTAL, 11, True),
-    ("", None, 10, False),
-    ("Coordonnées bancaires", None, 10, True),
-    ("IBAN : FR76 3000 6000 0112 3456 7890 180", None, 10, False),
-    ("BIC : AGRIFRPP", None, 10, False),
-]
+# Page and positions are the mockup's paper (1:1.3, 11 px text) scaled to an
+# A4 width: the results page shows it at 521 px, 0.876 px per pt.
+WIDTH, HEIGHT = 595, 773
+LEFT, RIGHT = 39.0, 568.0
+BODY = 12.5   # pt, the mockup's 11 px
+DATE_Y, TOTAL_Y = 94.0, 373.5   # baselines of the two retyped fields
+# A label the content module reads as the invoice date ("Date indiquée" row).
+DATE_LABEL = "Date de facture : "
+INK, GREY, LINE = (0.11, 0.15, 0.2), (0.42, 0.46, 0.53), (0.84, 0.87, 0.9)
+
+
+FONTS = {"regular": "helv", "bold": "hebo", "serif": "tiro"}   # PDF standard fonts
+# PyMuPDF writes the standard fonts in WinAnsiEncoding, where "€" is byte 0x80,
+# but its text conversion has no euro sign. So "€" goes in as "¤" (0xA4, unused
+# on the invoice) and _fix_euro swaps the byte in the page's content streams.
+EURO_STANDIN = "¤"
+
+
+def _text(page: pymupdf.Page, x: float | None, y: float, text: str, size: float = BODY,
+          font: str = "regular", color=INK) -> None:
+    """Write one text object; x=None puts its right edge on the right margin."""
+    if x is None:
+        x = RIGHT - pymupdf.get_text_length(text, fontname=FONTS[font], fontsize=size)
+    page.insert_text((x, y), text.replace("€", EURO_STANDIN), fontsize=size,
+                     fontname=FONTS[font], color=color)
+
+
+def _fix_euro(doc: pymupdf.Document, page: pymupdf.Page) -> None:
+    """Turn every stand-in 0xA4 byte of the page's hex text strings into 0x80 ("€")."""
+    def swap(match: re.Match) -> bytes:
+        pairs = [match[1][i:i + 2] for i in range(0, len(match[1]), 2)]
+        return b"<" + b"".join(b"80" if pair == b"a4" else pair for pair in pairs) + b">"
+
+    for xref in page.get_contents():
+        stream = doc.xref_stream(xref)
+        fixed = re.sub(rb"<([0-9a-f]+)>", swap, stream)
+        if fixed != stream:   # untouched streams stay out of the incremental update
+            doc.update_stream(xref, fixed)
+
+
+def _retype(page: pymupdf.Page, old: str, new: str, y: float, size: float, font: str) -> None:
+    """Cover `old` with a white box and write `new` on top, right-aligned like it.
+
+    Args:
+        y, size: Baseline and size of the old text, as written by build().
+    """
+    rect = page.search_for(old)[0] + (-1.5, -1.5, 1.5, 1.5)
+    page.draw_rect(rect, color=None, fill=(1, 1, 1))
+    _text(page, None, y, new, size, font)
+
+
+def _retype_date_line(page: pymupdf.Page) -> None:
+    """Delete the date line (no cover box) and retype it, the new date in another font.
+
+    The whole line is written again, as an editor rewrites the line it edits:
+    the label keeps its font, the typed date falls back to Times.
+    """
+    page.add_redact_annot(page.search_for(DATE_LABEL + ORIGINAL_DATE)[0], fill=False)
+    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE,
+                          graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
+    date_x = RIGHT - pymupdf.get_text_length(TAMPERED_DATE, fontname=FONTS["serif"], fontsize=BODY)
+    label_x = date_x - pymupdf.get_text_length(DATE_LABEL, fontname=FONTS["regular"], fontsize=BODY)
+    _text(page, label_x, DATE_Y, DATE_LABEL)
+    _text(page, date_x, DATE_Y, TAMPERED_DATE, font="serif")
 
 
 def build(out: Path = OUT) -> Path:
-    """Write the two-revision demo invoice and return its path."""
+    """Write the demo invoice (the original and its three edits) and return its path."""
     doc = pymupdf.open()
-    page = doc.new_page()
-    y = 72.0
-    total_y = None
-    for text, amount, size, bold in LINES:
-        font = "hebo" if bold else "helv"
-        if text:
-            page.insert_text((72, y), text, fontsize=size, fontname=font)
-        if amount:
-            page.insert_text((AMOUNT_X, y), amount, fontsize=size, fontname=font)
-        if text == "Total TTC":
-            total_y = y
-        y += size * 1.7
+    page = doc.new_page(width=WIDTH, height=HEIGHT)
+
+    # Header: logo tile and issuer on the left, title, number and date on the right.
+    page.draw_rect(pymupdf.Rect(LEFT, 30, LEFT + 39, 69), color=None, fill=(0.79, 0.84, 0.91),
+                   radius=0.24)
+    _text(page, LEFT, 90, "Atelier Dupont", 13.7, "bold")
+    _text(page, LEFT, 110, "12 rue des Lilas, 69003 Lyon", color=GREY)
+    _text(page, None, 52.5, "FACTURE", 20.5, "bold")
+    _text(page, None, 74, "N° F-2026-1142", color=GREY)
+    # "Date :" and the date are two text objects, as invoicing software writes
+    # a label and a field: the retyped date then changes font mid-line.
+    date_x = RIGHT - pymupdf.get_text_length(ORIGINAL_DATE, fontname="helv", fontsize=BODY)
+    _text(page, date_x - pymupdf.get_text_length(DATE_LABEL, fontname="helv", fontsize=BODY),
+          DATE_Y, DATE_LABEL)
+    _text(page, date_x, DATE_Y, ORIGINAL_DATE)
+
+    _text(page, LEFT, 154, "Client : Société Martin · 8 avenue Foch, 75116 Paris", color=GREY)
+
+    # Lines table: a rule above each row, text 22 pt below it.
+    rows = (("Désignation", "Montant HT", "bold"),
+            ("Rénovation salle de bain", "1 450,00 €", "regular"),
+            ("Fournitures", "237,50 €", "regular"))
+    rule = 177.0
+    for label, amount, font in rows:
+        page.draw_line((LEFT, rule), (RIGHT, rule), color=LINE, width=0.9)
+        _text(page, LEFT, rule + 21.5, label, font=font)
+        _text(page, None, rule + 21.5, amount, font=font)
+        rule += 36
+    page.draw_line((LEFT, rule), (RIGHT, rule), color=LINE, width=0.9)
+
+    # Totals, right-hand block.
+    for label, amount, font, size, y in (("Total HT", "1 687,50 €", "regular", BODY, 317.5),
+                                         ("TVA 20 %", "337,50 €", "regular", BODY, 343.0),
+                                         ("Total TTC", ORIGINAL_TOTAL, "bold", 14.8, TOTAL_Y)):
+        _text(page, 261.5, y, label, size, font)
+        _text(page, None, y, amount, size, font)
+
+    # Above the bottom strip, where the results page labels the two layers.
+    _text(page, LEFT, HEIGHT - 80, "Paiement à 30 jours par virement. Merci de votre confiance.",
+          10, color=GREY)
+
     doc.set_metadata({
-        "producer": "Exemple Facturation 3.2",
-        "creator": "Exemple Facturation",
-        "title": "Facture 2026-0912",
+        "producer": "Microsoft Word",
+        "creator": "Microsoft Word",
+        "title": "Facture F-2026-1142",
         "creationDate": CREATED_AT,
-        "modDate": CREATED_AT,  # untouched so far: same as the creation
+        "modDate": CREATED_AT,
     })
+    _fix_euro(doc, page)
     doc.save(out, garbage=0, deflate=True)
     doc.close()
 
-    # Revision 2: cover the original total with a white box and write the new
-    # one on top, saved as an incremental update so revision 1 stays in the
-    # file — exactly what a quick edit in a PDF editor leaves behind.
-    doc = pymupdf.open(out)
-    page = doc[0]
-    assert total_y is not None
-    # Cover exactly the original amount's box (plus a hair), as an editor's
-    # "white rectangle" tool would, then retype on top.
-    original = next(
-        span for block in page.get_text("dict")["blocks"] if block.get("type") == 0
-        for line in block["lines"] for span in line["spans"] if span["text"] == ORIGINAL_TOTAL
+    edits = (
+        lambda p: _retype(p, ORIGINAL_TOTAL, TAMPERED_TOTAL, TOTAL_Y, 14.8, "bold"),
+        _retype_date_line,
+        # No text this time: a white box over the empty bottom corner.
+        lambda p: p.draw_rect(pymupdf.Rect(RIGHT - 120, HEIGHT - 26, RIGHT, HEIGHT - 12),
+                              color=None, fill=(1, 1, 1)),
     )
-    rect = pymupdf.Rect(*original["bbox"]) + (-1.5, -1.5, 1.5, 1.5)
-    page.draw_rect(rect, color=None, fill=(1, 1, 1))
-    page.insert_text((AMOUNT_X, total_y), TAMPERED_TOTAL, fontsize=11, fontname="hebo")
-    # An editor updates the modification date when it saves. set_metadata
-    # replaces the whole dictionary, so start from the existing one.
-    metadata = dict(doc.metadata)
-    metadata["modDate"] = MODIFIED_AT
-    doc.set_metadata(metadata)
-    doc.save(out, incremental=True, encryption=pymupdf.PDF_ENCRYPT_KEEP)
-    doc.close()
-    # The invoice stands for a file the issuer's billing software wrote, but
-    # PyMuPDF builds it, and PyMuPDF's header bytes under another tool's name
-    # read as a rewritten file (PROVENANCE_WRITER_UNVERIFIED): a finding about
-    # this script, not about the forgery the demo shows. Same-length swap, so
-    # both revisions' byte offsets stay valid.
+    for edit, when in zip(edits, EDITED_AT):
+        doc = pymupdf.open(out)
+        edit(doc[0])
+        metadata = dict(doc.metadata)   # set_metadata replaces the whole dictionary
+        metadata.update(producer=EDITOR, modDate=when)
+        doc.set_metadata(metadata)
+        _fix_euro(doc, doc[0])
+        doc.save(out, incremental=True, encryption=pymupdf.PDF_ENCRYPT_KEEP)
+        doc.close()
+
+    # PyMuPDF's header bytes under another tool's name read as a rewritten file
+    # (PROVENANCE_WRITER_UNVERIFIED): a finding about this script, not about the
+    # forgery the demo shows. Same-length swap, every byte offset stays valid.
     stamp_issuer_header(str(out))
     return out
 

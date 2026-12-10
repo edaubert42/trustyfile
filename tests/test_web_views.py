@@ -37,7 +37,6 @@ def test_view_model_gathers_what_the_page_shows(demo):
     assert view.file_hash == result.file_hash
     assert view.page_count >= 1
     assert view.all_flags, "the sample invoice is tampered: it has findings"
-    assert len(view.reasons) == len(view.reason_numbers)
     assert view.virustotal is None          # no lookup function given
 
 
@@ -52,12 +51,13 @@ def test_view_model_calls_the_virustotal_lookup_once_with_the_hash(demo):
 
 def test_doubtful_properties_name_the_rows_and_why(demo):
     _, view = demo
-    # The sample was modified 2 days after its creation, by a desktop tool.
-    assert doubtful_properties(view) == {"label_modification_date": ("prop_reason_days_after", {"days": 2})}
-    online = DocumentView(**{**view.__dict__, "virustotal": {"status": "malicious"},
-                             "all_flags": [Flag("high", "META_ONLINE_CONVERTER", "iLovePDF")]})
-    doubts = doubtful_properties(online)
-    assert doubts["label_producer"] == ("prop_reason_META_ONLINE_CONVERTER", {})
+    # The sample was modified 18 days after its creation, in iLovePDF.
+    assert doubtful_properties(view) == {
+        "label_modification_date": ("prop_reason_days_after", {"days": 18}),
+        "label_producer": ("prop_reason_META_ONLINE_CONVERTER", {}),
+    }
+    flagged = DocumentView(**{**view.__dict__, "virustotal": {"status": "malicious"}})
+    doubts = doubtful_properties(flagged)
     assert doubts["label_virustotal"] == ("prop_reason_vt_malicious", {})
     for reason, _ in doubts.values():   # every reason has its sentence
         assert translate(reason, "fr") != reason and translate(reason, "en") != reason

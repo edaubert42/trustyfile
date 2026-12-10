@@ -116,7 +116,7 @@ def test_analyze_returns_the_report_for_the_demo_invoice(client):
     assert report["band"] == "SUSPICIOUS", "the demo invoice is built to be SUSPICIOUS"
     assert isinstance(report["trust_score"], int)
     codes = {f["code"] for m in report["modules"] for f in m["flags"]}
-    assert {"OVERLAY_COVER_AND_RETYPE", "CONTENT_INVALID_VAT", "CONTENT_INVALID_IBAN"} <= codes
+    assert {"OVERLAY_COVER_AND_RETYPE", "META_ONLINE_CONVERTER"} <= codes
     # UTC, ISO 8601, to the second: an API answer must not depend on the
     # server's local clock the way the UI's display string may.
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00", report["analysed_at"])

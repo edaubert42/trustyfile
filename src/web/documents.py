@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 
 from src.analyzer import TrustyFileAnalyzer
 from src.batch import BatchItem, analyse_document
-from src.before_after import RecoveredVersion, find_recovered_version, render_version_page
+from src.before_after import RecoveredVersion, find_recovered_version
 from src.models import AnalysisResult
 from src.pipeline import temporary_pdf
 from src.preview import collect_evidence_boxes, collect_numbered_boxes, render_pdf_page
@@ -211,6 +211,16 @@ def summary_for(document: StoredDocument, lang: str) -> AnalysisSummary:
     return document.summaries[lang]
 
 
+def _highlights(document: StoredDocument, page_index: int) -> tuple[list, list]:
+    """The tamper regions of one page and the numbered reasons' boxes on it."""
+    boxes = collect_evidence_boxes(document.result, page_index)
+    numbered = collect_numbered_boxes(document.view.reasons, page_index)
+    # Located text findings are not in `result`: highlight them too, so
+    # a numbered badge never floats next to plain text.
+    boxes += [bbox for bbox, _number in numbered if bbox not in boxes]
+    return boxes, numbered
+
+
 def page_png(document: StoredDocument, page_index: int) -> bytes:
     """
     One preview page as PNG, with the tamper regions highlighted.
@@ -223,11 +233,7 @@ def page_png(document: StoredDocument, page_index: int) -> bytes:
         page_index: 0-based; the caller checks it against `view.page_count`.
     """
     if page_index not in document.pages:
-        boxes = collect_evidence_boxes(document.result, page_index)
-        numbered = collect_numbered_boxes(document.view.reasons, page_index)
-        # Located text findings are not in `result`: highlight them too, so
-        # a numbered badge never floats next to plain text.
-        boxes += [bbox for bbox, _number in numbered if bbox not in boxes]
+        boxes, numbered = _highlights(document, page_index)
         with temporary_pdf(document.data) as path:
             document.pages[page_index] = render_pdf_page(
                 path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered,
@@ -240,14 +246,17 @@ def original_png(document: StoredDocument, page_index: int) -> bytes:
     One page of the earlier version as PNG, kept once rendered: the "before"
     layer the results page lays over the preview.
 
-    Drawn without highlights: the preview under it keeps its own.
+    Highlighted like the preview, so a box stays in place when the slider
+    uncovers the original: what was there before sits inside it.
 
     Args:
         document: A stored document whose `recovered` is set.
         page_index: 0-based; the caller checks it is in `recovered.pages`.
     """
     if page_index not in document.version_pages:
-        document.version_pages[page_index] = render_version_page(
-            document.data, document.recovered.end, page_index, zoom=PREVIEW_ZOOM,
-        )
+        boxes, numbered = _highlights(document, page_index)
+        with temporary_pdf(document.data[:document.recovered.end]) as path:
+            document.version_pages[page_index] = render_pdf_page(
+                path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered,
+            )
     return document.version_pages[page_index]

@@ -135,7 +135,7 @@ def take_screenshots(browser, app_url: str) -> None:
     page.screenshot(
         path=str(SCREENSHOT_DIR / "preview.png"),
         clip={"x": preview["x"], "y": preview["y"],
-              "width": preview["width"], "height": preview["height"] * 0.48},
+              "width": preview["width"], "height": preview["height"] * 0.56},
     )
 
     score = page.locator(".tf-score").bounding_box()

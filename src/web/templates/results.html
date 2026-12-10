@@ -19,13 +19,13 @@
                     </div>
 {% endif %}
 {% if changed_pages %}
-                    <div class="tf-preview tf-ba{% if page_number not in changed_pages %} tf-ba-off{% endif %}" style="--pos:50%"
+                    <div class="tf-preview tf-ba{% if page_number not in changed_pages %} tf-ba-off{% endif %}" style="--pos:58%"
                          data-pages="{{ changed_pages|join(',') }}" data-src="/r/{{ token }}/original/">
                         <img id="tf-preview-img" src="/r/{{ token }}/page/{{ page_number }}.png" alt="{{ t('preview') }}">
                         <img class="tf-ba-original" src="/r/{{ token }}/original/{{ page_number if page_number in changed_pages else changed_pages[0] }}.png" alt="{{ t('before_after_original') }}">
                         <span class="tf-ba-label tf-ba-label-left">{{ t('before_after_submitted') }}</span>
                         <span class="tf-ba-label tf-ba-label-right">{{ t('before_after_original') }}</span>
-                        <input class="tf-ba-range" type="range" min="0" max="100" value="50" aria-label="{{ t('before_after_slider') }}">
+                        <input class="tf-ba-range" type="range" min="0" max="100" value="58" aria-label="{{ t('before_after_slider') }}">
                         <span class="tf-ba-bar" aria-hidden="true"><span class="tf-ba-handle">&#9666;&#9656;</span></span>
                     </div>
                     <p class="tf-ba-note">{{ t('before_after_note') }}</p>

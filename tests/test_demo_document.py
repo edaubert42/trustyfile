@@ -16,10 +16,12 @@ DEMO = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
 sys.path.insert(0, str(ROOT / "scripts"))
 
 EXPECTED_CODES = {
-    "OVERLAY_COVER_AND_RETYPE",   # the total covered and retyped in revision 2
-    "STRUCT_INCREMENTAL_UPDATES",  # that second revision itself
-    "CONTENT_INVALID_VAT",         # key 40 printed, 44 implied by the SIREN
-    "CONTENT_INVALID_IBAN",        # one digit changed in the IBAN
+    "OVERLAY_COVER_AND_RETYPE",        # edit 1: the total covered and retyped
+    "OVERLAY_REVISION_VALUE_CHANGED",  # edit 2: the date differs between revisions
+    "FONTS_MIDLINE_CHANGE",            # edit 2: the new date in another font
+    "STRUCT_INCREMENTAL_UPDATES",      # the three edits themselves
+    "META_ONLINE_CONVERTER",           # saved by iLovePDF
+    "META_DOCUMENT_MODIFIED",          # edit 3, 18 days after creation
 }
 
 # Findings about how the demo is built (PyMuPDF), not about the forgery.

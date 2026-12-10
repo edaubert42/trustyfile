@@ -10,6 +10,21 @@ Pure functions, no web framework involved, so they are unit-testable.
 ChangePair = tuple[str | None, str | None]
 
 
+def _drop_shared_label(old: str, new: str) -> tuple[str, str]:
+    """Remove a label both lines start with, so only the changed value shows.
+
+    Example:
+        ("Date : 04/11/2026", "Date : 14/11/2026") -> ("04/11/2026", "14/11/2026")
+    """
+    shared = 0
+    while shared < min(len(old), len(new)) and old[shared] == new[shared]:
+        shared += 1
+    cut = old.rfind(": ", 0, shared) + 2   # 1 when there is no label: nothing dropped
+    if cut < 2 or not old[cut:].strip() or not new[cut:].strip():
+        return old, new
+    return old[cut:], new[cut:]
+
+
 def pair_changes(removed: list[str], added: list[str]) -> list[ChangePair]:
     """Pair removed lines with added lines so each reads as "old -> new".
 
@@ -30,7 +45,8 @@ def pair_changes(removed: list[str], added: list[str]) -> list[ChangePair]:
 
     Returns:
         One pair per displayed change. Blank lines are ignored. When one list
-        is longer, its extra lines come out with None on the other side.
+        is longer, its extra lines come out with None on the other side. A
+        label both sides share ("Date : ") is dropped.
 
     Example:
         pair_changes(["1 200,00 EUR", "Remise"], ["2 200,00 EUR"])
@@ -45,6 +61,8 @@ def pair_changes(removed: list[str], added: list[str]) -> list[ChangePair]:
     for i in range(longest):
         old = old_lines[i] if i < len(old_lines) else None
         new = new_lines[i] if i < len(new_lines) else None
+        if old is not None and new is not None:
+            old, new = _drop_shared_label(old, new)
         pairs.append((old, new))
     return pairs
 

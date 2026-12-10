@@ -18,8 +18,8 @@ def test_keeps_the_most_severe_and_stops_at_the_limit():
         _flag("high", "D"),
         _flag("medium", "E"),
     ]
-    assert [f.code for f in top_reasons(flags)] == ["A", "B", "C"]
-    assert MAX_TOP_REASONS == 3
+    assert [f.code for f in top_reasons(flags)] == ["A", "B", "C", "D"]
+    assert MAX_TOP_REASONS == 4
 
 
 def test_low_severity_is_never_a_reason():
@@ -38,3 +38,10 @@ def test_genuine_direction_codes_are_never_a_reason():
 
 def test_no_flags_gives_no_reasons():
     assert top_reasons([]) == []
+
+
+def test_converter_name_keeps_the_spelling_of_the_file():
+    from src.summary import get_flag_sentence
+    flag = Flag(severity="high", code="META_ONLINE_CONVERTER", message="m",
+                details={"detected_tool": "ilovepdf", "producer": "iLovePDF"})
+    assert get_flag_sentence(flag, "fr").startswith("Traité par iLovePDF, un éditeur en ligne : ")
