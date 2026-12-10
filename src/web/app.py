@@ -54,6 +54,7 @@ from src.report import (
     report_filename,
     report_json,
 )
+from src.site.content import SITE
 from src.site.render import head_inner, landing_head_args
 from src.summary import generate_rich_summary
 from src.web.views.twod_doc import photo_result_html, twod_pdf_panel_html
@@ -71,7 +72,7 @@ from src.web.documents import (
 )
 from src.web.store import TTLStore
 from src.web.viewmodel import module_checks
-from src.web.views import actions, details, errors, findings, properties, verdict
+from src.web.views import actions, details, errors, findings, pricing, properties, verdict
 from src.web.views import batch as batch_views
 from src.web.views.links import GUIDES, TOOLS
 
@@ -121,7 +122,7 @@ def _asset_version() -> str:
     """Short hash of the stylesheet and script, appended to their URLs so a
     deploy is picked up at once while browsers cache the files for long."""
     digest = hashlib.sha256()
-    for name in ("app.css", "landing.css", "app.js"):
+    for name in ("app.css", "landing.css", "pricing.css", "app.js"):
         digest.update((WEB_DIR / "static" / name).read_bytes())
     return digest.hexdigest()[:10]
 
@@ -260,6 +261,36 @@ def landing_page(request: Request) -> HTMLResponse:
 def landing_page_en(request: Request) -> HTMLResponse:
     """The upload page in English."""
     return _landing(request, "en")
+
+
+# --- Pricing ------------------------------------------------------------------
+
+PRICING_PATHS = {"fr": "/tarifs", "en": "/en/pricing"}
+
+
+def _pricing(lang: str) -> HTMLResponse:
+    """The plans and their prices; one address per language, indexed."""
+    urls = {code: f"{SITE}{path}" for code, path in PRICING_PATHS.items()}
+    title, description = pricing.HEAD[lang]
+    head = head_inner(
+        lang=lang, title=title, description=description, canonical=urls[lang],
+        alternates={**urls, "x-default": urls["fr"]}, json_ld=[], og_type="website",
+        style=STYLE_TAGS + f'\n    <link rel="stylesheet" href="/assets/pricing.css?v={ASSET_VERSION}">',
+    )
+    return _page("pricing.html", lang, head=Markup(head), themable=True,
+                 lang_urls=PRICING_PATHS, body=Markup(pricing.pricing_html(lang)))
+
+
+@app.api_route("/tarifs", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pricing_page() -> HTMLResponse:
+    """The pricing page in French."""
+    return _pricing("fr")
+
+
+@app.api_route("/en/pricing", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def pricing_page_en() -> HTMLResponse:
+    """The pricing page in English."""
+    return _pricing("en")
 
 
 @app.get("/fr")

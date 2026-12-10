@@ -138,6 +138,28 @@ def test_trailing_slash_is_one_page_not_two(client):
 
 def test_head_request_on_the_landing_page(client):
     assert client.head("/").status_code == 200
+
+
+@pytest.mark.parametrize("path, lang, price, other", [
+    ("/tarifs", "fr", "2,99 €", '<a href="/en/pricing" hreflang="en" lang="en">EN</a>'),
+    ("/en/pricing", "en", "€2.99", '<a href="/tarifs" hreflang="fr" lang="fr">FR</a>'),
+])
+def test_pricing_page_in_both_languages(client, path, lang, price, other):
+    """The plans are shown, indexable, and the language toggle swaps pages."""
+    page = client.get(path).text
+    assert f'<html lang="{lang}"' in page
+    assert price in page and "/assets/pricing.css?v=" in page
+    assert f'rel="canonical" href="https://www.trustyfile.com{path}"' in page
+    assert 'hreflang="x-default" href="https://www.trustyfile.com/tarifs"' in page
+    assert other in page
+    # Batch analysis is free for everyone: never sold as a paid feature.
+    assert "Analyse par lot" not in page and "Batch analysis" not in page
+    assert client.head(path).status_code == 200
+
+
+def test_header_links_the_pricing_page(client):
+    assert 'href="/tarifs"' in client.get("/").text
+    assert 'href="/en/pricing"' in client.get("/en").text
     assert client.head("/en").status_code == 200
 
 

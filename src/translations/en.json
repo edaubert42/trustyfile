@@ -275,6 +275,7 @@
     "flag_read_guide": "Understand this signal in the guide",
     "demo_button": "Try it with an example",
     "demo_meta_description": "Sample TrustyFile analysis of a fictitious invoice forged on purpose: trust score, detected anomalies and edited areas highlighted on the page.",
+    "nav_pricing": "Pricing",
     "nav_label": "Main navigation",
     "theme_toggle": "Switch theme",
 
