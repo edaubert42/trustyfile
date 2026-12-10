@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """
-Record a demo GIF of TrustyFile analyzing the sample invoice.
+Record the README demo GIF and stills of TrustyFile on the sample invoice.
 
 Uses Playwright to:
 1. Start the website (uvicorn src.web.app:app) as a subprocess
-2. Open headless Chromium and navigate to the app
-3. Upload the sample invoice served on the site (/demo)
-4. Wait for analysis to complete
-5. Scroll through results
-6. Save video and convert to GIF with ffmpeg
+2. Save the README stills (docs/screenshots/preview.png, verdict.png)
+3. Open the landing page and click "Try it with an example" (/demo)
+4. Show the verdict, move the before/after bar, scroll through the results
+5. Assemble the screenshots into docs/demo.gif with ffmpeg
+
+The GIF is built from screenshots, not from a screen recording: Playwright's
+video is lossy, so frames that should be identical differ by noise and the
+GIF cannot reuse them (it came out three times bigger). Each screenshot is
+held on screen for a set time instead.
 
 Prerequisites:
     pip install playwright
@@ -16,8 +20,7 @@ Prerequisites:
     sudo apt install ffmpeg  (or brew install ffmpeg on macOS)
 
 Usage:
-    python scripts/record_demo.py            # Full pipeline: record + convert to GIF
-    python scripts/record_demo.py --video-only  # Record .webm only (no ffmpeg needed)
+    python scripts/record_demo.py
 """
 
 import shutil
@@ -33,18 +36,15 @@ ROOT = Path(__file__).resolve().parent.parent
 # committed with the site, so the demo needs nothing from samples/.
 DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
 OUTPUT_GIF = ROOT / "docs" / "demo.gif"
-OUTPUT_WEBM = ROOT / "docs" / "demo.webm"
+SCREENSHOT_DIR = ROOT / "docs" / "screenshots"
+FRAMES_DIR = ROOT / "docs" / "_frames_tmp"
 APP_PORT = 8502  # Use a non-default port to avoid conflicts
+VIEWPORT = {"width": 1200, "height": 1000}  # tall enough for the whole preview card
+GIF_WIDTH = 1000
 
 
-def check_prerequisites(video_only: bool) -> None:
-    """
-    Verify that all required tools are installed before starting.
-
-    Args:
-        video_only: If True, skip the ffmpeg check.
-    """
-    # Check Playwright
+def check_prerequisites() -> None:
+    """Verify that Playwright and ffmpeg are installed before starting."""
     try:
         from playwright.sync_api import sync_playwright  # noqa: F401
     except ImportError:
@@ -52,14 +52,11 @@ def check_prerequisites(video_only: bool) -> None:
         print("  pip install playwright && playwright install chromium")
         sys.exit(1)
 
-    # Check ffmpeg (only needed for GIF conversion)
-    if not video_only:
-        result = shutil.which("ffmpeg")
-        if result is None:
-            print("ERROR: ffmpeg not found. Install it or use --video-only.")
-            print("  Ubuntu/Debian: sudo apt install ffmpeg")
-            print("  macOS: brew install ffmpeg")
-            sys.exit(1)
+    if shutil.which("ffmpeg") is None:
+        print("ERROR: ffmpeg not found.")
+        print("  Ubuntu/Debian: sudo apt install ffmpeg")
+        print("  macOS: brew install ffmpeg")
+        sys.exit(1)
 
 
 def wait_for_server(url: str, timeout: int = 30) -> bool:
@@ -76,8 +73,8 @@ def wait_for_server(url: str, timeout: int = 30) -> bool:
     import urllib.request
     import urllib.error
 
-    start = time.monotonic()
-    while time.monotonic() - start < timeout:
+    start = time.time()
+    while time.time() - start < timeout:
         try:
             urllib.request.urlopen(url, timeout=2)
             return True
@@ -86,27 +83,203 @@ def wait_for_server(url: str, timeout: int = 30) -> bool:
     return False
 
 
-def record_demo(video_only: bool = False):
+def set_compare(page, percent: float) -> None:
     """
-    Main function: start the app, record the demo, convert to GIF.
+    Put the results page's before/after bar at `percent`.
+
+    The bar is an invisible range input over the preview; app.js turns its
+    `input` event into the --pos that clips the original layer.
 
     Args:
-        video_only: If True, keep the .webm and skip GIF conversion.
+        page: Playwright page showing a results page with a recovered version.
+        percent: 0 (original only) to 100 (submitted page only).
     """
-    check_prerequisites(video_only)
+    page.evaluate(
+        """(percent) => {
+            const range = document.querySelector('.tf-ba-range');
+            range.value = percent;
+            range.dispatchEvent(new Event('input'));
+        }""",
+        percent,
+    )
 
-    # Ensure the demo PDF exists
+
+def compare_value(page) -> float:
+    """Current position of the before/after bar, in percent."""
+    return float(page.evaluate("document.querySelector('.tf-ba-range').value"))
+
+
+def take_screenshots(browser, app_url: str) -> None:
+    """
+    Save the README's two stills of the sample invoice's results page.
+
+    preview.png: the page as submitted (bar all the way right), with the
+    retyped total and the invalid VAT number boxed and numbered.
+    verdict.png: the score card and the "Why" list, up to the feedback block.
+
+    Args:
+        browser: A launched Playwright browser.
+        app_url: Base URL of the running site.
+    """
+    print("Taking the README screenshots...")
+    SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    context = browser.new_context(viewport=VIEWPORT, device_scale_factor=2)
+    page = context.new_page()
+    page.goto(f"{app_url}/demo?lang=en", wait_until="networkidle")
+    set_compare(page, 100)
+    # At 100% the bar and its labels would still sit on the page's edges.
+    page.add_style_tag(content=".tf-ba-bar, .tf-ba-label { display: none; }")
+
+    # The sample is one short page: keep its top, where the text is.
+    preview = page.locator(".tf-preview").bounding_box()
+    page.screenshot(
+        path=str(SCREENSHOT_DIR / "preview.png"),
+        clip={"x": preview["x"], "y": preview["y"],
+              "width": preview["width"], "height": preview["height"] * 0.48},
+    )
+
+    score = page.locator(".tf-score").bounding_box()
+    feedback = page.locator("#tf-feedback").bounding_box()
+    pad = 16
+    page.screenshot(
+        path=str(SCREENSHOT_DIR / "verdict.png"),
+        clip={"x": score["x"] - pad, "y": score["y"] - pad,
+              "width": score["width"] + 2 * pad,
+              "height": feedback["y"] - score["y"] + pad},
+    )
+    context.close()
+
+
+class FrameRecorder:
+    """
+    Collect screenshots, each with how long the GIF shows it.
+
+    Example:
+        rec = FrameRecorder(page, FRAMES_DIR)
+        rec.shot(2.0)        # the current screen, held two seconds
+        rec.write_gif(out)   # frames + durations -> GIF
+    """
+
+    def __init__(self, page, frames_dir: Path):
+        self.page = page
+        self.frames_dir = frames_dir
+        self.frames: list[tuple[Path, float]] = []
+
+    def shot(self, hold: float) -> None:
+        """Screenshot the viewport and keep it on screen for `hold` seconds."""
+        path = self.frames_dir / f"{len(self.frames):04d}.png"
+        self.page.screenshot(path=str(path))
+        self.frames.append((path, hold))
+
+    def write_gif(self, output: Path) -> None:
+        """
+        Assemble the frames into a looping GIF, in two ffmpeg passes.
+
+        The concat demuxer reads each frame with its own duration; pass 1
+        builds one palette for the whole GIF, pass 2 maps the frames onto it
+        and, with diff_mode=rectangle, re-encodes only what changed.
+
+        Args:
+            output: Path of the GIF to write.
+        """
+        listing = self.frames_dir / "frames.txt"
+        lines = [f"file '{path.name}'\nduration {hold}" for path, hold in self.frames]
+        # The concat demuxer ignores the last duration unless the file repeats.
+        lines.append(f"file '{self.frames[-1][0].name}'")
+        listing.write_text("\n".join(lines) + "\n")
+
+        palette = self.frames_dir / "palette.png"
+        source = ["-f", "concat", "-safe", "0", "-i", str(listing)]
+        scale = f"scale={GIF_WIDTH}:-1:flags=lanczos"
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", *source,
+             "-vf", f"{scale},palettegen=stats_mode=diff", str(palette)],
+            check=True,
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", *source, "-i", str(palette),
+             "-lavfi", f"{scale} [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
+             "-fps_mode", "vfr", "-loop", "0", str(output)],
+            check=True,
+        )
+
+
+def record_gif(browser, app_url: str) -> None:
+    """
+    Play the demo story in the browser and save it as docs/demo.gif.
+
+    Args:
+        browser: A launched Playwright browser.
+        app_url: Base URL of the running site.
+    """
+    shutil.rmtree(FRAMES_DIR, ignore_errors=True)
+    FRAMES_DIR.mkdir(parents=True)
+    context = browser.new_context(viewport=VIEWPORT)
+    page = context.new_page()
+    rec = FrameRecorder(page, FRAMES_DIR)
+
+    # The landing page, in English (the README is in English)
+    print("Opening the landing page...")
+    page.goto(f"{app_url}/en", wait_until="networkidle")
+    rec.shot(2.5)
+
+    # "Try it with an example" opens /demo behind the loading splash. The
+    # sample answers too fast to catch the splash, so the click is held back
+    # (app.js still raises the splash), then the link is followed.
+    print("Opening the sample invoice...")
+    demo_link = page.locator(".tf-demo-cta")
+    demo_link.evaluate("a => a.addEventListener('click', e => e.preventDefault(), {once: true})")
+    demo_link.click()
+    page.wait_for_selector("#tf-splash")
+    rec.shot(0.8)
+    page.goto(app_url + demo_link.get_attribute("href"), wait_until="networkidle")
+    page.wait_for_selector("#tf-feedback")
+    # The verdict and the highlighted preview
+    rec.shot(3.5)
+
+    # The before/after bar: all the way right shows the page as submitted
+    # (both boxes), all the way left the original version recovered from
+    # the file (the 1 200,00 EUR total).
+    print("Moving the before/after bar...")
+    for target in (100, 0, 50):
+        start = compare_value(page)
+        steps = 10
+        for i in range(1, steps + 1):
+            set_compare(page, start + (target - start) * i / steps)
+            rec.shot(0.08)
+        rec.shot(1.8)
+
+    # Down to the modification history and file properties, then back up.
+    print("Scrolling through results...")
+    max_scroll = page.evaluate("document.documentElement.scrollHeight - window.innerHeight")
+    scroll_pos = 0
+    while scroll_pos < max_scroll:
+        scroll_pos = min(scroll_pos + 100, max_scroll)
+        page.evaluate(f"window.scrollTo(0, {scroll_pos})")
+        rec.shot(0.12)
+    rec.shot(3)
+    while scroll_pos > 0:
+        scroll_pos = max(scroll_pos - 250, 0)
+        page.evaluate(f"window.scrollTo(0, {scroll_pos})")
+        rec.shot(0.1)
+    rec.shot(2)
+    context.close()
+
+    print(f"Converting {len(rec.frames)} frames to GIF: {OUTPUT_GIF}")
+    rec.write_gif(OUTPUT_GIF)
+    shutil.rmtree(FRAMES_DIR, ignore_errors=True)
+
+
+def record_demo() -> None:
+    """Start the app, save the stills and the GIF, stop the app."""
+    check_prerequisites()
+
+    # The landing page offers the demo only when the sample exists.
     if not DEMO_PDF.exists():
         print(f"Demo PDF not found at {DEMO_PDF}")
         print("Run: python scripts/make_demo_invoice.py")
         sys.exit(1)
 
-    # Ensure output directory exists
-    OUTPUT_GIF.parent.mkdir(parents=True, exist_ok=True)
-
-    # =========================================================================
-    # Step 1: Start the app in background
-    # =========================================================================
     print("Starting the app...")
     app_proc = subprocess.Popen(
         [
@@ -117,161 +290,29 @@ def record_demo(video_only: bool = False):
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
-
     app_url = f"http://localhost:{APP_PORT}"
 
     try:
-        # Wait for the server to be ready
         print(f"Waiting for the app at {app_url}...")
         if not wait_for_server(app_url):
             print("ERROR: the app did not start within 30 seconds.")
             sys.exit(1)
-        print("The app is ready!")
 
-        # Give it a moment to fully initialize
-        time.sleep(2)
-
-        # =====================================================================
-        # Step 2: Record with Playwright
-        # =====================================================================
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as p:
-            # Launch browser with video recording
-            video_dir = ROOT / "docs" / "_video_tmp"
-            video_dir.mkdir(parents=True, exist_ok=True)
-
             browser = p.chromium.launch(headless=True)
-            context = browser.new_context(
-                viewport={"width": 1200, "height": 800},
-                record_video_dir=str(video_dir),
-                record_video_size={"width": 1200, "height": 800},
-            )
-            page = context.new_page()
-
-            # Navigate to the app, in English (the README is in English)
-            print("Navigating to app...")
-            page.goto(f"{app_url}/en", wait_until="networkidle")
-            time.sleep(2)
-
-            # -----------------------------------------------------------------
-            # Upload the demo PDF
-            # -----------------------------------------------------------------
-            print("Uploading demo PDF...")
-
-            # The drop zone wraps a file input; choosing a file submits the
-            # form, and the server answers with the results page.
-            file_input = page.locator('#tf-upload input[type="file"]')
-            file_input.set_input_files(str(DEMO_PDF))
-
-            # Wait for analysis to complete: the loading overlay shows until
-            # the results page arrives; the feedback block exists only there.
-            print("Waiting for analysis to complete...")
-            page.wait_for_selector("#tf-feedback", timeout=60000)
-            # Give the UI time to render all results
-            time.sleep(3)
-
-            # -----------------------------------------------------------------
-            # Scroll through results slowly for the recording
-            # -----------------------------------------------------------------
-            print("Scrolling through results...")
-
-            # The page itself scrolls.
-            scroll_data = page.evaluate("""() => {
-                const el = document.documentElement;
-                return {height: el.scrollHeight, client: window.innerHeight};
-            }""")
-            total = scroll_data["height"]
-            client = scroll_data["client"]
-            print(f"  Content height: {total}px, viewport: {client}px")
-
-            # Scroll down in smooth steps
-            step = 150
-            scroll_pos = 0
-            max_scroll = total - client
-            while scroll_pos < max_scroll:
-                scroll_pos = min(scroll_pos + step, max_scroll)
-                page.evaluate(f"window.scrollTo(0, {scroll_pos})")
-                time.sleep(0.5)
-
-            # Pause at the bottom
-            time.sleep(3)
-
-            # Scroll back to top
-            while scroll_pos > 0:
-                scroll_pos = max(scroll_pos - 300, 0)
-                page.evaluate(f"window.scrollTo(0, {scroll_pos})")
-                time.sleep(0.2)
-            time.sleep(2)
-
-            # -----------------------------------------------------------------
-            # Close browser to finalize video
-            # -----------------------------------------------------------------
-            print("Finalizing recording...")
-            video_path = page.video.path()
-            context.close()
+            take_screenshots(browser, app_url)
+            record_gif(browser, app_url)
             browser.close()
 
-        # =====================================================================
-        # Step 3: Convert video to GIF (or keep .webm)
-        # =====================================================================
-        if video_only:
-            # Just copy the .webm to docs/
-            shutil.copy2(str(video_path), str(OUTPUT_WEBM))
-            shutil.rmtree(str(video_dir), ignore_errors=True)
-            size_mb = OUTPUT_WEBM.stat().st_size / (1024 * 1024)
-            print(f"Demo video saved: {OUTPUT_WEBM} ({size_mb:.1f} MB)")
-            print("To convert to GIF later:")
-            print(f"  ffmpeg -i {OUTPUT_WEBM} -vf 'fps=8,scale=1000:-1' -loop 0 {OUTPUT_GIF}")
-        else:
-            print(f"Converting to GIF: {OUTPUT_GIF}")
-
-            # Two-pass approach for better quality:
-            # 1. Generate a palette from the video
-            # 2. Use the palette to create a high-quality GIF
-            palette_path = video_dir / "palette.png"
-
-            # Pass 1: Generate palette
-            subprocess.run(
-                [
-                    "ffmpeg", "-y",
-                    "-i", str(video_path),
-                    "-vf", "fps=8,scale=1000:-1:flags=lanczos,palettegen=stats_mode=diff",
-                    str(palette_path),
-                ],
-                check=True,
-                capture_output=True,
-            )
-
-            # Pass 2: Create GIF using palette
-            subprocess.run(
-                [
-                    "ffmpeg", "-y",
-                    "-i", str(video_path),
-                    "-i", str(palette_path),
-                    "-lavfi", "fps=8,scale=1000:-1:flags=lanczos [x]; [x][1:v] paletteuse=dither=bayer:bayer_scale=5",
-                    "-loop", "0",
-                    str(OUTPUT_GIF),
-                ],
-                check=True,
-                capture_output=True,
-            )
-
-            # Clean up temp video files
-            shutil.rmtree(str(video_dir), ignore_errors=True)
-
-            gif_size_mb = OUTPUT_GIF.stat().st_size / (1024 * 1024)
-            print(f"Demo GIF created: {OUTPUT_GIF} ({gif_size_mb:.1f} MB)")
-
+        gif_size_mb = OUTPUT_GIF.stat().st_size / (1024 * 1024)
+        print(f"Demo GIF created: {OUTPUT_GIF} ({gif_size_mb:.1f} MB)")
     finally:
-        # =====================================================================
-        # Cleanup: stop the app
-        # =====================================================================
         print("Stopping the app...")
         app_proc.send_signal(signal.SIGTERM)
         app_proc.wait(timeout=10)
 
 
 if __name__ == "__main__":
-    flag_video_only = "--video-only" in sys.argv
-    record_demo(video_only=flag_video_only)
+    record_demo()
