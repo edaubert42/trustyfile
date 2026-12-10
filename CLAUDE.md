@@ -125,11 +125,11 @@ trustyfile/
 │   │   ├── store.py          # In-memory TTL store behind /r/<token> (15 min,
 │   │   │                     # capped in count and bytes, nothing on disk)
 │   │   ├── templates/        # Jinja: base, landing, results, batch, message
-│   │   ├── static/           # app.css, app.js, fonts/ (served under /assets)
+│   │   ├── static/           # app.css, landing.css, app.js, fonts/ (served under /assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
-│   │                         # free of any web framework: landing, batch,
+│   │                         # free of any web framework: batch,
 │   │                         # verdict, findings, properties, details,
 │   │                         # actions, errors, links, common, twod_doc,
 │   │                         # history

@@ -15,7 +15,7 @@ from src.batch import BatchItem
 from src.i18n import translate
 from src.web.viewmodel import DocumentView, _editor_name, build_document_view
 from src.web.views import batch as batch_views
-from src.web.views import details, errors, findings, landing, properties, verdict
+from src.web.views import details, errors, findings, properties, verdict
 from src.web.virustotal import check_virustotal
 
 DEMO = Path(__file__).resolve().parent.parent / "public" / "static" / "demo" / "facture-exemple.pdf"
@@ -112,19 +112,6 @@ def test_error_card_carries_title_message_and_way_back():
     out = errors.error_card_html("Too big", "12.0 MB", "en")
     assert "Too big" in out and "12.0 MB" in out
     assert translate("back_to_home", "en") in out
-
-
-def test_landing_lists_the_guides_and_tools_it_is_given():
-    class Page:
-        def __init__(self, slug, title):
-            self.slug, self.title = slug, title
-
-    out = landing.steps_html([Page("g1", "Guide <one>")], [Page("t1", "Tool")], "en")
-    assert '/en/guides/g1' in out and '/en/tools/t1' in out
-    assert "Guide &lt;one&gt;" in out
-    # No guide, no tool: the link rows disappear, the three steps stay.
-    bare = landing.steps_html([], [], "fr")
-    assert "/guides/" not in bare and translate("step1_title", "fr") in bare
 
 
 def test_batch_row_of_a_refused_file_says_why():

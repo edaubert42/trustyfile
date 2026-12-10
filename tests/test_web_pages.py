@@ -97,7 +97,7 @@ def test_lang_parameter_wins_over_the_path_and_the_browser(client):
 
 def test_header_links_the_guides_tools_api_and_the_other_language(client):
     page = client.get("/en").text
-    assert '<html lang="en" data-theme="dark">' in page
+    assert '<html lang="en" data-theme="dark" data-themable>' in page
     assert 'href="/en/guides/"' in page and 'href="/en/guides/#outils"' in page
     assert 'href="/api/docs"' in page
     # The current language is plain text, the other one a link.
@@ -541,11 +541,27 @@ def test_single_version_upload_has_no_before_after_bar(client):
 # --------------------------------------------------------------------------
 
 
+def test_landing_lists_the_guides_and_tools_it_is_given(client, monkeypatch):
+    class Page:
+        def __init__(self, slug, title):
+            self.slug, self.title = slug, title
+
+    monkeypatch.setattr(web_app, "GUIDES", {"en": [Page("g1", "Guide <one>")]})
+    monkeypatch.setattr(web_app, "TOOLS", {"en": [Page("t1", "Tool")]})
+    page = client.get("/en").text
+    assert "/en/guides/g1" in page and "/en/tools/t1" in page
+    assert "Guide &lt;one&gt;" in page
+    # No guide, no tool: the folded link block disappears, the three steps stay.
+    bare = client.get("/").text
+    assert "tf-site-links" not in bare and "Déposez votre PDF" in bare
+
+
 def test_landing_offers_the_document_type_picker(client):
     page = client.get("/?lang=fr").text
-    assert '<select id="tf-doctype" name="document_type">' in page
-    assert '<option value="">Détection automatique</option>' in page
-    assert '<option value="payslip">Bulletin de salaire</option>' in page
+    # Chips: one radio per declarable type, automatic detection checked.
+    assert '<input type="radio" name="document_type" value="" checked><span>Auto</span>' in page
+    assert '<input type="radio" name="document_type" value="payslip"><span>Fiche de paie</span>' in page
+    assert page.count('name="document_type"') == 1 + len(web_app.DECLARABLE_TYPES)
     assert 'value="scientific"' not in page
 
 
