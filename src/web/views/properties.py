@@ -57,7 +57,7 @@ def file_properties_html(view: DocumentView, lang: str) -> str:
         rows.append(("label_editor", esc(view.editor_name), view.editor_name))
     if view.signature_info:
         rows.append(("label_signed_by", esc(view.signature_info), view.signature_info))
-    rows.append(("label_sha256", f'<span class="tf-mono">{_short_hash(esc(view.file_hash))}</span>', view.file_hash))
+    rows.append(("label_sha256", f'<span class="tf-code">{_short_hash(esc(view.file_hash))}</span>', view.file_hash))
     vt = view.virustotal
     if vt is not None:
         if vt["status"] == "clean":
