@@ -198,11 +198,22 @@ def head_inner(
 {extra_head}"""
 
 
+# The theme the visitor chose on the site (the toggle saves it), else the
+# system's; before the first paint, so a light-theme visitor sees no dark flash.
+# Same logic as src/web/templates/base.html.
+THEME_SCRIPT = (
+    '    <script>(function(){var r=document.documentElement,s=null;'
+    'try{s=localStorage.getItem("tf-theme")}catch(e){}'
+    'if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";'
+    'r.dataset.theme=s})();</script>'
+)
+
+
 def _head(*, lang: str, **kwargs) -> str:
     """A generated page from <!DOCTYPE> to <body> (see head_inner for the arguments)."""
     return (
-        f'<!DOCTYPE html>\n<html lang="{lang}">\n<head>\n'
-        f"{head_inner(lang=lang, **kwargs)}</head>\n<body>"
+        f'<!DOCTYPE html>\n<html lang="{lang}" data-theme="dark">\n<head>\n'
+        f"{THEME_SCRIPT}\n{head_inner(lang=lang, **kwargs)}</head>\n<body>"
     )
 
 

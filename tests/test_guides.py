@@ -148,6 +148,14 @@ def test_page_declares_its_own_canonical(lang, guide):
     assert expected in rendered
 
 
+def test_guide_follows_the_theme_chosen_on_the_site():
+    """The toggle saves the choice in localStorage; a guide reads it before painting."""
+    lang, guide = _all_guides()[0]
+    rendered = render.render_guide(lang, guide)
+    assert 'data-theme="dark"' in rendered and 'localStorage.getItem("tf-theme")' in rendered
+    assert '[data-theme="light"]' in rendered and "#fff;" not in rendered
+
+
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_page_has_exactly_one_h1(lang, guide):
     """One <h1> per page: more than one muddies what the page is about."""
