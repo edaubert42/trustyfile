@@ -127,7 +127,7 @@ def _asset_version() -> str:
 
 ASSET_VERSION = _asset_version()
 STYLE_TAGS = (
-    '    <link rel="preload" href="/assets/fonts/SourceSansVF-Upright.woff2" '
+    '    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" '
     'as="font" type="font/woff2" crossorigin>\n'
     f'    <link rel="stylesheet" href="/assets/app.css?v={ASSET_VERSION}">'
 )
@@ -179,7 +179,7 @@ def _app_head(lang: str, description: str | None = None) -> Markup:
         f"    <title>{Markup.escape(t('page_title'))}</title>\n"
         f"{description_tag}"
         '    <meta name="robots" content="noindex, nofollow">\n'
-        '    <meta name="theme-color" content="#1a1a2e">\n'
+        '    <meta name="theme-color" content="#07090d">\n'
         '    <link rel="icon" href="/favicon.ico" type="image/x-icon">\n'
         '    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">\n'
         '    <link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'

@@ -1,6 +1,5 @@
 {
     "page_title": "TrustyFile - Analyse de documents",
-    "subtitle": "Analyse de documents",
     "og_description": "Déposez un PDF et obtenez un score de confiance instantané. Détecte les falsifications, incohérences de polices et anomalies de dates.",
     "twitter_description": "Analyse de documents PDF gratuite. Déposez un PDF et obtenez un score de confiance instantané.",
 
@@ -267,7 +266,8 @@
     "demo_banner": "Exemple : facture fictive, falsifiée exprès pour cette démo.",
     "demo_meta_description": "Exemple d'analyse TrustyFile sur une facture fictive falsifiée exprès : score de confiance, anomalies détectées et zones modifiées surlignées sur la page.",
     "demo_exit": "Analyser un autre document",
-    "footer_contact": "Questions ou suggestions ?",
+    "nav_label": "Navigation principale",
+    "theme_toggle": "Changer de thème",
 
     "label_date": "Date",
     "label_page": "Page",

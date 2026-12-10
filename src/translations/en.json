@@ -1,6 +1,5 @@
 {
     "page_title": "TrustyFile - Document Analysis",
-    "subtitle": "Document Analysis",
     "og_description": "Upload a PDF and get an instant trust score. Detects metadata tampering, font inconsistencies, date anomalies and more.",
     "twitter_description": "Free online document analysis tool. Upload a PDF and get an instant trust score.",
 
@@ -267,7 +266,8 @@
     "demo_banner": "Sample: a fictitious invoice, forged on purpose for this demo.",
     "demo_meta_description": "Sample TrustyFile analysis of a fictitious invoice forged on purpose: trust score, detected anomalies and edited areas highlighted on the page.",
     "demo_exit": "Analyse another document",
-    "footer_contact": "Questions or feedback?",
+    "nav_label": "Main navigation",
+    "theme_toggle": "Switch theme",
 
     "label_date": "Date",
     "label_page": "Page",

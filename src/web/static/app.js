@@ -7,6 +7,7 @@
 //   3. Preview: the page selector swaps the image.
 //   4. Before / after: the comparison bar follows the pointer or the keys.
 //   5. Feedback: thumbs up/down and the optional comment.
+//   6. Theme: the header button switches dark / light and remembers it.
 (function () {
     'use strict';
 
@@ -179,5 +180,19 @@
         });
 
         show();
+    }
+
+    // ---- Theme -------------------------------------------------------------
+    // The choice is applied before the first paint by base.html; this only
+    // flips it and keeps it for the next visit. Pages without the button
+    // (not yet redesigned) stay dark.
+    var toggle = document.querySelector('.tf-theme-toggle');
+    if (toggle) {
+        toggle.addEventListener('click', function () {
+            var root = document.documentElement;
+            var next = root.dataset.theme === 'light' ? 'dark' : 'light';
+            root.dataset.theme = next;
+            try { localStorage.setItem('tf-theme', next); } catch (e) { /* private mode */ }
+        });
     }
 })();
