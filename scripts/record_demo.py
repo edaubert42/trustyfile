@@ -76,8 +76,8 @@ def wait_for_server(url: str, timeout: int = 30) -> bool:
     import urllib.request
     import urllib.error
 
-    start = time.time()
-    while time.time() - start < timeout:
+    start = time.monotonic()
+    while time.monotonic() - start < timeout:
         try:
             urllib.request.urlopen(url, timeout=2)
             return True

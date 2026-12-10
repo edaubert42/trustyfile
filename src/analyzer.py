@@ -167,7 +167,7 @@ class TrustyFileAnalyzer:
             FileNotFoundError: If the file doesn't exist
             ValueError: If the file is not a valid PDF
         """
-        start_time = time.time()
+        start_time = time.perf_counter()
 
         # Validate file exists
         path = Path(file_path)
@@ -196,7 +196,7 @@ class TrustyFileAnalyzer:
                 score=0,
                 confidence=1.0,
             )
-            elapsed_ms = int((time.time() - start_time) * 1000)
+            elapsed_ms = int((time.perf_counter() - start_time) * 1000)
             return create_analysis_result(
                 file_hash=pdf_data.file_hash,
                 module_results=[unverifiable],
@@ -344,7 +344,7 @@ class TrustyFileAnalyzer:
             ))
 
         # Calculate analysis time
-        elapsed_ms = int((time.time() - start_time) * 1000)
+        elapsed_ms = int((time.perf_counter() - start_time) * 1000)
 
         # Create final result (document_type used for confidence multipliers)
         result = create_analysis_result(

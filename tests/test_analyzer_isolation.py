@@ -65,3 +65,15 @@ def test_majority_crash_fails_closed_unverifiable(clean_pdf, monkeypatch):
 def test_no_crash_no_module_error_flags(clean_pdf):
     result = TrustyFileAnalyzer(enable_external=False).analyze(clean_pdf)
     assert not [f for m in result.modules for f in m.flags if f.code == "MODULE_ERROR"]
+
+
+def test_analysis_time_survives_a_wall_clock_going_back(clean_pdf, monkeypatch):
+    # The wall clock can jump back mid-analysis (NTP, a WSL resync): the
+    # results page then read "analysed in -199 ms". The timer must not care.
+    import itertools
+    import time
+
+    falling = itertools.count(1_000_000, -1)
+    monkeypatch.setattr(time, "time", lambda: float(next(falling)))
+    result = TrustyFileAnalyzer(enable_external=False).analyze(clean_pdf)
+    assert result.analysis_time_ms >= 0
