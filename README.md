@@ -13,12 +13,13 @@
 
 *The sample invoice from the landing page ("Try it with an example", also at
 [`/demo`](https://www.trustyfile.com/demo)). Its total was retyped over the original
-in a later revision, and its VAT number is invalid. Regenerate the GIF with
-`python scripts/record_demo.py`.*
+in a later revision, and its VAT number is invalid. The bar over the preview slides
+between the page as submitted and the earlier version recovered from inside the file.
+Regenerate the GIF and the two screenshots below with `python scripts/record_demo.py`.*
 
 | The evidence, boxed on the page | The verdict |
 |---|---|
-| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the invalid VAT number are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="Trust score of 1 out of 100, critical risk, with the advice not to rely on the document and the three main findings" width="400"> |
+| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the invalid VAT number are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="Trust score of 2 out of 100, critical risk, with the advice not to rely on the document and the three findings behind it" width="400"> |
 
 **Contents:** [Why it exists](#why-it-exists) · [Engineering highlights](#engineering-highlights) · [Detection modules](#detection-modules) · [Quick start](#quick-start) · [Scoring](#scoring-the-evidence-ledger) · [Example output](#example-output) · [Usage as library](#usage-as-library) · [Running tests](#running-tests) · [API](#api) · [Next](#next)
 
@@ -277,7 +278,7 @@ trustyfile/
 │   │                         # resistance, corpus sha256, commit); not a detection rate
 │   ├── corpus_rewrite.py     # Wipe a PDF's file history (rewrite gate + harness)
 │   ├── run_analysis.py       # Analyse every PDF of a folder from the command line
-│   └── record_demo.py        # Record docs/demo.gif from the sample invoice
+│   └── record_demo.py        # Record docs/demo.gif + docs/screenshots/ from the sample invoice
 └── tests/                    # Unit tests
 ```
 
