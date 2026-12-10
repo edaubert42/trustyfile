@@ -65,6 +65,7 @@ from src.feedback import export_csv
 from src.intake import MAX_BYTES, MAX_PAGES, looks_like_pdf, page_count
 from src.pipeline import temporary_pdf
 from src.report import SCHEMA_VERSION, build_report, report_json
+from src.site.render import THEME_SCRIPT
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +186,17 @@ DOCS_DESCRIPTION = (
 # Keys are issued by hand until self-service signup exists: the page says how
 # to ask for one, above the reference.
 CONTACT_MAILTO = "mailto:contact@trustyfile.com?subject=TrustyFile%20API%20key"
+# Swagger UI only draws in light colours: in the dark theme it is inverted
+# (hue turned back so GET stays blue, POST green), on the site's background.
+DOCS_THEME = (
+    f"{THEME_SCRIPT}\n"
+    "    <style>\n"
+    '    html[data-theme="dark"] body { background: #07090d; color: #e6edf7; }\n'
+    '    html[data-theme="dark"] body > h1 a, html[data-theme="dark"] body > p a { color: #4ea8ff; }\n'
+    '    html[data-theme="dark"] .swagger-ui { filter: invert(88%) hue-rotate(180deg); }\n'
+    "    </style>"
+)
+
 DOCS_CONTACT = (
     '<p style="font-family:sans-serif; font-size:0.95rem; margin:0.5rem 20px 0;">'
     "Want an API key? Keys are issued on request for now: "
@@ -207,10 +219,10 @@ def api_docs() -> HTMLResponse:
     """
     stock = get_swagger_ui_html(openapi_url=api.openapi_url, title="TrustyFile API - documentation")
     page = stock.body.decode()
-    page = page.replace("<html>", '<html lang="en">', 1)
+    page = page.replace("<html>", '<html lang="en" data-theme="dark">', 1)
     page = page.replace(
         "<head>",
-        f'<head>\n    <meta name="description" content="{DOCS_DESCRIPTION}">',
+        f'<head>\n{DOCS_THEME}\n    <meta name="description" content="{DOCS_DESCRIPTION}">',
         1,
     )
     page = page.replace(
