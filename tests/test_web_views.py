@@ -13,7 +13,9 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.batch import BatchItem
 from src.i18n import translate
-from src.web.viewmodel import DocumentView, _editor_name, build_document_view
+from src.models import AnalysisResult, Flag, ModuleResult
+from src.web.viewmodel import (DocumentView, _editor_name, build_document_view,
+                                doubtful_properties, module_checks)
 from src.web.views import batch as batch_views
 from src.web.views import details, errors, findings, properties, verdict
 from src.web.virustotal import check_virustotal
@@ -48,6 +50,33 @@ def test_view_model_calls_the_virustotal_lookup_once_with_the_hash(demo):
     assert view.virustotal == {"status": "clean"}
 
 
+def test_doubtful_properties_name_the_rows_and_why(demo):
+    _, view = demo
+    # The sample was modified 2 days after its creation, by a desktop tool.
+    assert doubtful_properties(view) == {"label_modification_date": ("prop_reason_days_after", {"days": 2})}
+    online = DocumentView(**{**view.__dict__, "virustotal": {"status": "malicious"},
+                             "all_flags": [Flag("high", "META_ONLINE_CONVERTER", "iLovePDF")]})
+    doubts = doubtful_properties(online)
+    assert doubts["label_producer"] == ("prop_reason_META_ONLINE_CONVERTER", {})
+    assert doubts["label_virustotal"] == ("prop_reason_vt_malicious", {})
+    for reason, _ in doubts.values():   # every reason has its sentence
+        assert translate(reason, "fr") != reason and translate(reason, "en") != reason
+
+
+def test_module_checks_rank_the_worst_first_and_skip_bookkeeping():
+    result = AnalysisResult(file_hash="h", trust_score=50, risk_level="MEDIUM", modules=[
+        ModuleResult("analysis", flags=[Flag("high", "X", "x")]),
+        ModuleResult("fonts", confidence=0.3),
+        ModuleResult("metadata", flags=[Flag("low", "META_A", "a")]),
+        ModuleResult("structure"),
+        ModuleResult("overlay", flags=[Flag("critical", "O", "o"), Flag("low", "P", "p")]),
+    ])
+    assert module_checks(result) == [
+        ("overlay", "bad", 2), ("metadata", "warn", 1), ("structure", "ok", 0),
+        ("fonts", "na", 0), ("payslip", "na", 0), ("identity", "na", 0),
+    ]
+
+
 def test_editor_name_is_read_from_the_last_revision():
     assert _editor_name({"diffs": [{"to_tool": "Word → modified with iLovePDF"}]}) == "iLovePDF"
     assert _editor_name({"diffs": [{"to_tool": "Word"}]}) is None
@@ -65,11 +94,11 @@ def test_results_views_render_in_both_languages(demo, lang):
     from src.summary import generate_rich_summary
     summary = generate_rich_summary(result, lang=lang)
 
-    gauge = verdict.gauge_html(result, summary, lang)
-    assert "<svg" in gauge and translate(f"risk_{result.risk_level}", lang) in gauge
+    card = verdict.score_card_html(result, summary, lang)
+    assert 'class="tf-card tf-score"' in card and translate(f"risk_{result.risk_level}", lang) in card
 
-    summary_block = findings.summary_html(result, view, lang)
-    assert translate("summary", lang) in summary_block
+    reasons = findings.reasons_html(result, view, lang)
+    assert translate("why_label", lang) in reasons
 
     props = properties.file_properties_html(view, lang)
     assert DEMO.name in props and result.file_hash in props

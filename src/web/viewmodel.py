@@ -22,6 +22,8 @@ from datetime import datetime
 
 import fitz
 
+from src.dates import days_between, seconds_between
+from src.evidence import GENUINE_CODES
 from src.extractors.pdf_extractor import PDFMetadata, extract_pdf_data
 from src.models import AnalysisResult, Flag
 from src.modules.content import extract_dates_from_text
@@ -167,3 +169,84 @@ def build_document_view(
         editor_name=_editor_name(history),
         virustotal=virustotal_lookup(result.file_hash) if virustotal_lookup else None,
     )
+
+
+# Findings that question the Producer string itself (a property row): the
+# translation key "prop_reason_<CODE>" is the short reason under the row.
+PRODUCER_CODES = (
+    "META_ONLINE_CONVERTER", "META_IMAGE_EDITOR", "META_IMAGE_CONVERSION",
+    "META_AI_GENERATED", "META_SUSPICIOUS_PRODUCER", "META_VIRTUAL_PRINTER",
+    "PROVENANCE_PRODUCER_MISMATCH", "PROVENANCE_FILE_REWRITTEN",
+)
+
+
+def doubtful_properties(view: DocumentView) -> dict[str, tuple[str, dict]]:
+    """
+    The file properties worth a second look, each with its reason.
+
+    Returns:
+        Property label key -> (reason translation key, format arguments).
+
+    Example:
+        A file modified 18 days after its creation by an online editor:
+        {"label_modification_date": ("prop_reason_days_after", {"days": 18}),
+         "label_producer": ("prop_reason_META_ONLINE_CONVERTER", {})}
+    """
+    meta = view.metadata
+    doubtful: dict[str, tuple[str, dict]] = {}
+    gap = seconds_between(meta.mod_date, meta.creation_date)
+    if gap is not None and gap > 86400:
+        doubtful["label_modification_date"] = ("prop_reason_days_after", {"days": int(gap // 86400)})
+    # stated_date is read on the page (naive), creation_date in the metadata
+    # (UTC-aware): days_between normalises both.
+    stated_gap = days_between(view.stated_date, meta.creation_date)
+    if stated_gap is not None and stated_gap > 7:
+        doubtful["label_stated_date"] = ("prop_reason_stated_gap", {"days": stated_gap})
+    producer_flag = next((f for f in view.all_flags if f.code in PRODUCER_CODES), None)
+    if producer_flag is not None:
+        doubtful["label_producer"] = (f"prop_reason_{producer_flag.code}", {})
+    if view.virustotal and view.virustotal.get("status") == "malicious":
+        doubtful["label_virustotal"] = ("prop_reason_vt_malicious", {})
+    return doubtful
+
+
+# Bookkeeping steps of the analyzer, not checks a reader would recognise.
+_NOT_CHECKS = {"extraction", "analysis", "coverage"}
+# Checks that only run on some documents: "not applicable" when absent.
+_CONDITIONAL_CHECKS = ("payslip", "identity")
+_STATUS_ORDER = {"bad": 0, "warn": 1, "ok": 2, "na": 3}
+
+
+def module_checks(result: AnalysisResult) -> list[tuple[str, str, int]]:
+    """
+    Every check of the analysis with its status, worst first.
+
+    Status: "bad" (a high or critical finding), "warn" (lesser findings),
+    "ok" (nothing found), "na" (nothing to check: no 2D-Doc, no e-invoice,
+    not a payslip...). Modules report that last case as a confidence of 0.3
+    or less with no finding.
+
+    Returns:
+        (module name, status, number of findings) tuples.
+
+    Example:
+        >>> module_checks(result)[:2]
+        [("overlay", "bad", 1), ("structure", "bad", 2)]
+    """
+    checks = []
+    for module in result.modules:
+        if module.module in _NOT_CHECKS:
+            continue
+        problems = [f for f in module.flags if f.code not in GENUINE_CODES]
+        if any(f.severity in ("critical", "high") for f in problems):
+            status = "bad"
+        elif problems:
+            status = "warn"
+        elif module.confidence <= 0.3 and not module.flags:
+            status = "na"
+        else:
+            status = "ok"
+        checks.append((module.module, status, len(problems)))
+    ran = {module.module for module in result.modules}
+    checks += [(name, "na", 0) for name in _CONDITIONAL_CHECKS if name not in ran]
+    return sorted(checks, key=lambda check: _STATUS_ORDER[check[1]])

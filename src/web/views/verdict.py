@@ -1,4 +1,4 @@
-"""Top of the results column: print header and the score gauge."""
+"""Top of the results column: print header and the score card."""
 
 from __future__ import annotations
 
@@ -27,10 +27,26 @@ def print_header_html(file_name: str, file_hash: str, analysed_at: str,
             """
 
 
-def gauge_html(result: AnalysisResult, summary: AnalysisSummary,
-               lang: str) -> str:
+# Band -> (pill class, score colour, card tint). CSS variables from app.css.
+_BAND_STYLE = {
+    "SUSPICIOUS": ("p-bad", "var(--red)", "var(--sus-bg)"),
+    "REVIEW": ("p-warn", "var(--amber)", "var(--amber-bg)"),
+    "GENUINE": ("p-ok", "var(--ok)", "var(--ok-bg)"),
+    "UNVERIFIABLE": ("p-na", "var(--muted)", "var(--chip)"),
+}
+
+
+def score_card_html(result: AnalysisResult, summary: AnalysisSummary,
+                    lang: str) -> str:
     """
-    The circular score gauge with the verdict and the advice under it.
+    The score card: risk pill, score /100, headline and one line of advice.
+
+    On a SUSPICIOUS result the headline is the advice itself ("Do not rely
+    on this document."): the verdict sentence names one theme and can
+    disagree with the first reason listed below. Other bands keep the
+    verdict as headline. UNVERIFIABLE carries score 0 internally (the
+    coverage gate fails closed), so it shows "—", never a "0" that reads
+    as "maximally fraudulent".
 
     Args:
         result: The analysis (score, band, document type).
@@ -38,103 +54,35 @@ def gauge_html(result: AnalysisResult, summary: AnalysisSummary,
         lang: "fr" or "en".
 
     Returns:
-        The block as an HTML string (an inline SVG and two or three lines).
+        The card as an HTML string.
     """
     t = translator(lang)
-    # Main score gauge (circular arc like HubSpot Website Grader)
-    score = result.trust_score
-    risk_level = result.risk_level
-
-    # Color based on score. UNVERIFIABLE carries score 0 internally
-    # (the coverage gate fails closed), but a giant bold "0" reads as
-    # "maximally fraudulent" to a user whose scan simply had no text
-    # layer. Show a neutral glyph and a full grey ring instead: "not
-    # measured", not "empty tank".
-    gauge_number = str(score)
-    if risk_level == "UNVERIFIABLE":
-        gauge_color = "#6c757d"   # neutral grey: could not verify (not fraud)
-        gauge_number = t("score_not_available")
-    elif score >= 80:
-        gauge_color = "#28a745"
-    elif score >= 50:
-        gauge_color = "#ffb627"
-    elif score >= 20:
-        gauge_color = "#ef233c"
+    pill_class, color, tint = _BAND_STYLE.get(result.band, _BAND_STYLE["REVIEW"])
+    pill = t("trusted") if result.trust_score >= 95 else t(f"risk_{result.risk_level}")
+    if result.band == "UNVERIFIABLE":
+        score_html = f'<span class="tf-score-num" style="color:{color}">{t("score_not_available")}</span>'
     else:
-        gauge_color = "#ef233c"
+        score_html = (f'<span class="tf-score-num" style="color:{color}">{result.trust_score}</span>'
+                      '<span class="tf-mono tf-muted"> /100</span>')
 
-    # SVG circular gauge (full donut ring)
-    # Uses a circle with stroke-dasharray to fill proportionally
-    # The circle starts at the top (rotated -90°)
-    radius = 80
-    circumference = 2 * 3.14159 * radius  # full circle
-    if risk_level == "UNVERIFIABLE":
-        filled = circumference          # full grey ring: nothing measured
-    else:
-        filled = circumference * (score / 100)
-    size = 220
-    center = size // 2
-
-    # Two lines under the gauge, no more: the verdict, then what to do.
-    # The full score caveat moved to the "see all details" block. One
-    # short reminder stays, and only on a GOOD result: that is where
-    # a reader could over-trust the verdict ("green = authentic"). On
-    # a bad result the next step already says to check by hand.
-    _caveat_html = ""
-    if risk_level != "UNVERIFIABLE" and score >= 80:
-        _caveat_html = (
-            '<p style="color:#888; font-size:0.75rem; line-height:1.4; max-width:420px; '
-            f'margin:0 auto 0.4rem auto;">{esc(t("score_caveat_short"))}</p>'
-        )
-
-    # Headline under the gauge. On a SUSPICIOUS result it is the advice
-    # itself ("Do not rely on this document..."): the verdict sentence
-    # names ONE theme (e.g. "identity information is fraudulent") and
-    # can disagree with the first reason listed just below (e.g. an
-    # overwritten amount). The reasons already say what is wrong, so
-    # the headline only says what to do. Other bands keep
-    # verdict + advice. (The JSON report still carries the verdict.)
-    #
-    # On a GENUINE result the caveat replaces the advice: "confirm with the
-    # issuer if it matters" only repeated what the caveat already implies.
-    _advice = t(next_step_key(result.band, result.document_type))
+    advice = t(next_step_key(result.band, result.document_type))
     if result.band == "SUSPICIOUS":
-        _headline = _advice
-        _advice_html = ""
+        # "Do not rely on this document. Ask the issuer for the original."
+        headline, _, sub = advice.partition(". ")
+        headline += "." if sub else ""
     elif result.band == "GENUINE":
-        _headline = summary.verdict
-        _advice_html = ""
+        # The caveat closes the page: nothing more under a good verdict.
+        headline, sub = summary.verdict, ""
     else:
-        _headline = summary.verdict
-        _advice_html = (
-            '<p style="color:#c9d1d9; font-size:0.88rem; line-height:1.5; max-width:420px; '
-            f'margin:0 auto 0.5rem auto;">{_advice}</p>'
-        )
-
+        headline, sub = summary.verdict, advice
+    sub_html = f'<p class="tf-score-sub">{esc(sub)}</p>' if sub else ""
     return f"""
-            <div style="text-align: center; padding: 0;">
-                <svg width="{size}" height="{size}" viewBox="0 0 {size} {size}">
-                    <!-- Background circle (gray track) -->
-                    <circle cx="{center}" cy="{center}" r="{radius}"
-                        fill="none" stroke="#2a2a2a" stroke-width="14"/>
-                    <!-- Filled arc (score), rotated so it starts from the top -->
-                    <circle cx="{center}" cy="{center}" r="{radius}"
-                        fill="none" stroke="{gauge_color}" stroke-width="14"
-                        stroke-linecap="round"
-                        stroke-dasharray="{filled} {circumference}"
-                        transform="rotate(90 {center} {center})"
-                        style="transition: stroke-dasharray 1s ease;"/>
-                    <!-- Score text -->
-                    <text x="{center}" y="{center - 5}" text-anchor="middle"
-                        font-size="48" font-weight="bold" fill="white">{gauge_number}</text>
-                    <text x="{center}" y="{center + 22}" text-anchor="middle"
-                        font-size="14" fill="{gauge_color}" font-weight="bold">
-                        {t("trusted") if score >= 95 else t(f"risk_{risk_level}")}</text>
-                </svg>
-                <h1 style="color:white; font-size:1.15rem; font-weight:bold; line-height:1.35; padding:0; max-width:420px; margin:0.1rem auto 0.6rem auto;">
-                    {_headline}
-                </h1>
-                {_advice_html}
-                {_caveat_html}
+            <div class="tf-card tf-score" style="background:linear-gradient(160deg, {tint}, var(--card) 70%)">
+                <div class="tf-score-top">
+                    <span class="tf-pill {pill_class}">{esc(pill)}</span>
+                    <span>{score_html}</span>
+                </div>
+                <h1 class="tf-score-head">{esc(headline)}</h1>
+                {sub_html}
             </div>
             """

@@ -1,45 +1,14 @@
 {% extends "base.html" %}
 {% block page_class %}tf-page-results{% endblock %}
 {% block content %}
-        <div class="tf-stack">
+{{ print_header }}
 {% if batch_url %}
-            <a class="tf-btn-tertiary" href="{{ batch_url }}">{{ t('batch_back') }}</a>
+        <a class="tf-back" href="{{ batch_url }}">{{ t('batch_back') }}</a>
 {% endif %}
-{% if demo %}
-            <p class="tf-demo-note">{{ t('demo_banner') }}</p>
-{% endif %}
-            <div class="tf-cols tf-results-cols">
-                <div class="tf-col tf-stack" style="--w:60%">
-                    <div class="tf-raw">{{ print_header }}</div>
-                    <div class="tf-el"><div class="md">{{ gauge }}</div></div>
-                    <div class="tf-feedback" id="tf-feedback" data-url="/r/{{ token }}/feedback?lang={{ lang }}"
-                         data-vote="{{ vote or '' }}" data-sent="{{ '1' if comment_sent else '' }}">
-                        <div class="tf-feedback-row">
-                            <div class="tf-raw">{{ feedback_question }}</div>
-                            <div class="tf-thumbs" role="radiogroup" aria-label="Feedback rating">
-                                <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'up' else 'false' }}" aria-label="Thumbs up" data-vote="up"><svg viewBox="0 -960 960 960" width="20" height="20" aria-hidden="true"><path transform="scale(1,-1)" fill="currentColor" d="M840 640Q872 640 896 616Q920 592 920 560V480Q920 473 918 465Q916 457 914 450L794 168Q785 148 764 134Q743 120 720 120H280V640L520 878Q535 893 555.5 895.5Q576 898 595 888Q614 878 623 860Q632 842 627 823L582 640ZM360 606V200H720L840 480V560H480L534 780ZM160 120Q127 120 103.5 143.5Q80 167 80 200V560Q80 593 103.5 616.5Q127 640 160 640H280V560H160V200H280V120Z"/></svg></button>
-                                <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'down' else 'false' }}" aria-label="Thumbs down" data-vote="down"><svg viewBox="0 -960 960 960" width="20" height="20" aria-hidden="true"><path transform="scale(1,-1)" fill="currentColor" d="M120 320Q88 320 64 344Q40 368 40 400V480Q40 487 42 495Q44 503 46 510L166 792Q175 812 196 826Q217 840 240 840H680V320L440 82Q425 67 404.5 64.5Q384 62 365 72Q346 82 337 100Q328 118 333 137L378 320ZM600 354V760H240L120 480V400H480L426 180ZM800 840Q833 840 856.5 816.5Q880 793 880 760V400Q880 367 856.5 343.5Q833 320 800 320H680V400H800V760H680V840Z"/></svg></button>
-                            </div>
-                        </div>
-                        <form class="tf-feedback-form" hidden>
-                            <label for="tf-feedback-comment">{{ t('feedback_comment_label') }}</label>
-                            <div class="tf-textarea"><textarea id="tf-feedback-comment" rows="3" maxlength="{{ max_comment_chars }}" placeholder="{{ t('feedback_comment_placeholder') }}"></textarea></div>
-                            <button type="submit" class="tf-btn tf-btn-fit">{{ t('feedback_send') }}</button>
-                        </form>
-                        <div class="tf-raw tf-feedback-thanks" hidden>{{ feedback_thanks }}</div>
-                        <div class="tf-raw tf-feedback-privacy">{{ feedback_privacy }}</div>
-                    </div>
-                    <div class="tf-el"><div class="md">{{ summary }}</div></div>
-                    <div class="tf-report-row">
-                        <div class="tf-raw">{{ new_analysis }}</div>
-                        <div class="tf-raw">{{ print_button }}</div>
-                        <div class="tf-download"><a href="{{ report_url }}" download>{{ t('download_report') }}</a></div>
-                    </div>
-                </div>
-                <div class="tf-col tf-stack" style="--w:40%">
-                    <div class="tf-el"><div class="md"><div class="preview-title"><span style="color:white; font-size:0.95rem; font-weight:bold; text-transform:uppercase;
-                letter-spacing:0.5px;">{{ t('preview') }}</span>
-                <hr style="border:none; border-top:1px solid #2a2a2a; margin:2px 0 0 0;"></div></div></div>
+{{ top_row }}
+        <div class="tf-results-cols">
+            <div class="tf-doc-col">
+                <div class="tf-card tf-doc">
 {% if page_count > 1 %}
                     <div class="tf-select">
                         <select id="tf-page-select" aria-label="{{ t('label_page') }}" data-src="/r/{{ token }}/page/">
@@ -53,19 +22,48 @@
                     <div class="tf-preview tf-ba{% if page_number not in changed_pages %} tf-ba-off{% endif %}" style="--pos:50%"
                          data-pages="{{ changed_pages|join(',') }}" data-src="/r/{{ token }}/original/">
                         <img id="tf-preview-img" src="/r/{{ token }}/page/{{ page_number }}.png" alt="{{ t('preview') }}">
-                        <img class="tf-ba-original" src="/r/{{ token }}/original/{{ page_number if page_number in changed_pages else changed_pages[0] }}.png" alt="{{ t('before_after_before') }}">
-                        <span class="tf-ba-label tf-ba-label-left">{{ t('before_after_before') }}</span>
-                        <span class="tf-ba-label tf-ba-label-right">{{ t('before_after_after') }}</span>
+                        <img class="tf-ba-original" src="/r/{{ token }}/original/{{ page_number if page_number in changed_pages else changed_pages[0] }}.png" alt="{{ t('before_after_original') }}">
+                        <span class="tf-ba-label tf-ba-label-left">{{ t('before_after_submitted') }}</span>
+                        <span class="tf-ba-label tf-ba-label-right">{{ t('before_after_original') }}</span>
                         <input class="tf-ba-range" type="range" min="0" max="100" value="50" aria-label="{{ t('before_after_slider') }}">
-                        <span class="tf-ba-bar" aria-hidden="true"></span>
+                        <span class="tf-ba-bar" aria-hidden="true"><span class="tf-ba-handle">&#9666;&#9656;</span></span>
                     </div>
                     <p class="tf-ba-note">{{ t('before_after_note') }}</p>
 {% else %}
                     <div class="tf-preview"><img id="tf-preview-img" src="/r/{{ token }}/page/{{ page_number }}.png" alt="{{ t('preview') }}"></div>
 {% endif %}
-                    <div class="tf-el"><div class="md">{{ properties }}</div></div>
                 </div>
             </div>
-            <div class="tf-el"><div class="md">{{ all_details }}</div></div>
+            <div class="tf-side-col">
+{{ score_card }}
+{{ reasons }}
+                <div class="tf-feedback" id="tf-feedback" data-url="/r/{{ token }}/feedback?lang={{ lang }}"
+                     data-vote="{{ vote or '' }}" data-sent="{{ '1' if comment_sent else '' }}">
+                    <div class="tf-feedback-row">
+                        {{ feedback_question }}
+                        <div class="tf-thumbs" role="radiogroup" aria-label="Feedback rating">
+                            <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'up' else 'false' }}" aria-label="Thumbs up" data-vote="up"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></button>
+                            <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'down' else 'false' }}" aria-label="Thumbs down" data-vote="down"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="transform:scaleY(-1)"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></button>
+                        </div>
+                    </div>
+                    <form class="tf-feedback-form" hidden>
+                        <label for="tf-feedback-comment">{{ t('feedback_comment_label') }}</label>
+                        <div class="tf-textarea"><textarea id="tf-feedback-comment" rows="3" maxlength="{{ max_comment_chars }}" placeholder="{{ t('feedback_comment_placeholder') }}"></textarea></div>
+                        <button type="submit" class="tf-btn2 tf-btn-fit">{{ t('feedback_send') }}</button>
+                    </form>
+                    <div class="tf-feedback-thanks" hidden>{{ feedback_thanks }}</div>
+                    <div class="tf-feedback-privacy">{{ feedback_privacy }}</div>
+                </div>
+            </div>
         </div>
+        <div class="tf-below">
+{% if history %}
+            <section><p class="tf-sec-label">{{ t('full_modification_history') }}</p>{{ history }}</section>
+            <section>{{ properties_label }}{{ properties }}</section>
+{% else %}
+            <section class="tf-below-wide">{{ properties_label }}<div class="tf-cols2">{{ properties }}</div></section>
+{% endif %}
+        </div>
+        <div class="tf-checks">{{ all_details }}</div>
+        <p class="tf-caveat">{{ t('score_caveat_short') }}</p>
 {% endblock %}

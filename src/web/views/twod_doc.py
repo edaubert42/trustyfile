@@ -32,10 +32,10 @@ def twod_rows_html(twod_doc_data: TwoDocData, lang: str) -> str:
     t = translator(lang)
     verified = extract_verified_data(twod_doc_data)
 
-    _2d_row = "display:flex; padding:4px 0; border-bottom:1px solid #151515;"
-    _2d_key = "color:#888; font-size:0.75rem; width:160px; flex-shrink:0;"
-    _2d_val = "color:#ccc; font-size:0.75rem;"
-    _2d_val_bold = "color:white; font-size:0.75rem; font-weight:bold;"
+    _2d_row = "display:flex; padding:4px 0; border-bottom:1px solid var(--line);"
+    _2d_key = "color:var(--muted); font-size:0.75rem; width:160px; flex-shrink:0;"
+    _2d_val = "color:var(--soft-text); font-size:0.75rem;"
+    _2d_val_bold = "color:var(--text); font-size:0.75rem; font-weight:bold;"
 
     rows_2d = ""
     rows_2d += (f'<div style="{_2d_row}"><span style="{_2d_key}">{t("twod_doc_type")}</span>'
@@ -155,8 +155,8 @@ def twod_rows_html(twod_doc_data: TwoDocData, lang: str) -> str:
                          f'<span style="{_2d_val}">{field_val}</span></div>')
 
     if extra_fields:
-        rows_2d += (f'<div style="margin-top:8px; padding-top:6px; border-top:1px solid #2a2a2a;">'
-                    f'<span style="color:#888; font-size:0.7rem; font-weight:bold;">{t("twod_raw_fields")}</span>'
+        rows_2d += (f'<div style="margin-top:8px; padding-top:6px; border-top:1px solid var(--line);">'
+                    f'<span style="color:var(--muted); font-size:0.7rem; font-weight:bold;">{t("twod_raw_fields")}</span>'
                     f'</div>{extra_fields}')
 
     return rows_2d
@@ -191,7 +191,7 @@ def photo_result_html(result, level: str, key: str, lang: str) -> str:
     style = _LEVEL_STYLE[level]
     parts = [
         f'<div id="photo-result" style="max-width:640px; margin:1.5rem auto; padding:0 1rem;">',
-        f'<div style="color:#888; font-size:0.8rem; text-transform:uppercase; '
+        f'<div style="color:var(--muted); font-size:0.8rem; text-transform:uppercase; '
         f'letter-spacing:0.08em; margin-bottom:0.6rem;">{html.escape(t("photo_scan_title"))}</div>',
         # Verdict banner
         f'<div data-level="{level}" style="display:flex; gap:0.9rem; align-items:flex-start; '
@@ -202,7 +202,7 @@ def photo_result_html(result, level: str, key: str, lang: str) -> str:
         f'align-items:center; justify-content:center;">{style["icon"]}</div>',
         f'<div><div style="color:{style["fg"]}; font-size:1.1rem; font-weight:bold; '
         f'margin-bottom:0.3rem;">{html.escape(t(key + "_title"))}</div>',
-        f'<div style="color:#ccc; font-size:0.85rem; line-height:1.45;">{html.escape(t(key))}</div>',
+        f'<div style="color:var(--soft-text); font-size:0.85rem; line-height:1.45;">{html.escape(t(key))}</div>',
         '</div></div>',
     ]
 
@@ -210,16 +210,16 @@ def photo_result_html(result, level: str, key: str, lang: str) -> str:
         try:
             rows = twod_rows_html(result.twod_doc, lang)
         except Exception:  # a malformed signed field must not break the page
-            rows = (f'<div style="color:#888; font-size:0.75rem;">'
+            rows = (f'<div style="color:var(--muted); font-size:0.75rem;">'
                     f'{html.escape(t("photo_fields_error"))}</div>')
         # Under a valid signature: "authentic data, now check it is THIS
         # applicant's". Under anything else the same rows are only what the
         # code claims, and must not read as vouched for.
         caption = "photo_compare_warning" if level == "ok" else "photo_unsigned_fields"
         parts += [
-            f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+            f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
             f'padding:12px 16px; margin-top:1rem;">{rows}</div>',
-            f'<div style="color:#999; font-size:0.78rem; line-height:1.45; margin-top:0.8rem;">'
+            f'<div style="color:var(--muted); font-size:0.78rem; line-height:1.45; margin-top:0.8rem;">'
             f'{html.escape(t(caption))}</div>',
         ]
 
@@ -304,10 +304,10 @@ def twod_pdf_panel_html(twod_docs: list[TwoDocData], statuses: list[str],
         try:
             rows = twod_rows_html(twod_doc_data, lang)
         except Exception:  # a malformed signed field must not break the page
-            rows = (f'<div style="color:#888; font-size:0.75rem;">'
+            rows = (f'<div style="color:var(--muted); font-size:0.75rem;">'
                     f'{html.escape(t("photo_fields_error"))}</div>')
         cards += (
-            f'<div style="background:#111; border:1px solid #222; border-radius:8px; '
+            f'<div style="background:var(--sunk); border:1px solid var(--line); border-radius:8px; '
             f'padding:12px 16px; margin-bottom:8px;">{rows}</div>'
         )
 
@@ -316,10 +316,10 @@ def twod_pdf_panel_html(twod_docs: list[TwoDocData], statuses: list[str],
         f'border:1px solid {style["border"]}; border-radius:8px; padding:0; margin-bottom:8px;">'
         f'<summary style="cursor:pointer; padding:10px 14px; list-style:none; '
         f'display:flex; flex-wrap:wrap; align-items:center; gap:10px;">'
-        f'<span style="color:#eee; font-size:0.85rem;">{html.escape(t("twod_doc"))}</span>'
+        f'<span style="color:var(--text); font-size:0.85rem;">{html.escape(t("twod_doc"))}</span>'
         f'<span style="background:{style["border"]}; color:white; font-size:0.68rem; '
         f'font-weight:bold; padding:2px 10px; border-radius:10px;">{html.escape(t(key))}</span>'
-        f'<span style="color:#888; font-size:0.72rem;">{html.escape(t("twod_compare"))}</span>'
+        f'<span style="color:var(--muted); font-size:0.72rem;">{html.escape(t("twod_compare"))}</span>'
         f'</summary>'
         f'<div style="padding:14px; border-top:1px solid {style["border"]};">{cards}</div>'
         f'</details>'

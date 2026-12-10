@@ -315,4 +315,4 @@ def test_results_page_offers_the_report_download():
     assert "report_json(" in source
     assert "report_filename(" in source
     assert 'media_type="application/json"' in source
-    assert "t('download_report')" in (web / "templates" / "results.html").read_text()
+    assert 't("download_report")' in (web / "views" / "actions.py").read_text()

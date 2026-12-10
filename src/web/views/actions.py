@@ -1,48 +1,95 @@
-"""Feedback question and report actions at the end of the results column."""
+"""Top row of the results page (file, actions) and the feedback lines."""
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from src.i18n import translator
+from src.web.views.common import esc
+
+# Stroke icons (24-unit grid), drawn in currentColor.
+_ICON = ('<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+         'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{path}</svg>')
+ICON_FILE = _ICON.format(size=20, width=1.8, path='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>'
+                         '<path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>')
+ICON_PRINT = _ICON.format(size=17, width=1.8, path='<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/>'
+                          '<path d="M7 14h10v7H7z"/>')
+ICON_DOWNLOAD = _ICON.format(size=17, width=1.8, path='<path d="M12 4v11m-5-5 5 5 5-5"/><path d="M5 20h14"/>')
+ICON_PLUS = _ICON.format(size=16, width=2.2, path='<path d="M12 5v14M5 12h14"/>')
 
 
 def feedback_question_html(lang: str) -> str:
     """"Was this result useful?", next to the thumbs."""
     t = translator(lang)
-    return f'<span style="color:#c9d1d9; font-size:0.9rem;">{t("feedback_question")}</span>'
+    return f'<span class="tf-feedback-q">{t("feedback_question")}</span>'
 
 
 def feedback_thanks_html(lang: str) -> str:
     """Green "thank you" line shown once a vote is recorded."""
     t = translator(lang)
-    return (f'<p style="text-align:center; color:#28a745; font-size:0.85rem; margin:0;">'
-            f'{t("feedback_thanks")}</p>')
+    return f'<p style="color:var(--ok); font-size:13px; margin:0;">{t("feedback_thanks")}</p>'
 
 
 def feedback_privacy_html(lang: str) -> str:
     """Small grey line: what a vote stores (never the document)."""
     t = translator(lang)
-    return (f'<p style="text-align:center; color:#666; font-size:0.7rem; margin:0.2rem 0 0 0;">'
-            f'{t("feedback_privacy")}</p>')
+    return f'<p style="color:var(--muted); font-size:12px; margin:0;">{t("feedback_privacy")}</p>'
 
 
-def new_analysis_link_html(lang: str, demo: bool = False) -> str:
-    """Blue link back to the upload page.
+def _seconds(ms: int, lang: str) -> str:
+    """Analysis time in seconds, one decimal: 2140 -> "2,1" (fr) / "2.1" (en)."""
+    text = f"{ms / 1000:.1f}"
+    return text.replace(".", ",") if lang == "fr" else text
 
-    Args:
-        lang: Page language.
-        demo: True on the sample report, where the visitor has analysed
-            nothing yet, so "another document" would be wrong.
 
-    Returns:
-        The link's HTML.
+def meta_line(doctype_label: str, page_count: int, analysis_ms: int,
+              analysed_at: str, lang: str, demo: bool = False) -> str:
+    """
+    The line under the file name: what it is, its pages, when it was analysed.
+
+    Example (fr):
+        "Facture · 1 page · analysée le 10/12/2026 en 2,1 s"
+        demo: "Facture fictive, falsifiée exprès pour la démo · 1 page · analysée en 2,1 s"
     """
     t = translator(lang)
-    label = t("demo_exit") if demo else t("analyze_another")
+    pages = t("meta_pages_one") if page_count == 1 else t("meta_pages_many").format(n=page_count)
+    seconds = _seconds(analysis_ms, lang)
+    if demo:
+        return " · ".join((t("demo_meta"), pages, t("meta_analysed_in").format(s=seconds)))
+    try:
+        day = datetime.strptime(analysed_at[:10], "%Y-%m-%d")
+        date = day.strftime("%d/%m/%Y") if lang == "fr" else day.strftime("%Y-%m-%d")
+    except ValueError:
+        date = analysed_at
+    return " · ".join((doctype_label, pages, t("meta_analysed_on").format(date=date, s=seconds)))
+
+
+def top_row_html(file_name: str, meta: str, report_url: str, lang: str,
+                 demo: bool = False) -> str:
+    """
+    First row of the results page: file tile, name, meta line, and actions.
+
+    The actions are an icon-only print button, the JSON report (icon only
+    on a phone) and the primary "New analysis" link back to the upload page.
+    """
+    t = translator(lang)
+    pill = f'<span class="tf-pill p-warn">{t("demo_pill")}</span>' if demo else ""
     return f"""
-                <a id="tf-new-analysis" href="/?lang={lang}" target="_parent" style="display:inline-block; background:#2563eb; color:white; text-decoration:none; border:1px solid #2563eb; border-radius:6px; padding:7px 14px; font-size:0.85rem; font-weight:600; line-height:1.2;">
-                    {label}
-                </a>
-                """
+            <div class="tf-top">
+                <div class="tf-top-file">
+                    <span class="tf-tile">{ICON_FILE}</span>
+                    <div style="min-width:0">
+                        <div class="tf-file-name"><span>{esc(file_name)}</span>{pill}</div>
+                        <div class="tf-file-meta">{esc(meta)}</div>
+                    </div>
+                </div>
+                <div class="tf-actions">
+                    {print_button_html(lang)}
+                    <a class="tf-btn2" href="{report_url}" download aria-label="{t("download_report")}" title="{t("download_report")}">{ICON_DOWNLOAD}<span class="tf-hidephone">{t("report_json")}</span></a>
+                    <a id="tf-new-analysis" class="tf-btn1" href="/?lang={lang}">{ICON_PLUS}{t("new_analysis")}</a>
+                </div>
+            </div>
+            """
 
 
 def print_button_html(lang: str) -> str:
@@ -55,11 +102,7 @@ def print_button_html(lang: str) -> str:
     """
     t = translator(lang)
     return f"""
-                <div id="tf-print-wrap" style="display:flex; justify-content:center;">
-                    <button id="tf-print" class="tf-quiet-btn" type="button">
-                        {t("print_report")}
-                    </button>
-                </div>
+                <button id="tf-print" class="tf-btn2 tf-btn-icon" type="button" aria-label="{t("print_report")}" title="{t("print_report")}">{ICON_PRINT}</button>
                 <script>
                 (function() {{
                     const btn = document.getElementById('tf-print');

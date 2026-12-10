@@ -208,8 +208,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-page-batch { gap: 0.5rem; padding-top: 55.5px; }
 .tf-page-message { gap: 0; }
 
-/* A vertical stack of blocks, 1rem apart. */
-.tf-stack { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 /* The box around a markdown block. A flex container, so its height stops at
    zero when the block's -1rem margin is larger than the block itself (a lone
    <hr>): the next block then keeps its distance, as it did in Streamlit. */
@@ -226,31 +224,12 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     .tf-col { min-width: calc(100% - 1.5rem); }
 }
 
-/* Reduce gap between Preview title and image below */
-.preview-title { margin-top: 1rem !important; margin-bottom: 0.7rem !important; }
-
-/* Responsive pill text: short version on mobile, long on desktop */
-.pill-long { display: inline; }
-.pill-short { display: none; }
-
 @media (max-width: 480px) {
-    .pill-long { display: none !important; }
-    .pill-short { display: inline !important; }
     /* More space between collapsible sections on mobile */
     details { margin-bottom: 8px !important; }
     .tf-page { padding-left: 0.4rem; padding-right: 0.4rem; max-width: 100vw; }
     img { max-width: 100% !important; height: auto !important; }
 }
-
-.score-box { padding: 1.5rem; border-radius: 10px; text-align: center; margin: 1rem 0; }
-.score-low { background-color: #198754; border: 2px solid #146c43; color: white; }
-.score-medium { background-color: #ffb627; border: 2px solid #dc6a10; color: white; }
-.score-high { background-color: #ff6b35; border: 2px solid #e55a25; color: white; }
-.score-critical { background-color: #ef233c; border: 2px solid #4a1119; color: white; }
-.flag-critical { color: #ef233c; font-weight: bold; }
-.flag-high { color: #ff6b35; }
-.flag-medium { color: #ffb627; }
-.flag-low { color: #6c757d; }
 
 /* Label with hover tooltip */
 .tf-label { position: relative; cursor: help; font-size: 0.8rem; }
@@ -311,21 +290,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-btn:active { background: #4a90e2; border-color: #4a90e2; color: #fff; }
 .tf-btn:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
 .tf-btn-fit { width: auto; }
-/* Text-only button ("← back to the batch"). */
-.tf-btn-tertiary {
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.5rem;
-    color: #fafafa;
-    font-size: 14px;
-    text-decoration: none;
-}
-.tf-btn-tertiary:hover { color: #4a90e2; }
-
-/* One quiet line above the sample report: without it, a very low score could
-   be read as a verdict on the visitor's own document. */
-.tf-demo-note { margin: 0; color: #9aa4b2; font-size: 0.85rem; text-align: center; }
 
 /* Loading splash: one opaque overlay while the upload is analysed. */
 #tf-splash {
@@ -364,39 +328,41 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-preview img { display: block; width: 100%; height: auto; border-radius: 0.5rem; animation: tf-fade 0.3s ease-in; }
 @keyframes tf-fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* Before / after, inside the preview: the earlier version lies over the
-   preview, clipped at --pos, so the preview (with its red boxes) shows on
-   the right of the bar. The invisible range input drives --pos (app.js).
+/* Before / after, inside the preview: the recovered original lies over the
+   submitted page, clipped left of --pos, so it shows on the right of the bar.
+   The invisible range input drives --pos (app.js).
    .tf-ba-off: the page on screen did not change, the preview stays alone. */
 .tf-ba { position: relative; overflow: hidden; border-radius: 0.5rem; user-select: none; touch-action: pan-y; }
 .tf-preview img.tf-ba-original {
-    position: absolute; inset: 0; height: 100%;
-    clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+    position: absolute; inset: 0; height: 100%; animation: none;
+    clip-path: inset(0 0 0 var(--pos));
 }
 .tf-ba-off .tf-ba-original, .tf-ba-off .tf-ba-label, .tf-ba-off .tf-ba-range, .tf-ba-off .tf-ba-bar,
 .tf-ba-off + .tf-ba-note { display: none; }
-.tf-ba-note { margin: 0.4rem 0 0; font-size: 0.85rem; color: rgba(250, 250, 250, 0.7); }
+.tf-ba-note { margin: 0 2px; font-size: 13px; color: var(--muted); }
 .tf-ba-label {
-    position: absolute; top: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 1rem;
-    background: rgba(14, 17, 23, 0.8); color: #fafafa; font-size: 0.75rem; pointer-events: none;
+    position: absolute; bottom: 10px; z-index: 3; padding: 3px 8px; border-radius: 6px;
+    background: rgba(15, 20, 30, 0.78); color: #fff; font-size: 11px; font-weight: 600; pointer-events: none;
 }
-.tf-ba-label-left { left: 0.5rem; }
-.tf-ba-label-right { right: 0.5rem; }
+.tf-ba-label-left { left: 10px; }
+.tf-ba-label-right { right: 10px; }
 .tf-ba-range {
-    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; margin: 0;
     opacity: 0; cursor: ew-resize;
 }
 .tf-ba-bar {
-    position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px;
-    background: #4a90e2; pointer-events: none;
+    position: absolute; top: 0; bottom: 0; left: var(--pos); z-index: 2; width: 2px; margin-left: -1px;
+    background: var(--accent); pointer-events: none;
 }
 /* The handle: a disc on the bar, outlined while the keyboard has the focus. */
-.tf-ba-bar::after {
-    content: ""; position: absolute; top: 50%; left: 50%; width: 28px; height: 28px;
+.tf-ba-handle {
+    position: absolute; top: 50%; left: 50%; width: 34px; height: 34px;
     transform: translate(-50%, -50%); border-radius: 50%;
-    background: #4a90e2; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-size: 16px; letter-spacing: -2px;
+    box-shadow: 0 4px 14px -4px var(--shadow);
 }
-.tf-ba-range:focus-visible + .tf-ba-bar::after { outline: 2px solid #fff; outline-offset: 3px; }
+.tf-ba-range:focus-visible + .tf-ba-bar .tf-ba-handle { outline: 2px solid var(--text); outline-offset: 3px; }
 
 /* Page selector above the preview. */
 .tf-select { position: relative; }
@@ -406,54 +372,14 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     width: 100%;
     height: 2.5rem;
     padding: 0 2.5rem 0 0.75rem;
-    border: 1px solid #262730;
-    border-radius: 0.5rem;
-    background: #262730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 0.75rem center/14px no-repeat;
-    color: #fafafa;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238794a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 0.75rem center/14px no-repeat;
+    color: var(--text);
     font-size: 14px;
     cursor: pointer;
 }
-.tf-select select:focus { outline: none; border-color: #4a90e2; }
-
-/* Feedback: the question and thumbs on one line, the privacy note under it. */
-.tf-feedback { display: flex; flex-direction: column; gap: 0; }
-.tf-feedback-row { display: flex; align-items: center; justify-content: center; gap: 1rem; }
-.tf-feedback-row .tf-raw { width: auto; }
-.tf-thumbs { display: flex; gap: 2px; height: 24px; }
-.tf-thumbs button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 2px;
-    border: none;
-    border-radius: 0.5rem;
-    background: transparent;
-    color: rgba(250, 250, 250, 0.6);
-}
-.tf-thumbs button:hover, .tf-thumbs button[aria-checked="true"] { color: #fafafa; }
-.tf-thumbs button:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
-/* Comment form: same centred 440 px column as the findings. */
-.tf-feedback-form { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; width: 100%; max-width: 440px; margin: 0 auto; }
-.tf-feedback-form label { display: flex; align-items: center; min-height: 1.5rem; margin-bottom: calc(0.25rem - 1rem); font-size: 14px; }
-.tf-textarea { width: 100%; display: flex; border: 1px solid #262730; border-radius: 0.5rem; background: #262730; }
-.tf-textarea:focus-within { border-color: #4a90e2; }
-.tf-textarea textarea {
-    width: 100%;
-    /* 68 + the 1 px border each side = the 70 px box Streamlit drew. */
-    height: 68px;
-    min-height: 68px;
-    padding: 12px;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: #fafafa;
-    font-size: 14px;
-    line-height: 1.4;
-    resize: vertical;
-}
-.tf-textarea textarea::placeholder { color: rgba(250, 250, 250, 0.6); }
+.tf-select select:focus { outline: none; border-color: var(--accent); }
 
 /* Report actions: same 440 px column as the findings. The main action takes
    a full row; the two quiet exports share the row below, half each. */
@@ -469,11 +395,8 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 }
 .tf-report-row > * { flex: 1 1 0; min-width: 0; width: auto; }
 .tf-report-row > *:first-child { flex: 1 1 100%; }
-.tf-report-row #tf-new-analysis { display: block !important; text-align: center; }
-.tf-report-row #tf-print-wrap, .tf-report-row #tf-print { width: 100% !important; }
-/* Quiet export buttons: the JSON link and the print button share one look,
-   hover included. */
-.tf-download a, .tf-quiet-btn {
+/* Quiet export link (batch page JSON download). */
+.tf-download a {
     display: block;
     width: 100%;
     padding: 7px 14px;
@@ -488,45 +411,252 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     text-decoration: none;
     cursor: pointer;
 }
-.tf-download a:hover, .tf-quiet-btn:hover { color: #ccc; border-color: #4a90e2; }
-.tf-quiet-btn:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
+.tf-download a:hover { color: #ccc; border-color: #4a90e2; }
 
-/* "Show more" toggles (<summary>), Google/Gmail style: a borderless text
-   button, chevron next to the label, a faint blue pill on hover. */
-.tf-disclosure {
+/* ---- 4. Results page ------------------------------------------------------
+   One column of 1160px: the file and its actions, the score card and the
+   reasons beside the preview, then history | properties, then the checks.
+   Every colour comes from the theme tokens (section 0). */
+.tf-page-results { max-width: 1160px; width: 100%; margin: 0 auto; padding: 8px 24px 72px; line-height: normal; }
+.tf-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 30px 60px -36px var(--shadow);
+}
+.tf-sec-label {
+    margin: 0 0 14px;
+    font-family: "Geist Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.tf-mono { font-family: "Geist Mono", monospace; }
+.tf-muted { color: var(--muted); }
+.tf-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.tf-back { align-self: flex-start; margin-bottom: 16px; color: var(--accent); font-size: 14px; text-decoration: none; }
+.tf-btn1, .tf-btn2 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin-top: 8px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    color: #8ab4f8;
+    border-radius: 10px;
+    font: inherit;
     font-size: 14px;
-    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
     cursor: pointer;
+}
+.tf-btn2 { height: 38px; padding: 0 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 500; }
+.tf-btn2:hover { border-color: var(--accent); }
+.tf-btn-icon { padding: 0 11px; }
+.tf-btn1 { height: 40px; padding: 0 16px; border: none; background: var(--accent); color: var(--ink); font-weight: 600; }
+.tf-btn1:hover { filter: brightness(1.08); }
+.tf-btn1:focus-visible, .tf-btn2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-pill {
+    font-family: "Geist Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    border-radius: 6px;
+    padding: 3px 7px;
+    white-space: nowrap;
+}
+.p-bad { color: var(--sus); background: var(--sus-bg); }
+.p-warn { color: var(--amber); background: var(--amber-bg); }
+.p-ok { color: var(--ok); background: var(--ok-bg); }
+.p-na { color: var(--muted); background: var(--chip); }
+.tf-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.tf-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+}
+.tf-row-val { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.tf-row-val a { color: var(--accent); text-decoration: none; }
+/* A doubtful property: red edge, faint tint, the reason under its name. */
+.tf-row-doubt {
+    padding-left: 14px;
+    border-left: 2px solid var(--red);
+    background: linear-gradient(90deg, var(--sus-bg), transparent 85%);
+}
+.tf-row-key { display: block; color: var(--text); }
+.tf-row-why { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--sus); }
+.tf-row-doubt .tf-row-val { color: var(--sus); font-weight: 500; }
+.tf-check-pill {
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sus-bg);
+    color: var(--sus);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+.tf-cols2 { column-count: 2; column-gap: 56px; }
+.tf-cols2 .tf-row { break-inside: avoid; }
+
+/* Top row: the file on the left, the actions on the right. */
+.tf-top { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; }
+.tf-top-file { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tf-tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--chip);
+    color: var(--soft-text);
+}
+.tf-file-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tf-file-meta { margin-top: 3px; font-size: 13px; color: var(--muted); }
+.tf-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Score card. */
+.tf-score { padding: 26px 26px 24px; }
+.tf-score-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tf-score-num { font-family: "Geist Mono", monospace; font-size: 2.6rem; font-weight: 500; line-height: 1; }
+.tf-score-head { margin: 14px 0 4px; font-size: 1.3rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+.tf-score-sub { margin: 0; color: var(--soft-text); }
+
+/* Preview beside the score card, the reasons and the feedback. */
+.tf-results-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+    margin-top: 28px;
+}
+.tf-doc-col { position: sticky; top: 24px; }
+.tf-doc { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+/* The page keeps an edge on a card of the same white. */
+.tf-doc .tf-preview { border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; }
+.tf-side-col { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.tf-side-col section, .tf-below section { min-width: 0; }
+
+.tf-reason { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.tf-reason > div { flex: 1; min-width: 0; }
+.tf-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-family: "Geist Mono", monospace;
+    font-size: 12px;
+    font-weight: 500;
+}
+.tf-reason-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.tf-reason-head b { font-weight: 600; }
+.tf-reason-text { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* History: a dot per version on a vertical rail. */
+.tf-step { display: flex; gap: 14px; }
+.tf-step-rail { display: flex; flex-direction: column; align-items: center; }
+.tf-step-dot { flex: none; width: 11px; height: 11px; margin-top: 5px; border-radius: 50%; }
+.tf-step-line { flex: 1; width: 2px; margin-top: 4px; background: var(--line); }
+.tf-step-body { flex: 1; min-width: 0; padding-bottom: 16px; }
+.tf-step-last .tf-step-body { padding-bottom: 0; }
+.tf-step-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tf-step-head b { font-weight: 600; }
+.tf-step-date { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tf-step-tool { font-size: 13px; color: var(--muted); }
+.tf-change { margin-top: 5px; font-size: 13.5px; overflow-wrap: anywhere; }
+.tf-old { color: var(--red); text-decoration: line-through; }
+.tf-arrow { margin: 0 6px; color: var(--muted); }
+.tf-new { color: var(--ok); font-weight: 600; }
+.tf-step-note { margin-top: 4px; font-size: 13px; font-style: italic; color: var(--muted); }
+.tf-step-more { margin-top: 6px; color: var(--accent); font-size: 13px; cursor: pointer; }
+
+/* History | properties, or the properties alone in two columns. */
+.tf-below {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    margin-top: 48px;
+    padding-top: 36px;
+    border-top: 1px solid var(--line);
+}
+.tf-below-wide { grid-column: 1 / -1; }
+
+/* "N checks done": one fold, the module rows, then the detailed sections. */
+.tf-checks { margin-top: 28px; border-bottom: 1px solid var(--line); }
+.tf-all-details { border-top: 1px solid var(--line); }
+.tf-all-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    font-weight: 600;
     list-style: none;
-    user-select: none;
-    transition: background 0.15s;
+    cursor: pointer;
 }
-.tf-disclosure::-webkit-details-marker { display: none; }
-.tf-disclosure::after {
-    content: "";
-    flex-shrink: 0;
-    width: 6px;
-    height: 6px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg) translateY(-2px);
-    transition: transform 0.15s;
+.tf-all-details > summary::-webkit-details-marker { display: none; }
+.tf-dots { display: inline-flex; gap: 12px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.tf-dots-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tf-chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; }
+.tf-all-details[open] > summary .tf-chev { transform: rotate(90deg); }
+.tf-foldbody { padding: 0 0 20px; }
+.tf-caveat { margin: 28px 0 0; font-size: 12px; color: var(--muted); }
+
+/* Feedback, under the reasons. */
+.tf-feedback { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.tf-feedback-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.tf-feedback-q { font-size: 14px; font-weight: 500; }
+.tf-thumbs { display: flex; gap: 8px; }
+.tf-thumbs button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
 }
-details[open] > .tf-disclosure::after { transform: rotate(225deg) translateY(-2px); }
-.tf-disclosure:hover { background: rgba(138, 180, 248, 0.08); }
-.tf-disclosure:active { background: rgba(138, 180, 248, 0.12); }
-.tf-disclosure:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
-.tf-when-open, details[open] > .tf-disclosure .tf-when-closed { display: none; }
-details[open] > .tf-disclosure .tf-when-open { display: inline; }
-.tf-disclosure-large { font-size: 16px; padding: 10px 20px; margin-top: 14px; }
-.tf-disclosure-small { font-size: 0.85rem; padding: 4px 10px; }
+.tf-thumbs button:hover, .tf-thumbs button[aria-checked="true"] { color: var(--text); border-color: var(--accent); }
+.tf-thumbs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-feedback-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
+.tf-feedback-form label { font-size: 14px; }
+.tf-textarea { display: flex; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); }
+.tf-textarea:focus-within { border-color: var(--accent); }
+.tf-textarea textarea {
+    width: 100%;
+    height: 68px;
+    min-height: 68px;
+    padding: 12px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    resize: vertical;
+}
+.tf-textarea textarea::placeholder { color: var(--muted); }
+
+@media (max-width: 900px) {
+    .tf-hidephone { display: none !important; }
+    .tf-top { flex-wrap: wrap; }
+    .tf-actions { width: 100%; }
+    .tf-actions .tf-btn1 { flex: 1; justify-content: center; }
+    .tf-below { grid-template-columns: minmax(0, 1fr); }
+    /* One score card in the page: on a phone it moves above the preview. */
+    .tf-results-cols { display: flex; flex-direction: column; align-items: stretch; gap: 28px; }
+    .tf-side-col { display: contents; }
+    .tf-score { order: -1; }
+    .tf-doc-col { position: static; }
+    .tf-cols2 { column-count: 1; }
+}
 
 /* ---- Print / "Save as PDF" ----------------------------------------------
    The results page IS the report. This turns the dark UI into a
@@ -537,14 +667,26 @@ details[open] > .tf-disclosure .tf-when-open { display: inline; }
 @media print {
     @page { margin: 12mm; }
     html, body { background: #fff !important; color: #000 !important; }
+    /* Light tokens on paper, whatever theme is on screen. */
+    [data-theme] {
+        --bg: #fff; --card: #fff; --line: #d1d5db; --text: #000; --muted: #4b5563;
+        --soft-text: #1f2937; --sunk: #f3f4f6; --chip: #f3f4f6; --sus-bg: #ffe9e2;
+        --sus: #c2410c; --red: #c2410c; --amber: #b77f00; --amber-bg: #fff4d6;
+        --ok: #15803d; --ok-bg: #e3f6ea; --accent: #1f6fe5; --shadow: transparent;
+    }
+    body { background-image: none !important; }
     .tf-print-only { display: block; }
-    .tf-header, .tf-footer, #tf-print-wrap, #tf-new-analysis, .tf-feedback, .tf-download,
-    .tf-select, .tf-btn, .tf-btn-tertiary, #tf-splash,
+    .tf-header, .tf-footer, .tf-actions, .tf-feedback, .tf-download, .tf-theme-toggle,
+    .tf-select, .tf-btn, .tf-back, .tf-caveat, #tf-splash, .tf-chev,
     .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
         display: none !important;
     }
     /* Results above the preview, instead of two narrow columns */
-    .tf-cols { display: block !important; }
+    .tf-cols, .tf-below { display: block !important; }
+    .tf-results-cols { display: flex !important; flex-direction: column; align-items: stretch; gap: 24px; }
+    .tf-side-col { order: -1; }
+    .tf-doc-col { position: static; max-width: 130mm; }
+    .tf-below section + section, .tf-side-col > * + * { margin-top: 24px; }
     .tf-col { width: 100% !important; flex: none !important; }
     .tf-page { padding: 0 !important; max-width: none !important; }
     /* Blanket black text, then give the coloured severity pills their white
@@ -568,9 +710,6 @@ details[open] > .tf-disclosure .tf-when-open { display: inline; }
     }
     [style*="solid #2a2a2a"], [style*="solid #222"] { border-color: #d1d5db !important; }
     hr { border-color: #d1d5db !important; }
-    /* Gauge: the white score glyph and the dark track */
-    svg text[fill="white"] { fill: #000 !important; }
-    svg circle[stroke="#2a2a2a"] { stroke: #e5e7eb !important; }
     /* Keep severity pills and score bars in colour */
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     details, .tf-print-keep { break-inside: avoid; }

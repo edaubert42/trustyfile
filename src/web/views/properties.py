@@ -1,177 +1,87 @@
-""""File properties" block under the preview: name, dates, producer, hash."""
+""""File properties" block: name, dates, producer, hash, doubtful rows highlighted."""
 
 from __future__ import annotations
 
-from src.dates import days_between, seconds_between
 from src.i18n import translator
-from src.web.viewmodel import DocumentView
+from src.web.viewmodel import DocumentView, doubtful_properties
 from src.web.views.common import esc
+
+
+def _short_hash(file_hash: str) -> str:
+    """First and last four characters: "9f3a…c41e" (the full hash is the tooltip)."""
+    return f"{file_hash[:4]}…{file_hash[-4:]}" if len(file_hash) > 12 else file_hash
+
+
+def properties_label_html(view: DocumentView, lang: str) -> str:
+    """Section label, with an "N to check" pill when some rows are doubtful."""
+    t = translator(lang)
+    count = len(doubtful_properties(view))
+    pill = f'<span class="tf-check-pill">{t("props_to_check").format(n=count)}</span>' if count else ""
+    return f'<p class="tf-sec-label" style="display:flex; align-items:center">{t("file_properties")}{pill}</p>'
 
 
 def file_properties_html(view: DocumentView, lang: str) -> str:
     """
-    The file properties table, with red pills on suspicious date gaps.
+    The file properties rows. A doubtful one (see viewmodel.doubtful_properties)
+    gets a red edge, a tint, and its reason under the label.
 
     Args:
         view: The per-document data computed once after the analysis.
         lang: "fr" or "en".
 
     Returns:
-        The block as an HTML string.
+        The rows as an HTML string (no section label).
     """
     t = translator(lang)
     meta = view.metadata
-    signature_info = view.signature_info
-    stated_date = view.stated_date
-    editor_name = view.editor_name
-    file_name = view.file_name
-    file_hash = view.file_hash
+    day_format = "%d/%m/%Y" if lang == "fr" else "%Y-%m-%d"
+    date_format = f"{day_format} %H:%M"
 
-    def format_date(dt):
-        return dt.strftime("%Y-%m-%d %H:%M") if dt else "—"
+    def date(value) -> str:
+        return value.strftime(date_format) if value else "—"
 
-    def red_pill(text, tooltip=""):
-        title_attr = f' title="{tooltip}"' if tooltip else ""
-        return (f'<span{title_attr} style="background:#ef233c; color:white; padding:2px 8px; '
-                f'border-radius:10px; font-size:0.7rem; font-weight:bold; '
-                f'margin-left:8px; white-space:nowrap; cursor:default;">{text}</span>')
-
-    label_style = "color:#888; font-size:0.8rem; width:152px; flex-shrink:0;"
-    value_style = "color:#eee; font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
-    row_style = "display:flex; align-items:center; padding:6px 0; border-bottom:1px solid #2a2a2a;"
-
-    producer = meta.producer or meta.creator or '—'
-    sig = signature_info or "—"  # same placeholder as the empty dates above
-
-    # Compute pills for date anomalies
-    mod_pill = ""
-    stated_pill = ""
-
-    # Pill on modification date if gap > 1 day from creation
-    if meta.creation_date and meta.mod_date:
-        mod_gap = seconds_between(meta.mod_date, meta.creation_date)
-        if mod_gap > 86400:
-            days = int(mod_gap // 86400)
-            mod_pill = red_pill(
-                f'<span class="pill-short">{t("pill_days_short").format(days=days)}</span>'
-                f'<span class="pill-long">{t("pill_days_long").format(days=days)}</span>',
-                t("pill_mod_tooltip").format(days=days)
-            )
-
-    # Pill on stated date vs creation date if gap > 7 days
-    if stated_date and meta.creation_date:
-        # stated_date comes from the page text (naive) and creation_date
-        # from PDF metadata (UTC-aware); days_between normalises both.
-        # See src/dates.py for why this keeps going wrong.
-        stated_gap = days_between(stated_date, meta.creation_date)
-        if stated_gap > 7:
-            stated_pill = red_pill(
-                f'<span class="pill-short">{t("pill_days_short").format(days=stated_gap)}</span>'
-                f'<span class="pill-long">{t("pill_days_long").format(days=stated_gap)}</span>',
-                t("pill_stated_tooltip").format(days=stated_gap)
-            )
-
-    def label_with_tip(label, tip):
-        return (f'<span class="tf-label" tabindex="0" style="{label_style}">'
-                f'{label}<span class="tf-tip">{tip}</span></span>')
-
-    stated_row = ""
-    if stated_date:
-        stated_row = f"""
-            <div style="{row_style}">
-                {label_with_tip(t("label_stated_date"), t("tip_stated_date"))}
-                <span style="{value_style} flex-shrink:0;">{stated_date.strftime("%Y-%m-%d")}</span>{stated_pill}
-            </div>
-            """
-
-    file_rows = f"""
-            <div style="{row_style}">
-                <span style="{label_style}">{t("label_name")}</span>
-                <span style="{value_style}" title="{esc(file_name)}">{esc(file_name)}</span>
-            </div>
-            {stated_row}
-            <div style="{row_style}">
-                {label_with_tip(t("label_creation_date"), t("tip_creation_date"))}
-                <span style="{value_style}" title="{esc(format_date(meta.creation_date))}">{esc(format_date(meta.creation_date))}</span>
-            </div>
-            <div style="{row_style}">
-                {label_with_tip(t("label_modification_date"), t("tip_modification_date"))}
-                <span style="{value_style} flex-shrink:0;" title="{esc(format_date(meta.mod_date))}">{esc(format_date(meta.mod_date))}</span>{mod_pill}
-            </div>
-            <div style="{row_style}">
-                <span style="{label_style}">{t("label_producer")}</span>
-                <span style="{value_style}" title="{esc(producer)}">{esc(producer)}</span>
-            </div>
-            """
-
-    # Show Creator if different from Producer (often contains device/app info)
+    # (label key, value HTML, tooltip). Values from the PDF are attacker
+    # controlled: every one goes through esc().
+    rows: list[tuple[str, str, str]] = [("label_name", esc(view.file_name), view.file_name)]
+    if view.stated_date:
+        rows.append(("label_stated_date", view.stated_date.strftime(day_format), ""))
+    rows.append(("label_creation_date", date(meta.creation_date), ""))
+    rows.append(("label_modification_date", date(meta.mod_date), ""))
+    producer = meta.producer or meta.creator or "—"
+    rows.append(("label_producer", esc(producer), producer))
+    # Creator when it differs from Producer: it often names the device or app.
     creator = meta.creator or ""
     if creator and creator.lower() != (meta.producer or "").lower():
-        file_rows += f"""
-            <div style="{row_style}">
-                <span style="{label_style}">{t("label_creator")}</span>
-                <span style="{value_style}" title="{esc(creator)}">{esc(creator)}</span>
-            </div>
-            """
+        rows.append(("label_creator", esc(creator), creator))
+    if view.editor_name:
+        rows.append(("label_editor", esc(view.editor_name), view.editor_name))
+    if view.signature_info:
+        rows.append(("label_signed_by", esc(view.signature_info), view.signature_info))
+    rows.append(("label_sha256", f'<span class="tf-mono">{_short_hash(esc(view.file_hash))}</span>', view.file_hash))
+    vt = view.virustotal
+    if vt is not None:
+        if vt["status"] == "clean":
+            vt_text = t("vt_no_threats")
+        elif vt["status"] == "malicious":
+            vt_text = t("vt_threats").format(malicious=vt["malicious"], total=vt["total"])
+        else:  # "unknown": the file is not in VirusTotal's database
+            vt_text = t("vt_unknown")
+        rows.append(("label_virustotal",
+                     f'<a href="{esc(vt["link"])}" target="_blank" rel="noopener noreferrer">{vt_text} ↗</a>', ""))
 
-    # Only show Editor line if a different software modified the PDF
-    if editor_name:
-        file_rows += f"""
-            <div style="{row_style}">
-                <span style="{label_style}">{t("label_editor")}</span>
-                <span style="{value_style}" title="{esc(editor_name)}">{esc(editor_name)}</span>
-            </div>
-            """
-
-    file_rows += f"""
-            <div style="{row_style}">
-                <span style="{label_style}">{t("label_signed_by")}</span>
-                <span style="{value_style}" title="{esc(sig)}">{esc(sig)}</span>
-            </div>
-            <div style="display:flex; align-items:center; padding:6px 0;">
-                <span style="{label_style}">{t("label_sha256")}</span>
-                <span style="{value_style} font-size:0.75rem;" title="{esc(file_hash)}">{esc(file_hash)}</span>
-            </div>
-            """
-
-    # VirusTotal: the file hash looked up in VT's database (None = no answer).
-    vt_result = view.virustotal
-    if vt_result is not None:
-        vt_link = vt_result["link"]
-        if vt_result["status"] == "clean":
-            vt_pill = (
-                f'<a href="{vt_link}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">'
-                f'<span style="background:#28a745; color:white; padding:3px 10px; '
-                f'border-radius:12px; font-size:0.78rem; font-weight:bold;">'
-                f'{t("vt_no_threats")}</span></a>'
-            )
-        elif vt_result["status"] == "malicious":
-            vt_pill = (
-                f'<a href="{vt_link}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">'
-                f'<span style="background:#ef233c; color:white; padding:3px 10px; '
-                f'border-radius:12px; font-size:0.78rem; font-weight:bold;">'
-                f'{t("vt_threats").format(malicious=vt_result["malicious"], total=vt_result["total"])}</span></a>'
+    doubtful = doubtful_properties(view)
+    out = ""
+    for key, value, tooltip in rows:
+        title = f' title="{esc(tooltip)}"' if tooltip else ""
+        if key in doubtful:
+            reason_key, args = doubtful[key]
+            out += (
+                '<div class="tf-row tf-row-doubt">'
+                f'<span><span class="tf-row-key">{t(key)}</span>'
+                f'<span class="tf-row-why">{esc(t(reason_key).format(**args))}</span></span>'
+                f'<span class="tf-row-val"{title}>{value}</span></div>'
             )
         else:
-            # "unknown" — file not in VT database
-            vt_pill = (
-                f'<a href="{vt_link}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">'
-                f'<span style="background:#555; color:#ccc; padding:3px 10px; '
-                f'border-radius:12px; font-size:0.78rem;">'
-                f'{t("vt_unknown")}</span></a>'
-            )
-        file_rows += f"""
-            <div style="display:flex; align-items:center; padding:6px 0;">
-                <span style="{label_style}">{t("label_virustotal")}</span>
-                {vt_pill}
-            </div>
-            """
-
-    return f"""
-            <div style="margin-top:0.5rem;">
-                <span style="color:white; font-size:0.95rem; font-weight:bold; text-transform:uppercase;
-                    letter-spacing:0.5px;">{t("file_properties")}</span>
-                <hr style="border:none; border-top:1px solid #2a2a2a; margin:6px 0 10px 0;">
-                {file_rows}
-            </div>
-            """
+            out += (f'<div class="tf-row"><span class="tf-muted">{t(key)}</span>'
+                    f'<span class="tf-row-val"{title}>{value}</span></div>')
+    return out
