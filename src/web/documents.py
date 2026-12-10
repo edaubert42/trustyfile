@@ -146,9 +146,11 @@ def virustotal_lookup(sha256: str) -> dict | None:
     return check_virustotal(sha256, os.environ.get("VIRUSTOTAL_API_KEY", ""))
 
 
-def analyse_item(name: str, data: bytes, lang: str) -> BatchItem:
+def analyse_item(name: str, data: bytes, lang: str, document_type: str | None = None) -> BatchItem:
     """
     Check and analyse one upload. Never raises.
+
+    `document_type`: the type picked on the upload form, None to detect it.
 
     Returns:
         A BatchItem. `item.ok` is False when the file was refused (too large,
@@ -164,6 +166,7 @@ def analyse_item(name: str, data: bytes, lang: str) -> BatchItem:
         data,
         lang=lang,
         analyzer_factory=make_analyzer,
+        document_type=document_type,
         scan_2d_doc=scan_pdf_for_2d_doc if PYLIBDMTX_AVAILABLE else None,
     )
 

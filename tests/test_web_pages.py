@@ -515,3 +515,32 @@ def test_single_version_upload_has_no_before_after_bar(client):
     path = response.headers["location"].split("?")[0]
     assert "tf-ba" not in client.get(path).text
     assert client.get(f"{path}/original/1.png").status_code == 404
+
+
+# --------------------------------------------------------------------------
+# Optional document type on the upload form
+# --------------------------------------------------------------------------
+
+
+def test_landing_offers_the_document_type_picker(client):
+    page = client.get("/?lang=fr").text
+    assert '<select id="tf-doctype" name="document_type">' in page
+    assert '<option value="">Détection automatique</option>' in page
+    assert '<option value="payslip">Bulletin de salaire</option>' in page
+    assert 'value="scientific"' not in page
+
+
+def _upload_as(client, document_type: str):
+    parts = [("files", ("one.pdf", _pdf_with_pages(1), "application/pdf"))]
+    response = client.post("/analyse", files=parts, data={"lang": "fr", "document_type": document_type})
+    path = response.headers["location"].split("?")[0]
+    return client.get(f"{path}/report.json").json()["document_type"]
+
+
+def test_declared_type_is_used_for_the_analysis(client):
+    assert _upload_as(client, "payslip") == "payslip"
+
+
+def test_unknown_declared_type_is_ignored(client):
+    # Detected as an invoice: a value outside the list changes nothing.
+    assert _upload_as(client, "scientific") == _upload_as(client, "")

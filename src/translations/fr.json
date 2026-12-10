@@ -279,6 +279,8 @@
     "label_check": "Contrôle",
     "label_flags": "Alertes",
 
+    "doctype_pick_label": "Type de document (facultatif)",
+    "doctype_pick_auto": "Détection automatique",
     "doctype_label": "Type de document",
     "doctype_invoice": "Facture",
     "doctype_identity": "Document d'identité",

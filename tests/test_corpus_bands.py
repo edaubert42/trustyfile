@@ -140,3 +140,25 @@ def test_tampered_corpus_doc_never_genuine(pdf_path):
     assert result.band != "GENUINE", (
         f"{name}: tampered doc scored {result.trust_score}/GENUINE; flags: {flags}"
     )
+
+
+# Bands from strictest to most lenient, for the declared-type gate below.
+_BAND_RANK = {"SUSPICIOUS": 0, "UNVERIFIABLE": 1, "REVIEW": 2, "GENUINE": 3}
+
+
+@pytest.mark.skipif(not TAMPER_CORPUS, reason="tamper corpus not present (gitignored)")
+@pytest.mark.parametrize("pdf_path", TAMPER_CORPUS,
+                         ids=[os.path.basename(p) for p in TAMPER_CORPUS])
+def test_declared_type_never_softens_a_forgery(pdf_path):
+    """Whatever type a forger picks on the upload form, the verdict is at
+    least as strict as with the automatic detection."""
+    from src.document_type import DECLARABLE_TYPES
+
+    analyzer = TrustyFileAnalyzer(enable_external=False)
+    detected = analyzer.analyze(pdf_path).band
+    softer = {}
+    for declared in DECLARABLE_TYPES:
+        band = analyzer.analyze(pdf_path, document_type=declared).band
+        if _BAND_RANK[band] > _BAND_RANK[detected]:
+            softer[declared] = band
+    assert not softer, f"{os.path.basename(pdf_path)}: {detected} with detection, softer as {softer}"

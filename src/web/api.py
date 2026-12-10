@@ -60,6 +60,7 @@ from starlette.concurrency import run_in_threadpool
 from src.analyzer import TrustyFileAnalyzer
 from src.api_keys import DB_ENV as API_DB_ENV
 from src.api_keys import UNCHANGED, ApiKey, KeyStore, Quota
+from src.document_type import DECLARABLE_TYPES
 from src.feedback import export_csv
 from src.intake import MAX_BYTES, MAX_PAGES, looks_like_pdf, page_count
 from src.pipeline import temporary_pdf
@@ -304,7 +305,7 @@ def _quota_headers(quota: Quota) -> dict[str, str]:
     }
 
 
-def _run_analysis(data: bytes, *, filename: str, lang: str, external: bool) -> str:
+def _run_analysis(data: bytes, *, filename: str, lang: str, external: bool, document_type: str | None) -> str:
     """
     The blocking part, run in the threadpool: temp file → analyzer → report text.
 
@@ -322,7 +323,7 @@ def _run_analysis(data: bytes, *, filename: str, lang: str, external: bool) -> s
             enable_iban_check=bool(iban_key),
             iban_api_key=iban_key,
         )
-        result = analyzer.analyze(tmp_path)
+        result = analyzer.analyze(tmp_path, document_type=document_type)
         report = build_report(
             result,
             filename=filename,
@@ -360,6 +361,15 @@ async def analyze(
         description=(
             "Verify SIRET/VAT against INSEE/VIES (network calls), as the web UI does. "
             "Set false for an offline analysis of the file alone."
+        ),
+    ),
+    # Literal over the tuple: the allowed values come from one place, and
+    # anything else is a 422 before the quota is touched.
+    document_type: Literal[DECLARABLE_TYPES] | None = Query(  # type: ignore[valid-type]
+        None,
+        description=(
+            "The document's type, when you know it: used instead of the automatic "
+            "detection. Omit it to let TrustyFile detect the type."
         ),
     ),
 ) -> Response:
@@ -427,6 +437,7 @@ async def analyze(
             filename=((file.filename or "").strip() or "upload.pdf")[:255],
             lang=lang,
             external=external,
+            document_type=document_type,
         )
     except Exception:
         # Full traceback to the server log; a stable, content-free message

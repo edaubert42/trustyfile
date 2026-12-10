@@ -4,6 +4,18 @@
         <form id="tf-upload" class="tf-uploader" method="post" action="/analyse" enctype="multipart/form-data"
               data-max-bytes="{{ max_bytes }}">
             <input type="hidden" name="lang" value="{{ lang }}">
+            {# Optional, and above the drop zone: dropping a file sends the form at once. #}
+            <div class="tf-doctype">
+                <label for="tf-doctype">{{ t('doctype_pick_label') }}</label>
+                <div class="tf-select">
+                    <select id="tf-doctype" name="document_type">
+                        <option value="">{{ t('doctype_pick_auto') }}</option>
+{% for type in declarable_types %}
+                        <option value="{{ type }}">{{ t('doctype_' ~ type) }}</option>
+{% endfor %}
+                    </select>
+                </div>
+            </div>
             <div class="tf-dropzone" id="tf-dropzone">
                 <div class="tf-dz-instructions">
                     <span class="tf-dz-icon"></span>
