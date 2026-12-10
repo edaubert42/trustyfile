@@ -178,9 +178,8 @@ api = FastAPI(
 )
 
 DOCS_DESCRIPTION = (
-    "TrustyFile API reference: send a PDF to POST /api/v1/analyze and get back "
-    "a JSON fraud-detection report with a trust score, per-module findings and "
-    "a French or English verdict."
+    "TrustyFile API reference: send a PDF to POST /api/v1/analyze, get back a "
+    "JSON fraud report with a trust score, per-module findings and a verdict."
 )
 
 # Keys are issued by hand until self-service signup exists: the page says how
