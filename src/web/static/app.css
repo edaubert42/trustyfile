@@ -268,7 +268,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     }
     body { background-image: none !important; }
     .tf-print-only { display: block; }
-    .tf-header, .tf-footer, .tf-download, .tf-theme-toggle, .tf-btn, #tf-splash {
+    .tf-download, .tf-btn, #tf-splash {
         display: none !important;
     }
     .tf-cols { display: block !important; }

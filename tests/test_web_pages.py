@@ -141,23 +141,25 @@ def test_head_request_on_the_landing_page(client):
     assert client.head("/").status_code == 200
 
 
-# Each page's own stylesheet, linked from that page only. A new stylesheet
-# must be added here, or the second test below fails.
+# chrome.css and app.css on every page, then each page's own stylesheet,
+# linked from that page only. A new stylesheet must be added here, or the
+# second test below fails.
+SHARED_STYLESHEETS = {"chrome.css", "app.css"}
 PAGE_STYLESHEETS = {"/": {"landing.css"}, "/tarifs": {"pricing.css"}, "/demo": {"results.css"},
                     "/page-qui-n-existe-pas": set()}
 
 
 @pytest.mark.parametrize("path, sheets", PAGE_STYLESHEETS.items())
-def test_a_page_links_app_css_and_only_its_own_stylesheet(client, path, sheets):
+def test_a_page_links_the_shared_css_and_only_its_own_stylesheet(client, path, sheets):
     page = client.get(path).text
     linked = set(re.findall(r'href="/assets/([\w-]+\.css)\?v=', page))
-    assert linked == {"app.css"} | sheets
+    assert linked == SHARED_STYLESHEETS | sheets
 
 
 def test_every_page_stylesheet_belongs_to_one_page():
     static = ROOT / "src" / "web" / "static"
     declared = set().union(*PAGE_STYLESHEETS.values())
-    assert {p.name for p in static.glob("*.css")} - {"app.css"} == declared
+    assert {p.name for p in static.glob("*.css")} - SHARED_STYLESHEETS == declared
 
 
 @pytest.mark.parametrize("path, lang, price, other", [
