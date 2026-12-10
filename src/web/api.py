@@ -164,6 +164,7 @@ api = FastAPI(
         "in memory and on a temporary file that is deleted when the answer is sent; "
         "nothing is retained.\n\n"
         "Every call needs an API key, sent as `Authorization: Bearer tf_live_...`. "
+        "Keys are issued on request for now: write to contact@trustyfile.com. "
         "Each key has a monthly quota of analyses (calendar month, UTC); only "
         "successful analyses count. Each answer to `/api/v1/analyze` carries "
         "`X-Quota-Limit`, `X-Quota-Remaining` and `X-Quota-Reset`; "
@@ -180,6 +181,17 @@ DOCS_DESCRIPTION = (
     "TrustyFile API reference: send a PDF to POST /api/v1/analyze and get back "
     "a JSON fraud-detection report with a trust score, per-module findings and "
     "a French or English verdict."
+)
+
+# Keys are issued by hand until self-service signup exists: the page says how
+# to ask for one, above the reference.
+CONTACT_MAILTO = "mailto:contact@trustyfile.com?subject=TrustyFile%20API%20key"
+DOCS_CONTACT = (
+    '<p style="font-family:sans-serif; font-size:0.95rem; margin:0.5rem 20px 0;">'
+    "Want an API key? Keys are issued on request for now: "
+    f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.<br>'
+    '<span lang="fr">Besoin d\'une clé API ? Elles sont délivrées sur demande pour le moment : '
+    f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.</span></p>'
 )
 
 
@@ -206,6 +218,7 @@ def api_docs() -> HTMLResponse:
         '<div id="swagger-ui">',
         '<h1 style="font-family:sans-serif; font-size:1.1rem; margin:1rem 20px 0;">'
         '<a href="/" style="color:inherit;">TrustyFile</a> API - documentation</h1>\n'
+        f"    {DOCS_CONTACT}\n"
         '    <div id="swagger-ui">',
         1,
     )
