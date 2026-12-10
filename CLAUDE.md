@@ -117,7 +117,8 @@ trustyfile/
 │   ├── i18n.py, translations/  # EN/FR strings
 │   ├── web/                  # The website (display layer)
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
-│   │   │                     # /b/<token>, /demo; mounts the JSON API
+│   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
+│   │   │                     # mounts the JSON API
 │   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota),
 │   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
@@ -125,14 +126,14 @@ trustyfile/
 │   │   ├── store.py          # In-memory TTL store behind /r/<token> (15 min,
 │   │   │                     # capped in count and bytes, nothing on disk)
 │   │   ├── templates/        # Jinja: base, landing, results, batch, message
-│   │   ├── static/           # app.css, landing.css, app.js, fonts/ (served under /assets)
+│   │   ├── static/           # app.css, landing.css, pricing.css, app.js, fonts/ (served under /assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
 │   │                         # free of any web framework: batch,
 │   │                         # verdict, findings, properties, details,
 │   │                         # actions, errors, links, common, twod_doc,
-│   │                         # history
+│   │                         # history, pricing
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │                         # content.py (data), assets.py (CSS/JS), render.py
 │   ├── modules/              # 14 detection modules (see Analysis Modules)

@@ -227,7 +227,7 @@ trustyfile/
 │                             # static/ (icons, sample PDF), sitemap.xml, robots.txt
 ├── src/
 │   ├── web/                  # The website
-│   │   ├── app.py            # Pages: upload, results, batch (FastAPI)
+│   │   ├── app.py            # Pages: upload, results, batch, pricing (FastAPI)
 │   │   ├── api.py            # JSON API (/api/v1/*), mounted in the app
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
 │   │   ├── templates/, static/   # Jinja templates, stylesheet, script

@@ -1,0 +1,137 @@
+/* TrustyFile — the pricing page (/tarifs, /en/pricing), as drawn on the
+   canvas boards Tarifs (1440 px) and TarifsPhone (390 px). Linked only by
+   that page; the design tokens (--card, --line, ...) come from app.css. */
+
+.tf-pricing {
+    width: 100%;
+    max-width: 1152px;
+    margin: 0 auto;
+    padding: 32px 0 8px;
+    line-height: normal;  /* app.css sets 1.6 on body; the mockup keeps the default */
+}
+.tf-pricing p, .tf-pricing ul, .tf-pricing h1, .tf-pricing h3 { margin: 0; }
+
+.tf-pr-hero { text-align: center; max-width: 720px; margin: 0 auto; }
+.tf-pr-eyebrow {
+    font-family: "Geist Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.tf-pr-hero .tf-pr-eyebrow { margin-bottom: 14px; }
+.tf-pricing h1 { font-size: 44px; line-height: 1.1; letter-spacing: -0.035em; font-weight: 700; }
+.tf-pricing .tf-pr-lead { margin-top: 16px; color: var(--muted); font-size: 17px; line-height: 1.6; }
+
+.tf-pricing .tf-pr-group { margin: 40px 0 14px; text-align: center; }
+.tf-pricing .tf-pr-hero + .tf-pr-group { margin-top: 56px; }
+
+.tf-pr-plans { display: grid; gap: 20px; }
+/* The two one-off cards are as wide as the three subscription cards, centred. */
+.tf-pr-plans-2 { grid-template-columns: repeat(2, calc((100% - 40px) / 3)); justify-content: center; }
+.tf-pr-plans-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.tf-pr-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 30px 60px -36px var(--shadow);
+}
+.tf-pr-plan { padding: 24px; display: flex; flex-direction: column; }
+.tf-pr-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tf-pr-plan h3 { font-size: 17px; font-weight: 600; }
+.tf-pricing .tf-pr-price { margin-top: 18px; display: flex; align-items: baseline; gap: 6px; }
+.tf-pr-amount { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.tf-pr-unit { color: var(--muted); font-size: 14px; }
+.tf-pricing .tf-pr-per { margin-top: 6px; font-family: "Geist Mono", monospace; font-size: 12px; color: var(--muted); }
+.tf-pricing .tf-pr-features {
+    flex: 1;
+    margin: 18px 0 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    list-style: none;
+}
+.tf-pr-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 14px;
+    color: var(--soft-text);
+}
+.tf-pr-features svg { flex: none; margin-top: 3px; color: var(--ok); }
+
+.tf-pr-pill {
+    font-family: "Geist Mono", monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-radius: 6px;
+    padding: 3px 7px;
+    white-space: nowrap;
+}
+h3 .tf-pr-pill { margin-left: 2px; vertical-align: 2px; }
+.tf-pr-ok { color: var(--ok); background: var(--ok-bg); }
+.tf-pr-warn { color: var(--amber); background: var(--amber-bg); }
+.tf-pr-na { color: var(--muted); background: var(--chip); }
+
+.tf-pr-btn, .tf-pr-soon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 14px;
+}
+.tf-pr-btn {
+    padding: 0 16px;
+    background: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+.tf-pr-soon { border: 1px dashed var(--line); color: var(--muted); }
+.tf-pr-btn2 {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.tf-pr-btn:focus-visible, .tf-pr-btn2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tf-pr-contact {
+    margin-top: 20px;
+    padding: 22px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.tf-pricing .tf-pr-contact-title { font-size: 16px; font-weight: 600; }
+.tf-pr-contact-title + p { margin-top: 4px; color: var(--muted); font-size: 14px; }
+
+/* app.css pulls every h2 up (a Streamlit-era rule, with !important). */
+.tf-pricing h2 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 56px 0 6px !important; }
+.tf-pr-faq-item { padding: 16px 0; border-top: 1px solid var(--line); }
+.tf-pr-faq-item h3 { font-size: 15px; font-weight: 600; }
+.tf-pricing .tf-pr-faq-item p { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 900px) {
+    .tf-pr-plans-2, .tf-pr-plans-3 { grid-template-columns: minmax(0, 1fr); }
+    .tf-pr-hero, .tf-pricing .tf-pr-group { text-align: left; }
+    .tf-pr-contact { flex-wrap: wrap; }
+}
+/* app.css narrows the page padding to 0.4rem on phones: the mockup has 24px. */
+@media (max-width: 480px) {
+    .tf-pricing { padding-left: 17.6px; padding-right: 17.6px; }
+}
