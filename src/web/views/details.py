@@ -1024,7 +1024,7 @@ def all_details_html(bars_html: str, issues: str, file_panels: str,
     title = t("n_checks_done").format(n=len(checks)) if checks else t("show_all_details")
     return (
         '<details class="tf-all-details">'
-        f'<summary>{esc(title)}{_checks_summary(checks)}<span class="tf-chev">▸</span></summary>'
+        f'<summary>{esc(title)}{_checks_summary(checks)}<span class="tf-fold-chev">▸</span></summary>'
         f'<div class="tf-foldbody">{body}</div>'
         '</details>'
     )

@@ -231,12 +231,12 @@ def _elapsed(created: datetime, modified: datetime, lang: str) -> str:
 
 def _history_step(title: str, when: str, body: str, dot: str, is_last: bool) -> str:
     """One step of the timeline: dot and connector on the left, title, date and body."""
-    connector = "" if is_last else '<span class="tf-step-line"></span>'
-    when_html = f'<span class="tf-step-date">{when}</span>' if when else ""
+    connector = "" if is_last else '<span class="tf-hstep-line"></span>'
+    when_html = f'<span class="tf-hstep-date">{when}</span>' if when else ""
     return (
-        f'<div class="tf-step{" tf-step-last" if is_last else ""}">'
-        f'<div class="tf-step-rail"><span class="tf-step-dot" style="background:{dot}"></span>{connector}</div>'
-        f'<div class="tf-step-body"><div class="tf-step-head"><b>{title}</b>{when_html}</div>{body}</div></div>'
+        f'<div class="tf-hstep{" tf-hstep-last" if is_last else ""}">'
+        f'<div class="tf-hstep-rail"><span class="tf-hstep-dot" style="background:{dot}"></span>{connector}</div>'
+        f'<div class="tf-hstep-body"><div class="tf-hstep-head"><b>{title}</b>{when_html}</div>{body}</div></div>'
     )
 
 
@@ -275,7 +275,7 @@ def history_html(view: DocumentView, lang: str) -> str:
     steps = [_history_step(
         t("history_step_created"),
         created.strftime(date_format) if created else "",
-        f'<div class="tf-step-tool">{esc(tool_label(first_tool, t))}</div>' if first_tool else "",
+        f'<div class="tf-hstep-tool">{esc(tool_label(first_tool, t))}</div>' if first_tool else "",
         "var(--muted)", is_last=False,
     )]
     count = len(history["diffs"])
@@ -287,7 +287,7 @@ def history_html(view: DocumentView, lang: str) -> str:
             when = modified.strftime(date_format)
             if created:
                 tool_parts.append(f'{_elapsed(created, modified, lang)} {t("after_creation")}')
-        body = f'<div class="tf-step-tool">{esc(" · ".join(tool_parts))}</div>' if tool_parts else ""
+        body = f'<div class="tf-hstep-tool">{esc(" · ".join(tool_parts))}</div>' if tool_parts else ""
 
         pairs = []
         for change in diff["changes"] or []:
@@ -300,9 +300,9 @@ def history_html(view: DocumentView, lang: str) -> str:
             arrow = '<span class="tf-arrow">&rarr;</span>' if old and new else ""
             body += f'<div class="tf-change">{old_html}{arrow}{new_html}</div>'
         if len(pairs) > max_changes:
-            body += f'<div class="tf-step-note">{_more_lines(len(pairs) - max_changes, t)}</div>'
+            body += f'<div class="tf-hstep-note">{_more_lines(len(pairs) - max_changes, t)}</div>'
         if not pairs:
-            body += f'<div class="tf-step-note">{t("non_text_changes")}</div>'
+            body += f'<div class="tf-hstep-note">{t("non_text_changes")}</div>'
 
         title = (t("history_step_modified") if count == 1
                  else t("history_step_modified_n").format(n=position))
@@ -314,7 +314,7 @@ def history_html(view: DocumentView, lang: str) -> str:
     html_out = "".join(visible)
     if hidden:
         html_out += (
-            '<details><summary class="tf-step-more">'
+            '<details><summary class="tf-hstep-more">'
             f'{t("history_show_more").format(n=len(hidden))}</summary>'
             + "".join(hidden) + '</details>'
         )

@@ -557,22 +557,22 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-reason-text { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 
 /* History: a dot per version on a vertical rail. */
-.tf-step { display: flex; gap: 14px; }
-.tf-step-rail { display: flex; flex-direction: column; align-items: center; }
-.tf-step-dot { flex: none; width: 11px; height: 11px; margin-top: 5px; border-radius: 50%; }
-.tf-step-line { flex: 1; width: 2px; margin-top: 4px; background: var(--line); }
-.tf-step-body { flex: 1; min-width: 0; padding-bottom: 16px; }
-.tf-step-last .tf-step-body { padding-bottom: 0; }
-.tf-step-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.tf-step-head b { font-weight: 600; }
-.tf-step-date { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.tf-step-tool { font-size: 13px; color: var(--muted); }
+.tf-hstep { display: flex; gap: 14px; }
+.tf-hstep-rail { display: flex; flex-direction: column; align-items: center; }
+.tf-hstep-dot { flex: none; width: 11px; height: 11px; margin-top: 5px; border-radius: 50%; }
+.tf-hstep-line { flex: 1; width: 2px; margin-top: 4px; background: var(--line); }
+.tf-hstep-body { flex: 1; min-width: 0; padding-bottom: 16px; }
+.tf-hstep-last .tf-hstep-body { padding-bottom: 0; }
+.tf-hstep-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tf-hstep-head b { font-weight: 600; }
+.tf-hstep-date { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tf-hstep-tool { font-size: 13px; color: var(--muted); }
 .tf-change { margin-top: 5px; font-size: 13.5px; overflow-wrap: anywhere; }
 .tf-old { color: var(--red); text-decoration: line-through; }
 .tf-arrow { margin: 0 6px; color: var(--muted); }
 .tf-new { color: var(--ok); font-weight: 600; }
-.tf-step-note { margin-top: 4px; font-size: 13px; font-style: italic; color: var(--muted); }
-.tf-step-more { margin-top: 6px; color: var(--accent); font-size: 13px; cursor: pointer; }
+.tf-hstep-note { margin-top: 4px; font-size: 13px; font-style: italic; color: var(--muted); }
+.tf-hstep-more { margin-top: 6px; color: var(--accent); font-size: 13px; cursor: pointer; }
 
 /* History | properties, or the properties alone in two columns. */
 .tf-below {
@@ -586,7 +586,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-below-wide { grid-column: 1 / -1; }
 
 /* "N checks done": one fold, the module rows, then the detailed sections. */
-.tf-checks { margin-top: 28px; border-bottom: 1px solid var(--line); }
+.tf-checks-fold { margin-top: 28px; border-bottom: 1px solid var(--line); }
 .tf-all-details { border-top: 1px solid var(--line); }
 .tf-all-details > summary {
     display: flex;
@@ -600,8 +600,8 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-all-details > summary::-webkit-details-marker { display: none; }
 .tf-dots { display: inline-flex; gap: 12px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .tf-dots-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.tf-chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; }
-.tf-all-details[open] > summary .tf-chev { transform: rotate(90deg); }
+.tf-fold-chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; }
+.tf-all-details[open] > summary .tf-fold-chev { transform: rotate(90deg); }
 .tf-foldbody { padding: 0 0 20px; }
 .tf-caveat { margin: 28px 0 0; font-size: 12px; color: var(--muted); }
 
@@ -677,7 +677,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     body { background-image: none !important; }
     .tf-print-only { display: block; }
     .tf-header, .tf-footer, .tf-actions, .tf-feedback, .tf-download, .tf-theme-toggle,
-    .tf-select, .tf-btn, .tf-back, .tf-caveat, #tf-splash, .tf-chev,
+    .tf-select, .tf-btn, .tf-back, .tf-caveat, #tf-splash, .tf-fold-chev,
     .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
         display: none !important;
     }
