@@ -375,6 +375,19 @@ def _has_invoice_identity(text: str) -> bool:
 
 
 # =============================================================================
+# DECLARED TYPE
+# =============================================================================
+
+# Types an uploader may pick instead of the detection (upload form, API).
+# Issued genres only: these get the strict rules (scoring.ISSUED_DOCUMENT_TYPES),
+# so declaring one never buys the leniency of "scientific", "technical" or
+# "legal_notice", which a forger would pick if offered.
+DECLARABLE_TYPES: tuple[DocumentType, ...] = (
+    "invoice", "attestation", "payslip", "bank_statement", "tax_document", "identity",
+)
+
+
+# =============================================================================
 # CLASSIFIER
 # =============================================================================
 

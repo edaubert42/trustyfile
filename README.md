@@ -311,6 +311,7 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 | Quota | per key, per calendar month (UTC); only successful analyses count. Every answer carries `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset`; `429 QUOTA_EXCEEDED` once used up. `GET /api/v1/usage` shows it for free |
 | `lang` | `fr` (default) or `en` — language of the sentences and verdict |
 | `external` | `true` (default, as in the web app) verifies SIRET/VAT against INSEE/VIES; `false` analyses the file alone, offline |
+| `document_type` | optional: `invoice`, `attestation`, `payslip`, `bank_statement`, `tax_document` or `identity`, used instead of the automatic detection; any other value is a `422` |
 | Limits | PDF only, 10 MB, 20 pages — `415`, `413`, `422` otherwise, with a JSON `error` body |
 | Load | 2 analyses at a time per server (`503` + `Retry-After` when busy), 20 requests/minute per key (`429`) |
 | Docs | interactive OpenAPI at `/api/docs`, schema at `/api/openapi.json`, liveness at `/api/v1/health` |

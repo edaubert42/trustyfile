@@ -279,6 +279,8 @@
     "label_check": "Check",
     "label_flags": "Flags",
 
+    "doctype_pick_label": "Document type (optional)",
+    "doctype_pick_auto": "Detect automatically",
     "doctype_label": "Document type",
     "doctype_invoice": "Invoice",
     "doctype_identity": "Identity document",

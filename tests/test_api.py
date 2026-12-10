@@ -350,3 +350,16 @@ def test_runtime_requirements_declare_the_api_stack():
         assert re.search(rf"^{re.escape(name)}[>=<]", reqs, re.M), f"{name} missing from requirements.txt"
     dev = (ROOT / "requirements-dev.txt").read_text()
     assert re.search(r"^httpx[>=<]", dev, re.M), "TestClient needs httpx"
+
+
+def test_declared_document_type_replaces_the_detection(client):
+    response = _post_pdf(client, _pdf_with_pages(1), document_type="payslip")
+    assert response.status_code == 200
+    assert response.json()["document_type"] == "payslip"
+
+
+def test_undeclarable_document_type_is_refused_without_spending_quota(client):
+    before = client.get("/api/v1/usage").json()
+    response = _post_pdf(client, _pdf_with_pages(1), document_type="scientific")
+    assert response.status_code == 422
+    assert client.get("/api/v1/usage").json() == before

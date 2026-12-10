@@ -42,6 +42,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.web import api as json_api
 from src.batch import BatchItem
+from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
 from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, parse_accept_language, translator
 from src.intake import MAX_BYTES, NOT_A_PDF, TOO_MANY_PAGES, looks_like_photo
@@ -241,6 +242,7 @@ def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
         steps=Markup(landing.steps_html(GUIDES.get(lang, []), TOOLS.get(lang, []), lang)),
         demo_available=DEMO_PDF.exists(),
         max_bytes=MAX_BYTES,
+        declarable_types=DECLARABLE_TYPES,
     )
 
 
@@ -277,15 +279,19 @@ def to_home_en() -> RedirectResponse:
 # --- Upload -------------------------------------------------------------------
 
 
-async def _read_uploads(request: Request) -> tuple[list[tuple[str, bytes, int]], bool, str | None]:
+async def _read_uploads(
+    request: Request,
+) -> tuple[list[tuple[str, bytes, int]], bool, str | None, str | None]:
     """
     Read the uploaded files of a POST /analyse.
 
     Returns:
-        (files, truncated, lang). Each file is (name, bytes, real size); for a
+        (files, truncated, lang, document_type). Each file is (name, bytes, real size); for a
         file over the limit only the first MAX_BYTES + 1 bytes are read, which
         is enough for the checks to refuse it without holding it in memory.
         `truncated` is True when more than MAX_BATCH_FILES were sent.
+        `document_type` is the type picked on the form, None for the
+        automatic detection or any value outside DECLARABLE_TYPES.
     """
     form = await request.form()
     uploads = [item for item in form.getlist("files") if hasattr(item, "read") and item.filename]
@@ -295,7 +301,13 @@ async def _read_uploads(request: Request) -> tuple[list[tuple[str, bytes, int]],
         size = upload.size if upload.size is not None else len(data)
         files.append(((upload.filename or "upload.pdf")[:255], data, size))
     lang = form.get("lang")
-    return files, len(uploads) > MAX_BATCH_FILES, lang if isinstance(lang, str) else None
+    declared = form.get("document_type")
+    return (
+        files,
+        len(uploads) > MAX_BATCH_FILES,
+        lang if isinstance(lang, str) else None,
+        declared if declared in DECLARABLE_TYPES else None,
+    )
 
 
 def _scan_photo(data: bytes) -> str:
@@ -309,7 +321,7 @@ def _scan_photo(data: bytes) -> str:
     return store.put(StoredPhoto(result, level, message_key))
 
 
-def _analyse_single(name: str, data: bytes, size: int, lang: str) -> tuple[str, object]:
+def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type: str | None) -> tuple[str, object]:
     """
     Handle one uploaded file. Runs in the threadpool (CPU bound).
 
@@ -326,7 +338,7 @@ def _analyse_single(name: str, data: bytes, size: int, lang: str) -> tuple[str, 
     if looks_like_photo(data):
         return "redirect", _scan_photo(data)
 
-    item = analyse_item(name, data, lang)
+    item = analyse_item(name, data, lang, document_type)
     if item.problem == NOT_A_PDF:
         return "error", ("not_a_pdf_title", t("batch_problem_not_a_pdf"), 415)
     if item.problem == TOO_MANY_PAGES:
@@ -337,8 +349,11 @@ def _analyse_single(name: str, data: bytes, size: int, lang: str) -> tuple[str, 
     return "redirect", store.put(document, size=len(data))
 
 
-def _analyse_batch(files: list[tuple[str, bytes, int]], truncated: bool, lang: str) -> str:
-    """Analyse several files one after the other. Returns the batch token."""
+def _analyse_batch(
+    files: list[tuple[str, bytes, int]], truncated: bool, lang: str, document_type: str | None,
+) -> str:
+    """Analyse several files one after the other, all as the one declared type
+    (or detected each). Returns the batch token."""
     batch = StoredBatch(truncated=truncated)
     for name, data, size in files:
         if size > MAX_BYTES:
@@ -346,7 +361,7 @@ def _analyse_batch(files: list[tuple[str, bytes, int]], truncated: bool, lang: s
             item = BatchItem(name=name, size_bytes=size, pages=0, problem="too_large")
             data = b""
         else:
-            item = analyse_item(name, data, lang)
+            item = analyse_item(name, data, lang, document_type)
         batch.files.append(BatchFile(name=name, data=data if item.ok else b"", item=item, summary_lang=lang))
     return store.put(batch, size=sum(len(f.data) for f in batch.files))
 
@@ -366,7 +381,7 @@ async def analyse(request: Request) -> Response:
     the error card when refused). Several: analysed in turn, then redirected
     to the batch page.
     """
-    files, truncated, form_lang = await _read_uploads(request)
+    files, truncated, form_lang, document_type = await _read_uploads(request)
     lang = form_lang if form_lang in SUPPORTED_LANGS else resolve_lang(request)
     if not files:
         return RedirectResponse(_url("/", lang=lang), status_code=303)
@@ -375,13 +390,13 @@ async def analyse(request: Request) -> Response:
     try:
         if len(files) == 1:
             name, data, size = files[0]
-            kind, payload = await run_in_threadpool(_with_slot, _analyse_single, name, data, size, lang)
+            kind, payload = await run_in_threadpool(_with_slot, _analyse_single, name, data, size, lang, document_type)
             if kind == "error":
                 title_key, message, status = payload
                 return _error_page(lang, title_key, message, status)
             target = _url(f"/r/{payload}", lang=lang)
         else:
-            token = await run_in_threadpool(_with_slot, _analyse_batch, files, truncated, lang)
+            token = await run_in_threadpool(_with_slot, _analyse_batch, files, truncated, lang, document_type)
             target = _url(f"/b/{token}", lang=lang)
     except Exception:
         logger.exception("upload handling failed (%d file(s))", len(files))

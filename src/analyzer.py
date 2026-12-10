@@ -36,7 +36,7 @@ from src.modules.forensics import analyze_forensics
 from src.modules.identity import analyze_identity, is_likely_identity_doc
 from src.modules.twod_doc import PYLIBDMTX_AVAILABLE, analyze_twod_doc
 from src.scoring import create_analysis_result
-from src.document_type import detect_document_type
+from src.document_type import DECLARABLE_TYPES, detect_document_type
 
 logger = logging.getLogger(__name__)
 
@@ -151,6 +151,7 @@ class TrustyFileAnalyzer:
         self,
         file_path: str,
         expected_domains: Optional[list[str]] = None,
+        document_type: Optional[str] = None,
     ) -> AnalysisResult:
         """
         Analyze a document for signs of fraud.
@@ -159,6 +160,9 @@ class TrustyFileAnalyzer:
             file_path: Path to the PDF file
             expected_domains: Optional list of expected sender domains
                              (for QR code validation)
+            document_type: The type the uploader declared, used instead of
+                the detection when it is one of DECLARABLE_TYPES; anything
+                else (None included) falls back to the detection.
 
         Returns:
             AnalysisResult with trust score and detailed breakdown
@@ -204,10 +208,15 @@ class TrustyFileAnalyzer:
                 document_type="unknown",
             )
 
-        # Detect document type before running modules
-        # This determines which modules get reduced confidence (to avoid false positives)
-        doc_type = detect_document_type(pdf_data)
-        logger.info(f"Document type detected: {doc_type}")
+        # Document type before running modules: it decides which conditional
+        # modules run and which scoring rules apply. The uploader's choice wins
+        # over the keyword detection, within the issued genres only.
+        if document_type in DECLARABLE_TYPES:
+            doc_type = document_type
+            logger.info(f"Document type declared: {doc_type}")
+        else:
+            doc_type = detect_document_type(pdf_data)
+            logger.info(f"Document type detected: {doc_type}")
 
         # Run all modules with per-module crash isolation. Adversarial PDFs
         # are this tool's threat model — one MuPDF error inside one module

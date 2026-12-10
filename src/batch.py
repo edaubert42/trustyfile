@@ -85,6 +85,7 @@ def analyse_document(
     analyzer_factory: Callable[[], TrustyFileAnalyzer],
     scan_2d_doc: Callable[[str], list] | None = None,
     now: datetime | None = None,
+    document_type: str | None = None,
 ) -> BatchItem:
     """
     Check, analyse and summarise one document; never raise.
@@ -99,6 +100,8 @@ def analyse_document(
         scan_2d_doc: Optional path -> list scanner (twod_doc.scan_pdf_for_2d_doc),
             None when libdmtx is unavailable.
         now: Injectable clock for tests.
+        document_type: The type the uploader declared, None to detect it
+            (the analyzer ignores a value outside DECLARABLE_TYPES).
 
     Returns:
         A BatchItem; `problem` says why when the document was not analysed.
@@ -112,7 +115,7 @@ def analyse_document(
     # (the disclaimer's "not retained" holds for ten files as it does for one).
     try:
         with temporary_pdf(data) as tmp_path:
-            result = analyzer_factory().analyze(tmp_path)
+            result = analyzer_factory().analyze(tmp_path, document_type=document_type)
             summary = generate_rich_summary(result, lang=lang)
             twod_doc, twod_doc_signatures = run_2d_doc_scan(tmp_path, result, scan_2d_doc)
     except Exception:

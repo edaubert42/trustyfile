@@ -192,3 +192,45 @@ def test_subject_line_on_a_later_page_is_not_a_title():
     pages = FakePDFData(_FILLER + "nous restons à votre disposition")
     pages.text_by_page.append("Annexe Objet : Attestation de la banque")
     assert detect_document_type(pages) == "unknown"
+
+
+# --------------------------------------------------------------------------
+# Declared type (upload form and API)
+# --------------------------------------------------------------------------
+
+
+def test_declarable_types_are_all_issued_genres():
+    # The safety rule of the picker: declaring a type may only bring the
+    # strict rules of issued documents, never the leniency of an article.
+    from src.document_type import DECLARABLE_TYPES
+    from src.scoring import ISSUED_DOCUMENT_TYPES
+
+    assert set(DECLARABLE_TYPES) <= ISSUED_DOCUMENT_TYPES
+
+
+def _plain_pdf(tmp_path) -> str:
+    import fitz
+
+    path = str(tmp_path / "doc.pdf")
+    doc = fitz.open()
+    doc.new_page().insert_text((72, 72), "Bonjour, voici le document demandé.")
+    doc.save(path)
+    doc.close()
+    return path
+
+
+def test_declared_type_replaces_the_detection(tmp_path):
+    from src.analyzer import TrustyFileAnalyzer
+
+    path = _plain_pdf(tmp_path)
+    analyzer = TrustyFileAnalyzer(enable_external=False)
+    assert analyzer.analyze(path).document_type == "unknown"
+    assert analyzer.analyze(path, document_type="payslip").document_type == "payslip"
+
+
+def test_undeclarable_type_falls_back_to_the_detection(tmp_path):
+    from src.analyzer import TrustyFileAnalyzer
+
+    path = _plain_pdf(tmp_path)
+    result = TrustyFileAnalyzer(enable_external=False).analyze(path, document_type="scientific")
+    assert result.document_type == "unknown"
