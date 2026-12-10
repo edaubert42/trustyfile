@@ -231,7 +231,7 @@ trustyfile/
 │   │   ├── app.py            # Pages: upload, results, batch, pricing (FastAPI)
 │   │   ├── api.py            # JSON API (/api/v1/*), mounted in the app
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
-│   │   ├── templates/, static/   # Jinja templates, stylesheet, script
+│   │   ├── templates/, static/   # Jinja templates, stylesheets (app.css + one per page), script
 │   │   └── views/            # Pure functions (data, lang) -> HTML
 │   ├── site/                 # Generator of the guides and tools pages, and the header
 │   │                         # and footer every page shares (chrome.py)

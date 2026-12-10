@@ -1,0 +1,324 @@
+/* TrustyFile — stylesheet of the results page (/r/<token>, /demo), linked
+   from that page only, after app.css whose theme tokens it uses.
+
+   1. Preview: the page image, the before/after bar, the page selector.
+   2. Layout: the file and its actions, the score card and the reasons beside
+      the preview, then history | properties, then the checks.
+   3. Print: the page IS the report (app.css turns the tokens light). */
+
+/* ---- 1. Preview --------------------------------------------------------- */
+/* Page preview: fades in instead of popping when the image arrives. */
+.tf-preview img { display: block; width: 100%; height: auto; border-radius: 0.5rem; animation: tf-fade 0.3s ease-in; }
+@keyframes tf-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Before / after, inside the preview: the recovered original lies over the
+   submitted page, clipped left of --pos, so it shows on the right of the bar.
+   The invisible range input drives --pos (app.js).
+   .tf-ba-off: the page on screen did not change, the preview stays alone. */
+.tf-ba { position: relative; overflow: hidden; border-radius: 0.5rem; user-select: none; touch-action: pan-y; }
+.tf-preview img.tf-ba-original {
+    position: absolute; inset: 0; height: 100%; animation: none;
+    clip-path: inset(0 0 0 var(--pos));
+}
+.tf-ba-off .tf-ba-original, .tf-ba-off .tf-ba-label, .tf-ba-off .tf-ba-range, .tf-ba-off .tf-ba-bar,
+.tf-ba-off + .tf-ba-note { display: none; }
+.tf-ba-note { margin: 0 2px; font-size: 13px; color: var(--muted); }
+.tf-ba-label {
+    position: absolute; bottom: 10px; z-index: 3; padding: 3px 8px; border-radius: 6px;
+    background: rgba(15, 20, 30, 0.78); color: #fff; font-size: 11px; font-weight: 600; pointer-events: none;
+}
+.tf-ba-label-left { left: 10px; }
+.tf-ba-label-right { right: 10px; }
+.tf-ba-range {
+    position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; margin: 0;
+    opacity: 0; cursor: ew-resize;
+}
+.tf-ba-bar {
+    position: absolute; top: 0; bottom: 0; left: var(--pos); z-index: 2; width: 2px; margin-left: -1px;
+    background: var(--accent); pointer-events: none;
+}
+/* The handle: a disc on the bar, outlined while the keyboard has the focus. */
+.tf-ba-handle {
+    position: absolute; top: 50%; left: 50%; width: 34px; height: 34px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-size: 16px; letter-spacing: -2px;
+    box-shadow: 0 4px 14px -4px var(--shadow);
+}
+.tf-ba-range:focus-visible + .tf-ba-bar .tf-ba-handle { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* Page selector above the preview. */
+.tf-select { position: relative; }
+.tf-select select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 2.5rem 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238794a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 0.75rem center/14px no-repeat;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+.tf-select select:focus { outline: none; border-color: var(--accent); }
+
+/* ---- 2. Layout ----------------------------------------------------------
+   One column of 1160px: the file and its actions, the score card and the
+   reasons beside the preview, then history | properties, then the checks.
+   Every colour comes from the theme tokens (app.css, section 0). */
+.tf-page-results { gap: 0; max-width: 1160px; width: 100%; margin: 0 auto; padding: 8px 24px 72px; line-height: normal; }
+.tf-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 30px 60px -36px var(--shadow);
+}
+.tf-sec-label {
+    margin: 0 0 14px;
+    font-family: "Geist Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.tf-code { font-family: "Geist Mono", monospace; }
+.tf-muted { color: var(--muted); }
+.tf-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.tf-back { align-self: flex-start; margin-bottom: 16px; color: var(--accent); font-size: 14px; text-decoration: none; }
+.tf-btn1, .tf-btn2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+.tf-btn2 { height: 38px; padding: 0 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 500; }
+.tf-btn2:hover { border-color: var(--accent); }
+.tf-btn-icon { padding: 0 11px; }
+.tf-btn1 { height: 40px; padding: 0 16px; border: none; background: var(--accent); color: var(--ink); font-weight: 600; }
+.tf-btn1:hover { filter: brightness(1.08); }
+.tf-btn1:focus-visible, .tf-btn2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-pill {
+    font-family: "Geist Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    border-radius: 6px;
+    padding: 3px 7px;
+    white-space: nowrap;
+}
+.p-bad { color: var(--sus); background: var(--sus-bg); }
+.p-warn { color: var(--amber); background: var(--amber-bg); }
+.p-ok { color: var(--ok); background: var(--ok-bg); }
+.p-na { color: var(--muted); background: var(--chip); }
+.tf-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.tf-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+}
+.tf-row-val { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.tf-row-val a { color: var(--accent); text-decoration: none; }
+/* A doubtful property: red edge, faint tint, the reason under its name. */
+.tf-row-doubt {
+    padding-left: 14px;
+    border-left: 2px solid var(--red);
+    background: linear-gradient(90deg, var(--sus-bg), transparent 85%);
+}
+.tf-row-key { display: block; color: var(--text); }
+.tf-row-why { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--sus); }
+.tf-row-doubt .tf-row-val { color: var(--sus); font-weight: 500; }
+.tf-check-pill {
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sus-bg);
+    color: var(--sus);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: none;
+}
+.tf-cols2 { column-count: 2; column-gap: 56px; }
+.tf-cols2 .tf-row { break-inside: avoid; }
+
+/* Top row: the file on the left, the actions on the right. */
+.tf-top { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; }
+.tf-top-file { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.tf-tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--chip);
+    color: var(--soft-text);
+}
+.tf-file-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tf-file-meta { margin-top: 3px; font-size: 13px; color: var(--muted); }
+.tf-actions { display: flex; align-items: center; gap: 8px; }
+
+/* Score card. */
+.tf-score { padding: 26px 26px 24px; }
+.tf-score-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tf-score-num { font-family: "Geist Mono", monospace; font-size: 2.6rem; font-weight: 500; line-height: 1; }
+.tf-score-head { margin: 14px 0 4px; font-size: 1.3rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
+.tf-score-sub { margin: 0; color: var(--soft-text); }
+
+/* Preview beside the score card, the reasons and the feedback. */
+.tf-results-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+    margin-top: 28px;
+}
+.tf-doc-col { position: sticky; top: 24px; }
+.tf-doc { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+/* The page keeps an edge on a card of the same white. */
+.tf-doc .tf-preview { border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; }
+.tf-side-col { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.tf-side-col section, .tf-below section { min-width: 0; }
+
+.tf-reason { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.tf-reason > div { flex: 1; min-width: 0; }
+.tf-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-family: "Geist Mono", monospace;
+    font-size: 12px;
+    font-weight: 500;
+}
+.tf-reason-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.tf-reason-head b { font-weight: 600; }
+.tf-reason-text { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+/* History: a dot per version on a vertical rail. */
+.tf-hstep { display: flex; gap: 14px; }
+.tf-hstep-rail { display: flex; flex-direction: column; align-items: center; }
+.tf-hstep-dot { flex: none; width: 11px; height: 11px; margin-top: 5px; border-radius: 50%; }
+.tf-hstep-line { flex: 1; width: 2px; margin-top: 4px; background: var(--line); }
+.tf-hstep-body { flex: 1; min-width: 0; padding-bottom: 16px; }
+.tf-hstep-last .tf-hstep-body { padding-bottom: 0; }
+.tf-hstep-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tf-hstep-head b { font-weight: 600; }
+.tf-hstep-date { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.tf-hstep-tool { font-size: 13px; color: var(--muted); }
+.tf-change { margin-top: 5px; font-size: 13.5px; overflow-wrap: anywhere; }
+.tf-old { color: var(--red); text-decoration: line-through; }
+.tf-arrow { margin: 0 6px; color: var(--muted); }
+.tf-new { color: var(--ok); font-weight: 600; }
+.tf-hstep-note { margin-top: 4px; font-size: 13px; font-style: italic; color: var(--muted); }
+.tf-hstep-more { margin-top: 6px; color: var(--accent); font-size: 13px; cursor: pointer; }
+
+/* History | properties, or the properties alone in two columns. */
+.tf-below {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    margin-top: 48px;
+    padding-top: 36px;
+    border-top: 1px solid var(--line);
+}
+.tf-below-wide { grid-column: 1 / -1; }
+
+/* "N checks done": one fold, the module rows, then the detailed sections. */
+.tf-checks-fold { margin-top: 28px; border-bottom: 1px solid var(--line); }
+.tf-all-details { border-top: 1px solid var(--line); }
+.tf-all-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+.tf-all-details > summary::-webkit-details-marker { display: none; }
+.tf-dots { display: inline-flex; gap: 12px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.tf-dots-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tf-fold-chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; }
+.tf-all-details[open] > summary .tf-fold-chev { transform: rotate(90deg); }
+.tf-foldbody { padding: 0 0 20px; }
+.tf-caveat { margin: 28px 0 0; font-size: 12px; color: var(--muted); }
+
+/* Feedback, under the reasons. */
+.tf-feedback { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.tf-feedback-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.tf-feedback-q { font-size: 14px; font-weight: 500; }
+.tf-thumbs { display: flex; gap: 8px; }
+.tf-thumbs button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+}
+.tf-thumbs button:hover, .tf-thumbs button[aria-checked="true"] { color: var(--text); border-color: var(--accent); }
+.tf-thumbs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-feedback-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
+.tf-feedback-form label { font-size: 14px; }
+.tf-textarea { display: flex; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); }
+.tf-textarea:focus-within { border-color: var(--accent); }
+.tf-textarea textarea {
+    width: 100%;
+    height: 68px;
+    min-height: 68px;
+    padding: 12px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    resize: vertical;
+}
+.tf-textarea textarea::placeholder { color: var(--muted); }
+
+@media (max-width: 900px) {
+    .tf-hidephone { display: none !important; }
+    .tf-top { flex-wrap: wrap; }
+    .tf-actions { width: 100%; }
+    .tf-actions .tf-btn1 { flex: 1; justify-content: center; }
+    .tf-below { grid-template-columns: minmax(0, 1fr); }
+    /* One score card in the page: on a phone it moves above the preview. */
+    .tf-results-cols { display: flex; flex-direction: column; align-items: stretch; gap: 28px; }
+    .tf-side-col { display: contents; }
+    .tf-score { order: -1; }
+    .tf-doc-col { position: static; }
+    .tf-cols2 { column-count: 1; }
+}
+
+/* ---- 3. Print ----------------------------------------------------------- */
+@media print {
+    .tf-actions, .tf-feedback, .tf-select, .tf-back, .tf-caveat, .tf-fold-chev,
+    .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
+        display: none !important;
+    }
+    /* Results above the preview, instead of two narrow columns */
+    .tf-below { display: block !important; }
+    .tf-results-cols { display: flex !important; flex-direction: column; align-items: stretch; gap: 24px; }
+    .tf-side-col { order: -1; }
+    .tf-doc-col { position: static; max-width: 130mm; }
+    .tf-below section + section, .tf-side-col > * + * { margin-top: 24px; }
+}

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -138,6 +139,25 @@ def test_trailing_slash_is_one_page_not_two(client):
 
 def test_head_request_on_the_landing_page(client):
     assert client.head("/").status_code == 200
+
+
+# Each page's own stylesheet, linked from that page only. A new stylesheet
+# must be added here, or the second test below fails.
+PAGE_STYLESHEETS = {"/": {"landing.css"}, "/tarifs": {"pricing.css"}, "/demo": {"results.css"},
+                    "/page-qui-n-existe-pas": set()}
+
+
+@pytest.mark.parametrize("path, sheets", PAGE_STYLESHEETS.items())
+def test_a_page_links_app_css_and_only_its_own_stylesheet(client, path, sheets):
+    page = client.get(path).text
+    linked = set(re.findall(r'href="/assets/([\w-]+\.css)\?v=', page))
+    assert linked == {"app.css"} | sheets
+
+
+def test_every_page_stylesheet_belongs_to_one_page():
+    static = ROOT / "src" / "web" / "static"
+    declared = set().union(*PAGE_STYLESHEETS.values())
+    assert {p.name for p in static.glob("*.css")} - {"app.css"} == declared
 
 
 @pytest.mark.parametrize("path, lang, price, other", [

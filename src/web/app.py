@@ -123,8 +123,9 @@ def _asset_version() -> str:
     """Short hash of the stylesheet and script, appended to their URLs so a
     deploy is picked up at once while browsers cache the files for long."""
     digest = hashlib.sha256()
-    for name in ("app.css", "landing.css", "pricing.css", "app.js"):
-        digest.update((WEB_DIR / "static" / name).read_bytes())
+    static = WEB_DIR / "static"
+    for path in [*sorted(static.glob("*.css")), static / "app.js"]:
+        digest.update(path.read_bytes())
     return digest.hexdigest()[:10]
 
 
@@ -161,11 +162,17 @@ def _url(path: str, **params: str | int | None) -> str:
 # --- Rendering ----------------------------------------------------------------
 
 
-def _app_head(lang: str, description: str | None = None) -> Markup:
+def _stylesheet(name: str) -> str:
+    """<link> to a page's own stylesheet, after app.css."""
+    return f'\n    <link rel="stylesheet" href="/assets/{name}?v={ASSET_VERSION}">'
+
+
+def _app_head(lang: str, description: str | None = None, stylesheet: str | None = None) -> Markup:
     """<head> of a page that is about one visitor's document: not indexed.
 
     `description` adds a meta description, for the one such page a crawler
     reaches through a link (the demo): Bing reports any crawled page without one.
+    `stylesheet` links the page's own stylesheet (results.css).
     """
     t = translator(lang)
     description_tag = (
@@ -183,13 +190,13 @@ def _app_head(lang: str, description: str | None = None) -> Markup:
         '    <link rel="icon" href="/favicon.ico" type="image/x-icon">\n'
         '    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">\n'
         '    <link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
-        f"{STYLE_TAGS}\n"
+        f"{STYLE_TAGS}{_stylesheet(stylesheet) if stylesheet else ''}\n"
     )
 
 
 def _landing_head(lang: str) -> Markup:
     """<head> of the landing page: the same metadata the crawler copy declares."""
-    style = STYLE_TAGS + f'\n    <link rel="stylesheet" href="/assets/landing.css?v={ASSET_VERSION}">'
+    style = STYLE_TAGS + _stylesheet("landing.css")
     return Markup(head_inner(**landing_head_args(lang), style=style))
 
 
@@ -277,7 +284,7 @@ def _pricing(lang: str) -> HTMLResponse:
     head = head_inner(
         lang=lang, title=title, description=description, canonical=urls[lang],
         alternates={**urls, "x-default": urls["fr"]}, json_ld=[], og_type="website",
-        style=STYLE_TAGS + f'\n    <link rel="stylesheet" href="/assets/pricing.css?v={ASSET_VERSION}">',
+        style=STYLE_TAGS + _stylesheet("pricing.css"),
     )
     return _page("pricing.html", lang, head=Markup(head), themable=True,
                  lang_urls=PRICING_PATHS, body=Markup(pricing.pricing_html(lang)))
@@ -519,11 +526,11 @@ def _results_page(request: Request, token: str, document: StoredDocument, lang: 
     page_number = min(first_flagged_page(document.result) + 1, page_count)
     came_from = request.query_params.get("from", "")
     batch_url = _url(f"/b/{came_from}", lang=lang) if _TOKEN_RE.match(came_from) else None
-    head = _app_head(lang, translator(lang)("demo_meta_description")) if document.demo else None
+    description = translator(lang)("demo_meta_description") if document.demo else None
     return _page(
         "results.html",
         lang,
-        head=head,
+        head=_app_head(lang, description, stylesheet="results.css"),
         token=token,
         demo=document.demo,
         batch_url=batch_url,

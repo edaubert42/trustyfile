@@ -63,7 +63,7 @@ def score_card_html(result: AnalysisResult, summary: AnalysisSummary,
         score_html = f'<span class="tf-score-num" style="color:{color}">{t("score_not_available")}</span>'
     else:
         score_html = (f'<span class="tf-score-num" style="color:{color}">{result.trust_score}</span>'
-                      '<span class="tf-mono tf-muted"> /100</span>')
+                      '<span class="tf-code tf-muted"> /100</span>')
 
     advice = t(next_step_key(result.band, result.document_type))
     if result.band == "SUSPICIOUS":
