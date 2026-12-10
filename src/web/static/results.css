@@ -302,7 +302,7 @@
     .tf-actions .tf-btn1 { flex: 1; justify-content: center; }
     .tf-below { grid-template-columns: minmax(0, 1fr); }
     /* One score card in the page: on a phone it moves above the preview. */
-    .tf-results-cols { display: flex; flex-direction: column; align-items: stretch; gap: 28px; }
+    .tf-results-cols { display: flex; flex-direction: column; align-items: stretch; gap: 28px; margin-top: 24px; }
     .tf-side-col { display: contents; }
     .tf-score { order: -1; }
     .tf-doc-col { position: static; }
