@@ -165,7 +165,4 @@ def steps_html(guides: list, tools: list, lang: str) -> str:
     </div>
     {_landing_guides_html}
     {_landing_tools_html}
-    <p style="color:#555; font-size:0.70rem; text-align:center; margin-top:2rem;">
-        {t("disclaimer_api")}
-    </p>
     """

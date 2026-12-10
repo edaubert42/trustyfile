@@ -36,7 +36,7 @@ def file_properties_html(view: DocumentView, lang: str) -> str:
                 f'border-radius:10px; font-size:0.7rem; font-weight:bold; '
                 f'margin-left:8px; white-space:nowrap; cursor:default;">{text}</span>')
 
-    label_style = "color:#888; font-size:0.8rem; width:120px; flex-shrink:0;"
+    label_style = "color:#888; font-size:0.8rem; width:152px; flex-shrink:0;"
     value_style = "color:#eee; font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
     row_style = "display:flex; align-items:center; padding:6px 0; border-bottom:1px solid #2a2a2a;"
 

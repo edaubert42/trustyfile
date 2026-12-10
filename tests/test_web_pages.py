@@ -95,6 +95,25 @@ def test_lang_parameter_wins_over_the_path_and_the_browser(client):
     assert '<html lang="fr"' in response.text
 
 
+def test_header_links_the_guides_tools_api_and_the_other_language(client):
+    page = client.get("/en").text
+    assert '<html lang="en" data-theme="dark">' in page
+    assert 'href="/en/guides/"' in page and 'href="/en/guides/#outils"' in page
+    assert 'href="/api/docs"' in page
+    # The current language is plain text, the other one a link.
+    assert '<span aria-current="true">EN</span>' in page
+    assert '<a href="?lang=fr" hreflang="fr" lang="fr">FR</a>' in page
+
+
+def test_theme_toggle_only_on_pages_that_opt_in():
+    """A page whose HTML still hard-codes dark colours must not offer light."""
+    plain = web_app._page("message.html", "fr", body="").body.decode()
+    assert "tf-theme-toggle" not in plain and "data-themable" not in plain
+    themable = web_app._page("message.html", "fr", body="", themable=True).body.decode()
+    assert 'data-themable' in themable and 'class="tf-chip tf-theme-toggle"' in themable
+    assert 'localStorage.getItem("tf-theme")' in themable
+
+
 def test_landing_is_indexable_and_carries_structured_data(client):
     """The landing page is what crawlers read: same head as the static copy."""
     text = client.get("/").text
