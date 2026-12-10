@@ -74,12 +74,12 @@ def test_title_and_description_fit_serp_budget(lang, guide):
     """Titles and descriptions stay inside what Google actually displays.
 
     Beyond roughly 60 / 160 characters the text is truncated with an ellipsis,
-    so the tail is wasted. These are display budgets, not hard limits, hence
-    the generous ceilings.
+    so the tail is wasted. Bing Webmaster Tools reports a description over 160
+    characters as an error, so 160 is a hard ceiling.
     """
     assert len(guide.title) <= 65, f"title too long ({len(guide.title)}): {guide.title}"
-    assert 80 <= len(guide.description) <= 175, (
-        f"description length {len(guide.description)} outside 80-175: {guide.slug}"
+    assert 80 <= len(guide.description) <= 160, (
+        f"description length {len(guide.description)} outside 80-160: {guide.slug}"
     )
 
 
@@ -93,9 +93,9 @@ def test_landing_descriptions_fit_their_budgets_and_reach_the_head(lang):
     harder than a results page; check they are the ones actually emitted.
     """
     chrome = content.CHROME[lang]
-    assert 80 <= len(chrome["landing_description"]) <= 175
-    assert len(chrome["landing_og_description"]) <= 175
-    assert len(chrome["landing_twitter_description"]) <= 175
+    assert 80 <= len(chrome["landing_description"]) <= 160
+    assert len(chrome["landing_og_description"]) <= 160
+    assert len(chrome["landing_twitter_description"]) <= 160
     assert len(chrome["landing_title"]) <= 65
     rendered = _landing(lang)
     esc = html.escape
@@ -262,8 +262,8 @@ def test_no_key_points_no_box():
 @pytest.mark.parametrize("lang,tool", _all_tools(), ids=lambda v: getattr(v, "slug", v))
 def test_tool_title_description_slug_fit_the_same_budgets(lang, tool):
     assert len(tool.title) <= 65, f"title too long ({len(tool.title)}): {tool.title}"
-    assert 80 <= len(tool.description) <= 175, (
-        f"description length {len(tool.description)} outside 80-175: {tool.slug}"
+    assert 80 <= len(tool.description) <= 160, (
+        f"description length {len(tool.description)} outside 80-160: {tool.slug}"
     )
     assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", tool.slug), tool.slug
 
@@ -621,7 +621,7 @@ def test_hub_groups_every_guide_under_exactly_one_audience(lang):
         assert f'<h2 id="{audience}">{html.escape(headings[audience])}</h2>' in page
     for guide in content.GUIDES[lang]:
         assert page.count(f'href="{content.CHROME[lang]["guides_path"]}/{guide.slug}"') == 1
-    assert len(content.CHROME[lang]["index_description"]) <= 175
+    assert len(content.CHROME[lang]["index_description"]) <= 160
 
 
 @pytest.mark.parametrize("lang,tool", _all_tools(), ids=lambda v: getattr(v, "slug", v))

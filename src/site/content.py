@@ -141,7 +141,7 @@ CHROME = {
         "index_title": "Guides - Vérifier un document PDF | TrustyFile",
         "index_description": (
             "Guides pratiques pour vérifier un document : facture, RIB, Kbis, "
-            "attestation Urssaf, justificatif de domicile, bulletin de salaire, avis "
+            "attestation Urssaf, justificatif de domicile, fiche de paie, avis "
             "d'imposition, PDF modifié."
         ),
         "audience_headings": {
@@ -176,9 +176,9 @@ CHROME = {
         "landing_path": "/",
         "landing_title": "TrustyFile - Vérificateur de documents PDF gratuit",
         "landing_description": (
-            "Vérificateur de documents PDF gratuit en ligne. Déposez un PDF, obtenez "
-            "un score de confiance instantané : falsifications, polices, dates, texte "
-            "masqué et plus encore."
+            "Vérificateur de documents PDF gratuit. Déposez un PDF, obtenez un score "
+            "de confiance instantané : falsifications, polices, dates, texte masqué et "
+            "plus encore."
         ),
         "landing_og_description": (
             "Déposez un PDF et obtenez un score de confiance instantané. Détecte les "
@@ -332,7 +332,7 @@ CHROME = {
         "index_description": (
             "Practical guides to verifying a document: invoices, bank details, Kbis, "
             "URSSAF certificates, proof of address, pay slips, French tax notices, "
-            "modified PDFs. Method and limits."
+            "modified PDFs."
         ),
         "audience_headings": {
             "individuals": "Individuals and rental files",
@@ -363,9 +363,9 @@ CHROME = {
         "landing_path": "/en",
         "landing_title": "TrustyFile - Free Document Fraud Detector",
         "landing_description": (
-            "Free online document fraud detector. Upload a PDF and get an instant "
-            "trust score. Detects metadata tampering, font inconsistencies, date "
-            "anomalies, fake logos and more."
+            "Free document fraud detector. Upload a PDF, get an instant trust score. "
+            "Detects metadata tampering, font inconsistencies, date anomalies, fake "
+            "logos and more."
         ),
         "landing_og_description": (
             "Upload a PDF and get an instant trust score. Detects metadata tampering, "
@@ -520,9 +520,9 @@ GUIDES: dict[str, list[Guide]] = {
             counterpart="how-to-spot-a-fake-rental-application",
             title="Repérer un faux dossier de location",
             description=(
-                "Bulletins de salaire, avis d'imposition, pièce d'identité : "
-                "vérifier un dossier de location pièce par pièce, et les documents "
-                "qu'un bailleur ne peut pas demander."
+                "Bulletins de salaire, avis d'imposition, pièce d'identité : vérifier "
+                "un dossier de location pièce par pièce, et ce qu'un bailleur ne peut "
+                "pas demander."
             ),
             heading="Comment repérer un faux dossier de location",
             intro=(
@@ -1009,9 +1009,9 @@ GUIDES: dict[str, list[Guide]] = {
             counterpart="how-to-tell-if-a-pdf-was-modified",
             title="Savoir si un PDF a été modifié",
             description=(
-                "Un PDF garde la trace de ses enregistrements successifs : "
-                "révisions incrémentales, objets fantômes, métadonnées XMP. Où "
-                "regarder pour savoir si un fichier a été retouché."
+                "Un PDF garde la trace de ses enregistrements : révisions "
+                "incrémentales, objets fantômes, métadonnées XMP. Où regarder pour "
+                "savoir si un fichier a été retouché."
             ),
             heading="Comment savoir si un PDF a été modifié",
             intro=(
@@ -1439,9 +1439,9 @@ GUIDES: dict[str, list[Guide]] = {
             counterpart="how-to-verify-a-bank-statement",
             title="Vérifier un relevé bancaire : repérer un faux",
             description=(
-                "Faux relevé de compte dans un dossier de crédit ou de vente : "
-                "soldes, logiciel d'origine, IBAN, virements de salaire — les "
-                "contrôles qui révèlent un relevé retouché."
+                "Faux relevé de compte dans un dossier de crédit ou de vente : soldes, "
+                "logiciel d'origine, IBAN, virements de salaire — les contrôles qui "
+                "trahissent la retouche."
             ),
             heading="Comment vérifier un relevé bancaire",
             intro=(
@@ -1758,9 +1758,9 @@ GUIDES: dict[str, list[Guide]] = {
             counterpart="how-to-verify-an-id-card-or-passport",
             title="Vérifier une carte d'identité ou un passeport",
             description=(
-                "Copie de carte d'identité ou de passeport dans un dossier : MRZ et "
-                "chiffres de contrôle, cohérence avec la partie imprimée, dates de "
-                "validité, retouches du fichier."
+                "Copie de carte d'identité ou de passeport : MRZ et chiffres de "
+                "contrôle, cohérence avec la partie imprimée, dates de validité, "
+                "retouches du fichier."
             ),
             heading="Comment vérifier une carte d'identité ou un passeport",
             intro=(
@@ -1902,9 +1902,9 @@ GUIDES: dict[str, list[Guide]] = {
             tools=["verifier-un-iban"],
             title="Détecter un faux RIB ou un IBAN falsifié",
             description=(
-                "La fraude au faux RIB détourne les virements vers le compte de "
-                "l'escroc. Clé IBAN, cohérence bancaire, traces de retouche : "
-                "comment vérifier un RIB reçu par e-mail."
+                "La fraude au faux RIB détourne les virements vers l'escroc. Clé IBAN, "
+                "cohérence bancaire, traces de retouche : comment vérifier un RIB reçu "
+                "par e-mail."
             ),
             heading="Comment détecter un faux RIB",
             intro=(
@@ -2053,9 +2053,9 @@ GUIDES: dict[str, list[Guide]] = {
             tools=["verifier-un-iban", "verifier-un-siret"],
             title="Fraude au faux fournisseur : vérifier un changement de RIB",
             description=(
-                "Un fournisseur annonce de nouvelles coordonnées bancaires ? Le "
-                "scénario de la fraude, les signaux d'alerte dans le message et le "
-                "RIB, et la procédure à suivre avant de payer."
+                "Un fournisseur annonce un nouveau RIB ? Le scénario de la fraude, les "
+                "signaux d'alerte dans le message et le RIB, et la procédure à suivre "
+                "avant de payer."
             ),
             heading="Fraude au faux fournisseur : que faire face à un changement de RIB",
             intro=(
@@ -2258,9 +2258,9 @@ GUIDES: dict[str, list[Guide]] = {
             tools=["verifier-un-siret", "verifier-un-siren", "verifier-un-numero-de-tva"],
             title="Vérifier un extrait Kbis : authenticité et cohérence",
             description=(
-                "Confronter un Kbis au registre (SIREN, dirigeants, siège, état de "
-                "la société), repérer les indices d'un faux dans le PDF, et savoir ce "
-                "qu'un Kbis authentique ne prouve pas."
+                "Confronter un Kbis au registre (SIREN, dirigeants, siège, état de la "
+                "société), repérer un faux dans le PDF, et savoir ce qu'un Kbis "
+                "authentique ne prouve pas."
             ),
             heading="Comment vérifier un extrait Kbis",
             intro=(
@@ -2432,8 +2432,8 @@ GUIDES: dict[str, list[Guide]] = {
             title="Vérifier un avis d'imposition : SVAIR, 2D-Doc et cohérence",
             description=(
                 "Propriétaire ou agence : vérifier l'avis d'imposition d'un candidat "
-                "avec le service officiel des impôts (SVAIR), le code 2D-Doc signé et "
-                "les autres pièces du dossier."
+                "avec le service officiel (SVAIR), le code 2D-Doc signé et les autres "
+                "pièces du dossier."
             ),
             heading="Comment vérifier un avis d'imposition",
             intro=(
@@ -2633,8 +2633,8 @@ GUIDES: dict[str, list[Guide]] = {
             title="Vérifier une attestation de vigilance Urssaf",
             description=(
                 "Vérifier l'attestation de vigilance d'un sous-traitant : code de "
-                "sécurité à 15 caractères sur urssaf.fr, validité de six mois, et ce "
-                "que la loi impose au donneur d'ordre."
+                "sécurité à 15 caractères sur urssaf.fr, validité de six mois, "
+                "obligations du donneur d'ordre."
             ),
             heading="Comment vérifier une attestation de vigilance Urssaf",
             intro=(
@@ -3583,8 +3583,8 @@ GUIDES: dict[str, list[Guide]] = {
             title="2D-Doc: verifying French official documents",
             description=(
                 "The 2D-Doc barcode on tax notices, pay slips and official "
-                "certificates: what it contains, what it actually proves, and why "
-                "it is different from every other check."
+                "certificates: what it contains, what it actually proves, and why it "
+                "differs from every other check."
             ),
             heading="2D-Doc: the only check that proves something",
             intro=(
@@ -3710,8 +3710,8 @@ GUIDES: dict[str, list[Guide]] = {
             title="How to verify a pay slip",
             description=(
                 "Fake pay slips in rental files and loan applications: payroll "
-                "software fingerprints, arithmetic checks and the French 2D-Doc "
-                "barcode that expose an edited document."
+                "software fingerprints, arithmetic checks and the 2D-Doc barcode that "
+                "expose an edited document."
             ),
             heading="How to verify a pay slip",
             intro=(
@@ -3867,9 +3867,9 @@ GUIDES: dict[str, list[Guide]] = {
             counterpart="verifier-un-releve-bancaire",
             title="How to Verify a Bank Statement and Spot a Fake",
             description=(
-                "Fake bank statements in loan files and private sales: balances, "
-                "the software that made the PDF, the IBAN, salary credits — the "
-                "checks that expose an edited statement."
+                "Fake bank statements in loan files and private sales: balances, the "
+                "software that made the PDF, the IBAN, salary credits — the checks "
+                "that expose an edit."
             ),
             heading="How to verify a bank statement",
             intro=(
@@ -4312,9 +4312,9 @@ GUIDES: dict[str, list[Guide]] = {
             tools=["iban-checker"],
             title="How to spot a fake IBAN on an invoice",
             description=(
-                "Payment redirection fraud swaps the bank details on a genuine "
-                "invoice. IBAN checksum, bank-code consistency and PDF tampering "
-                "traces: how to check details received by email."
+                "Payment redirection fraud swaps the bank details on a real invoice. "
+                "IBAN checksum, bank-code consistency, PDF tampering traces: how to "
+                "check emailed details."
             ),
             heading="How to spot fake bank details",
             intro=(
@@ -4824,7 +4824,7 @@ GUIDES: dict[str, list[Guide]] = {
             description=(
                 "Landlord or agency: verify a tenant's French income-tax notice with "
                 "the tax office's online service (SVAIR), the signed 2D-Doc code and "
-                "the other documents in the file."
+                "the rest of the file."
             ),
             heading="How to verify a French tax notice",
             intro=(
@@ -5022,8 +5022,8 @@ GUIDES: dict[str, list[Guide]] = {
             title="How to verify an URSSAF vigilance certificate (France)",
             description=(
                 "Checking a French subcontractor's attestation de vigilance: the "
-                "15-character security code on urssaf.fr, the six-month validity, and "
-                "what the law requires of the client."
+                "15-character code on urssaf.fr, the six-month validity, and what the "
+                "law requires of the client."
             ),
             heading="How to verify an URSSAF vigilance certificate",
             intro=(
@@ -5521,9 +5521,9 @@ TOOLS: dict[str, list[Tool]] = {
             counterpart="siret-checker",
             title="Vérifier un SIRET : clé de Luhn et exception La Poste",
             description=(
-                "Vérifiez la clé de contrôle d'un numéro SIRET (14 chiffres, formule "
-                "de Luhn), y compris la règle spécifique aux établissements de La "
-                "Poste. Calcul local, sans envoi."
+                "Vérifiez la clé d'un numéro SIRET (14 chiffres, formule de Luhn), y "
+                "compris la règle spécifique aux établissements de La Poste. Calcul "
+                "local, sans envoi."
             ),
             heading="Vérifier un SIRET",
             intro=(
@@ -5591,8 +5591,8 @@ TOOLS: dict[str, list[Tool]] = {
             title="Vérifier un SIREN et retrouver le numéro de TVA",
             description=(
                 "Vérifiez la clé de Luhn d'un numéro SIREN (9 chiffres) et obtenez le "
-                "numéro de TVA intracommunautaire qui lui correspond. Calcul dans "
-                "votre navigateur, sans envoi."
+                "numéro de TVA intracommunautaire correspondant. Calcul dans votre "
+                "navigateur, sans envoi."
             ),
             heading="Vérifier un SIREN",
             intro=(
@@ -5650,8 +5650,8 @@ TOOLS: dict[str, list[Tool]] = {
             title="Vérifier un numéro de TVA intracommunautaire français",
             description=(
                 "Vérifiez la clé d'un numéro de TVA français (FR + clé + SIREN) et sa "
-                "cohérence avec le SIREN. Calcul dans votre navigateur, sans envoi ; "
-                "pour l'existence du numéro, VIES."
+                "cohérence avec le SIREN. Calcul local, sans envoi ; pour l'existence "
+                "du numéro, VIES."
             ),
             heading="Vérifier un numéro de TVA intracommunautaire",
             intro=(
@@ -5723,9 +5723,9 @@ TOOLS: dict[str, list[Tool]] = {
             counterpart="french-social-security-number-checker",
             title="Vérifier la clé d'un numéro de sécurité sociale (NIR)",
             description=(
-                "Vérifiez la clé de contrôle d'un numéro de sécurité sociale français "
-                "(13 chiffres et une clé, Corse 2A/2B comprise). Le numéro reste dans "
-                "votre navigateur : rien n'est envoyé."
+                "Vérifiez la clé d'un numéro de sécurité sociale français (13 chiffres "
+                "+ clé, Corse 2A/2B comprise). Le numéro reste dans votre navigateur, "
+                "rien n'est envoyé."
             ),
             heading="Vérifier un numéro de sécurité sociale",
             intro=(
@@ -5982,8 +5982,8 @@ TOOLS: dict[str, list[Tool]] = {
             title="French RIB Key Calculator and RIB Checker",
             description=(
                 "Compute the key of a French RIB from its bank, branch and account "
-                "codes, or check a full RIB and get the matching IBAN. Free; the "
-                "calculation stays in your browser."
+                "codes, or check a full RIB and get its IBAN. Free; the calculation "
+                "stays in your browser."
             ),
             heading="French RIB key calculator",
             intro=(
@@ -6063,8 +6063,8 @@ TOOLS: dict[str, list[Tool]] = {
             title="SIRET checker: Luhn check digit and the La Poste rule",
             description=(
                 "Free SIRET checker: validates the 14-digit French establishment "
-                "number with the Luhn formula, including the special rule for La "
-                "Poste establishments. Runs locally."
+                "number with the Luhn formula, including the rule for La Poste "
+                "establishments. Runs locally."
             ),
             heading="Check a SIRET",
             intro=(
@@ -6129,9 +6129,9 @@ TOOLS: dict[str, list[Tool]] = {
             counterpart="verifier-un-siren",
             title="SIREN checker: Luhn check and matching French VAT number",
             description=(
-                "Free SIREN checker: validates the 9-digit French company number with "
-                "the Luhn formula and derives the intra-EU VAT number it implies. "
-                "Runs in your browser, nothing is sent."
+                "Free SIREN checker: validates the 9-digit company number with the "
+                "Luhn formula and derives its intra-EU VAT number. Runs in your "
+                "browser; nothing is sent."
             ),
             heading="Check a SIREN",
             intro=(
@@ -6187,8 +6187,8 @@ TOOLS: dict[str, list[Tool]] = {
             title="French VAT number checker: key and SIREN consistency",
             description=(
                 "Free French VAT number checker: validates the two-digit key against "
-                "the SIREN it precedes and the SIREN's own Luhn digit. Runs in your "
-                "browser; use VIES for registration."
+                "the SIREN and the SIREN's own Luhn digit. Runs in your browser; use "
+                "VIES for registration."
             ),
             heading="Check a French VAT number",
             intro=(
@@ -6258,8 +6258,8 @@ TOOLS: dict[str, list[Tool]] = {
             title="French social security number (NIR) key checker",
             description=(
                 "Check the two-digit key of a French social security number (13 digits "
-                "plus key, Corsica's 2A/2B included). The number stays in your browser: "
-                "nothing is sent anywhere."
+                "plus key, Corsica's 2A/2B included). The number stays in your "
+                "browser: nothing is sent."
             ),
             heading="Check a French social security number",
             intro=(
