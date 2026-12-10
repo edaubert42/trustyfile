@@ -65,7 +65,7 @@ from src.feedback import export_csv
 from src.intake import MAX_BYTES, MAX_PAGES, looks_like_pdf, page_count
 from src.pipeline import temporary_pdf
 from src.report import SCHEMA_VERSION, build_report, report_json
-from src.site.render import THEME_SCRIPT
+from src.site import chrome
 
 logger = logging.getLogger(__name__)
 
@@ -186,19 +186,24 @@ DOCS_DESCRIPTION = (
 # Keys are issued by hand until self-service signup exists: the page says how
 # to ask for one, above the reference.
 CONTACT_MAILTO = "mailto:contact@trustyfile.com?subject=TrustyFile%20API%20key"
-# Swagger UI only draws in light colours: in the dark theme it is inverted
-# (hue turned back so GET stays blue, POST green), on the site's background.
+# The site's header and footer around the stock Swagger UI. Swagger only draws
+# in light colours: in the dark theme it is inverted (hue turned back so GET
+# stays blue, POST green) on the site's background.
 DOCS_THEME = (
-    f"{THEME_SCRIPT}\n"
+    f"{chrome.THEME_SCRIPT}\n{chrome.HEAD_TAGS}\n"
     "    <style>\n"
-    '    html[data-theme="dark"] body { background: #07090d; color: #e6edf7; }\n'
-    '    html[data-theme="dark"] body > h1 a, html[data-theme="dark"] body > p a { color: #4ea8ff; }\n'
+    # Same column as the header (1200px, 24px gutters) for the intro and Swagger.
+    "    .tf-docs-intro { max-width: 1200px; margin: 0 auto; padding: 8px 24px 0; color: var(--soft-text); }\n"
+    "    body .swagger-ui .wrapper { max-width: 1248px; padding: 0 24px; }  /* border-box; beats swagger-ui.css, linked after */\n"
+    "    .tf-docs-intro h1 { margin: 0; font-size: 1.5rem; color: var(--text); letter-spacing: -0.02em; }\n"
+    "    .tf-docs-intro p { margin: 0.5rem 0 0; font-size: 0.95rem; }\n"
+    "    .tf-docs-intro a { color: var(--accent); }\n"
     '    html[data-theme="dark"] .swagger-ui { filter: invert(88%) hue-rotate(180deg); }\n'
     "    </style>"
 )
 
 DOCS_CONTACT = (
-    '<p style="font-family:sans-serif; font-size:0.95rem; margin:0.5rem 20px 0;">'
+    "<p>"
     "Want an API key? Keys are issued on request for now: "
     f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.<br>'
     '<span lang="fr">Besoin d\'une clé API ? Elles sont délivrées sur demande pour le moment : '
@@ -227,12 +232,16 @@ def api_docs() -> HTMLResponse:
     )
     page = page.replace(
         '<div id="swagger-ui">',
-        '<h1 style="font-family:sans-serif; font-size:1.1rem; margin:1rem 20px 0;">'
-        '<a href="/" style="color:inherit;">TrustyFile</a> API - documentation</h1>\n'
+        # English only, so no FR · EN switch.
+        chrome.header_html("en", languages=False)
+        + '    <div class="tf-docs-intro">\n'
+        "    <h1>TrustyFile API - documentation</h1>\n"
         f"    {DOCS_CONTACT}\n"
+        "    </div>\n"
         '    <div id="swagger-ui">',
         1,
     )
+    page = page.replace("</body>", chrome.footer_html("en") + "</body>", 1)
     return HTMLResponse(page)
 
 # Module-level so tests can swap them; one of each per process.

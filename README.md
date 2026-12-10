@@ -233,7 +233,8 @@ trustyfile/
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
 │   │   ├── templates/, static/   # Jinja templates, stylesheet, script
 │   │   └── views/            # Pure functions (data, lang) -> HTML
-│   ├── site/                 # Generator of the guides and tools pages
+│   ├── site/                 # Generator of the guides and tools pages, and the header
+│   │                         # and footer every page shares (chrome.py)
 │   ├── analyzer.py           # Main orchestrator (per-module crash isolation)
 │   ├── intake.py, pipeline.py, batch.py  # Upload limits, shared temp file, batch items
 │   ├── report.py             # Versioned JSON report (download + API)

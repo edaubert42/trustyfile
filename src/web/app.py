@@ -54,6 +54,7 @@ from src.report import (
     report_filename,
     report_json,
 )
+from src.site import chrome
 from src.site.content import SITE
 from src.site.render import head_inner, landing_head_args
 from src.summary import generate_rich_summary
@@ -128,11 +129,8 @@ def _asset_version() -> str:
 
 
 ASSET_VERSION = _asset_version()
-STYLE_TAGS = (
-    '    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" '
-    'as="font" type="font/woff2" crossorigin>\n'
-    f'    <link rel="stylesheet" href="/assets/app.css?v={ASSET_VERSION}">'
-)
+# The font preload, chrome.css and chrome.js come from base.html (src/site/chrome.py).
+STYLE_TAGS = f'    <link rel="stylesheet" href="/assets/app.css?v={ASSET_VERSION}">'
 
 
 # --- Language and URLs --------------------------------------------------------
@@ -203,6 +201,10 @@ def _page(template: str, lang: str, *, status: int = 200, head: Markup | None = 
         t=translator(lang),
         head=head if head is not None else _app_head(lang),
         asset_version=ASSET_VERSION,
+        chrome_head=chrome.HEAD_TAGS,
+        theme_script=chrome.THEME_SCRIPT,
+        site_header=chrome.header_html,
+        site_footer=chrome.footer_html,
         **context,
     )
     return HTMLResponse(html, status_code=status)
