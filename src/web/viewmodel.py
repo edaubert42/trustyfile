@@ -28,7 +28,7 @@ from src.extractors.pdf_extractor import PDFMetadata, extract_pdf_data
 from src.models import AnalysisResult, Flag
 from src.modules.content import extract_dates_from_text
 from src.modules.structure import get_modification_history
-from src.preview import reason_numbers, with_located_regions
+from src.preview import order_reasons, with_located_regions
 from src.scoring import collect_all_flags
 from src.summary import top_reasons
 
@@ -45,9 +45,9 @@ class DocumentView:
         all_flags: Every finding. Display copies: text findings (VAT, IBAN,
             SIRET...) carry the region of their value on the page, so they
             can be highlighted. The analysis result itself is untouched.
-        reasons: The few most severe findings, shown next to the verdict.
-        reason_numbers: For each reason, the number drawn on the preview
-            (None when the reason has no region).
+        reasons: The few most severe findings, shown next to the verdict,
+            the ones with a region on the page first (their position is the
+            number drawn on the preview).
         metadata: PDF metadata (dates, producer, creator).
         full_text: The document's text, all pages joined by newlines.
         history: Revision history (see structure.get_modification_history).
@@ -65,7 +65,6 @@ class DocumentView:
     page_count: int
     all_flags: list[Flag]
     reasons: list[Flag]
-    reason_numbers: list[int | None]
     metadata: PDFMetadata
     full_text: str
     history: dict
@@ -148,7 +147,7 @@ def build_document_view(
         A DocumentView, safe to keep in memory after the file is deleted.
     """
     all_flags = with_located_regions(collect_all_flags(result.modules), pdf_path)
-    reasons = top_reasons(all_flags, band=result.band)
+    reasons = order_reasons(top_reasons(all_flags, band=result.band))
 
     pdf_data = extract_pdf_data(pdf_path)
     history = get_modification_history(pdf_path)
@@ -160,7 +159,6 @@ def build_document_view(
         page_count=pdf_page_count(pdf_path),
         all_flags=all_flags,
         reasons=reasons,
-        reason_numbers=reason_numbers(reasons),
         metadata=pdf_data.metadata,
         full_text="\n".join(pages) if pages else "",
         history=history,

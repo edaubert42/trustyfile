@@ -4,7 +4,6 @@ Pure PyMuPDF + dataclass code, no web framework involved, so every function
 here is directly unit-testable. The website draws its preview through
 src/web/documents.py, which calls this module.
 """
-import math
 from typing import Iterator
 
 from src.models import AnalysisResult, Flag
@@ -175,54 +174,35 @@ def with_located_regions(flags: list[Flag], pdf_path: str) -> list[Flag]:
     return located
 
 
-def reason_numbers(reasons: list[Flag]) -> list[int | None]:
-    """Give each reason the number that links it to the preview, if it has one.
+def order_reasons(reasons: list[Flag]) -> list[Flag]:
+    """Put the reasons that point at a region of the document first.
 
-    The results page lists a few "reasons" next to the verdict. A reason that
-    points at a region of the document gets a number (1, 2, ...) drawn both in
-    the list and on the preview, so the reader can match them. A reason with
-    no region (a metadata or structure finding) gets None: there is nothing
-    to point at, and a number with no counterpart on the page would confuse.
-
-    Numbers follow the order of `reasons` and have no gaps.
-
-    Args:
-        reasons: The flags shown next to the verdict (src.summary.top_reasons).
-
-    Returns:
-        One entry per reason, same order: its number, or None.
+    The results page numbers its reasons 1, 2, 3... and draws each region's
+    number on the preview. With the located reasons first, the boxes on the
+    page read 1, 2... with no gap, and the reasons with nothing to point at
+    (a metadata or structure finding) come last. Within each group the order
+    of `reasons` (most severe first) is kept.
 
     Example:
-        [overlay flag (has bbox), VAT flag (none), invisible flag (has bbox)]
-        -> [1, None, 2]
+        [revisions (no region), overlay (bbox), editor (no region), date (bbox)]
+        -> [overlay, date, revisions, editor]
     """
-    numbers: list[int | None] = []
-    next_number = 1
-    for flag in reasons:
-        has_region = any(True for _ in _flag_geometry(flag))
-        if has_region:
-            numbers.append(next_number)
-            next_number += 1
-        else:
-            numbers.append(None)
-    return numbers
+    return sorted(reasons, key=lambda flag: not any(True for _ in _flag_geometry(flag)))
 
 
 def collect_numbered_boxes(reasons: list[Flag], page_index: int) -> list[tuple[BBox, int]]:
     """Regions of the numbered reasons that sit on the given 0-based page.
 
-    Uses the same numbering as reason_numbers, so the "1" drawn on the page is
-    the "1" of the list. A reason covering several regions yields one entry
-    per region, all with the same number.
+    A reason's number is its position in the list (see order_reasons), so
+    the "1" drawn on the page is the "1" of the list. A reason covering
+    several regions yields one entry per region, all with the same number.
 
     Example:
-        reasons numbered [1, None, 2], page 0 holds reason 1's region only
+        reasons [overlay, VAT (no region)], page 0 holds the overlay's region
         -> [((x0, y0, x1, y1), 1)]
     """
     numbered: list[tuple[BBox, int]] = []
-    for flag, number in zip(reasons, reason_numbers(reasons)):
-        if number is None:
-            continue
+    for number, flag in enumerate(reasons, start=1):
         for page, bbox in _flag_geometry(flag):
             if page == page_index:
                 numbered.append((bbox, number))
@@ -240,66 +220,36 @@ def first_flagged_page(result: AnalysisResult) -> int:
     return min(pages) if pages else 0
 
 
-HIGHLIGHT_COLOR = (0.937, 0.137, 0.235)  # #ef233c, this app's established critical/danger red
-HIGHLIGHT_PAD = 4.0  # pt, outward — frames the region rather than clipping it
-HIGHLIGHT_PASSES = 2  # overlapping wavy strokes — the overlap band reads as "gone over twice"
-HIGHLIGHT_WAVE_AMPLITUDE_FRAC = 0.10  # fraction of the region's height
-HIGHLIGHT_WAVE_COUNT = 3  # sine cycles across the region's width
-HIGHLIGHT_PASS_OFFSET_FRAC = 0.12  # vertical offset between passes, fraction of height
-HIGHLIGHT_FILL_OPACITY = 0.20  # style confirmed via live browser comparison, 2026-07-25
+# Tamper-region box, as drawn on the results-page mockup (RV12): a rounded
+# frame with a light tint, its number in a disc to its left. Sizes are the
+# mockup's pixels at the preview's width (595 pt page -> 521 px, 0.876 px/pt).
+HIGHLIGHT_COLOR = (0.941, 0.408, 0.247)  # #f0683f, the mockup's --red on paper
+HIGHLIGHT_PAD = 4.0          # pt, outward: frames the region rather than clipping it
+HIGHLIGHT_BORDER = 2.3       # pt (2 px)
+HIGHLIGHT_RADIUS = 4.6       # pt (4 px)
+HIGHLIGHT_FILL_OPACITY = 0.13  # the mockup's #ff8a6522
 
 
-def _draw_marker_highlight(page, rect) -> None:
-    """Paint a highlighter-marker-style translucent region: two overlapping
-    strokes with a wavy (not perfectly straight) top/bottom edge, mimicking a
-    hand-drawn highlighter pass rather than a computer-drawn rectangle. The
-    overlap between passes reads as a darker band, like a real marker gone
-    over the same spot twice.
-
-    The wave uses sine jitter seeded by the pass index — deterministic, not
-    `random`, so the same bbox always renders identically (reproducible
-    output, no flaky visual regressions).
-    """
-    import fitz
-    x0, y0, x1, y1 = rect.x0, rect.y0, rect.x1, rect.y1
-    height = y1 - y0
-    amplitude = height * HIGHLIGHT_WAVE_AMPLITUDE_FRAC
-    n = 10  # points per edge — enough for a smooth wave at any zoom
-
-    def wavy_edge(xa, xb, y_base, phase, seed):
-        points = []
-        for i in range(n + 1):
-            t = i / n
-            x = xa + t * (xb - xa)
-            wobble = amplitude * math.sin(phase + t * math.pi * HIGHLIGHT_WAVE_COUNT + seed)
-            points.append((x, y_base + wobble))
-        return points
-
-    for p in range(HIGHLIGHT_PASSES):
-        seed = p * 2.7
-        dy = (p - (HIGHLIGHT_PASSES - 1) / 2) * height * HIGHLIGHT_PASS_OFFSET_FRAC
-        top = wavy_edge(x0, x1, y0 + dy, 0.0, seed)
-        bottom = wavy_edge(x1, x0, y1 + dy, 1.3, seed)  # reversed, closes the polygon
-        shape = page.new_shape()
-        shape.draw_polyline([fitz.Point(pt) for pt in top + bottom])
-        shape.finish(color=None, fill=HIGHLIGHT_COLOR, fill_opacity=HIGHLIGHT_FILL_OPACITY,
-                    closePath=True)
-        shape.commit()
+def _draw_box(page, rect) -> None:
+    """Frame a region with a rounded, lightly tinted rectangle."""
+    page.draw_rect(rect, color=HIGHLIGHT_COLOR, fill=HIGHLIGHT_COLOR, width=HIGHLIGHT_BORDER,
+                   fill_opacity=HIGHLIGHT_FILL_OPACITY,
+                   radius=min(HIGHLIGHT_RADIUS / max(min(rect.width, rect.height), 1), 0.5))
 
 
 # Number badge linking a highlighted region to its reason in the list.
-BADGE_RADIUS = 7.0     # pt — readable at the preview's zoom, small next to a line of text
-BADGE_FONT_SIZE = 9.0  # pt
-BADGE_GAP = 2.0        # pt between the highlight and the disc
+BADGE_RADIUS = 11.4    # pt (a 20 px disc)
+BADGE_FONT_SIZE = 12.0  # pt (11 px)
+BADGE_GAP = 8.0        # pt (7 px) between the disc and the box
 BADGE_TEXT_COLOR = (1.0, 1.0, 1.0)
 
 
 def _draw_number_badge(page, rect, number: int) -> None:
     """Draw a filled disc carrying `number` beside a highlighted region.
 
-    The disc sits just outside the (already padded) highlight, vertically
-    centred on it, and is pushed back inside the page if the region touches an
-    edge — a badge half outside the page would be cut off by the render.
+    The disc sits just outside the (already padded) box, vertically centred
+    on it, and is pushed back inside the page if the region touches an
+    edge: a badge half outside the page would be cut off by the render.
 
     PyMuPDF notes: `draw_circle` paints a vector disc on the page, and
     `insert_text` writes at a BASELINE point (bottom-left of the text), which
@@ -308,17 +258,21 @@ def _draw_number_badge(page, rect, number: int) -> None:
     """
     import fitz
     r = BADGE_RADIUS
-    # Beside the region, on its own line: sitting on a corner covered the
-    # text of the line above (seen on the sample invoice, where the badge hid
-    # the first digit of the VAT amount). Right side first — a tampered value
-    # is usually an amount at the end of its line — left side when the region
-    # touches the right edge of the page.
-    cx = rect.x1 + r + BADGE_GAP
-    if cx + r > page.rect.x1:
-        cx = rect.x0 - r - BADGE_GAP
-    cx = min(max(cx, page.rect.x0 + r), page.rect.x1 - r)
     cy = (rect.y0 + rect.y1) / 2
     cy = min(max(cy, page.rect.y0 + r), page.rect.y1 - r)
+    # Beside the region, on its own line: sitting on a corner covered the
+    # text of the line above. Left side first, as on the mockup; the right
+    # side when the left would cover a label ("Date : ") or leave the page.
+    # Pushed back inside the page, a disc may then touch its box.
+    words = [fitz.Rect(w[:4]) for w in page.get_text("words")]
+    sides = (rect.x0 - r - BADGE_GAP, rect.x1 + r + BADGE_GAP)
+    cx = min(max(sides[0], page.rect.x0 + r), page.rect.x1 - r)
+    for side in sides:
+        centre = min(max(side, page.rect.x0 + r), page.rect.x1 - r)
+        disc = fitz.Rect(centre - r, cy - r, centre + r, cy + r)
+        if not any(disc.intersects(word) for word in words):
+            cx = centre
+            break
     page.draw_circle(fitz.Point(cx, cy), r, color=HIGHLIGHT_COLOR, fill=HIGHLIGHT_COLOR)
 
     label = str(number)
@@ -337,10 +291,8 @@ def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
         pdf_path: Path to the PDF file
         page_num: Page number to render (0-indexed)
         zoom: Zoom factor for resolution (1.5 = 150% size)
-        boxes: Optional (x0,y0,x1,y1) PDF-point regions to highlight as a
-            highlighter-marker-style translucent wavy region (see
-            HIGHLIGHT_* and `_draw_marker_highlight` — style confirmed via
-            live browser comparison of 7 candidates, 2026-07-25). Drawn on
+        boxes: Optional (x0,y0,x1,y1) PDF-point regions to frame (see
+            HIGHLIGHT_* and `_draw_box`, the mockup's style). Drawn on
             the page BEFORE rasterizing, so the zoom matrix scales them
             automatically — no manual coordinate math needed. A malformed
             box is skipped, never raises (display-only decoration over an
@@ -364,7 +316,7 @@ def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
                 x0, y0, x1, y1 = (float(v) for v in box)
                 rect = fitz.Rect(x0 - HIGHLIGHT_PAD, y0 - HIGHLIGHT_PAD,
                                  x1 + HIGHLIGHT_PAD, y1 + HIGHLIGHT_PAD) & page.rect
-                _draw_marker_highlight(page, rect)
+                _draw_box(page, rect)
             except Exception:
                 continue  # one bad box must not blank the whole preview
 

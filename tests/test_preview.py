@@ -196,9 +196,8 @@ def test_real_overlay_flag_boxes_are_collectible(tmp_path):
     assert 0 <= x0 < x1 <= 595 and 0 <= y0 < y1 <= 842
 
 
-def test_marker_highlight_is_deterministic(tmp_path):
-    # The wavy marker style uses sine-based jitter, not `random` — the same
-    # bbox on the same page must render byte-identical PNGs every call.
+def test_highlight_is_deterministic(tmp_path):
+    # The same bbox on the same page must render byte-identical PNGs every call.
     p = tmp_path / "doc.pdf"
     _simple_pdf(p)
     box = [(400.0, 605.0, 500.0, 625.0)]
@@ -214,22 +213,23 @@ def _reason(code: str, details: dict | None = None):
     return Flag(severity="high", code=code, message=code, details=details)
 
 
-def test_reason_numbers_skips_reasons_without_a_region():
-    from src.preview import reason_numbers
+def test_order_reasons_puts_located_reasons_first_and_keeps_severity_order():
+    from src.preview import order_reasons
     reasons = [
-        _reason("A", {"page": 0, "bbox": (10, 10, 50, 20)}),
-        _reason("B"),
-        _reason("C", {"instances": [{"page": 1, "bbox": (5, 5, 9, 9)}]}),
+        _reason("A"),
+        _reason("B", {"page": 0, "bbox": (10, 10, 50, 20)}),
+        _reason("C"),
+        _reason("D", {"instances": [{"page": 1, "bbox": (5, 5, 9, 9)}]}),
     ]
-    assert reason_numbers(reasons) == [1, None, 2]
+    assert [flag.code for flag in order_reasons(reasons)] == ["B", "D", "A", "C"]
 
 
 def test_collect_numbered_boxes_keeps_only_the_requested_page():
     from src.preview import collect_numbered_boxes
     reasons = [
         _reason("A", {"page": 0, "bbox": (10, 10, 50, 20)}),
-        _reason("B"),
         _reason("C", {"instances": [{"page": 1, "bbox": (5, 5, 9, 9)}]}),
+        _reason("B"),
     ]
     assert collect_numbered_boxes(reasons, 0) == [((10.0, 10.0, 50.0, 20.0), 1)]
     assert collect_numbered_boxes(reasons, 1) == [((5.0, 5.0, 9.0, 9.0), 2)]
@@ -257,7 +257,7 @@ def test_text_finding_gets_a_region_even_when_the_page_prints_spaces(tmp_path):
     """The flag stores FR40732829320, the page prints "FR40 732 829 320"."""
     import fitz
     from src.models import Flag
-    from src.preview import reason_numbers, with_located_regions
+    from src.preview import order_reasons, with_located_regions
 
     pdf = tmp_path / "doc.pdf"
     doc = fitz.open()
@@ -274,7 +274,7 @@ def test_text_finding_gets_a_region_even_when_the_page_prints_spaces(tmp_path):
     assert located[0].details["instances"][0]["page"] == 0
     assert vat.details == {"vat": "FR40732829320"}  # the original is untouched
     assert located[1] is absent                      # not on the page: unchanged
-    assert reason_numbers(located) == [1, None]
+    assert order_reasons([absent, located[0]]) == [located[0], absent]
 
 
 def test_locating_regions_never_raises_on_a_missing_file():

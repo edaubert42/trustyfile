@@ -122,7 +122,7 @@ def test_analyse_document_returns_a_complete_item_for_the_demo_invoice():
     assert item.size_bytes == len(DEMO_BYTES)
     assert item.pages == 1
     assert item.result.band == "SUSPICIOUS"
-    assert item.summary.verdict.startswith("Ce document")
+    assert "modifié" in item.summary.verdict
     assert item.twod_doc == []
     assert item.analysed_at == "2026-09-05 15:00", "same display format as the single-file page"
 

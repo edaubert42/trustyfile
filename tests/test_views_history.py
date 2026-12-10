@@ -32,3 +32,11 @@ def test_added_line_gets_its_old_value_from_a_cover_up_finding():
 def test_pairs_with_no_matching_finding_are_untouched():
     pairs = [(None, "x"), ("a", "b"), ("c", None)]
     assert fill_covered_values(pairs, {"b": "zzz"}) == pairs
+
+
+def test_a_label_both_sides_share_is_dropped():
+    assert pair_changes(["Date : 04/11/2026"], ["Date : 14/11/2026"]) == [("04/11/2026", "14/11/2026")]
+    assert pair_changes(["Total: 1 200"], ["Total: 2 200"]) == [("1 200", "2 200")]
+    # Different labels, or nothing after the label: both lines stay whole.
+    assert pair_changes(["Date : 04/11"], ["Échéance : 04/11"]) == [("Date : 04/11", "Échéance : 04/11")]
+    assert pair_changes(["Note : "], ["Note : x"]) == [("Note : ", "Note : x")]

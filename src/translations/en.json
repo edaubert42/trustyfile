@@ -17,7 +17,7 @@
     "landing_sample_meta": "Invoice · 1 page",
     "landing_sample_band": "SUSPICIOUS",
     "landing_sample_amount": "Total incl. VAT €2,025.00",
-    "landing_sample_verdict": "This document was modified after it was created.",
+    "landing_sample_verdict": "The content of this document was changed after it was issued.",
     "landing_sample_reason1": "Processed by iLovePDF, an online editor",
     "landing_sample_reason2": "The amount was covered and retyped",
     "landing_sample_reason3": "3 revisions saved in the file",

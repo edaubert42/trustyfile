@@ -218,7 +218,8 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: conic-gradient(var(--red) 0 21%, var(--line) 21% 100%);
+    /* The demo scores 0: an empty ring, like the results page draws it. */
+    background: var(--line);
     display: grid;
     place-items: center;
 }
