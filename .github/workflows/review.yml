@@ -63,6 +63,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allow_fork_prs: "false"
+          # The fixer and the conflict agent push as claude[bot]; their pushes need a review too.
+          allowed_bots: claude[bot]
           # `hard` PRs: Opus at high, 50 turns. Others: Sonnet at medium, 30 (reads code, judges, writes no code).
           claude_args: |
             --model ${{ contains(github.event.pull_request.labels.*.name, 'hard') && 'claude-opus-5-5' || 'claude-sonnet-5-5' }}
