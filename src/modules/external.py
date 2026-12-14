@@ -115,6 +115,27 @@ def extract_potential_sirens(text: str) -> list[tuple[str, str]]:
 ANNUAIRE_API_BASE = "https://recherche-entreprises.api.gouv.fr"
 
 
+def _company_status(company: dict, establishment: dict) -> str:
+    """
+    "active" or "closed" for the company, not for one of its establishments.
+
+    A company that moved keeps its old SIRET on documents for a while: that
+    establishment is closed ("F") while the company is active ("A"). Only the
+    company's own state says whether it still trades. The establishment's
+    state is the fallback when the registry leaves the company's out.
+
+    Example:
+        >>> _company_status({"etat_administratif": "A"}, {"etat_administratif": "F"})
+        'active'
+        >>> _company_status({"etat_administratif": "C"}, {"etat_administratif": "A"})
+        'closed'
+        >>> _company_status({}, {"etat_administratif": "F"})
+        'closed'
+    """
+    state = company.get("etat_administratif") or establishment.get("etat_administratif")
+    return "active" if state == "A" else "closed"
+
+
 def verify_siret_annuaire(siret: str) -> tuple[CompanyInfo | None, str | None]:
     """
     Verify a SIRET number against the Annuaire des Entreprises API.
@@ -199,7 +220,7 @@ def verify_siret_annuaire(siret: str) -> tuple[CompanyInfo | None, str | None]:
                 address=matching_etablissement.get("adresse"),
                 postal_code=matching_etablissement.get("code_postal"),
                 city=matching_etablissement.get("libelle_commune"),
-                status="active" if matching_etablissement.get("etat_administratif") == "A" else "closed",
+                status=_company_status(company, matching_etablissement),
                 legal_form=company.get("nature_juridique"),
                 creation_date=company.get("date_creation"),
             )
@@ -260,7 +281,7 @@ def verify_siren_annuaire(siren: str) -> tuple[CompanyInfo | None, str | None]:
                 address=siege.get("adresse"),
                 postal_code=siege.get("code_postal"),
                 city=siege.get("libelle_commune"),
-                status="active" if siege.get("etat_administratif") == "A" else "closed",
+                status=_company_status(company, siege),
                 legal_form=company.get("nature_juridique"),
                 creation_date=company.get("date_creation"),
             )
