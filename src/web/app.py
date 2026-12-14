@@ -214,7 +214,11 @@ def _page(template: str, lang: str, *, status: int = 200, head: Markup | None = 
         site_footer=chrome.footer_html,
         **context,
     )
-    return HTMLResponse(html, status_code=status)
+    response = HTMLResponse(html, status_code=status)
+    # Without ?lang= the language comes from Accept-Language: a cache must not
+    # hand one visitor's language to the next.
+    response.headers.add_vary_header("Accept-Language")
+    return response
 
 
 def _error_page(lang: str, title_key: str, message: str, status: int) -> HTMLResponse:
@@ -304,6 +308,11 @@ def pricing_page_en() -> HTMLResponse:
 
 @app.get("/fr")
 @app.get("/fr/")
+def to_home_fr() -> RedirectResponse:
+    """/fr asks for French: the bare / would follow the browser's language instead."""
+    return RedirectResponse("/?lang=fr", status_code=301)
+
+
 @app.get("/index.html")
 @app.get("/r/")
 @app.get("/b/")
