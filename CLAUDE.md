@@ -93,7 +93,9 @@ trustyfile/
 │                             # image and smoke-tests it. Railway builds the same
 │                             # Dockerfile and runs no tests: "Wait for CI" is the
 │                             # only gate. A second job, `corpus`, runs the detection
-│                             # gates on the encrypted private corpus (see Known gaps)
+│                             # gates on the encrypted private corpus (see Known gaps).
+│                             # review.yml: Claude reviews each PR; its `review` job
+│                             # fails unless the verdict on the head is "ready to merge"
 ├── src/
 │   ├── analyzer.py           # Main orchestrator — wires all 15 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
