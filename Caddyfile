@@ -107,6 +107,15 @@ handle_path /en/tools/* {
 	file_server
 	header Cache-Control "public, max-age=3600"
 }
+# Legal notice and privacy pages (src/site/legal.py), generated into
+# public/legal/ as <path>.html: /en/privacy -> public/legal/en/privacy.html.
+@legal path /mentions-legales /confidentialite /en/legal-notice /en/privacy
+handle @legal {
+	root * /app/public/legal
+	try_files {path}.html
+	file_server
+	header Cache-Control "public, max-age=3600"
+}
 # Bare /guides and /en/guides (no trailing slash) — redirect to the canonical
 # trailing-slash form rather than serving the same page at two URLs.
 redir /guides /guides/ 301

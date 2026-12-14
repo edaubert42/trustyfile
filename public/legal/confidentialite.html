@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+    <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
+    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/chrome.css?v=f040e0cb59">
+    <script defer src="/assets/chrome.js?v=f040e0cb59"></script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confidentialité et données personnelles | TrustyFile</title>
+    <meta name="description" content="Ce que TrustyFile fait de vos documents et de vos données : analyse en mémoire, rien sur disque, mesure d&#x27;audience sans cookie, vos droits.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="canonical" href="https://www.trustyfile.com/confidentialite">
+    <link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/confidentialite">
+    <link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/privacy">
+    <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/confidentialite">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Confidentialité et données personnelles | TrustyFile">
+    <meta property="og:description" content="Ce que TrustyFile fait de vos documents et de vos données : analyse en mémoire, rien sur disque, mesure d&#x27;audience sans cookie, vos droits.">
+    <meta property="og:url" content="https://www.trustyfile.com/confidentialite">
+    <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:locale" content="fr_FR">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Confidentialité et données personnelles | TrustyFile">
+    <meta name="twitter:description" content="Ce que TrustyFile fait de vos documents et de vos données : analyse en mémoire, rien sur disque, mesure d&#x27;audience sans cookie, vos droits.">
+    <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
+    <style>
+/* The fonts, the two themes, the page background, the header and the footer
+   come from /assets/chrome.css (src/web/static), shared with the whole site;
+   this styles what sits between them. */
+* { box-sizing: border-box; }
+main.guide {
+    display: block; max-width: 760px; margin: 0 auto; padding: 1.5rem 24px 4rem;  /* header gutter */
+    color: var(--soft-text); line-height: 1.65;
+}
+h1 { color: var(--text); font-size: 1.9rem; line-height: 1.25; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+h2 { color: var(--text); font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+h3 { color: var(--text); font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+strong, b { color: var(--text); }
+p.intro { font-size: 1.08rem; color: var(--soft-text); }
+p.updated { font-size: 0.8rem; color: var(--muted); margin: 0 0 2rem; }
+ul { padding-left: 1.25rem; }
+li { margin: 0.4rem 0; }
+aside.key-points {
+    background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px;
+    padding: 0.9rem 1.1rem; margin: 1.5rem 0;
+}
+aside.key-points p { margin: 0; font-weight: 600; color: var(--text); }
+aside.key-points ul { margin: 0.4rem 0 0; }
+ol.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1rem 1rem 2.25rem; }
+ol.toc li { margin: 0.25rem 0; }
+a { color: var(--accent); }
+.cta {
+    display: block; margin: 3rem 0 1rem; padding: 1.25rem; text-align: center;
+    background: var(--accent); color: var(--ink); border-radius: 10px;
+    text-decoration: none; font-weight: 600;
+}
+.cta:hover { filter: brightness(1.08); }
+.card {
+    display: block; padding: 1.1rem 1.25rem; margin: 0.85rem 0;
+    background: var(--card); border-radius: 10px; text-decoration: none; color: inherit;
+    border: 1px solid var(--line);
+}
+.card:hover { border-color: var(--accent); }
+.card h2 { margin: 0 0 0.35rem; font-size: 1.1rem; color: var(--text); }
+.card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; color: var(--text); }
+.card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.card .more { color: var(--accent); font-size: 0.88rem; }
+/* Guides index FAQ */
+dl.faq dt { font-weight: 600; color: var(--text); margin-top: 1.25rem; }
+dl.faq dd { margin: 0.3rem 0 0; color: var(--muted); }
+/* Checker tools */
+form.tool { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1.5rem 0 0.75rem; }
+form.tool input, form.tool textarea {
+    flex: 1 1 260px; font-size: 1.05rem; padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text);
+    font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
+}
+form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+form.tool button {
+    padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
+    background: var(--accent); color: var(--ink); font-weight: 600; cursor: pointer;
+}
+form.tool button:hover { filter: brightness(1.08); }
+.result { display: none; border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 0.75rem; }
+.result.show { display: block; }
+.result.ok { background: var(--ok-bg); border: 1px solid var(--ok); }
+.result.ko { background: var(--sus-bg); border: 1px solid var(--red); }
+.result.warn { background: var(--amber-bg); border: 1px solid var(--amber); }
+.result .verdict { margin: 0; font-weight: 600; color: var(--text); }
+.result ul { margin: 0.5rem 0 0; }
+.result .fine { color: var(--muted); font-size: 0.9rem; margin: 0.7rem 0 0; }
+p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
+@media (max-width: 480px) {
+    body { padding: 1.25rem 1rem 3rem; }
+    h1 { font-size: 1.55rem; }
+}
+    </style>
+
+</head>
+<body>
+    <header class="tf-header">
+        <a class="tf-brand" href="/">
+            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+        </a>
+        <nav class="tf-nav" aria-label="Navigation principale">
+            <a class="tf-navlink" href="/guides/">Guides</a>
+            <a class="tf-navlink" href="/guides/#outils">Outils gratuits</a>
+            <a class="tf-navlink" href="/api/docs">API</a>
+            <a class="tf-navlink" href="/tarifs">Tarifs</a>
+            <span class="tf-chips">
+            <button type="button" class="tf-chip tf-theme-toggle" aria-label="Changer de thème">
+                <svg class="tf-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                <svg class="tf-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+            <span class="tf-chip tf-lang"><span aria-current="true">FR</span> · <a href="/en/privacy" hreflang="en" lang="en">EN</a></span>
+            </span>
+        </nav>
+    </header>
+    <main class="guide">
+
+    <h1>Confidentialité</h1>
+    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <h2 id="responsable">Responsable</h2>
+    <p>L'éditeur du site (voir les mentions légales). Pour toute question ou demande : <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a></p>
+    <h2 id="les-documents-que-vous-analysez">Les documents que vous analysez</h2>
+    <p>Un document déposé est analysé en mémoire et n'est jamais écrit sur disque. Il est effacé après 15 minutes sans consultation de son résultat, et au plus tard une heure après l'envoi. Il ne sert à rien d'autre que l'analyse que vous avez demandée.</p>
+    <p>Pendant l'analyse, seuls ces éléments peuvent quitter le serveur, pour être vérifiés :</p>
+    <ul>
+        <li>les numéros SIREN et SIRET trouvés dans le document, envoyés à l'annuaire public des entreprises (api.gouv.fr) ;</li>
+        <li>les numéros de TVA, envoyés au service VIES de la Commission européenne ;</li>
+        <li>l'empreinte SHA-256 du fichier, envoyée à VirusTotal. Le fichier lui-même n'est jamais envoyé.</li>
+    </ul>
+    <h2 id="vos-avis">Vos avis</h2>
+    <p>Quand vous donnez votre avis sur un résultat, nous gardons le vote, le verdict, le type de document, la langue et, si vous en écrivez un, votre commentaire. Ni nom, ni fichier. Ces avis servent à améliorer l'analyse.</p>
+    <h2 id="cles-api">Clés API</h2>
+    <p>Pour une clé API, nous gardons le nom et l'adresse e-mail donnés à sa création, et le nombre d'analyses faites chaque mois pour appliquer le quota. La clé elle-même n'est pas conservée : seulement ses premiers caractères et une empreinte.</p>
+    <h2 id="mesure-d-audience">Mesure d&#x27;audience</h2>
+    <p>Le site utilise Umami, hébergé dans l'Union européenne, pour compter les visites. Umami ne dépose aucun cookie et ne suit pas les visiteurs d'un site à l'autre : aucun consentement n'est donc demandé.</p>
+    <h2 id="hebergement">Hébergement</h2>
+    <p>Le site est hébergé par Railway Corporation, société américaine. Comme tout hébergeur, elle tient des journaux techniques, qui contiennent l'adresse IP, pour faire fonctionner et protéger le service.</p>
+    <h2 id="base-legale-et-vos-droits">Base légale et vos droits</h2>
+    <p>L'analyse est faite parce que vous la demandez ; les avis et la mesure d'audience reposent sur l'intérêt légitime à améliorer le service.</p>
+    <p>Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement, ou vous y opposer : <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a>. Vous pouvez aussi saisir la <a href="https://www.cnil.fr">CNIL</a>.</p>
+    </main>
+    <footer class="tf-footer">
+        <a href="/guides/">Guides</a> · <a href="/guides/#outils">Outils gratuits</a> · <a href="/api/docs">API</a> · <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a><br>
+        Seuls le hash du fichier et les identifiants d'entreprise (SIRET, TVA) peuvent être envoyés à des API externes (VirusTotal, INSEE, VIES) pour vérifier le document.
+    </footer>
+</body>
+</html>

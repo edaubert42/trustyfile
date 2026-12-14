@@ -19,6 +19,12 @@ from src.i18n import translator
 # sitemap agree. Bump the date when the grid or the copy changes.
 PRICING_PATHS = {"fr": "/tarifs", "en": "/en/pricing"}
 PRICING_MODIFIED = "2026-12-10"
+# The legal notice and privacy pages (src/site/legal.py), generated into
+# public/legal/ and served by Caddy; the footer links them on every page.
+LEGAL_PATHS = {
+    "fr": {"legal": "/mentions-legales", "privacy": "/confidentialite"},
+    "en": {"legal": "/en/legal-notice", "privacy": "/en/privacy"},
+}
 
 STATIC = Path(__file__).resolve().parent.parent / "web" / "static"
 
@@ -110,11 +116,12 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
 
 
 def footer_html(lang: str) -> str:
-    """The menu again (a phone hides it in the header), contact, the API notice."""
+    """The menu again (a phone hides it in the header), contact, legal pages, the API notice."""
     t = translator(lang)
     guides = _guides_url(lang)
+    legal = LEGAL_PATHS[lang]
     return f"""    <footer class="tf-footer">
-        <a href="{guides}">{t('footer_guides')}</a> · <a href="{guides}#outils">{t('footer_tools')}</a> · <a href="/api/docs">API</a> · <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a><br>
+        <a href="{guides}">{t('footer_guides')}</a> · <a href="{guides}#outils">{t('footer_tools')}</a> · <a href="/api/docs">API</a> · <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a> · <a href="{legal['legal']}">{t('footer_legal')}</a> · <a href="{legal['privacy']}">{t('footer_privacy')}</a><br>
         {t('disclaimer_api')}
     </footer>
 """
