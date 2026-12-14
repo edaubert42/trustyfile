@@ -287,3 +287,16 @@ def test_api_shares_the_intake_limits():
 
     assert api_module.MAX_BYTES is intake.MAX_BYTES or api_module.MAX_BYTES == intake.MAX_BYTES
     assert api_module.MAX_PAGES == intake.MAX_PAGES
+
+
+def test_a_declared_identity_document_gets_the_identity_scan():
+    calls = []
+
+    def scanner(path, identity=False):
+        calls.append(identity)
+        return []
+
+    analyse_document("a.pdf", DEMO_BYTES, lang="fr", analyzer_factory=OFFLINE,
+                     scan_2d_doc=scanner, document_type="identity")
+    analyse_document("a.pdf", DEMO_BYTES, lang="fr", analyzer_factory=OFFLINE, scan_2d_doc=scanner)
+    assert calls == [True, False]

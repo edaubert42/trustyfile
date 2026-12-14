@@ -273,7 +273,8 @@ class TrustyFileAnalyzer:
         _run("provenance", lambda: analyze_provenance(pdf_data))                  # producer fingerprint
         _run("arithmetic", lambda: analyze_arithmetic(pdf_data))                  # totals + e-invoice XML
         _run("forensics", lambda: analyze_forensics(file_path))                   # Module H (ELA)
-        _run("twod_doc", lambda: analyze_twod_doc(pdf_data))                      # 2D-Doc cross-check
+        # The slower identity-card scan only when the uploader picked that type.
+        _run("twod_doc", lambda: analyze_twod_doc(pdf_data, identity=document_type == "identity"))
         # Payslip arithmetic (net paid = net before tax - withholding tax...).
         # Only on documents classified as payslips: its labels ("net à payer")
         # also appear on invoices, where the payslip identities mean nothing.

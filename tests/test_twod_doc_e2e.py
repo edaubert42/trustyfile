@@ -166,7 +166,7 @@ def test_second_scan_of_the_same_bytes_is_served_from_cache(tmp_path, monkeypatc
     calls = []
     real = twod_doc._scan_pdf_for_2d_doc_uncached
     monkeypatch.setattr(twod_doc, "_scan_pdf_for_2d_doc_uncached",
-                        lambda path, dpi: calls.append(path) or real(path, dpi))
+                        lambda path, dpi, identity: calls.append(path) or real(path, dpi, identity))
 
     path = _pdf_with_datamatrix_at(tmp_path, (36, 36, 156, 156))
     first = twod_doc.scan_pdf_for_2d_doc(path)
@@ -265,3 +265,54 @@ def test_only_tight_crops_stop_at_the_first_symbol(tmp_path, monkeypatch):
     assert twod_doc.scan_pdf_for_2d_doc(path)
     assert calls[0] == ("candidate 1", 1)
     assert calls[-1] == ("top-left", None)
+
+
+def test_identity_card_barcode_on_the_back_page_is_found_when_declared(tmp_path):
+    """A scanned ID card: card-sized pages, front first, 2D-Doc on the back.
+
+    The barcode is ~32 pt wide, as on the real card: at the pre-filter's
+    100 DPI it is too small to pass, unless the small page is scaled up.
+    """
+    import fitz
+    from PIL import Image
+    from pylibdmtx.pylibdmtx import encode
+    from src.modules.twod_doc import scan_pdf_for_2d_doc
+
+    enc = encode(_PAYLOAD.encode("latin-1"))
+    buf = io.BytesIO()
+    Image.frombytes("RGB", (enc.width, enc.height), enc.pixels).save(buf, format="PNG")
+    path = tmp_path / "cni.pdf"
+    doc = fitz.open()
+    front = doc.new_page(width=254, height=154)
+    front.insert_text((90, 40), "CARTE NATIONALE D'IDENTITE", fontsize=7)
+    back = doc.new_page(width=254, height=154)
+    back.insert_image(fitz.Rect(10, 10, 42, 42), stream=buf.getvalue())
+    back.insert_text((10, 130), "IDFRA<<<<<<<<<<<<<<<<<<<<<<<<", fontsize=8)
+    doc.save(str(path))
+    doc.close()
+    # Only when the uploader said it is an identity document: the default
+    # scan stays page 1, fast, as on every other PDF.
+    assert scan_pdf_for_2d_doc(str(path)) == []
+    names = [d.beneficiary_name for d in scan_pdf_for_2d_doc(str(path), identity=True)]
+    assert names == ["JEAN DUPONT"]
+
+
+def test_a_grey_noisy_scanned_barcode_is_decoded():
+    """Small modules, low contrast and JPEG noise, as on a scanned ID card:
+    libdmtx misses it on the raw crop and reads it once thresholded."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+    from pylibdmtx.pylibdmtx import encode
+    from src.modules.twod_doc import _decode_2d_docs, _decode_crop
+
+    enc = encode(_PAYLOAD.encode("latin-1"))
+    small = Image.frombytes("RGB", (enc.width, enc.height), enc.pixels).convert("L")
+    small = small.resize((int(enc.width * 0.55),) * 2, Image.BILINEAR)
+    grey = (100 + 90 * (np.array(small) / 255)).astype("uint8")  # ink 100, paper 190
+    buf = io.BytesIO()
+    Image.fromarray(grey).save(buf, "JPEG", quality=30)
+    scanned = Image.open(buf).convert("RGB")
+
+    assert _decode_2d_docs(scanned, "raw", max_count=1) == []  # the case being fixed
+    assert [d.beneficiary_name for d in _decode_crop(scanned, "crop")] == ["JEAN DUPONT"]
