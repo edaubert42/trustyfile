@@ -96,17 +96,19 @@
 
   // French social security number (NIR): 13 characters + 2-digit key; key = 97 - (13 digits mod 97),
   // Corsica's 2A / 2B read as 19 / 18 (INSEE). Mirrors content.py's is_valid_nir.
+  // 13 characters (no key yet) gets its key computed, like the RIB.
   function nirCheck(text) {
     var nir = stripSeparators(text).toUpperCase();
-    if (!/^[1-8]\d{4}(?:\d{2}|2A|2B)\d{8}$/.test(nir)) { return { ok: false, reason: 'format', value: nir }; }
+    var m = /^([1-8]\d{4}(?:\d{2}|2A|2B)\d{6})(\d{2})?$/.exec(nir);
+    if (!m) { return { ok: false, reason: 'format', value: nir }; }
     var dept = nir.slice(5, 7);
     var digits = nir.slice(0, 5) + (dept === '2A' ? '19' : (dept === '2B' ? '18' : dept)) + nir.slice(7, 13);
     var expected = 97 - mod97(digits);
-    var ok = expected === parseInt(nir.slice(13, 15), 10);
-    return { ok: ok, reason: ok ? null : 'checksum', value: nir, sex: nir.charAt(0),
-             year: nir.slice(1, 3), month: nir.slice(3, 5), dept: dept,
-             expectedKey: (expected < 10 ? '0' : '') + expected,
-             formatted: nir.replace(/^(.)(..)(..)(..)(...)(...)(..)$/, '$1 $2 $3 $4 $5 $6 $7') };
+    var keyText = (expected < 10 ? '0' : '') + expected;
+    var ok = !!m[2] && expected === parseInt(m[2], 10);
+    return { ok: ok, reason: ok ? null : (m[2] ? 'checksum' : 'compute'), value: nir, sex: nir.charAt(0),
+             year: nir.slice(1, 3), month: nir.slice(3, 5), dept: dept, expectedKey: keyText,
+             formatted: (m[1] + keyText).replace(/^(.)(..)(..)(..)(...)(...)(..)$/, '$1 $2 $3 $4 $5 $6 $7') };
   }
 
   // RIB key of bank (5) + branch (5) + account (11). Mirrors content.py's rib_key.
@@ -183,7 +185,7 @@
     }
     var checks = f.map(function (x) {
       var c = x[2], d = mrzDigit(x[1]);
-      return { field: x[0], ok: c === '<' ? d === 0 : (/^\d$/.test(c) && d === +c) };
+      return { field: x[0], expected: d, ok: c === '<' ? d === 0 : (/^\d$/.test(c) && d === +c) };
     });
     var ok = checks.every(function (c) { return c.ok; });
     return { ok: ok, reason: ok ? null : 'checksum', value: mrz, format: fmt, checks: checks,
