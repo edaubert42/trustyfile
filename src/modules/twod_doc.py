@@ -1835,9 +1835,16 @@ def _holder_identity_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[Co
         value = twod_doc.get_field(di)
         if not value:
             continue
+        haystack = pdf_text
         if di == "69" and len(value) == 8 and value.isdigit():
             value = f"{value[:2]}/{value[2:4]}/{value[4:]}"  # DDMMYYYY, as printed
-        wanted.append((di, label, value, find_text_in_pdf(pdf_text, value)))
+        elif di in ("60", "6A"):
+            # "/" (several first names) and "-" (Saint-Denis vs Saint Denis)
+            # are separators, not content: read them as spaces on both sides.
+            separators = str.maketrans({"/": " ", "-": " "})
+            value = value.translate(separators)
+            haystack = pdf_text.translate(separators)
+        wanted.append((di, label, value, find_text_in_pdf(haystack, value)))
     if all(found is None for *_, found in wanted):
         return []
     return [

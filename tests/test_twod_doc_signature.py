@@ -354,6 +354,16 @@ class TestHolderIdentity:
         assert [f.code for f in flags] == ["TWOD_DOC_CONSISTENT"]
         assert flags[0].details == {"fields_compared": 4, "content_fields": 0}
 
+    def test_slash_separated_first_names_and_hyphenated_place_match(self):
+        """DI 60 uses "/" between first names; a place may print "Saint Denis"."""
+        record = TwoDocData(header=None, fields=[
+            TwoDocField("6G", "DUPONT"), TwoDocField("60", "JEAN/PAUL/MARC"),
+            TwoDocField("6A", "SAINT-DENIS"),
+        ])
+        page = "Jean Paul Marc DUPONT\nné à Saint Denis"
+        flags = _flags_from_verification(verify_2d_doc_against_pdf(record, page))
+        assert [f.code for f in flags] == ["TWOD_DOC_CONSISTENT"]
+
     def test_edited_name_is_a_mismatch(self):
         page = _RECORD_PAGE.replace("DUPONT", "MARTIN")
         flags = _flags_from_verification(verify_2d_doc_against_pdf(_RECORD, page))
