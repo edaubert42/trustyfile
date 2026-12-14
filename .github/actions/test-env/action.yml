@@ -1,5 +1,5 @@
 # Python 3.13 and the production image's system libraries (see Dockerfile), so an agent
-# can run the test suite on the runner. Used by fix.yml and conflicts.yml after checkout.
+# can run the test suite on the runner. Used by implement.yml, fix.yml and conflicts.yml after checkout.
 name: test-env
 description: Python, tesseract-fra, libdmtx and requirements-dev.txt
 runs:
