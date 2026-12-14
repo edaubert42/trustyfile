@@ -92,7 +92,8 @@ COPY . .
 
 # -rs: print why each skipped test was skipped. Some tests skip when a
 # system library is missing, so a skip can hide a broken image.
-CMD ["python", "-m", "pytest", "tests/", "-q", "-rs"]
+# -n auto: one process per CPU; worksteal evens out the slow corpus documents.
+CMD ["python", "-m", "pytest", "tests/", "-q", "-rs", "-n", "auto", "--dist", "worksteal"]
 
 
 # What Railway builds and runs. Must stay the last stage.

@@ -65,18 +65,28 @@ def test_skip_value_number_parsing_is_linear_not_quadratic():
     This tool's threat model is adversarial PDFs (CLAUDE.md) -- a crafted
     upload must never hang the analysis pipeline.
     """
-    n_pairs = 150_000
-    body = b"".join(b"/K%d %d " % (i, i) for i in range(n_pairs))
-    raw = b"%PDF-1.7\ntrailer\n<< " + body + b"/Size 1 /Root 1 0 R >>\nstartxref\n0\n%%EOF\n"
+    def trailer(n_pairs: int) -> bytes:
+        body = b"".join(b"/K%d %d " % (i, i) for i in range(n_pairs))
+        return b"%PDF-1.7\ntrailer\n<< " + body + b"/Size 1 /Root 1 0 R >>\nstartxref\n0\n%%EOF\n"
 
-    start = time.perf_counter()
-    sig = extract_signature(raw)
-    elapsed = time.perf_counter() - start
+    def best_time(raw: bytes) -> float:
+        # Best of 3: a busy machine (parallel test workers) only adds time.
+        runs = []
+        for _ in range(3):
+            start = time.perf_counter()
+            extract_signature(raw)
+            runs.append(time.perf_counter() - start)
+        return min(runs)
 
-    assert elapsed < 2.0, (
-        f"parsing {len(raw)} bytes took {elapsed:.2f}s -- likely a quadratic "
-        f"regression in _skip_value's number-matching (should be near-instant)"
+    # A growth ratio, not a time budget, so a loaded CI machine cannot fail
+    # it: 4x the input costs ~5x when linear (2026-12-14), ~16x when quadratic.
+    small, large = trailer(20_000), trailer(80_000)
+    ratio = best_time(large) / best_time(small)
+    assert ratio < 10, (
+        f"4x the input took {ratio:.1f}x the time -- likely a quadratic "
+        f"regression in _skip_value's number-matching"
     )
+    sig = extract_signature(large)
     assert "Size" in sig.trailer_keys and "Root" in sig.trailer_keys
 
 

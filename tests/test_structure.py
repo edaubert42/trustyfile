@@ -15,6 +15,7 @@ so tests are self-contained and reproducible.
 """
 
 import os
+import sys
 import pytest
 import fitz  # PyMuPDF
 from src.models import Flag
@@ -38,14 +39,9 @@ TEST_DIR = os.path.join(os.path.dirname(__file__), ".test_pdfs")
 
 
 @pytest.fixture(autouse=True)
-def setup_test_dir():
-    """Create and clean up temporary directory for test PDFs."""
-    os.makedirs(TEST_DIR, exist_ok=True)
-    yield
-    # Clean up test PDFs after each test
-    for f in os.listdir(TEST_DIR):
-        os.remove(os.path.join(TEST_DIR, f))
-    os.rmdir(TEST_DIR)
+def setup_test_dir(tmp_path, monkeypatch):
+    """Point TEST_DIR at a directory of its own for each test (tests run in parallel)."""
+    monkeypatch.setattr(sys.modules[__name__], "TEST_DIR", str(tmp_path))
 
 
 def create_clean_pdf(filename: str = "clean.pdf") -> str:
