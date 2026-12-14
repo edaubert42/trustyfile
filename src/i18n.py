@@ -67,7 +67,7 @@ def parse_accept_language(header: str) -> str | None:
                     quality = 0.0
         weighted.append((quality, tag))
 
-    weighted.sort(key=lambda entry: entry[0])
+    weighted.sort(key=lambda entry: -entry[0])
     for _, tag in weighted:
         primary = tag.split("-")[0]
         if primary in SUPPORTED_LANGS:
