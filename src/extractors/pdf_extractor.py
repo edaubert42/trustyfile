@@ -100,10 +100,6 @@ class PDFData:
     file_size_bytes: int = 0
     extraction_ok: bool = True
     extraction_error: str | None = None
-    # TODO: Add these as we build more modules:
-    # images: list[PDFImage]
-    # fonts: list[FontInfo]
-    # links: list[LinkInfo]
 
 
 def calculate_file_hash(file_path: str | Path) -> str:
