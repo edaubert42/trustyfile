@@ -63,7 +63,7 @@ jobs:
             --model ${{ contains(github.event.issue.labels.*.name, 'hard') && 'claude-opus-5-5' || 'claude-sonnet-5-5' }}
             --effort ${{ contains(github.event.issue.labels.*.name, 'hard') && 'high' || 'medium' }}
             --max-turns ${{ contains(github.event.issue.labels.*.name, 'hard') && 100 || 80 }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(python scripts/build_guides.py),Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr merge --auto --rebase:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(python scripts/build_guides.py),Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr merge --auto --rebase)"
           prompt: |
             You are the coding agent of ${{ github.repository }}. The owner asked you to implement
             issue #${{ github.event.issue.number }}. You are on main.
@@ -86,8 +86,8 @@ jobs:
                open the PR: write its description to /tmp/pr-body.md, ending with the line
                `Closes #${{ github.event.issue.number }}`, and run
                `gh pr create --base main --title "<title>" --body-file /tmp/pr-body.md`, then
-               `gh pr merge <that PR's number> --auto --rebase`: it merges only once the required checks
-               pass. Never touch any other PR, never merge without `--auto`, never close a PR or the issue.
+               `gh pr merge --auto --rebase`, exactly so, on your branch: it turns on auto-merge for your PR,
+               which merges only once the required checks pass. Never close a PR or the issue.
             5. If you cannot finish, say what blocks you in an issue comment and stop.
                Never end without a PR or an issue comment.
 
