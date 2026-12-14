@@ -646,3 +646,13 @@ def test_a_2d_doc_is_shown_under_the_verdict_not_folded(client, monkeypatch):
     text = client.get(_analysed(client)).text
     panel = text.index("JEAN DUPONT")
     assert text.index('class="tf-card tf-score"') < panel < text.index('class="tf-feedback"')
+
+
+def test_landing_offers_a_2d_doc_scan_that_opens_the_camera(client):
+    # A second file input, images only: on a phone, capture opens the back
+    # camera; the photo then goes through the existing 2D-Doc photo scan.
+    page = client.get("/?lang=fr").text
+    assert 'class="tf-dz-scan"' in page and "Scanner un 2D-Doc" in page
+    assert re.search(r'<input id="tf-scan"[^>]*accept="image/\*"[^>]*capture="environment"', page)
+    assert page.index('class="tf-dz-browse"') < page.index('class="tf-dz-scan"')
+    assert "Scan a 2D-Doc" in client.get("/?lang=en").text

@@ -36,6 +36,7 @@
     "disclaimer_upload": "PDF 10 MB · 20 pages max · 2D-Doc photo · your document is not kept",
     "disclaimer_api": "Only the file hash and company identifiers (SIRET, VAT) may be sent to external APIs (VirusTotal, INSEE, VIES) to verify the document.",
     "browse_file": "Browse file",
+    "scan_2d_doc": "Scan a 2D-Doc",
     "drop_pdf_here": "Drop your PDF or a photo here",
 
     "analyzing": "Analyzing your document...",

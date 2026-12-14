@@ -54,18 +54,23 @@
     // ---- Upload ------------------------------------------------------------
     var form = document.getElementById('tf-upload');
     if (form) {
-        var input = form.querySelector('input[type=file]');
+        var input = document.getElementById('tf-file');
+        var scan = document.getElementById('tf-scan');
         var zone = document.getElementById('tf-dropzone');
 
-        var send = function () {
-            if (!input.files || input.files.length === 0) return;
+        var send = function (event) {
+            var picked = event && event.target.files ? event.target : input;
+            if (!picked.files || picked.files.length === 0) return;
             raiseSplash(analysingLabel);
             form.submit();
         };
 
         input.addEventListener('change', send);
+        scan.addEventListener('change', send);
         zone.addEventListener('click', function (event) {
-            if (event.target !== input) input.click();
+            if (event.target === input || event.target === scan) return;
+            // The scan button opens the camera; anywhere else, the file picker.
+            (event.target.closest('.tf-dz-scan') ? scan : input).click();
         });
 
         ['dragenter', 'dragover'].forEach(function (name) {
