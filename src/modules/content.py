@@ -722,6 +722,25 @@ def _period_start(d: ExtractedDate) -> datetime | None:
     return parse_french_date(start.lower())
 
 
+# Context of a payment date and of a delivery date, read on the last line of
+# the date's context (the one ending with the date).
+_PAYMENT_RE = re.compile(r"paiement|payée?\b|payment|paid", re.IGNORECASE)
+_DELIVERY_RE = re.compile(r"livraison|livrée?\b|deliver", re.IGNORECASE)
+
+
+def _last_line(d: ExtractedDate) -> str:
+    return d.context.strip().split("\n")[-1]
+
+
+def _is_prepaid(dates: list[ExtractedDate], invoice_date: datetime) -> bool:
+    """True when a payment date falls on or before the invoice date.
+
+    Example: "Date du paiement : 02/03/2021" on an invoice of 03/03/2021.
+    """
+    return any(_PAYMENT_RE.search(_last_line(d)) and d.date <= invoice_date + timedelta(days=1)
+               for d in dates)
+
+
 def check_date_logic(dates: list[ExtractedDate]) -> list[Flag]:
     """
     Check if dates are logically consistent with each other.
@@ -787,12 +806,19 @@ def check_date_logic(dates: list[ExtractedDate]) -> list[Flag]:
     # échoir"). Real case: an EDF invoice dated 07/03/2024 with "Abonnement
     # du 01/03/2024 au 31/03/2024" was flagged for its 31/03. A period that
     # starts AFTER the invoice is still flagged.
+    #
+    # Except a delivery after a prepaid order: an online shop invoices at
+    # payment and ships later. Real case: paid 02/03/2021, invoiced 03/03,
+    # "Date de livraison : 10/03/2021".
     if invoice_dates and service_dates:
         invoice_date = invoice_dates[0].date
+        prepaid = _is_prepaid(dates, invoice_date)
         for sd in service_dates:
             start = _period_start(sd)
             if start is not None and start <= invoice_date + timedelta(days=1):
                 continue                  # period in progress: billed in advance
+            if prepaid and _DELIVERY_RE.search(_last_line(sd)):
+                continue                  # paid online, invoiced, shipped later
             if sd.date > invoice_date + timedelta(days=1):
                 flags.append(Flag(
                     severity="high",

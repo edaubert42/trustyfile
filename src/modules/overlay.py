@@ -407,6 +407,8 @@ def _signal_conflicting_text(spans: list[dict], page_angle: float,
                 continue
             if _glyph_overlap(a, b) < CONFLICT_GLYPH_OVERLAP_MIN:
                 continue                   # boxes overlap, letters do not
+            if not _glyphs_differ(a, b):
+                continue                   # same letters drawn twice: a redraw
             if _pair_is_conflict(a, b, page_angle):
                 under = a if a.get("seqno", 0) <= b.get("seqno", 0) else b
                 if is_placeholder(span_text(under)):
@@ -448,6 +450,27 @@ def _glyph_overlap(a: dict, b: dict) -> float:
                 covered += 1
                 break
     return covered / len(small)
+
+
+def _glyphs_differ(a: dict, b: dict) -> bool:
+    """Does a glyph of one span lie on a DIFFERENT character of the other?
+
+    A row painted twice (once "4 615.09" alone, once the whole totals row)
+    gives two spans with different text whose overlapping glyphs are the very
+    same characters: a redraw, not a retype. A retype ("1 250,00" over
+    "1 850,00") puts a "2" on an "8". Spans without character data return
+    True, so the signal keeps its old behaviour on them.
+    """
+    glyphs_a = [(c[0], fitz.Rect(c[3])) for c in a.get("chars", ()) if c[0] != 32]
+    glyphs_b = [(c[0], fitz.Rect(c[3])) for c in b.get("chars", ()) if c[0] != 32]
+    if not glyphs_a or not glyphs_b:
+        return True
+    for char_a, box_a in glyphs_a:
+        for char_b, box_b in glyphs_b:
+            if char_a != char_b and box_a.intersects(box_b) \
+                    and (box_a & box_b).get_area() >= 0.3 * min(box_a.get_area(), box_b.get_area()):
+                return True
+    return False
 
 
 def _is_layered_icon(a: dict, b: dict) -> bool:

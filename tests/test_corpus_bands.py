@@ -40,6 +40,11 @@ _INTARSYS = ("Intarsys sample invoice whose text was retouched by hand in Acroba
              "(STRUCT_ACROBAT_TEXT_EDIT is true). Rule cost accepted (2026-11-13): "
              "5 forged invoices carry the same lone signal once their file "
              "history is wiped, and they must stay SUSPICIOUS")
+_RESAVED = ("received invoice re-saved in Acrobat after it was issued (XMP says so). "
+            "Rule cost accepted (2026-12-14): the forgeries FACA3322030235.pdf and "
+            "Receipt_29Jun2022_001045.pdf carry the very same two signals and must "
+            "stay SUSPICIOUS")
+_PRINTER = "virtual printer: origin unverifiable, REVIEW is the ceiling"
 BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
     "45654.pdf": ({"GENUINE", "SUSPICIOUS"},
         "law firm invoice from a Word template, re-saved by an unknown tool 26 h "
@@ -58,6 +63,25 @@ BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
         "Microsoft Print To PDF: origin unverifiable"),
     "FACA3322120235.pdf": ({"REVIEW"},
         "PDFCreator, the issuer's own pipeline: origin unverifiable"),
+    "FA 2001 0088.pdf": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
+    "FACTURE 9790896.pdf": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
+    "Facture 202000287.pdf": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
+    "Facture 20221105.pdf": ({"REVIEW"}, _PRINTER + " (Microsoft Print To PDF)"),
+    "Facture 8000213107-34423.pdf": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
+    "FRINV22000001568542.pdf": ({"GENUINE", "SUSPICIOUS"}, _RESAVED),
+    "MONNERET FORMATION 02-03T2021.pdf": ({"GENUINE", "REVIEW", "SUSPICIOUS"}, _RESAVED),
+    "facture-2059303029.pdf": ({"GENUINE", "SUSPICIOUS"},
+        "the client name was retyped in Acrobat (STRUCT_ACROBAT_TEXT_EDIT is true); "
+        "the same file also sits in samples/suspicious/"),
+    "9422190664 - Tshirt EasyMonneret.pdf": ({"GENUINE", "SUSPICIOUS"},
+        "web order printed to the Adobe PDF printer, then re-saved in Acrobat 31 s "
+        "later. " + _RESAVED),
+    "20200702 - Easymonneret - Facture 2020 - 003.pdf": ({"GENUINE", "SUSPICIOUS"},
+        "invoice drawn in Illustrator, saved again 1 h 47 after creation. Same lone "
+        "date signal as 45654.pdf, same accepted cost"),
+    "facture_9072951384_2023-12-05.pdf": ({"GENUINE", "SUSPICIOUS"},
+        "Orange invoice made by OpenPDF without a CreationDate. User rule "
+        "(2026-11-12): a missing CreationDate is very suspect"),
     "CV_AUBERT_FR_2026_P.pdf": ({"GENUINE", "REVIEW"},
         "a CV edited over several sessions: not an issued document"),
     "ProtocoleTechniqueFicoba3 v11.pdf": ({"GENUINE", "REVIEW"},
