@@ -32,6 +32,8 @@ jobs:
       issues: write
       id-token: write
     env:
+      # For the run: steps only. Inside claude-code-action, gh and git use the Claude App's token,
+      # so the PR the agent opens starts tests, review and labeler (a github.token PR would not).
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
