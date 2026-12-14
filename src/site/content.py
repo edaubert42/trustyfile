@@ -1150,14 +1150,17 @@ GUIDES: dict[str, list[Guide]] = {
             audience="method",
             modified="2026-12-14",
             counterpart="2d-doc-verifying-official-documents",
-            title="2D-Doc : vérifier un document officiel français",
+            title="Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne",
             description=(
-                "Le code 2D-Doc des avis d'imposition, bulletins de salaire et "
-                "attestations : ce qu'il contient, ce qu'il prouve, et pourquoi "
-                "il change la donne."
+                "Lisez et vérifiez gratuitement le 2D-Doc d'un avis d'imposition, "
+                "d'un bulletin de salaire ou d'une attestation, depuis le PDF ou une "
+                "photo, sans application."
             ),
-            heading="2D-Doc : le seul contrôle qui prouve quelque chose",
+            heading="Code 2D-Doc : le lire, et vérifier qu'il est authentique",
             intro=(
+                "Pour lire un code 2D-Doc, inutile d'installer une application : "
+                "déposez le PDF, ou une photo du code, et TrustyFile le décode puis "
+                "vérifie sa signature. "
                 "Tous les contrôles décrits dans les autres guides sont des "
                 "faisceaux d'indices : ils rendent une fraude probable ou "
                 "improbable, jamais certaine. Le 2D-Doc est différent — il repose "
@@ -1259,6 +1262,13 @@ GUIDES: dict[str, list[Guide]] = {
                     "Décodez-le, comparez ses données au texte imprimé, puis vérifiez "
                     "sa signature avec le certificat de l'émetteur. TrustyFile fait ces "
                     "trois étapes sur un PDF déposé ou sur une photo du code.",
+                ),
+                (
+                    "Un 2D-Doc est-il un QR code ?",
+                    "Non : c'est un DataMatrix, un autre code-barres carré. Certains "
+                    "lecteurs de codes-barres l'affichent, mais comme une simple suite "
+                    "de caractères, sans vérifier la signature ni comparer les données "
+                    "au document.",
                 ),
                 (
                     "Un 2D-Doc valide prouve-t-il que le document est authentique ?",
@@ -3589,14 +3599,16 @@ GUIDES: dict[str, list[Guide]] = {
             audience="method",
             modified="2026-12-14",
             counterpart="2d-doc-verifier-un-document-officiel",
-            title="2D-Doc: verifying French official documents",
+            title="2D-Doc Reader: Read and Verify a French 2D-Doc Code Online",
             description=(
-                "The 2D-Doc barcode on tax notices, pay slips and official "
-                "certificates: what it contains, what it actually proves, and why it "
-                "differs from every other check."
+                "Read and verify the 2D-Doc barcode on French tax notices, pay slips "
+                "and certificates for free, from the PDF or a photo of the code. No "
+                "app to install."
             ),
-            heading="2D-Doc: the only check that proves something",
+            heading="2D-Doc: read the code, and check it is genuine",
             intro=(
+                "No app is needed to read a 2D-Doc: upload the PDF, or a photo of the "
+                "code, and TrustyFile decodes it and verifies its signature. "
                 "Every check described in the other guides is circumstantial — it "
                 "makes fraud more or less likely, never certain. 2D-Doc is "
                 "different: it rests on cryptography, and allows a clear-cut "
@@ -3695,6 +3707,12 @@ GUIDES: dict[str, list[Guide]] = {
                     "Decode it, compare its data with the printed text, then verify its "
                     "signature against the issuer's certificate. TrustyFile runs all "
                     "three steps on an uploaded PDF or on a photo of the code.",
+                ),
+                (
+                    "Is a 2D-Doc a QR code?",
+                    "No: it is a DataMatrix, another square barcode. Some barcode "
+                    "scanners display it, but only as a string of characters, without "
+                    "verifying the signature or comparing the data with the document.",
                 ),
                 (
                     "Does a valid 2D-Doc prove the document is genuine?",

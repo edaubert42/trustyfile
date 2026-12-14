@@ -8,8 +8,8 @@
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2D-Doc : vérifier un document officiel français</title>
-    <meta name="description" content="Le code 2D-Doc des avis d&#x27;imposition, bulletins de salaire et attestations : ce qu&#x27;il contient, ce qu&#x27;il prouve, et pourquoi il change la donne.">
+    <title>Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne</title>
+    <meta name="description" content="Lisez et vérifiez gratuitement le 2D-Doc d&#x27;un avis d&#x27;imposition, d&#x27;un bulletin de salaire ou d&#x27;une attestation, depuis le PDF ou une photo, sans application.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -20,8 +20,8 @@
     <link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents">
     <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="2D-Doc : vérifier un document officiel français">
-    <meta property="og:description" content="Le code 2D-Doc des avis d&#x27;imposition, bulletins de salaire et attestations : ce qu&#x27;il contient, ce qu&#x27;il prouve, et pourquoi il change la donne.">
+    <meta property="og:title" content="Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne">
+    <meta property="og:description" content="Lisez et vérifiez gratuitement le 2D-Doc d&#x27;un avis d&#x27;imposition, d&#x27;un bulletin de salaire ou d&#x27;une attestation, depuis le PDF ou une photo, sans application.">
     <meta property="og:url" content="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel">
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -29,8 +29,8 @@
     <meta property="og:site_name" content="TrustyFile">
     <meta property="og:locale" content="fr_FR">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="2D-Doc : vérifier un document officiel français">
-    <meta name="twitter:description" content="Le code 2D-Doc des avis d&#x27;imposition, bulletins de salaire et attestations : ce qu&#x27;il contient, ce qu&#x27;il prouve, et pourquoi il change la donne.">
+    <meta name="twitter:title" content="Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne">
+    <meta name="twitter:description" content="Lisez et vérifiez gratuitement le 2D-Doc d&#x27;un avis d&#x27;imposition, d&#x27;un bulletin de salaire ou d&#x27;une attestation, depuis le PDF ou une photo, sans application.">
     <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
     <style>
 /* The fonts, the two themes, the page background, the header and the footer
@@ -109,8 +109,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 {
         "@context": "https://schema.org",
         "@type": "Article",
-        "headline": "2D-Doc : vérifier un document officiel français",
-        "description": "Le code 2D-Doc des avis d'imposition, bulletins de salaire et attestations : ce qu'il contient, ce qu'il prouve, et pourquoi il change la donne.",
+        "headline": "Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne",
+        "description": "Lisez et vérifiez gratuitement le 2D-Doc d'un avis d'imposition, d'un bulletin de salaire ou d'une attestation, depuis le PDF ou une photo, sans application.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
         "dateModified": "2026-12-14",
@@ -157,7 +157,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 3,
-                        "name": "2D-Doc : vérifier un document officiel français"
+                        "name": "Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne"
                 }
         ]
 }
@@ -173,6 +173,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "acceptedAnswer": {
                                 "@type": "Answer",
                                 "text": "Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l'émetteur. TrustyFile fait ces trois étapes sur un PDF déposé ou sur une photo du code."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Un 2D-Doc est-il un QR code ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Non : c'est un DataMatrix, un autre code-barres carré. Certains lecteurs de codes-barres l'affichent, mais comme une simple suite de caractères, sans vérifier la signature ni comparer les données au document."
                         }
                 },
                 {
@@ -216,9 +224,9 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </header>
     <main class="guide">
 
-    <h1>2D-Doc : le seul contrôle qui prouve quelque chose</h1>
+    <h1>Code 2D-Doc : le lire, et vérifier qu&#x27;il est authentique</h1>
     <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
-    <p class="intro">Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.</p>
+    <p class="intro">Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et TrustyFile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.</p>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
@@ -255,6 +263,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <dl class="faq">
         <dt>Comment vérifier un code 2D-Doc ?</dt>
         <dd>Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l&#x27;émetteur. TrustyFile fait ces trois étapes sur un PDF déposé ou sur une photo du code.</dd>
+        <dt>Un 2D-Doc est-il un QR code ?</dt>
+        <dd>Non : c&#x27;est un DataMatrix, un autre code-barres carré. Certains lecteurs de codes-barres l&#x27;affichent, mais comme une simple suite de caractères, sans vérifier la signature ni comparer les données au document.</dd>
         <dt>Un 2D-Doc valide prouve-t-il que le document est authentique ?</dt>
         <dd>Il prouve que les données contenues dans le code sont authentiques. Il ne dit rien des informations que le code ne reprend pas, ni de l&#x27;identité de la personne qui présente le document.</dd>
         <dt>Que conclure si un document n&#x27;a pas de 2D-Doc ?</dt>
