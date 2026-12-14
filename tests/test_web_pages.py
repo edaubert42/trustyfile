@@ -83,6 +83,7 @@ def test_landing_is_french_by_default(client):
     assert '<html lang="fr"' in response.text
     assert 'id="tf-upload"' in response.text
     assert 'action="/analyse"' in response.text
+    assert response.text.count("cloud.umami.is/script.js") == 1
 
 
 def test_landing_in_english_by_path_query_and_browser(client):

@@ -53,7 +53,9 @@ VERSION = _version()
 HEAD_TAGS = (
     '    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>\n'
     f'    <link rel="stylesheet" href="/assets/chrome.css?v={VERSION}">\n'
-    f'    <script defer src="/assets/chrome.js?v={VERSION}"></script>'
+    f'    <script defer src="/assets/chrome.js?v={VERSION}"></script>\n'
+    # Analytics on every page, generated ones included (they have no other head hook).
+    '    <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>'
 )
 
 

@@ -159,6 +159,15 @@ def test_guide_has_the_site_header_and_follows_the_theme():
     assert 'class="tf-footer"' in rendered and "#fff;" not in rendered
 
 
+def test_every_published_page_loads_analytics_once():
+    """Generated pages have no template of their own: without this, guide and
+    tool visitors would be missing from the stats."""
+    pages = list((ROOT / "public").rglob("*.html"))
+    assert pages
+    for page in pages:
+        assert page.read_text(encoding="utf-8").count("cloud.umami.is/script.js") == 1, page
+
+
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_page_has_exactly_one_h1(lang, guide):
     """One <h1> per page: more than one muddies what the page is about."""
