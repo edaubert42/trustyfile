@@ -480,7 +480,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 ## Git workflow
 
 - `main` only changes through a PR (direct push refused, admins included).
-  Required checks: `image (production)` and `corpus`. Merging deploys
+  Required checks: `image (production)`, `corpus` and `review` (Claude's
+  verdict on the PR head must be "ready to merge"). Merging deploys
   production on Railway.
 - Issue first: every feature or fix starts from a GitHub issue (what is wanted,
   and when it is done). Its branch is `feat/<n>-<slug>` or `fix/<n>-<slug>`
