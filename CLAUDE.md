@@ -192,8 +192,7 @@ trustyfile/
 │                             # generate_demo_pdf / make_demo_invoice (the /demo PDF),
 │                             # build_guides (writes what src/site renders),
 │                             # indexnow (ping Bing & co.; runs by itself after each
-│                             # production deploy via .github/workflows/indexnow.yml;
-│                             # GEO notes: docs/superpowers/research/2026-11-11-geo-ai-search.md)
+│                             # production deploy via .github/workflows/indexnow.yml)
 ├── docs/superpowers/         # Specs, plans, research (design history)
 ├── tests/                    # ~92 files, ~2450 tests locally, ~1900 in CI
 └── samples/                  # Corpus — gitignored, holds real documents

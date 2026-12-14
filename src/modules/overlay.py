@@ -754,7 +754,7 @@ def _survives_elsewhere(old_words: list[tuple], old_rows: list[dict],
     time after, so a copy was removed and the change is real.
 
     Examples:
-        "0786460343": 1 copy before, 1 copy after (one row lower) -> True
+        "0639980042": 1 copy before, 1 copy after (one row lower) -> True
         "1 200,00":   2 copies before, 1 copy after               -> False
     """
     toks = [t for t in (norm(w[4]) for w in old_words) if t]

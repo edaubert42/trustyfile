@@ -15,7 +15,7 @@
 - **Do NOT touch `src/scoring.py` or `src/evidence.py`** — owned by the in-flight coverage-gate session. New codes ride the default evidence path (soft/tamper).
 - **Flag codes:** `PROVENANCE_PRODUCER_MISMATCH` (medium), `PROVENANCE_LAUNDERED` (high). Both soft.
 - **Summary drift gate:** every emitted code needs a `FLAG_THEME_MAP` entry and matching EN **and** FR `SENTENCE_TEMPLATES` entries, or `tests/test_summary_drift.py` fails (`test_en_fr_template_parity`, `test_no_orphan_map_entries`).
-- **Interpreter:** the provenance worktree has no venv; run everything with the shared one: from `/Users/edouard/Projects/trustyfile-provenance`, invoke `/Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest …` (plain `python` does not exist).
+- **Interpreter:** the provenance worktree has no venv; run everything with the shared one: from `~/Projects/trustyfile-provenance`, invoke `~/Projects/trustyfile-main/.venv/bin/python -m pytest …` (plain `python` does not exist).
 - **Org policy:** online-tool samples are collected by feeding **synthetic generated invoices only** through public tools — never corpus/sample documents.
 - **Module contract:** `analyze_provenance(pdf_data) -> ModuleResult(module="provenance", …)`; reads `pdf_data.file_path`, `pdf_data.extraction_ok`, `pdf_data.metadata.producer`, `pdf_data.metadata.creator`.
 
@@ -101,7 +101,7 @@ def test_garbage_never_raises():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
 Expected: FAIL — `ModuleNotFoundError: No module named 'src.modules.provenance'`.
 
 - [ ] **Step 3: Write minimal implementation**
@@ -306,13 +306,13 @@ def extract_signature(raw: bytes) -> ObservedSignature:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
 Expected: PASS (6 tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/edouard/Projects/trustyfile-provenance
+cd ~/Projects/trustyfile-provenance
 git add src/modules/provenance.py tests/test_provenance.py
 git commit -m "feat(provenance): raw-byte structural signature extraction"
 ```
@@ -418,7 +418,7 @@ def test_real_signature_table_loads_and_is_valid():
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -k "classify or match or load or inconclusive or ambiguous or order" -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -k "classify or match or load or inconclusive or ambiguous or order" -v`
 Expected: FAIL — `ImportError: cannot import name 'classify'`.
 
 - [ ] **Step 3a: Create the signature table (desktop seed from arXiv:2103.02702)**
@@ -534,13 +534,13 @@ def classify(sig: ObservedSignature, db: dict[str, dict]) -> Classification:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
 Expected: PASS (all Task 1 + Task 2 tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/edouard/Projects/trustyfile-provenance
+cd ~/Projects/trustyfile-provenance
 git add src/modules/provenance.py src/modules/data/provenance_signatures.json tests/test_provenance.py
 git commit -m "feat(provenance): curated signature table + fail-open classifier"
 ```
@@ -654,7 +654,7 @@ def test_analyze_provenance_flags_laundered_from_bytes(tmp_path):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -k "laundered or mismatch or benign or analyze or inconclusive or converter" -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -k "laundered or mismatch or benign or analyze or inconclusive or converter" -v`
 Expected: FAIL — `ImportError: cannot import name 'analyze_provenance'`.
 
 - [ ] **Step 3: Add flag building + entry point to `src/modules/provenance.py`**
@@ -735,13 +735,13 @@ def analyze_provenance(pdf_data) -> ModuleResult:
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py -v`
 Expected: PASS (all tests).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/edouard/Projects/trustyfile-provenance
+cd ~/Projects/trustyfile-provenance
 git add src/modules/provenance.py tests/test_provenance.py
 git commit -m "feat(provenance): flag building + analyze_provenance entry point"
 ```
@@ -810,18 +810,18 @@ In `SENTENCE_TEMPLATES_FR` (French dict, near its `INVISIBLE_TEXT_INJECTION` ent
 
 - [ ] **Step 4: Run the drift gate + isolation tests**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_summary_drift.py tests/test_analyzer_isolation.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_summary_drift.py tests/test_analyzer_isolation.py -v`
 Expected: PASS — `test_every_emitted_code_has_a_theme`, `test_en_fr_template_parity`, `test_no_orphan_map_entries` all green (both new codes are emitted in provenance.py, mapped, and templated in both languages).
 
 - [ ] **Step 5: Run the full suite (regression)**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/ -q`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/ -q`
 Expected: PASS (all prior tests + new provenance tests; no regressions).
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/edouard/Projects/trustyfile-provenance
+cd ~/Projects/trustyfile-provenance
 git add src/analyzer.py src/summary.py
 git commit -m "feat(provenance): wire module into analyzer + summary themes/templates"
 ```
@@ -852,7 +852,7 @@ def test_2026_online_editors_are_known(tool):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_metadata.py -k 2026_online_editors -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_metadata.py -k 2026_online_editors -v`
 Expected: FAIL — `assert 'pdfescape' in [...]`.
 
 - [ ] **Step 3: Extend the list (metadata.py)**
@@ -871,13 +871,13 @@ In `src/modules/metadata.py`, inside `SUSPICIOUS_PRODUCERS` (after the existing 
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_metadata.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_metadata.py -v`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/edouard/Projects/trustyfile-provenance
+cd ~/Projects/trustyfile-provenance
 git add src/modules/metadata.py tests/test_metadata.py
 git commit -m "feat(metadata): add 2026 online-editor names to SUSPICIOUS_PRODUCERS"
 ```
@@ -950,7 +950,7 @@ if __name__ == "__main__":
 
 - [ ] **Step 2: Collect signatures (interactive)**
 
-Run `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python scripts/collect_provenance_samples.py` to produce the synthetic input. Then, for each of iLovePDF, Smallpdf, Sejda, PDF24, PDFCandy, PDF2Go, use the Playwright plugin to upload `samples/provenance/synthetic_input.pdf` to the tool's free "edit"/"compress"/"convert" flow, download the result into `samples/provenance/<tool>.pdf`, and run `… python scripts/collect_provenance_samples.py samples/provenance/<tool>.pdf` to print its signature. Record `header_magic`, `trailer_keys`, and choose `required_features` = the smallest subset that is UNIQUE across the whole table (verify uniqueness by hand — if a tool's only distinctive feature collides with another entry, mark it `consumer_editor`/`online_converter` but leave `required_features` demanding both, accepting non-detection over FP).
+Run `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python scripts/collect_provenance_samples.py` to produce the synthetic input. Then, for each of iLovePDF, Smallpdf, Sejda, PDF24, PDFCandy, PDF2Go, use the Playwright plugin to upload `samples/provenance/synthetic_input.pdf` to the tool's free "edit"/"compress"/"convert" flow, download the result into `samples/provenance/<tool>.pdf`, and run `… python scripts/collect_provenance_samples.py samples/provenance/<tool>.pdf` to print its signature. Record `header_magic`, `trailer_keys`, and choose `required_features` = the smallest subset that is UNIQUE across the whole table (verify uniqueness by hand — if a tool's only distinctive feature collides with another entry, mark it `consumer_editor`/`online_converter` but leave `required_features` demanding both, accepting non-detection over FP).
 
 - [ ] **Step 3: Add `samples/provenance/` to .gitignore**
 
@@ -1029,16 +1029,16 @@ def test_provenance_no_false_positive_on_corpus(pdf_path):
 
 - [ ] **Step 6: Run tests**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py tests/test_corpus_bands.py -v`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/test_provenance.py tests/test_corpus_bands.py -v`
 Expected: PASS — true-positive fixtures flag; corpus (if present) raises zero provenance flags. If any corpus doc flags, its signature collided with a converter entry → tighten that entry's `required_features` (do NOT loosen the corpus gate).
 
 - [ ] **Step 7: Full suite + commit**
 
-Run: `cd /Users/edouard/Projects/trustyfile-provenance && /Users/edouard/Projects/trustyfile-main/.venv/bin/python -m pytest tests/ -q`
+Run: `cd ~/Projects/trustyfile-provenance && ~/Projects/trustyfile-main/.venv/bin/python -m pytest tests/ -q`
 Expected: PASS.
 
 ```bash
-cd /Users/edouard/Projects/trustyfile-provenance
+cd ~/Projects/trustyfile-provenance
 git add scripts/collect_provenance_samples.py src/modules/data/provenance_signatures.json \
         tests/test_provenance.py tests/fixtures/provenance/ .gitignore
 git commit -m "feat(provenance): online-tool signatures + true-positive & corpus gates"
