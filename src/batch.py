@@ -19,6 +19,8 @@ Example:
 
 from __future__ import annotations
 
+import functools
+
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -117,7 +119,11 @@ def analyse_document(
         with temporary_pdf(data) as tmp_path:
             result = analyzer_factory().analyze(tmp_path, document_type=document_type)
             summary = generate_rich_summary(result, lang=lang)
-            twod_doc, twod_doc_signatures = run_2d_doc_scan(tmp_path, result, scan_2d_doc)
+            scanner = scan_2d_doc
+            if scanner is not None and document_type == "identity":
+                # Same scan as the analyzer's twod_doc module: a cache hit.
+                scanner = functools.partial(scanner, identity=True)
+            twod_doc, twod_doc_signatures = run_2d_doc_scan(tmp_path, result, scanner)
     except Exception:
         logger.exception("batch: analysis of %r failed", name)
         return BatchItem(name=name, size_bytes=len(data), pages=pages, problem=FAILED)

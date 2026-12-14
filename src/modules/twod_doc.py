@@ -953,14 +953,38 @@ def _decode_2d_docs(
         if parsed:
             found.append(parsed)
             logger.info(
-                f"Found 2D-DOC ({where}) on page 1: "
-                f"type={parsed.header.document_type}, "
-                f"name={parsed.beneficiary_name}"
+                f"Found 2D-DOC ({where}): "
+                f"type={parsed.header.document_type}"
             )
     return found
 
 
-def scan_pdf_for_2d_doc(pdf_path: str, dpi: int = 200) -> list[TwoDocData]:
+def _decode_crop(crop: "Image.Image", where: str) -> list[TwoDocData]:
+    """Decode a tight crop as it is, then once more in pure black and white.
+
+    On a scanned ID card the barcode sits on printed security patterns and
+    JPEG noise; libdmtx misses it until an Otsu threshold (which picks the
+    black/white cut from the crop's own histogram) removes the grey. The
+    retry costs one more ~0.1 s decode, only when the first one failed.
+
+    Example:
+        >>> _decode_crop(clean_crop, "candidate 1")      # first try decodes
+        [TwoDocData(...)]
+        >>> _decode_crop(scanned_card_crop, "candidate 1")  # second try decodes
+        [TwoDocData(...)]
+    """
+    found = _decode_2d_docs(crop, where, max_count=1)
+    if found:
+        return found
+    gray = np.array(crop.convert("L"))
+    _, black_white = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    # Doubled with sharp edges: on 27 crops of the real ID card, Otsu alone
+    # decoded 12, Otsu then x2 decoded 25 (2026-12-14).
+    bigger = cv2.resize(black_white, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST)
+    return _decode_2d_docs(Image.fromarray(bigger), f"{where}, thresholded", max_count=1)
+
+
+def scan_pdf_for_2d_doc(pdf_path: str, dpi: int = 200, identity: bool = False) -> list[TwoDocData]:
     """
     Scan a PDF file for 2D-DOC barcodes and parse them.
 
@@ -971,6 +995,10 @@ def scan_pdf_for_2d_doc(pdf_path: str, dpi: int = 200) -> list[TwoDocData]:
         pdf_path: Path to the PDF file
         dpi: Resolution for the decode phase (higher = better detection but slower).
              Default 200 is usually sufficient.
+        identity: The uploader said it is an identity document: also read
+             the back of a card-sized scan (page 2), at the scan's own
+             resolution, with a black-and-white retry. Slower on scans, so
+             only when asked; off, the scan is page 1 as it always was.
 
     Returns:
         List of TwoDocData objects for each valid 2D-DOC found.
@@ -995,7 +1023,7 @@ def scan_pdf_for_2d_doc(pdf_path: str, dpi: int = 200) -> list[TwoDocData]:
         return []
 
     digest = _file_sha256(pdf_path)
-    key = (digest, dpi) if digest else None
+    key = (digest, dpi, identity) if digest else None
 
     if key is not None:
         with _SCAN_CACHE_LOCK:
@@ -1005,7 +1033,7 @@ def scan_pdf_for_2d_doc(pdf_path: str, dpi: int = 200) -> list[TwoDocData]:
                 # cannot change what the next caller gets.
                 return list(_SCAN_CACHE[key])
 
-    results = _scan_pdf_for_2d_doc_uncached(pdf_path, dpi)
+    results = _scan_pdf_for_2d_doc_uncached(pdf_path, dpi, identity)
 
     if key is not None:
         with _SCAN_CACHE_LOCK:
@@ -1016,108 +1044,182 @@ def scan_pdf_for_2d_doc(pdf_path: str, dpi: int = 200) -> list[TwoDocData]:
     return list(results)
 
 
-def _scan_pdf_for_2d_doc_uncached(pdf_path: str, dpi: int) -> list[TwoDocData]:
-    """
-    The actual scan of page 1. Three steps, cheapest first:
+# A scanned ID card is front then back, and the 2D-Doc is on the back.
+MAX_2D_DOC_PAGES = 2
 
-    1. Pre-filter (~15 ms): render the WHOLE page at 100 DPI and let OpenCV
-       list the squares that look like a DataMatrix (size, shape, ink density).
-       No candidate -> stop here; that is the case for most documents.
+# The pre-filter's pixel sizes are tuned for an A4-wide page at 100 DPI. A
+# card-sized page (a scanned ID at real size, ~254 pt) is scaled up to that
+# width first, or its ~32 pt barcode is a 45 px blob the filter drops.
+_A4_WIDTH_PT = 595
+
+
+def _scan_pdf_for_2d_doc_uncached(pdf_path: str, dpi: int, identity: bool = False) -> list[TwoDocData]:
+    """
+    Scan page 1; with `identity`, also page 2 and the scanned-card settings.
+
+    Args:
+        pdf_path: Path to the PDF file.
+        dpi: Resolution for the decode phase, for an A4-wide page.
+        identity: See scan_pdf_for_2d_doc.
+
+    Returns:
+        The parsed 2D-Docs found (empty list if none).
+    """
+    try:
+        doc = fitz.open(pdf_path)
+        try:
+            if not identity:
+                return _scan_page_for_2d_doc(doc[0], 100, dpi, fallback=True, retry=False)
+            for index in range(min(len(doc), MAX_2D_DOC_PAGES)):
+                page = doc[index]
+                scale = max(1.0, _A4_WIDTH_PT / max(page.rect.width, page.rect.height))
+                # The old whole-quadrant fallback (~1.5 s) stays where the old
+                # scanner ran it: page 1 at its own size, never a small page.
+                results = _scan_page_for_2d_doc(page, round(100 * scale), _decode_dpi(page, dpi, scale),
+                                                fallback=index == 0 and scale == 1.0, retry=True)
+                if results:
+                    return results
+        finally:
+            # Always release the document handle, even on exceptions/early returns
+            doc.close()
+    except Exception as e:
+        logger.error(f"Error scanning PDF for 2D-DOC: {e}")
+    return []
+
+
+def _scan_image(page) -> dict | None:
+    """The raster image covering most of `page` (a scan), or None."""
+    area = page.rect.width * page.rect.height
+    for info in page.get_image_info():
+        box = fitz.Rect(info["bbox"])
+        if box.width > 0 and box.width * box.height >= 0.8 * area:
+            return info
+    return None
+
+
+def _decode_dpi(page, dpi: int, scale: float) -> int:
+    """Resolution of the decode render.
+
+    A scanned page is decoded at the scan's own resolution: resampling a
+    ~3-pixel module makes libdmtx's result depend on the exact DPI (the real
+    ID card decoded at 300 and 469 DPI, failed at 280 and 450). Anything
+    else: `dpi`, times the small-page scale.
+
+    Example:
+        >>> _decode_dpi(card_scanned_at_300dpi, 200, 2.34)
+        300
+        >>> _decode_dpi(vector_a4_invoice, 200, 1.0)
+        200
+    """
+    scan = _scan_image(page)
+    if scan is None:
+        return round(dpi * scale)
+    native = round(scan["width"] / (fitz.Rect(scan["bbox"]).width / 72))
+    return max(dpi, min(native, 600))
+
+
+def _scan_page_for_2d_doc(page, prefilter_dpi: int, dpi: int, fallback: bool,
+                          retry: bool) -> list[TwoDocData]:
+    """
+    Scan one page. Three steps, cheapest first:
+
+    1. Pre-filter (~15 ms): render the WHOLE page at `prefilter_dpi` and let
+       OpenCV list the squares that look like a DataMatrix (size, shape, ink
+       density). No candidate -> stop here; that is the case for most pages.
     2. Tight decode (~20 ms per candidate): render at `dpi`, crop a small
        window around each candidate and hand only that to libdmtx.
-    3. Fallback (~1.5 s per quadrant, rare): if no crop decoded, decode the
-       top quadrants that hold a candidate, exactly as the scanner did before
-       2026-11-04. It guarantees nothing found by the old scanner is lost,
-       e.g. if a contour box ever clips a symbol too much for the crop.
+    3. Fallback (~1.5 s per quadrant, rare, only when `fallback`): if no crop
+       decoded, decode the top quadrants that hold a candidate, exactly as the
+       scanner did before 2026-11-04. It guarantees nothing found by the old
+       scanner is lost, e.g. if a contour box ever clips a symbol too much.
 
     Before 2026-11-04 the scanner only looked at the two TOP quadrants and
     always decoded a whole quadrant: ~1.5 s whenever a candidate existed, and
     a 2D-Doc in the bottom half of the page was never found.
 
     Args:
-        pdf_path: Path to the PDF file.
-        dpi: Resolution for the decode phase.
+        page: A PyMuPDF page.
+        prefilter_dpi: Resolution of the pre-filter render.
+        dpi: Resolution of the decode render.
+        fallback: Whether step 3 may run.
+        retry: Whether a scanned page's biggest candidate gets the
+            black-and-white retry (see _decode_crop).
 
     Returns:
-        The parsed 2D-Docs found on page 1 (empty list if none).
+        The parsed 2D-Docs found on the page (empty list if none).
     """
     results: list[TwoDocData] = []
 
-    try:
-        doc = fitz.open(pdf_path)
-        try:
-            # Only scan page 1 — 2D-DOC barcodes are always on the first page
-            page = doc[0]
+    # ---- Step 1: pre-filter the whole page at low DPI ----
+    # safe_zoom caps the pixel count so a spec-maximum page cannot
+    # exhaust memory.
+    pf_zoom = safe_zoom(page, dpi=prefilter_dpi)
+    pf_pixmap = page.get_pixmap(matrix=fitz.Matrix(pf_zoom, pf_zoom))
+    pf_img = Image.frombytes("RGB", [pf_pixmap.width, pf_pixmap.height], pf_pixmap.samples)
+    pf_w, pf_h = pf_img.size
 
-            # ---- Step 1: pre-filter the whole page at low DPI ----
-            # safe_zoom caps the pixel count so a spec-maximum page cannot
-            # exhaust memory.
-            pf_zoom = safe_zoom(page, dpi=100)
-            pf_pixmap = page.get_pixmap(matrix=fitz.Matrix(pf_zoom, pf_zoom))
-            pf_img = Image.frombytes("RGB", [pf_pixmap.width, pf_pixmap.height], pf_pixmap.samples)
-            pf_w, pf_h = pf_img.size
+    boxes = _datamatrix_candidate_boxes(pf_img)
+    # A QR code passes the pre-filter too; drop its pieces before
+    # paying libdmtx's timeout on them (see _drop_qr_code_boxes).
+    boxes = _drop_qr_code_boxes(pf_img, boxes)[:MAX_DECODE_CANDIDATES]
+    if not boxes:
+        logger.debug("No DataMatrix candidates on page %d — skipping decode", page.number + 1)
+        return []
+    logger.debug("DataMatrix candidates on page %d: %s", page.number + 1, boxes)
 
-            boxes = _datamatrix_candidate_boxes(pf_img)
-            # A QR code passes the pre-filter too; drop its pieces before
-            # paying libdmtx's timeout on them (see _drop_qr_code_boxes).
-            boxes = _drop_qr_code_boxes(pf_img, boxes)[:MAX_DECODE_CANDIDATES]
-            if not boxes:
-                logger.debug("No DataMatrix candidates found in page 1 — skipping decode")
-                return []
-            logger.debug(f"DataMatrix candidates on page 1: {boxes}")
+    # ---- Step 2: decode a tight crop around each candidate ----
+    scanned = retry and _scan_image(page) is not None
+    zoom = safe_zoom(page, dpi=dpi)
+    pixmap = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+    full_img = Image.frombytes("RGB", [pixmap.width, pixmap.height], pixmap.samples)
+    img_w, img_h = full_img.size
 
-            # ---- Step 2: decode a tight crop around each candidate ----
-            zoom = safe_zoom(page, dpi=dpi)
-            pixmap = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
-            full_img = Image.frombytes("RGB", [pixmap.width, pixmap.height], pixmap.samples)
-            img_w, img_h = full_img.size
+    # Pre-filter pixels -> decode pixels. Computed from the real image
+    # sizes, not from `dpi / prefilter_dpi`, because safe_zoom may have
+    # clamped either render differently on a huge page.
+    sx = img_w / pf_w
+    sy = img_h / pf_h
 
-            # Pre-filter pixels -> decode pixels. Computed from the real image
-            # sizes, not from `dpi / 100`, because safe_zoom may have clamped
-            # either render differently on a huge page.
-            sx = img_w / pf_w
-            sy = img_h / pf_h
+    for index, (x, y, w, h) in enumerate(boxes):
+        m = _CROP_MARGIN_PX
+        # Clamp to the image so a candidate near an edge stays valid.
+        left = max(0, int((x - m) * sx))
+        top = max(0, int((y - m) * sy))
+        right = min(img_w, int((x + w + m) * sx))
+        bottom = min(img_h, int((y + h + m) * sy))
+        crop = full_img.crop((left, top, right, bottom))
+        where = f"candidate {index + 1}"
+        # The thresholded retry only on a scan, and only on the biggest
+        # candidate (the likely barcode): a vector barcode decodes as it is,
+        # and on every logo the retry would cost one more failed decode.
+        results.extend(_decode_crop(crop, where) if index == 0 and scanned
+                       else _decode_2d_docs(crop, where, max_count=1))
+        if results:
+            return results  # one 2D-Doc per page is the norm: stop early
 
-            for index, (x, y, w, h) in enumerate(boxes):
-                m = _CROP_MARGIN_PX
-                # Clamp to the image so a candidate near an edge stays valid.
-                left = max(0, int((x - m) * sx))
-                top = max(0, int((y - m) * sy))
-                right = min(img_w, int((x + w + m) * sx))
-                bottom = min(img_h, int((y + h + m) * sy))
-                crop = full_img.crop((left, top, right, bottom))
-                results.extend(_decode_2d_docs(crop, f"candidate {index + 1}", max_count=1))
-                if results:
-                    return results  # one 2D-Doc per page is the norm: stop early
+    if not fallback:
+        return results
 
-            # ---- Step 3: fallback to the old whole-quadrant decode ----
-            # Only for top quadrants that actually contain a candidate (a box
-            # overlapping the quadrant), which is what the old scanner decoded.
-            quadrants = {
-                "top-left": ((0, 0, pf_w // 2, pf_h // 2),
-                             (0, 0, img_w // 2, img_h // 2)),
-                "top-right": ((pf_w // 2, 0, pf_w, pf_h // 2),
-                              (img_w // 2, 0, img_w, img_h // 2)),
-            }
-            for quad_name, (pf_box, full_box) in quadrants.items():
-                qx0, qy0, qx1, qy1 = pf_box
-                overlaps = any(
-                    x < qx1 and x + w > qx0 and y < qy1 and y + h > qy0
-                    for (x, y, w, h) in boxes
-                )
-                if not overlaps:
-                    continue
-                results.extend(_decode_2d_docs(full_img.crop(full_box), quad_name))
-                if results:
-                    break
-
-        finally:
-            # Always release the document handle, even on exceptions/early returns
-            doc.close()
-
-    except Exception as e:
-        logger.error(f"Error scanning PDF for 2D-DOC: {e}")
-
+    # ---- Step 3: fallback to the old whole-quadrant decode ----
+    # Only for top quadrants that actually contain a candidate (a box
+    # overlapping the quadrant), which is what the old scanner decoded.
+    quadrants = {
+        "top-left": ((0, 0, pf_w // 2, pf_h // 2),
+                     (0, 0, img_w // 2, img_h // 2)),
+        "top-right": ((pf_w // 2, 0, pf_w, pf_h // 2),
+                      (img_w // 2, 0, img_w, img_h // 2)),
+    }
+    for quad_name, (pf_box, full_box) in quadrants.items():
+        qx0, qy0, qx1, qy1 = pf_box
+        overlaps = any(
+            x < qx1 and x + w > qx0 and y < qy1 and y + h > qy0
+            for (x, y, w, h) in boxes
+        )
+        if not overlaps:
+            continue
+        results.extend(_decode_2d_docs(full_img.crop(full_box), quad_name))
+        if results:
+            break
     return results
 
 
@@ -2352,7 +2454,7 @@ def _signature_flags(check, verification_flags: list[Flag]) -> list[Flag]:
     return []
 
 
-def analyze_twod_doc(pdf_data) -> ModuleResult:
+def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
     """Scored module: cross-check 2D-Doc barcodes against the visible text.
 
     Neutral ("silence, not suspicion") whenever there is nothing to check:
@@ -2370,7 +2472,7 @@ def analyze_twod_doc(pdf_data) -> ModuleResult:
         return ModuleResult(module="twod_doc", flags=[], score=100, confidence=0.5)
 
     try:
-        twod_docs = scan_pdf_for_2d_doc(pdf_data.file_path)
+        twod_docs = scan_pdf_for_2d_doc(pdf_data.file_path, identity=identity)
     except Exception as exc:
         logger.warning("twod_doc: scan failed for %s: %s",
                        getattr(pdf_data, "file_path", "?"), exc)
