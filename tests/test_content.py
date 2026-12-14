@@ -1221,3 +1221,27 @@ class TestOwnDateLabel:
         from src.modules.content import _has_own_date_label
         assert _has_own_date_label("Date\n05/11/2026", "05/11/2026")
         assert not _has_own_date_label("Date de naissance : 01/01/1990", "01/01/1990")
+
+
+class TestPrepaidDelivery:
+    """A delivery after the invoice date is normal once the order is paid."""
+
+    def _dates(self, payment_line):
+        dates = [
+            make_extracted_date(datetime(2021, 3, 3), date_type="invoice",
+                                context="Date de la facture : 03/03/2021"),
+            make_extracted_date(datetime(2021, 3, 10), date_type="service",
+                                context="Date de livraison : 10/03/2021"),
+        ]
+        if payment_line:
+            dates.append(make_extracted_date(datetime(2021, 3, 2), date_type="service",
+                                             context=payment_line))
+        return dates
+
+    def test_delivery_after_a_prepaid_invoice_is_not_flagged(self):
+        flags = check_date_logic(self._dates("Date du paiement : 02/03/2021"))
+        assert [f for f in flags if f.code == "CONTENT_ANACHRONISM_SERVICE"] == []
+
+    def test_delivery_after_an_unpaid_invoice_is_still_flagged(self):
+        flags = check_date_logic(self._dates(None))
+        assert len([f for f in flags if f.code == "CONTENT_ANACHRONISM_SERVICE"]) == 1

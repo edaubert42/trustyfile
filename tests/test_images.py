@@ -18,6 +18,7 @@ import os
 import pytest
 import fitz  # PyMuPDF
 import numpy as np
+import cv2
 from src.models import Flag
 from src.modules.images import (
     ImageInfo,
@@ -640,3 +641,56 @@ class TestExifChecks:
         flags = check_exif_metadata(str(p), DOC_DATE)
         assert len(flags) == 1
         assert len(flags[0].details["images"]) == 2
+
+
+# =============================================================================
+# Paste detection on rotated pages and digital pages with a photo
+# =============================================================================
+
+def _noise_png(width: int, height: int) -> bytes:
+    """A grey image full of random sensor-like noise."""
+    rng = np.random.default_rng(0)
+    pixels = rng.normal(128, 80, (height, width)).clip(0, 255).astype(np.uint8)
+    return cv2.imencode(".png", pixels)[1].tobytes()
+
+
+def _amount_page(tmp_path, name: str, image_rect, white_patch: bool, rotate: int = 0) -> str:
+    """A page with a noisy image at image_rect and "Total: 1 250,00 €" at (60, 300).
+
+    The text ends at x=140: an image from x=150 lies in its neighbourhood
+    but not under it.
+    """
+    path = tmp_path / name
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_image(fitz.Rect(*image_rect), stream=_noise_png(600, 600))
+    if white_patch:   # Paint-style paste: a clean box with the new amount
+        page.draw_rect(fitz.Rect(55, 285, 200, 305), color=None, fill=(1, 1, 1))
+    # Light grey text: its glyph edges stay below the scan noise.
+    page.insert_text((60, 300), "Total: 1 250,00 €", fontname="helv", fontsize=11,
+                     color=(0.8, 0.8, 0.8))
+    page.set_rotation(rotate)
+    doc.save(str(path))
+    doc.close()
+    return str(path)
+
+
+class TestPasteDetectionScope:
+    def test_amount_pasted_on_a_scan_is_flagged(self, tmp_path):
+        path = _amount_page(tmp_path, "scan.pdf", (0, 0, 595, 842), white_patch=True)
+        assert [f.code for f in check_paste_artifacts(path)] == ["IMAGES_PASTE_NOISE_ANOMALY"]
+
+    def test_vector_amount_next_to_a_photo_is_not_checked(self, tmp_path):
+        path = _amount_page(tmp_path, "photo.pdf", (150, 200, 595, 450), white_patch=False)
+        assert check_paste_artifacts(path) == []
+
+    def test_regions_follow_page_rotation(self, tmp_path):
+        path = _amount_page(tmp_path, "rot.pdf", (0, 0, 595, 842), white_patch=False, rotate=90)
+        doc = fitz.open(path)
+        page = doc[0]
+        (x0, y0, x1, y1), = find_amount_regions(page, zoom=1.0)
+        doc.close()
+        # Rotated 90°: the page renders 842 wide, 595 tall, and a line of
+        # text becomes a tall, narrow box near the right edge.
+        assert x1 <= 842 and y1 <= 595
+        assert (y1 - y0) > (x1 - x0)

@@ -734,9 +734,9 @@ def find_amount_regions(page, zoom: float = 2.0) -> list[tuple]:
         # Check if this block contains an amount
         if AMOUNT_PATTERN.search(block_text):
             # bbox = (x0, y0, x1, y1) in PDF points (72 DPI)
-            bbox = block["bbox"]
-            # Scale to pixel coordinates to match the rendered image
-            regions.append(tuple(int(c * zoom) for c in bbox))
+            # rotation_matrix: the render is of the ROTATED page, the bbox is not
+            rect = fitz.Rect(block["bbox"]) * page.rotation_matrix * zoom
+            regions.append(tuple(int(c) for c in rect))
 
     return regions
 
@@ -804,8 +804,17 @@ def check_paste_artifacts(pdf_path: str) -> list[Flag]:
 
             # Step 1: Find where amounts appear on this page
             amount_regions = find_amount_regions(page, zoom=zoom)
+            # Only amounts printed on a raster image (scan, photo) have sensor
+            # noise to compare; vector text on a digital page does not.
+            images = [fitz.Rect(info["bbox"]) * page.rotation_matrix * zoom
+                      for info in page.get_image_info()]
+            amount_regions = [
+                r for r in amount_regions
+                if any((img & fitz.Rect(r)).get_area() >= 0.5 * fitz.Rect(r).get_area()
+                       for img in images)
+            ]
             if not amount_regions:
-                continue  # No amounts on this page → nothing to check
+                continue  # No amounts on an image on this page → nothing to check
 
             # Step 2: Render the page as an image
             matrix = fitz.Matrix(zoom, zoom)
