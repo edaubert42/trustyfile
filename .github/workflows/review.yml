@@ -42,8 +42,10 @@ jobs:
       - name: What to review since the last verdict
         id: scope
         run: |
-          # The action refuses to run a review.yml that differs from main's (security check).
-          if ! git diff --quiet origin/main -- .github/workflows/review.yml; then
+          # The action refuses to run a review.yml that differs from main's (security check), so a
+          # PR that changes it gets no review. The PR's own diff only: a merge commit not yet
+          # recomputed after a merge to main must not let a PR through unreviewed.
+          if ! git diff --quiet "$(git merge-base origin/main "$HEAD_SHA")" "$HEAD_SHA" -- .github/workflows/review.yml; then
             echo "mode=workflow" >> "$GITHUB_OUTPUT"; exit 0
           fi
           last=$(gh api --paginate --slurp "repos/$REPO/issues/$PR/comments" \
