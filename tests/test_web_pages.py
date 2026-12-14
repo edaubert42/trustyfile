@@ -632,3 +632,17 @@ def test_declared_type_is_used_for_the_analysis(client):
 def test_unknown_declared_type_is_ignored(client):
     # Detected as an invoice: a value outside the list changes nothing.
     assert _upload_as(client, "scientific") == _upload_as(client, "")
+
+
+def test_a_2d_doc_is_shown_under_the_verdict_not_folded(client, monkeypatch):
+    # The signed barcode data is what a reader checks first: it sits in the
+    # side column with the verdict, not in the folded checks at the bottom.
+    import src.modules.twod_doc as twod_doc
+    code = twod_doc.parse_twod_doc(
+        "DC03FR000001234523450101" + "10" + "JEAN DUPONT" + twod_doc.GS
+        + twod_doc.US + "SIG")
+    monkeypatch.setattr(twod_doc, "PYLIBDMTX_AVAILABLE", True)
+    monkeypatch.setattr(twod_doc, "scan_pdf_for_2d_doc", lambda path: [code])
+    text = client.get(_analysed(client)).text
+    panel = text.index("JEAN DUPONT")
+    assert text.index('class="tf-card tf-score"') < panel < text.index('class="tf-feedback"')
