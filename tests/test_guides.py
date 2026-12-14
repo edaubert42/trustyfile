@@ -345,6 +345,7 @@ def test_tool_messages_exist_in_both_languages():
         assert "mrz_format_" + fmt in fr
     for field in ("number", "birth", "expiry", "personal", "composite"):
         assert "mrz_field_" + field in fr
+    assert "{digit}" in fr["mrz_expected"]
 
 
 def test_mrz_tool_takes_several_lines():

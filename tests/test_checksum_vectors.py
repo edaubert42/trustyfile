@@ -179,7 +179,9 @@ def test_javascript_rib_and_mrz_details_are_consistent(tmp_path):
         const wrong = c.ribCheck('30006 00001 12345678901 88');
         const td1 = c.mrzCheck('IDFRAX4RTBPFW46<<<<<<<<<<<<<<<\\n9007138F3002119FRA<<<<<<<<<<<6\\nMARTIN<<MAELYS<GAELLE<MARIE<<<');
         const old = c.mrzCheck('IDFRADOUEL<<<<<<<<<<<<<<<<<<<<932013 0506932020438CHRISTIANE<<NI2906209F3');
-        process.stdout.write(JSON.stringify({compute, wrong, td1, old}));
+        const nir13 = c.nirCheck('1 85 05 78 006 084');
+        const typo = c.mrzCheck('IDFRAX4RTBPFW45<<<<<<<<<<<<<<<\\n9007138F3002119FRA<<<<<<<<<<<6\\nMARTIN<<MAELYS<GAELLE<MARIE<<<');
+        process.stdout.write(JSON.stringify({compute, wrong, td1, old, typo, nir13}));
     """
     out = json.loads(subprocess.run(
         ["node", "-e", harness, str(_checksums_as_commonjs(tmp_path))], capture_output=True, text=True, timeout=30, check=True,
@@ -191,3 +193,9 @@ def test_javascript_rib_and_mrz_details_are_consistent(tmp_path):
     assert out["td1"]["format"] == "TD1" and out["td1"]["birth"] == "900713" and out["td1"]["expiry"] == "300211"
     assert out["old"]["format"] == "FR1988" and out["old"]["expiry"] is None
     assert [ch["field"] for ch in out["old"]["checks"]] == ["number", "birth", "composite"]
+    # A wrong check digit: the page can say which digit was expected (the "calculator" use).
+    number = out["typo"]["checks"][0]
+    assert number["field"] == "number" and number["ok"] is False and number["expected"] == 6
+    # 13 characters, no key: the NIR page computes it (the placeholder's key is 91).
+    assert out["nir13"]["reason"] == "compute" and out["nir13"]["expectedKey"] == "91"
+    assert out["nir13"]["formatted"] == "1 85 05 78 006 084 91"

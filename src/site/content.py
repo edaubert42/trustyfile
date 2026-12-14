@@ -171,11 +171,11 @@ CHROME = {
         # Landing page metadata (<head> only). The page itself is rendered by
         # the web app, see landing_head_args() and src/web/app.py.
         "landing_path": "/",
-        "landing_title": "TrustyFile - Vérificateur de documents PDF gratuit",
+        "landing_title": "Détecteur de faux documents PDF gratuit en ligne | TrustyFile",
         "landing_description": (
-            "Vérificateur de documents PDF gratuit. Déposez un PDF, obtenez un score "
-            "de confiance instantané : falsifications, polices, dates, texte masqué et "
-            "plus encore."
+            "Vérifiez gratuitement l'authenticité d'un document PDF : facture, "
+            "bulletin de salaire, RIB, avis d'imposition. Les retouches repérées en "
+            "quelques secondes."
         ),
         "landing_og_description": (
             "Déposez un PDF et obtenez un score de confiance instantané. Détecte les "
@@ -240,7 +240,7 @@ CHROME = {
             "vat_parts": "Clé {key} · SIREN {siren}",
             "vat_siren_ko": "Le SIREN contenu dans le numéro échoue lui-même à la formule de Luhn : le numéro est mal recopié ou inventé",
             "vat_key_expected": "Le SIREN est bien formé mais sa clé de TVA devrait être {expected}",
-            "format_nir": "Format inattendu : un numéro de sécurité sociale compte 13 chiffres (le département peut s'écrire 2A ou 2B) suivis d'une clé à deux chiffres, soit 15 caractères.",
+            "format_nir": "Format inattendu : un numéro de sécurité sociale compte 13 chiffres (le département peut s'écrire 2A ou 2B) suivis d'une clé à deux chiffres, soit 15 caractères (13 sans la clé pour la calculer).",
             "valid_nir": "Clé de contrôle valide",
             "invalid_nir": "Clé de contrôle invalide : ce numéro n'est pas un NIR correctement formé — chiffre erroné ou numéro inventé",
             "nir_parts": "{sex} · naissance {month}/{year} · département ou pays {dept}",
@@ -252,6 +252,7 @@ CHROME = {
             "valid_rib": "Clé RIB valide",
             "invalid_rib": "Clé RIB invalide : le numéro de compte, le guichet ou la banque a été mal recopié ou modifié",
             "computed_rib": "Clé RIB calculée : {key}",
+            "computed_nir": "Clé calculée pour ces 13 caractères : {key}",
             "rib_parts": "Banque {bank} · Guichet {branch} · Compte {account}",
             "rib_key_expected": "Clé attendue pour ce compte : {expected}",
             "rib_iban": "IBAN correspondant : {iban}",
@@ -268,6 +269,7 @@ CHROME = {
             "mrz_field_expiry": "Date d'expiration",
             "mrz_field_personal": "Données complémentaires",
             "mrz_field_composite": "Contrôle global",
+            "mrz_expected": "chiffre de contrôle attendu : {digit}",
             "reminder_mrz": "Des chiffres de contrôle valides prouvent seulement que la MRZ est cohérente : l'algorithme est public, un faussaire soigneux sait les recalculer. Comparez aussi la MRZ avec le nom et les dates imprimés sur le document.",
             "reminder_nir": "Une clé valide prouve seulement que le numéro est bien formé — pas qu'il a été attribué, ni qu'il appartient à la personne nommée sur le document.",
             "reminder": "Une clé valide prouve seulement que le numéro est bien formé — pas que le compte ou l'entreprise existe, ni qu'il appartient à l'émetteur du document.",
@@ -355,11 +357,11 @@ CHROME = {
         "key_points": "In short",
         "method_slug": "how-trustyfile-works",
         "landing_path": "/en",
-        "landing_title": "TrustyFile - Free Document Fraud Detector",
+        "landing_title": "Fake Document Detector: Free PDF Fraud Check | TrustyFile",
         "landing_description": (
-            "Free document fraud detector. Upload a PDF, get an instant trust score. "
-            "Detects metadata tampering, font inconsistencies, date anomalies, fake "
-            "logos and more."
+            "Free online fake document detector. Upload a PDF invoice, pay slip or "
+            "bank statement and see in seconds whether it was edited, and where. "
+            "No sign-up."
         ),
         "landing_og_description": (
             "Upload a PDF and get an instant trust score. Detects metadata tampering, "
@@ -424,7 +426,7 @@ CHROME = {
             "vat_parts": "Key {key} · SIREN {siren}",
             "vat_siren_ko": "The SIREN inside the number fails the Luhn formula itself: the number was miscopied or made up",
             "vat_key_expected": "The SIREN is well-formed but its VAT key should be {expected}",
-            "format_nir": "Unexpected format: a French social security number is 13 digits (the département may read 2A or 2B) followed by a two-digit key — 15 characters.",
+            "format_nir": "Unexpected format: a French social security number is 13 digits (the département may read 2A or 2B) followed by a two-digit key — 15 characters (13 without the key, to compute it).",
             "valid_nir": "Check key valid",
             "invalid_nir": "Check key invalid: this is not a well-formed NIR — a wrong digit or a made-up number",
             "nir_parts": "{sex} · born {month}/{year} · département or country {dept}",
@@ -436,6 +438,7 @@ CHROME = {
             "valid_rib": "Valid RIB key",
             "invalid_rib": "Invalid RIB key: the account, branch or bank code was mistyped or altered",
             "computed_rib": "Computed RIB key: {key}",
+            "computed_nir": "Computed key for these 13 characters: {key}",
             "rib_parts": "Bank {bank} · Branch {branch} · Account {account}",
             "rib_key_expected": "Expected key for this account: {expected}",
             "rib_iban": "Matching IBAN: {iban}",
@@ -452,6 +455,7 @@ CHROME = {
             "mrz_field_expiry": "Expiry date",
             "mrz_field_personal": "Optional data",
             "mrz_field_composite": "Overall check",
+            "mrz_expected": "expected check digit: {digit}",
             "reminder_mrz": "Valid check digits only prove the MRZ is consistent: the algorithm is public, and a careful forger can recompute them. Compare the MRZ with the name and dates printed on the document too.",
             "reminder_nir": "A valid key only proves the number is well-formed — not that it was ever assigned, nor that it belongs to the person named on the document.",
             "reminder": "A valid check digit only proves the number is well-formed — not that the account or company exists, nor that it belongs to whoever issued the document.",
@@ -1007,11 +1011,11 @@ GUIDES: dict[str, list[Guide]] = {
             audience="method",
             modified="2026-12-14",
             counterpart="how-to-tell-if-a-pdf-was-modified",
-            title="Savoir si un PDF a été modifié",
+            title="Comment savoir si un PDF a été modifié : les traces à lire",
             description=(
-                "Un PDF garde la trace de ses enregistrements : révisions "
-                "incrémentales, objets fantômes, métadonnées XMP. Où regarder pour "
-                "savoir si un fichier a été retouché."
+                "Révisions, dates, logiciel, objets fantômes : les "
+                "traces qu'un PDF retouché garde dans le fichier, comment les lire "
+                "vous-même et les vérifier gratuitement."
             ),
             heading="Comment savoir si un PDF a été modifié",
             intro=(
@@ -3452,11 +3456,11 @@ GUIDES: dict[str, list[Guide]] = {
             audience="method",
             modified="2026-12-14",
             counterpart="savoir-si-un-pdf-a-ete-modifie",
-            title="How to tell if a PDF was modified",
+            title="How to Tell If a PDF Has Been Edited (Free Check)",
             description=(
-                "A PDF keeps a record of its successive saves: incremental "
-                "revisions, ghost objects, two sets of metadata. Where to look to "
-                "find out whether a file was edited."
+                "Incremental revisions, dates, software, ghost objects: the traces "
+                "an edited PDF keeps inside the file, how to read them yourself, "
+                "and how to check one for free."
             ),
             heading="How to tell whether a PDF has been modified",
             intro=(
@@ -5726,17 +5730,18 @@ TOOLS: dict[str, list[Tool]] = {
             guides=["verifier-un-bulletin-de-salaire", "verifier-un-justificatif-de-domicile"],
             kind="nir",
             counterpart="french-social-security-number-checker",
-            title="Vérifier la clé d'un numéro de sécurité sociale (NIR)",
+            title="Calcul et vérification de la clé NIR (sécurité sociale)",
             description=(
-                "Vérifiez la clé d'un numéro de sécurité sociale français (13 chiffres "
-                "+ clé, Corse 2A/2B comprise). Le numéro reste dans votre navigateur, "
-                "rien n'est envoyé."
+                "Calculez ou vérifiez la clé d'un numéro de sécurité sociale (NIR) : "
+                "13 chiffres, Corse 2A/2B comprise. Gratuit, le numéro reste dans "
+                "votre navigateur."
             ),
             heading="Vérifier un numéro de sécurité sociale",
             intro=(
                 "Collez un numéro de sécurité sociale tel qu'il figure sur un bulletin "
                 "de salaire ou une attestation : l'outil recalcule sa clé à deux "
-                "chiffres et décode ce que les 13 premiers chiffres disent. Il s'agit "
+                "chiffres et décode ce que les 13 premiers chiffres disent. Sans la "
+                "clé, il la calcule à partir des 13 premiers caractères. Il s'agit "
                 "d'une donnée personnelle : tout se calcule dans votre navigateur, "
                 "le numéro n'est envoyé nulle part."
             ),
@@ -5811,11 +5816,11 @@ TOOLS: dict[str, list[Tool]] = {
             kind="mrz",
             counterpart="mrz-checker",
             modified="2026-11-11",
-            title="Vérifier la MRZ d'une carte d'identité ou d'un passeport",
+            title="Vérifier et calculer la MRZ d'un passeport ou d'une carte",
             description=(
-                "Contrôlez gratuitement les chiffres de contrôle de la MRZ d'un "
-                "passeport ou d'une carte d'identité, ancienne ou nouvelle. Le "
-                "calcul reste dans votre navigateur."
+                "Contrôlez gratuitement chaque chiffre de contrôle de la MRZ d'un "
+                "passeport ou d'une carte d'identité, ancienne ou nouvelle, et voyez "
+                "celui attendu."
             ),
             heading="Vérifier une MRZ",
             intro=(
@@ -6260,17 +6265,18 @@ TOOLS: dict[str, list[Tool]] = {
             guides=["how-to-verify-a-pay-slip", "how-to-verify-a-proof-of-address"],
             kind="nir",
             counterpart="verifier-un-numero-de-securite-sociale",
-            title="French social security number (NIR) key checker",
+            title="French NIR Key Calculator and Checker (Social Security)",
             description=(
-                "Check the two-digit key of a French social security number (13 digits "
-                "plus key, Corsica's 2A/2B included). The number stays in your "
-                "browser: nothing is sent."
+                "Compute or check the two-digit key of a French social security number "
+                "(NIR), Corsica's 2A/2B included. Free; the number stays in your "
+                "browser."
             ),
             heading="Check a French social security number",
             intro=(
                 "Paste a French social security number as printed on a pay slip or a "
                 "certificate: the tool recomputes its two-digit key and decodes what the "
-                "first 13 digits say. This is personal data: everything is computed in "
+                "first 13 digits say. Without the key, it computes it from the first 13 "
+                "characters. This is personal data: everything is computed in "
                 "your browser and the number is not sent anywhere."
             ),
             placeholder="1 85 05 78 006 084 91",
@@ -6341,11 +6347,10 @@ TOOLS: dict[str, list[Tool]] = {
             kind="mrz",
             counterpart="verifier-une-mrz",
             modified="2026-11-11",
-            title="MRZ Checker for Passports and ID Cards",
+            title="MRZ Checker and Check Digit Calculator (Passport, ID)",
             description=(
-                "Check the check digits in the MRZ of a passport or an ID card, "
-                "including both French ID card formats. Free; the calculation "
-                "stays in your browser."
+                "Free MRZ checker for passports and ID cards: each check digit is "
+                "recomputed and the expected one shown. Nothing leaves your browser."
             ),
             heading="MRZ checker",
             intro=(
