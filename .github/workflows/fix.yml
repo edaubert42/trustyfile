@@ -1,0 +1,114 @@
+# Fixer agent: when the reviewer (review.yml) posts `Verdict: changes needed` on a feat/ or fix/
+# PR of this repository, Claude fixes the findings and pushes, which starts a new review.
+# 1st time Sonnet fixes, 2nd time the PR becomes `hard` and Opus fixes (the reviewer too),
+# 3rd time the agents stop and hand over to the owner.
+name: fix
+
+on:
+  issue_comment: # runs main's version of this file only; the job is limited to claude[bot]'s verdicts
+    types: [created]
+
+concurrency:
+  group: fix-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+# A command left running in the background ends the agent's turn before it reports.
+env:
+  CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+
+jobs:
+  fix:
+    if: >-
+      github.event.issue.pull_request
+      && github.event.comment.user.login == 'claude[bot]'
+      && startsWith(github.event.comment.body, 'Verdict: changes needed')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+    steps:
+      - name: Which PR, and how many failed verdicts
+        id: pr
+        run: |
+          pr_json=$(gh pr view "$PR" --repo "$REPO" --json state,isCrossRepository,headRefName)
+          branch=$(jq -r .headRefName <<<"$pr_json")
+          count=$(gh api --paginate --slurp "repos/$REPO/issues/$PR/comments" \
+            | jq 'add | map(select(.user.login == "claude[bot]" and (.body | startswith("Verdict: changes needed")))) | length')
+          go=false
+          if [ "$(jq -r .state <<<"$pr_json")" = OPEN ] && [ "$(jq -r .isCrossRepository <<<"$pr_json")" = false ] \
+            && [[ "$branch" == feat/* || "$branch" == fix/* ]]; then
+            go=true
+          fi
+          echo "Branch $branch, failed verdict number $count, go=$go."
+          { echo "branch=$branch"; echo "count=$count"; echo "go=$go"; } >> "$GITHUB_OUTPUT"
+
+      - name: Third failed review, hand over to the owner
+        if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count >= 3
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh pr comment "$PR" --repo "$REPO" --body "Third failed review: the agents stop here. @$OWNER, this one needs you."
+
+      - name: Second failed review, escalate to hard
+        if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count == 2
+        run: gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=hard"
+
+      - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ steps.pr.outputs.branch }}
+          fetch-depth: 0
+
+      # The production image's system libraries (Dockerfile), so the agent can run the tests.
+      - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-fra libdmtx0t64
+          pip install -q -r requirements-dev.txt
+
+      - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
+        uses: anthropics/claude-code-action@e5812cd75691ca7bbfc57c0ecf4441db3a1ab7dd # v1.0.281
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allow_fork_prs: "false"
+          allowed_bots: claude[bot]
+          restrict_untrusted_prs: "false"
+          # Sonnet at medium after the first failed review, Opus at high after the second.
+          claude_args: |
+            --model ${{ steps.pr.outputs.count == 2 && 'claude-opus-5-5' || 'claude-sonnet-5-5' }}
+            --effort ${{ steps.pr.outputs.count == 2 && 'high' || 'medium' }}
+            --max-turns 50
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+          prompt: |
+            You are the fixer agent of ${{ github.repository }}. The reviewer asked for changes on
+            PR #${{ github.event.issue.number }}, branch `${{ steps.pr.outputs.branch }}`, which you have checked out.
+
+            1. Read the review with `gh pr view ${{ github.event.issue.number }} --comments` (and its inline
+               comments in `gh pr view ${{ github.event.issue.number }} --json reviews`), the PR description, and CLAUDE.md.
+            2. Make the smallest fix for every blocking finding of the latest verdict. If you disagree with one,
+               say why in a PR comment instead of changing the code. Never delete or weaken a test or a check,
+               and never soften a detection rule so that a known forgery leaves the SUSPICIOUS band.
+            3. Iterate with targeted tests (`python -m pytest -q --tb=short <path>`), then run the whole suite
+               once at the end (`python -m pytest tests/ -q --tb=short`). The private corpus is not here: its
+               tests skip, and the `corpus` CI check runs them after your push.
+            4. Commit with a message starting with `Fix review:` and push. The push starts a new review.
+               Never close or merge a PR.
+            5. If you cannot fix a finding, say which one and why in a PR comment, then stop.
+               Never end without a push or a comment.
+
+            This repository and its comments are public. Never quote a file name or path from the corpus
+            (samples/), nor text read from a document. Name no competing product.
