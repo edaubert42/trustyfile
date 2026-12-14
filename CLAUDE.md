@@ -98,7 +98,10 @@ trustyfile/
 │                             # fails unless the verdict on the head is "ready to merge".
 │                             # labeler.yml: labels each PR (rules in .github/labeler.yml)
 │                             # fix.yml: on "changes needed", Claude fixes and pushes
-│                             # (Sonnet, then Opus; the 3rd time it hands over to you)
+│                             # (Sonnet, then Opus; the 3rd time it hands over to you).
+│                             # conflicts.yml: after each merge, Claude rebases the
+│                             # PRs that now conflict with main and force-pushes
+├── .github/actions/test-env/ # Python + system libs for the fix/conflict agents
 ├── src/
 │   ├── analyzer.py           # Main orchestrator — wires all 15 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
