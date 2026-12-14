@@ -247,6 +247,9 @@ for _route, _name in PUBLIC_FILES.items():
 # --- Landing ------------------------------------------------------------------
 
 
+LANDING_PATHS = {"fr": "/?lang=fr", "en": "/en"}
+
+
 def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
     lang = resolve_lang(request, path_lang)
     return _page(
@@ -254,6 +257,9 @@ def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
         lang,
         head=_landing_head(lang),
         themable=True,
+        # Real addresses, not ?lang=: crawlers would index /?lang=en, /en?lang=fr...
+        # as duplicates. FR keeps ?lang=fr: bare / follows the browser's language.
+        lang_urls=LANDING_PATHS,
         guides=GUIDES.get(lang, []),
         tools=TOOLS.get(lang, []),
         demo_available=DEMO_PDF.exists(),

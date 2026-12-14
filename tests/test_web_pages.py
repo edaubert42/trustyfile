@@ -103,7 +103,9 @@ def test_header_links_the_guides_tools_api_and_the_other_language(client):
     assert 'href="/api/docs"' in page
     # The current language is plain text, the other one a link.
     assert '<span aria-current="true">EN</span>' in page
-    assert '<a href="?lang=fr" hreflang="fr" lang="fr">FR</a>' in page
+    assert '<a href="/?lang=fr" hreflang="fr" lang="fr">FR</a>' in page
+    assert '<a href="/en" hreflang="en" lang="en">EN</a>' in client.get("/").text
+    assert "?lang=en" not in client.get("/").text
 
 
 def test_theme_toggle_only_on_pages_that_opt_in():
