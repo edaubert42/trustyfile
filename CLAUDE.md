@@ -385,6 +385,7 @@ pytest tests/ --cov=src --cov-report=html
 
 ## Current Phase
 
+
 Phases 1-5 are largely shipped. The MVP is deployed (Railway, behind Caddy),
 15 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
 on every push (~2450 locally with the corpus). Phase 8 (detection depth) is
