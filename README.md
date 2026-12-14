@@ -224,7 +224,7 @@ for module_result in result.modules:
 trustyfile/
 ├── Dockerfile, railway.json  # The image production and CI both run
 ├── Caddyfile, start.sh        # Deployment: Caddy in front of one uvicorn process
-├── public/                   # Files served as they are: guides/, tools/ (generated),
+├── public/                   # Files served as they are: guides/, tools/, legal/ (generated),
 │                             # static/ (icons, sample PDF), sitemap.xml, robots.txt
 ├── src/
 │   ├── web/                  # The website
@@ -233,7 +233,7 @@ trustyfile/
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
 │   │   ├── templates/, static/   # Jinja templates, stylesheets (app.css + one per page), script
 │   │   └── views/            # Pure functions (data, lang) -> HTML
-│   ├── site/                 # Generator of the guides and tools pages, and the header
+│   ├── site/                 # Generator of the guides, tools and legal pages, and the header
 │   │                         # and footer every page shares (chrome.py)
 │   ├── analyzer.py           # Main orchestrator (per-module crash isolation)
 │   ├── intake.py, pipeline.py, batch.py  # Upload limits, shared temp file, batch items

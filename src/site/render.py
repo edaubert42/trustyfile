@@ -2,7 +2,7 @@
 Render the static pages from the site's content.
 
 Guides (/guides, /en/guides), the crawler landing pages (seo-*.html), the
-checker tools (/outils, /en/tools), sitemap.xml and llms.txt. `build()`
+checker tools (/outils, /en/tools), the legal pages, sitemap.xml and llms.txt. `build()`
 returns every generated file as {path: content} without writing anything;
 `scripts/build_guides.py` is the command that writes them.
 
@@ -20,6 +20,7 @@ from pathlib import Path
 from src.site.assets import CHECKSUM_JS, STYLESHEET, TOOL_GLUE_JS
 from src.site.chrome import (
     HEAD_TAGS,
+    LEGAL_PATHS,
     PRICING_MODIFIED,
     PRICING_PATHS,
     THEME_SCRIPT,
@@ -35,8 +36,10 @@ from src.site.content import (
     SITE,
     TOOLS,
     Guide,
+    Section,
     Tool,
 )
+from src.site.legal import LEGAL_PAGES, LegalPage
 
 _MONTHS = {
     "fr": [
@@ -263,6 +266,41 @@ def _key_points_html(lang: str, points: list[str]) -> list[str]:
     return lines
 
 
+def _sections_html(sections: list[Section]) -> list[str]:
+    """Each section as an anchored <h2>, its paragraphs, then its bullets."""
+    parts = []
+    for section in sections:
+        anchor = _slugify_heading(section.heading)
+        parts.append(f'    <h2 id="{anchor}">{html.escape(section.heading)}</h2>')
+        for paragraph in section.paragraphs:
+            parts.append(f"    <p>{paragraph}</p>")
+        if section.bullets:
+            parts.append("    <ul>")
+            for bullet in section.bullets:
+                parts.append(f"        <li>{bullet}</li>")
+            parts.append("    </ul>")
+    return parts
+
+
+def render_legal(lang: str, page: LegalPage) -> str:
+    """Render the legal notice or the privacy page (src/site/legal.py)."""
+    other_lang = "en" if lang == "fr" else "fr"
+    canonical = SITE + LEGAL_PATHS[lang][page.key]
+    other = SITE + LEGAL_PATHS[other_lang][page.key]
+    alternates = {lang: canonical, other_lang: other,
+                  "x-default": canonical if lang == "fr" else other}
+    parts = [
+        _head(lang=lang, title=page.title, description=page.description,
+              canonical=canonical, alternates=alternates, json_ld=[], og_type="website"),
+        _nav(lang, LEGAL_PATHS[other_lang][page.key]),
+        f"    <h1>{html.escape(page.heading)}</h1>",
+        f"    {_updated_line(lang, page.modified)}",
+    ]
+    parts.extend(_sections_html(page.sections))
+    parts.append(_footer(lang))
+    return "\n".join(parts)
+
+
 def render_guide(lang: str, guide: Guide) -> str:
     """Render one guide page to a complete HTML document."""
     chrome = CHROME[lang]
@@ -362,16 +400,7 @@ def render_guide(lang: str, guide: Guide) -> str:
             )
         parts.append("    </ol>")
 
-    for section in guide.sections:
-        anchor = _slugify_heading(section.heading)
-        parts.append(f'    <h2 id="{anchor}">{html.escape(section.heading)}</h2>')
-        for paragraph in section.paragraphs:
-            parts.append(f"    <p>{paragraph}</p>")
-        if section.bullets:
-            parts.append("    <ul>")
-            for bullet in section.bullets:
-                parts.append(f"        <li>{bullet}</li>")
-            parts.append("    </ul>")
+    parts.extend(_sections_html(guide.sections))
 
     # The guide's own FAQ, phrased the way people ask an assistant ("Does a
     # valid IBAN prove...?"). Same component and look as the hub's FAQ.
@@ -892,6 +921,10 @@ def build() -> dict[Path, str]:
             pages[OUTPUT_DIR / lang / f"{guide.slug}.html"] = render_guide(lang, guide)
         for tool in TOOLS[lang]:
             pages[ROOT / "public" / "tools" / lang / f"{tool.slug}.html"] = render_tool(lang, tool)
+        # Caddy serves public/legal/<path>.html at <path> (/en/privacy -> en/privacy.html).
+        for page in LEGAL_PAGES[lang]:
+            path = LEGAL_PATHS[lang][page.key].lstrip("/")
+            pages[ROOT / "public" / "legal" / f"{path}.html"] = render_legal(lang, page)
     # The same validators the pages inline, as a Node module for the parity
     # test (tests/test_checksum_vectors.py). Not served by Caddy.
     pages[ROOT / "public" / "tools" / "checksums.js"] = CHECKSUM_JS

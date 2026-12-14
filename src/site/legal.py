@@ -1,0 +1,292 @@
+"""The legal notice and the privacy page, FR and EN, as plain data.
+
+Rendered by src/site/render.py (render_legal) into public/legal/, served by
+Caddy at the paths in chrome.LEGAL_PATHS. The publisher is a private
+individual using the anonymity LCEN art. 1-1 II allows: the host's details
+and a contact address, the identity being known to the host.
+
+Every statement about data must stay true to the code: documents in memory
+only (src/web/store.py), what may leave the server (src/modules/external.py,
+src/web/virustotal.py, the disclaimer_api string), the feedback columns
+(src/feedback.py), the API-key columns (src/api_keys.py).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from src.site.content import Section
+
+CONTACT = '<a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a>'
+HOST = (
+    "Railway Corporation, 548 Market St, Suite 68956, San Francisco, CA 94104, "
+    "États-Unis / United States. (415) 707-7675, team@railway.com"
+)
+
+
+@dataclass
+class LegalPage:
+    """One legal page in one language; `key` pairs it with its translation."""
+
+    key: str  # "legal" or "privacy", the key into chrome.LEGAL_PATHS
+    title: str
+    description: str
+    heading: str
+    sections: list[Section]
+    modified: str = "2026-12-14"
+
+
+LEGAL_PAGES: dict[str, list[LegalPage]] = {
+    "fr": [
+        LegalPage(
+            key="legal",
+            title="Mentions légales | TrustyFile",
+            description=(
+                "Mentions légales de trustyfile.com : éditeur, hébergeur, contact, "
+                "propriété intellectuelle et portée des résultats d'analyse."
+            ),
+            heading="Mentions légales",
+            sections=[
+                Section(
+                    heading="Éditeur",
+                    paragraphs=[
+                        "Le site trustyfile.com est édité par un particulier, à titre "
+                        "non professionnel. Comme le permet l'article 1-1 de la loi "
+                        "n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie "
+                        "numérique, ses éléments d'identification ont été communiqués "
+                        "à l'hébergeur.",
+                        f"Contact : {CONTACT}",
+                    ],
+                ),
+                Section(heading="Hébergeur", paragraphs=[HOST]),
+                Section(
+                    heading="Propriété intellectuelle",
+                    paragraphs=[
+                        "Les textes, le code et les éléments graphiques du site sont "
+                        "protégés. Toute reproduction demande une autorisation écrite.",
+                    ],
+                ),
+                Section(
+                    heading="Portée des résultats",
+                    paragraphs=[
+                        "TrustyFile estime un risque à partir de ce que contient le "
+                        "fichier. Ce n'est ni une expertise ni une preuve : un "
+                        "résultat ne garantit pas qu'un document est authentique ou "
+                        "faux. En cas de doute, vérifiez auprès de l'émetteur du "
+                        "document.",
+                    ],
+                ),
+            ],
+        ),
+        LegalPage(
+            key="privacy",
+            title="Confidentialité et données personnelles | TrustyFile",
+            description=(
+                "Ce que TrustyFile fait de vos documents et de vos données : "
+                "analyse en mémoire, rien sur disque, mesure d'audience sans cookie, "
+                "vos droits."
+            ),
+            heading="Confidentialité",
+            sections=[
+                Section(
+                    heading="Responsable",
+                    paragraphs=[
+                        "L'éditeur du site (voir les mentions légales). Pour toute "
+                        f"question ou demande : {CONTACT}",
+                    ],
+                ),
+                Section(
+                    heading="Les documents que vous analysez",
+                    paragraphs=[
+                        "Un document déposé est analysé en mémoire et n'est jamais "
+                        "écrit sur disque. Il est effacé après 15 minutes sans "
+                        "consultation de son résultat, et au plus tard une heure "
+                        "après l'envoi. Il ne sert à rien d'autre que l'analyse que "
+                        "vous avez demandée.",
+                        "Pendant l'analyse, seuls ces éléments peuvent quitter le "
+                        "serveur, pour être vérifiés :",
+                    ],
+                    bullets=[
+                        "les numéros SIREN et SIRET trouvés dans le document, envoyés "
+                        "à l'annuaire public des entreprises (api.gouv.fr) ;",
+                        "les numéros de TVA, envoyés au service VIES de la Commission "
+                        "européenne ;",
+                        "l'empreinte SHA-256 du fichier, envoyée à VirusTotal. Le "
+                        "fichier lui-même n'est jamais envoyé.",
+                    ],
+                ),
+                Section(
+                    heading="Vos avis",
+                    paragraphs=[
+                        "Quand vous donnez votre avis sur un résultat, nous gardons "
+                        "le vote, le verdict, le type de document, la langue et, si "
+                        "vous en écrivez un, votre commentaire. Ni nom, ni fichier. "
+                        "Ces avis servent à améliorer l'analyse.",
+                    ],
+                ),
+                Section(
+                    heading="Clés API",
+                    paragraphs=[
+                        "Pour une clé API, nous gardons le nom et l'adresse e-mail "
+                        "donnés à sa création, et le nombre d'analyses faites chaque "
+                        "mois pour appliquer le quota. La clé elle-même n'est pas "
+                        "conservée : seulement ses premiers caractères et une empreinte.",
+                    ],
+                ),
+                Section(
+                    heading="Mesure d'audience",
+                    paragraphs=[
+                        "Le site utilise Umami, hébergé dans l'Union européenne, pour "
+                        "compter les visites. Umami ne dépose aucun cookie et ne suit "
+                        "pas les visiteurs d'un site à l'autre : aucun consentement "
+                        "n'est donc demandé.",
+                    ],
+                ),
+                Section(
+                    heading="Hébergement",
+                    paragraphs=[
+                        "Le site est hébergé par Railway Corporation, société "
+                        "américaine. Comme tout hébergeur, elle tient des journaux "
+                        "techniques, qui contiennent l'adresse IP, pour faire "
+                        "fonctionner et protéger le service.",
+                    ],
+                ),
+                Section(
+                    heading="Base légale et vos droits",
+                    paragraphs=[
+                        "L'analyse est faite parce que vous la demandez ; les avis et "
+                        "la mesure d'audience reposent sur l'intérêt légitime à "
+                        "améliorer le service.",
+                        "Vous pouvez demander l'accès à vos données, leur "
+                        f"rectification ou leur effacement, ou vous y opposer : {CONTACT}. "
+                        "Vous pouvez aussi saisir la "
+                        '<a href="https://www.cnil.fr">CNIL</a>.',
+                    ],
+                ),
+            ],
+        ),
+    ],
+    "en": [
+        LegalPage(
+            key="legal",
+            title="Legal Notice | TrustyFile",
+            description=(
+                "Legal notice of trustyfile.com: publisher, host, contact, "
+                "intellectual property and what an analysis result does and does "
+                "not mean."
+            ),
+            heading="Legal notice",
+            sections=[
+                Section(
+                    heading="Publisher",
+                    paragraphs=[
+                        "trustyfile.com is published by a private individual, on a "
+                        "non-professional basis. As article 1-1 of French law "
+                        "no. 2004-575 of 21 June 2004 (LCEN) allows, their identity "
+                        "has been given to the host.",
+                        f"Contact: {CONTACT}",
+                    ],
+                ),
+                Section(heading="Host", paragraphs=[HOST]),
+                Section(
+                    heading="Intellectual property",
+                    paragraphs=[
+                        "The site's texts, code and graphics are protected. Any "
+                        "reproduction requires written permission.",
+                    ],
+                ),
+                Section(
+                    heading="What a result means",
+                    paragraphs=[
+                        "TrustyFile estimates a risk from what the file contains. "
+                        "It is neither an expert opinion nor proof: a result does not "
+                        "guarantee that a document is genuine or forged. When in "
+                        "doubt, check with the document's issuer.",
+                    ],
+                ),
+            ],
+        ),
+        LegalPage(
+            key="privacy",
+            title="Privacy Policy | TrustyFile",
+            description=(
+                "What TrustyFile does with your documents and data: analysed in "
+                "memory, nothing written to disk, cookieless analytics, and your "
+                "rights."
+            ),
+            heading="Privacy",
+            sections=[
+                Section(
+                    heading="Controller",
+                    paragraphs=[
+                        "The site's publisher (see the legal notice). For any "
+                        f"question or request: {CONTACT}",
+                    ],
+                ),
+                Section(
+                    heading="The documents you analyse",
+                    paragraphs=[
+                        "An uploaded document is analysed in memory and never "
+                        "written to disk. It is deleted after 15 minutes without its "
+                        "result being viewed, and at most one hour after upload. It "
+                        "is used for nothing but the analysis you asked for.",
+                        "During the analysis, only these may leave the server, to be "
+                        "checked:",
+                    ],
+                    bullets=[
+                        "SIREN and SIRET numbers found in the document, sent to the "
+                        "French public company register (api.gouv.fr);",
+                        "VAT numbers, sent to the European Commission's VIES service;",
+                        "the file's SHA-256 fingerprint, sent to VirusTotal. The file "
+                        "itself is never sent.",
+                    ],
+                ),
+                Section(
+                    heading="Your feedback",
+                    paragraphs=[
+                        "When you rate a result, we keep the vote, the verdict, the "
+                        "document type, the language and, if you write one, your "
+                        "comment. No name, no file. Feedback is used to improve the "
+                        "analysis.",
+                    ],
+                ),
+                Section(
+                    heading="API keys",
+                    paragraphs=[
+                        "For an API key, we keep the name and email address given "
+                        "when it was created, and the number of analyses run each "
+                        "month to apply the quota. The key itself is not stored: only "
+                        "its first characters and a fingerprint.",
+                    ],
+                ),
+                Section(
+                    heading="Analytics",
+                    paragraphs=[
+                        "The site counts visits with Umami, hosted in the European "
+                        "Union. Umami sets no cookie and does not follow visitors "
+                        "across sites, so no consent is asked.",
+                    ],
+                ),
+                Section(
+                    heading="Hosting",
+                    paragraphs=[
+                        "The site is hosted by Railway Corporation, a US company. "
+                        "Like any host, it keeps technical logs, which include IP "
+                        "addresses, to run and protect the service.",
+                    ],
+                ),
+                Section(
+                    heading="Legal basis and your rights",
+                    paragraphs=[
+                        "The analysis is run because you ask for it; feedback and "
+                        "analytics rest on the legitimate interest in improving the "
+                        "service.",
+                        "You may ask to access, correct or erase your data, or object "
+                        f"to its use: {CONTACT}. You may also complain to the French "
+                        'data protection authority, the <a href="https://www.cnil.fr">CNIL</a>.',
+                    ],
+                ),
+            ],
+        ),
+    ],
+}

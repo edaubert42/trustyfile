@@ -152,6 +152,7 @@ trustyfile/
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │                         # content.py (data), assets.py (CSS/JS), render.py,
 │   │                         # chrome.py (header + footer of EVERY page: app, guides, API)
+│   │                         # legal.py (legal notice + privacy page, FR/EN)
 │   ├── modules/              # 15 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B
@@ -181,7 +182,7 @@ trustyfile/
 │       ├── pdf_extractor.py  # PDF text/image extraction
 │       └── ocr.py            # OCR of scanned IDs only: MRZ (eng), issuance date (fra)
 ├── public/                   # Files Caddy serves as they are
-│   ├── guides/, tools/       # GENERATED pages (fr/, en/) — do not hand-edit;
+│   ├── guides/, tools/, legal/  # GENERATED pages (fr/, en/) — do not hand-edit;
 │   │                         # edit src/site/, then run
 │   │                         # python scripts/build_guides.py
 │   ├── static/               # Icons, og image, the sample PDF (demo/)

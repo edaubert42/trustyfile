@@ -635,7 +635,8 @@ def test_internal_links_resolve_to_generated_files():
                 # Not a generated section: an app route (the landing pages, the
                 # API docs, the pricing pages in the shared header) or a static asset.
                 app_routes = ("/", "/en", "/api/docs", "/tarifs", "/en/pricing")
-                assert href in app_routes or "." in href.rsplit("/", 1)[-1], href
+                legal_routes = {p for paths in chrome.LEGAL_PATHS.values() for p in paths.values()}
+                assert href in app_routes or href in legal_routes or "." in href.rsplit("/", 1)[-1], href
     assert not broken, broken
 
 
