@@ -509,7 +509,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="reperer-un-faux-dossier-de-location",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-une-mrz", "verifier-un-numero-de-securite-sociale", "verifier-un-siret"],
             counterpart="how-to-spot-a-fake-rental-application",
             title="Repérer un faux dossier de location",
@@ -552,7 +552,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Les pièces qu'un bailleur peut demander",
                     paragraphs=[
-                        "La liste est fermée : le décret n° 2015-1437 fixe ce "
+                        "La liste est fermée : <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">le décret n° 2015-1437</a> fixe ce "
                         "qu'un bailleur peut exiger d'un candidat et de sa "
                         "caution. On y trouve une pièce d'identité, un justificatif "
                         "de domicile, des justificatifs d'activité professionnelle "
@@ -684,7 +684,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="verifier-une-facture-falsifiee",
             audience="business",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="how-to-spot-a-tampered-invoice",
             tools=["verifier-un-siret", "verifier-un-numero-de-tva", "verifier-un-siren"],
             title="Vérifier si une facture a été falsifiée",
@@ -753,7 +753,7 @@ GUIDES: dict[str, list[Guide]] = {
                     paragraphs=[
                         "Le format PDF permet d'enregistrer une modification "
                         "<em>en ajoutant</em> des données à la fin du fichier plutôt "
-                        "qu'en le réécrivant : c'est la mise à jour incrémentale. "
+                        "qu'en le réécrivant : c'est <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">la mise à jour incrémentale</a>. "
                         "L'état précédent reste physiquement présent dans le "
                         "fichier.",
                         "Conséquence directe : sur un document à plusieurs "
@@ -859,7 +859,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="verifier-un-justificatif-de-domicile",
             audience="individuals",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="how-to-verify-a-proof-of-address",
             title="Vérifier un justificatif de domicile",
             description=(
@@ -962,6 +962,12 @@ GUIDES: dict[str, list[Guide]] = {
                 ),
                 Section(
                     heading="Contrôles de cohérence non techniques",
+                    paragraphs=[
+                        "Pour une demande de carte d'identité ou de passeport, un "
+                        "justificatif sécurisé par un code 2D-Doc ne peut pas être "
+                        "refusé : voir la fiche "
+                        "<a href=\"https://www.service-public.fr/particuliers/vosdroits/F14807\">service-public.fr</a>.",
+                    ],
                     bullets=[
                         "La date de facture est-elle bien dans la fenêtre exigée "
                         "(souvent trois mois) ?",
@@ -999,7 +1005,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="savoir-si-un-pdf-a-ete-modifie",
             audience="method",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="how-to-tell-if-a-pdf-was-modified",
             title="Savoir si un PDF a été modifié",
             description=(
@@ -1042,7 +1048,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "Quand un logiciel enregistre une modification, il peut "
                         "réécrire tout le fichier, ou bien ajouter les objets "
                         "modifiés à la fin en laissant intact ce qui précède. Le "
-                        "second mode — la mise à jour incrémentale — est le mode par "
+                        "second mode — <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">la mise à jour incrémentale</a> — est le mode par "
                         "défaut de plusieurs éditeurs, et c'est une aubaine pour "
                         "l'analyse : chaque révision est un instantané conservé.",
                         "Un fichier à trois révisions a donc été enregistré trois "
@@ -1138,7 +1144,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="2d-doc-verifier-un-document-officiel",
             audience="method",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="2d-doc-verifying-official-documents",
             title="2D-Doc : vérifier un document officiel français",
             description=(
@@ -1178,7 +1184,7 @@ GUIDES: dict[str, list[Guide]] = {
                     heading="Ce qu'est un 2D-Doc",
                     paragraphs=[
                         "Le 2D-Doc est un code-barres bidimensionnel, au format "
-                        "DataMatrix, défini par l'ANTS (Agence nationale des titres "
+                        "DataMatrix, <a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">défini par l'ANTS</a> (Agence nationale des titres "
                         "sécurisés). On le trouve sur les avis d'imposition, les "
                         "bulletins de salaire, les attestations de la Sécurité "
                         "sociale, les justificatifs de domicile de certains "
@@ -1268,7 +1274,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="verifier-un-bulletin-de-salaire",
             audience="individuals",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-un-numero-de-securite-sociale"],
             counterpart="how-to-verify-a-pay-slip",
             title="Vérifier un bulletin de salaire",
@@ -1375,7 +1381,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Vérifier l'employeur",
                     paragraphs=[
-                        "Le bulletin mentionne obligatoirement le SIRET de "
+                        "Le bulletin <a href=\"https://www.service-public.fr/particuliers/vosdroits/F559\">mentionne obligatoirement</a> le SIRET de "
                         "l'employeur, le code APE et la convention collective. "
                         "Tout cela se contrôle de l'extérieur :",
                     ],
@@ -1428,7 +1434,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="verifier-un-releve-bancaire",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-un-iban"],
             counterpart="how-to-verify-a-bank-statement",
             title="Vérifier un relevé bancaire : repérer un faux",
@@ -1478,7 +1484,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "et l'attestation de bonne tenue de compte figurent parmi "
                         "les pièces qu'un bailleur ne peut pas exiger d'un candidat "
                         "ni de sa caution (loi du 6 juillet 1989, article 22-2, et "
-                        "décret n° 2015-1437). Pour vérifier les revenus d'un "
+                        "<a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">décret n° 2015-1437</a>). Pour vérifier les revenus d'un "
                         "locataire, ce sont les <a href=\"/guides/verifier-un-bulletin-"
                         "de-salaire\">bulletins de salaire</a> et l'<a href=\"/guides/"
                         "verifier-un-avis-d-imposition\">avis d'imposition</a> qui "
@@ -1587,7 +1593,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="faux-justificatif-de-virement",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-un-iban"],
             counterpart="how-to-spot-a-fake-payment-proof",
             title="Faux justificatif de virement : comment le repérer",
@@ -1697,7 +1703,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Ce que change la vérification du bénéficiaire",
                     paragraphs=[
-                        "Depuis le 9 octobre 2025, la banque de celui qui paie "
+                        "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement\">Depuis le 9 octobre 2025</a>, la banque de celui qui paie "
                         "vérifie, avant chaque virement en euros, que le nom saisi "
                         "correspond bien au titulaire de l'IBAN. Ce contrôle "
                         "protège celui qui envoie l'argent contre une erreur ou un "
@@ -1747,7 +1753,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="verifier-une-carte-d-identite",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-une-mrz"],
             counterpart="how-to-verify-an-id-card-or-passport",
             title="Vérifier une carte d'identité ou un passeport",
@@ -1827,7 +1833,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "Un passeport d'adulte est valable 10 ans, la nouvelle "
                         "carte d'identité aussi. Attention à l'ancienne carte : si "
                         "elle a été délivrée à un majeur entre le 2 janvier 2004 et "
-                        "le 31 décembre 2013, elle reste valable 15 ans, même si la "
+                        "le 31 décembre 2013, elle <a href=\"https://www.service-public.fr/particuliers/vosdroits/F35005\">reste valable 15 ans</a>, même si la "
                         "date imprimée n'en indique que 10. Une carte « périmée » de "
                         "moins de cinq ans n'est donc pas forcément un faux.",
                     ],
@@ -1891,7 +1897,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="detecter-un-faux-rib",
             audience="business",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="how-to-spot-a-fake-iban",
             tools=["verifier-un-iban"],
             title="Détecter un faux RIB ou un IBAN falsifié",
@@ -1962,7 +1968,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Confronter l'IBAN à la banque affichée",
                     paragraphs=[
-                        "Dans un IBAN français, les cinq chiffres qui suivent la "
+                        "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">Dans un IBAN français</a>, les cinq chiffres qui suivent la "
                         "clé identifient la banque, les cinq suivants le guichet. "
                         "Un RIB qui affiche le logo d'une banque mais dont le "
                         "code établissement appartient à une autre — souvent un "
@@ -2043,7 +2049,7 @@ GUIDES: dict[str, list[Guide]] = {
             audience="business",
             counterpart="supplier-bank-detail-change-fraud",
             published="2026-09-03",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-un-iban", "verifier-un-siret"],
             title="Fraude au faux fournisseur : vérifier un changement de RIB",
             description=(
@@ -2186,7 +2192,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Si le virement est déjà parti",
                     paragraphs=[
-                        "Chaque heure compte : les fonds sont généralement retirés ou "
+                        "<a href=\"https://www.cybermalveillance.gouv.fr/medias/2021/01/230602_FicheReflexe_FauxOrdresDeVirement.pdf\">Chaque heure compte</a> : les fonds sont généralement retirés ou "
                         "renvoyés à l'étranger en quelques heures ou quelques jours.",
                     ],
                     bullets=[
@@ -2248,7 +2254,7 @@ GUIDES: dict[str, list[Guide]] = {
             audience="business",
             counterpart="how-to-verify-a-kbis-extract",
             published="2026-09-03",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["verifier-un-siret", "verifier-un-siren", "verifier-un-numero-de-tva"],
             title="Vérifier un extrait Kbis : authenticité et cohérence",
             description=(
@@ -2291,7 +2297,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Ce que contient un Kbis, et ce qu'il n'est pas",
                     paragraphs=[
-                        "Un extrait Kbis mentionne la dénomination, la forme juridique, "
+                        "<a href=\"https://entreprendre.service-public.gouv.fr/vosdroits/F21000\">Un extrait Kbis mentionne</a> la dénomination, la forme juridique, "
                         "le capital, l'adresse du siège, le numéro d'identification "
                         "(SIREN) et le greffe d'immatriculation (« RCS » suivi de la "
                         "ville), le code APE, la date d'immatriculation, la durée de la "
@@ -2800,7 +2806,7 @@ GUIDES: dict[str, list[Guide]] = {
             audience="method",
             counterpart="how-trustyfile-works",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             title="Comment fonctionne TrustyFile : méthode et limites",
             description=(
                 "Ce que TrustyFile vérifie dans un PDF, comment les indices "
@@ -2904,7 +2910,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "moins probable. Une signature cryptographique est d'une autre "
                         "nature : quand un document porte un code 2D-Doc, TrustyFile "
                         "vérifie sa signature ECDSA hors ligne, avec les certificats "
-                        "publiés par l'ANTS. Une signature valide établit que les "
+                        "publiés par <a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">l'ANTS</a>. Une signature valide établit que les "
                         "données du code sont celles de l'émetteur. Le "
                         '<a href="/guides/2d-doc-verifier-un-document-officiel">guide '
                         "sur le 2D-Doc</a> détaille ce que cela prouve, et ce que cela "
@@ -2973,7 +2979,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="how-to-spot-a-fake-rental-application",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["mrz-checker", "french-social-security-number-checker", "siret-checker"],
             counterpart="reperer-un-faux-dossier-de-location",
             title="How to Spot a Fake Rental Application in France",
@@ -3015,7 +3021,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="What a landlord may ask for",
                     paragraphs=[
-                        "The list is closed: decree no. 2015-1437 sets what a "
+                        "The list is closed: <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">decree no. 2015-1437</a> sets what a "
                         "landlord may require from an applicant and their "
                         "guarantor. It includes an ID document, a proof of address, "
                         "proof of occupation (employment contract, employer "
@@ -3139,7 +3145,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="how-to-spot-a-tampered-invoice",
             audience="business",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="verifier-une-facture-falsifiee",
             tools=["siret-checker", "vat-number-checker", "siren-checker"],
             title="How to spot a tampered invoice",
@@ -3205,7 +3211,7 @@ GUIDES: dict[str, list[Guide]] = {
                     paragraphs=[
                         "The PDF format lets a program save a change by "
                         "<em>appending</em> data to the end of the file instead of "
-                        "rewriting it. This is an incremental update, and the "
+                        "rewriting it. This is <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">an incremental update</a>, and the "
                         "previous state stays physically present in the file.",
                         "The practical consequence: on a multi-revision document you "
                         "can often render the earlier version and compare. An amount "
@@ -3305,7 +3311,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="how-to-verify-a-proof-of-address",
             audience="individuals",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="verifier-un-justificatif-de-domicile",
             title="How to verify a proof of address",
             description=(
@@ -3404,6 +3410,11 @@ GUIDES: dict[str, list[Guide]] = {
                 ),
                 Section(
                     heading="Non-technical consistency checks",
+                    paragraphs=[
+                        "For an ID card or passport application, a proof of address "
+                        "secured by a 2D-Doc code cannot be refused: see the "
+                        "<a href=\"https://www.service-public.fr/particuliers/vosdroits/F14807?lang=en\">service-public.fr</a> page.",
+                    ],
                     bullets=[
                         "Is the bill date inside the required window, often three "
                         "months?",
@@ -3439,7 +3450,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="how-to-tell-if-a-pdf-was-modified",
             audience="method",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="savoir-si-un-pdf-a-ete-modifie",
             title="How to tell if a PDF was modified",
             description=(
@@ -3479,7 +3490,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "When software saves a change it can rewrite the whole file, "
                         "or append the changed objects to the end and leave "
                         "everything before untouched. The second mode — the "
-                        "incremental update — is the default in several editors, and "
+                        "<a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">incremental update</a> — is the default in several editors, and "
                         "it is a gift for analysis: every revision is a preserved "
                         "snapshot.",
                         "A file with three revisions was saved three times. Truncate "
@@ -3572,7 +3583,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="2d-doc-verifying-official-documents",
             audience="method",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="2d-doc-verifier-un-document-officiel",
             title="2D-Doc: verifying French official documents",
             description=(
@@ -3612,7 +3623,7 @@ GUIDES: dict[str, list[Guide]] = {
                     heading="What a 2D-Doc is",
                     paragraphs=[
                         "2D-Doc is a two-dimensional DataMatrix barcode specified by "
-                        "the French ANTS (national agency for secure documents). It "
+                        "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">the French ANTS</a> (national agency for secure documents). It "
                         "appears on tax notices, pay slips, social security "
                         "certificates, proof-of-address bills from some suppliers, "
                         "and assorted administrative documents.",
@@ -3698,7 +3709,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="how-to-verify-a-pay-slip",
             audience="individuals",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["french-social-security-number-checker"],
             counterpart="verifier-un-bulletin-de-salaire",
             title="How to verify a pay slip",
@@ -3804,7 +3815,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="Verify the employer",
                     paragraphs=[
-                        "A French pay slip must state the employer's company "
+                        "A French pay slip <a href=\"https://www.service-public.fr/particuliers/vosdroits/F559?lang=en\">must state</a> the employer's company "
                         "registration number (SIRET), activity code and "
                         "collective agreement. All of it can be checked from "
                         "outside:",
@@ -3856,7 +3867,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="how-to-verify-a-bank-statement",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["iban-checker"],
             counterpart="verifier-un-releve-bancaire",
             title="How to Verify a Bank Statement and Spot a Fake",
@@ -3904,7 +3915,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "certificates of good account standing are among the "
                         "documents a landlord may not require from an applicant "
                         "or their guarantor (law of 6 July 1989, article 22-2, "
-                        "and decree no. 2015-1437). To check a tenant's income, "
+                        "and <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">decree no. 2015-1437</a>). To check a tenant's income, "
                         "use the <a href=\"/en/guides/how-to-verify-a-pay-slip\">"
                         "pay slips</a> and the <a href=\"/en/guides/how-to-verify-"
                         "a-french-tax-notice\">tax notice</a>.",
@@ -4010,7 +4021,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="how-to-spot-a-fake-payment-proof",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["iban-checker"],
             counterpart="faux-justificatif-de-virement",
             title="Fake Bank Transfer Proof: How to Spot It",
@@ -4116,7 +4127,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="What Verification of Payee changes",
                     paragraphs=[
-                        "Since 9 October 2025, the payer's bank checks, before "
+                        "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement\">Since 9 October 2025</a>, the payer's bank checks, before "
                         "every euro transfer, that the name entered matches the "
                         "IBAN's holder. That protects whoever sends the money "
                         "against a mistake or fake bank details. It does not "
@@ -4164,7 +4175,7 @@ GUIDES: dict[str, list[Guide]] = {
             slug="how-to-verify-an-id-card-or-passport",
             audience="individuals",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["mrz-checker"],
             counterpart="verifier-une-carte-d-identite",
             title="How to Verify an ID Card or Passport Copy",
@@ -4240,7 +4251,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "An adult passport is valid for 10 years, and so is the new "
                         "French ID card. Beware of the old card: if it was issued "
                         "to an adult between 2 January 2004 and 31 December 2013, "
-                        "it stays valid for 15 years, even though the printed date "
+                        "it <a href=\"https://www.service-public.fr/particuliers/vosdroits/F35005?lang=en\">stays valid for 15 years</a>, even though the printed date "
                         "says 10. A card \"expired\" for less than five years is "
                         "therefore not necessarily fake.",
                     ],
@@ -4301,7 +4312,7 @@ GUIDES: dict[str, list[Guide]] = {
         Guide(
             slug="how-to-spot-a-fake-iban",
             audience="business",
-            modified="2026-11-11",
+            modified="2026-12-14",
             counterpart="detecter-un-faux-rib",
             tools=["iban-checker"],
             title="How to spot a fake IBAN on an invoice",
@@ -4370,7 +4381,7 @@ GUIDES: dict[str, list[Guide]] = {
                     heading="Match the IBAN against the displayed bank",
                     paragraphs=[
                         "The digits at the start of the account portion identify "
-                        "the bank (in a French IBAN, the five digits after the "
+                        "the bank (<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">in a French IBAN</a>, the five digits after the "
                         "check digits). A document showing one bank's logo while "
                         "the bank code belongs to another — often an online "
                         "payment institution — contradicts itself. The BIC, when "
@@ -4447,7 +4458,7 @@ GUIDES: dict[str, list[Guide]] = {
             audience="business",
             counterpart="fraude-au-faux-fournisseur-changement-de-rib",
             published="2026-09-03",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["iban-checker", "siret-checker"],
             title="Supplier bank-detail change fraud: verifying a new IBAN",
             description=(
@@ -4586,7 +4597,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="If the payment has already gone out",
                     paragraphs=[
-                        "Every hour counts: the funds are usually withdrawn or moved "
+                        "<a href=\"https://www.cybermalveillance.gouv.fr/medias/2021/01/230602_FicheReflexe_FauxOrdresDeVirement.pdf\">Every hour counts</a>: the funds are usually withdrawn or moved "
                         "abroad within hours or days.",
                     ],
                     bullets=[
@@ -4646,7 +4657,7 @@ GUIDES: dict[str, list[Guide]] = {
             audience="business",
             counterpart="verifier-un-extrait-kbis",
             published="2026-09-03",
-            modified="2026-11-11",
+            modified="2026-12-14",
             tools=["siret-checker", "siren-checker", "vat-number-checker"],
             title="How to verify a Kbis extract (French company registration)",
             description=(
@@ -4687,7 +4698,7 @@ GUIDES: dict[str, list[Guide]] = {
                 Section(
                     heading="What a Kbis contains, and what it is not",
                     paragraphs=[
-                        "A Kbis states the company name, legal form, share capital, "
+                        "<a href=\"https://entreprendre.service-public.gouv.fr/vosdroits/F21000?lang=en\">A Kbis states</a> the company name, legal form, share capital, "
                         "registered office address, identification number (SIREN) and "
                         "registering court (\"RCS\" followed by a city), APE activity "
                         "code, registration date, duration, activity, the identity and "
@@ -5178,7 +5189,7 @@ GUIDES: dict[str, list[Guide]] = {
             audience="method",
             counterpart="comment-fonctionne-trustyfile",
             published="2026-11-11",
-            modified="2026-11-11",
+            modified="2026-12-14",
             title="How TrustyFile works: method and limits",
             description=(
                 "What TrustyFile checks in a PDF, how the evidence becomes a trust "
@@ -5276,7 +5287,7 @@ GUIDES: dict[str, list[Guide]] = {
                         "cryptographic signature is different in kind: when a document "
                         "carries a 2D-Doc code, TrustyFile verifies its ECDSA "
                         "signature offline, with the certificates published by the "
-                        "French ANTS. A valid signature establishes that the data in "
+                        "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">French ANTS</a>. A valid signature establishes that the data in "
                         "the code is the issuer's. The "
                         '<a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc '
                         "guide</a> details what that proves, and what it does not.",

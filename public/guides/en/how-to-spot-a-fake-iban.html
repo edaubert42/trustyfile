@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Payment redirection fraud swaps the bank details on a real invoice. IBAN checksum, bank-code consistency, PDF tampering traces: how to check emailed details.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-spot-a-fake-iban"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to spot fake bank details</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
     <p class="intro">Payment redirection fraud is among the most expensive there is: a supplier announces "new bank details", the transfer goes to the fraudster's account, and nobody notices until the real supplier chases the unpaid invoice weeks later. The attached document is often genuine in every detail but one: the IBAN.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -242,7 +242,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>An IBAN carries its own checksum: the two digits after the country code are computed from the rest of the number (modulo 97), offline, with no database needed. A hand-edited IBAN — one digit changed to resemble the original — almost always fails this test.</p>
     <p>Mind what the test means: a <em>wrong</em> checksum condemns the document, but a <em>valid</em> one does not clear it. Fraudsters open real accounts, with real, perfectly valid IBANs.</p>
     <h2 id="match-the-iban-against-the-displayed-bank">Match the IBAN against the displayed bank</h2>
-    <p>The digits at the start of the account portion identify the bank (in a French IBAN, the five digits after the check digits). A document showing one bank's logo while the bank code belongs to another — often an online payment institution — contradicts itself. The BIC, when printed, must name the same institution.</p>
+    <p>The digits at the start of the account portion identify the bank (<a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">in a French IBAN</a>, the five digits after the check digits). A document showing one bank's logo while the bank code belongs to another — often an online payment institution — contradicts itself. The BIC, when printed, must name the same institution.</p>
     <p>A foreign IBAN for a domestic supplier is not proof of fraud, but it is a signal that alone justifies a phone check.</p>
     <h2 id="look-for-the-edit-in-the-file">Look for the edit in the file</h2>
     <p>When the fraudulent document is a genuine invoice or bank-details sheet that was modified, the evidence is the same as in <a href="/en/guides/how-to-spot-a-tampered-invoice">the tampered-invoice guide</a> — concentrated on the IBAN line:</p>

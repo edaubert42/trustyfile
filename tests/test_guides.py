@@ -664,3 +664,14 @@ def test_tool_related_guides_exist_and_are_linked(lang, tool):
 )
 def test_format_date(lang, iso, expected):
     assert render._format_date(lang, iso) == expected
+
+
+# --- Sources ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
+def test_every_guide_links_an_outside_source(lang, guide):
+    """Each guide cites at least one https source outside trustyfile.com."""
+    page = render.render_guide(lang, guide)
+    hosts = re.findall(r'<a [^>]*href="https://([^/"]+)', page)
+    assert [h for h in hosts if "trustyfile" not in h], f"{lang}/{guide.slug}: no outside source"

@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "La fraude au faux RIB détourne les virements vers l'escroc. Clé IBAN, cohérence bancaire, traces de retouche : comment vérifier un RIB reçu par e-mail.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/detecter-un-faux-rib"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment détecter un faux RIB</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
     <p class="intro">La fraude au faux RIB est l'une des plus coûteuses qui soient : un fournisseur annonce un « changement de coordonnées bancaires », le virement part vers le compte de l'escroc, et l'on s'en aperçoit des semaines plus tard, quand le vrai fournisseur relance. Le document envoyé est souvent authentique à un détail près : l'IBAN.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -242,7 +242,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Un IBAN embarque sa propre somme de contrôle : les deux chiffres après « FR » se calculent à partir du reste du numéro (modulo 97), sans réseau ni base de données. Un IBAN modifié à la main — un chiffre changé pour ressembler à l'original — échoue presque toujours ce test. La clé RIB, en fin de numéro, offre le même contrôle au format français.</p>
     <p>Attention au sens de ce test : une clé <em>fausse</em> condamne le document, mais une clé <em>valide</em> ne l'innocente pas. Les fraudeurs ouvrent de vrais comptes, avec de vrais IBAN parfaitement valides.</p>
     <h2 id="confronter-l-iban-a-la-banque-affichee">Confronter l&#x27;IBAN à la banque affichée</h2>
-    <p>Dans un IBAN français, les cinq chiffres qui suivent la clé identifient la banque, les cinq suivants le guichet. Un RIB qui affiche le logo d'une banque mais dont le code établissement appartient à une autre — souvent un établissement de paiement en ligne — se contredit lui-même. Le BIC, quand il est imprimé, doit désigner le même établissement.</p>
+    <p><a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">Dans un IBAN français</a>, les cinq chiffres qui suivent la clé identifient la banque, les cinq suivants le guichet. Un RIB qui affiche le logo d'une banque mais dont le code établissement appartient à une autre — souvent un établissement de paiement en ligne — se contredit lui-même. Le BIC, quand il est imprimé, doit désigner le même établissement.</p>
     <p>Un IBAN étranger pour un fournisseur français n'est pas une preuve de fraude, mais c'est un signal qui justifie à lui seul une vérification téléphonique.</p>
     <h2 id="chercher-la-retouche-dans-le-fichier">Chercher la retouche dans le fichier</h2>
     <p>Quand le RIB frauduleux est une facture ou un RIB authentique modifié, les indices sont ceux décrits dans <a href="/guides/verifier-une-facture-falsifiee">le guide sur les factures falsifiées</a> — concentrés sur la ligne de l'IBAN :</p>

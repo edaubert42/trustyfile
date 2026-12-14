@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-une-facture-falsifiee"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment vérifier qu&#x27;une facture n&#x27;a pas été falsifiée</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
     <p class="intro">La fraude à la facture ne demande plus de compétences particulières : un éditeur PDF gratuit suffit pour changer un montant ou un IBAN. En revanche, ces modifications laissent presque toujours des traces dans le fichier — à condition de savoir où regarder.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -245,7 +245,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Métadonnées vides</strong> sur un document prétendument émis par une grande entreprise : les chaînes de facturation industrielles remplissent ces champs.</li>
     </ul>
     <h2 id="2-compter-les-revisions-du-pdf">2. Compter les révisions du PDF</h2>
-    <p>Le format PDF permet d'enregistrer une modification <em>en ajoutant</em> des données à la fin du fichier plutôt qu'en le réécrivant : c'est la mise à jour incrémentale. L'état précédent reste physiquement présent dans le fichier.</p>
+    <p>Le format PDF permet d'enregistrer une modification <em>en ajoutant</em> des données à la fin du fichier plutôt qu'en le réécrivant : c'est <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">la mise à jour incrémentale</a>. L'état précédent reste physiquement présent dans le fichier.</p>
     <p>Conséquence directe : sur un document à plusieurs révisions, on peut souvent afficher la version antérieure et comparer. Un montant qui change entre deux révisions est l'un des rares indices proches de la preuve.</p>
     <p>Attention aux faux positifs : une signature électronique ajoute légitimement une révision, et certains formulaires administratifs en ajoutent une à chaque remplissage.</p>
     <h2 id="3-examiner-les-polices-ligne-par-ligne">3. Examiner les polices ligne par ligne</h2>
