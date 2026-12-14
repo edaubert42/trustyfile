@@ -8,8 +8,8 @@
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2D-Doc: verifying French official documents</title>
-    <meta name="description" content="The 2D-Doc barcode on tax notices, pay slips and official certificates: what it contains, what it actually proves, and why it differs from every other check.">
+    <title>2D-Doc Reader: Read and Verify a French 2D-Doc Code Online</title>
+    <meta name="description" content="Read and verify the 2D-Doc barcode on French tax notices, pay slips and certificates for free, from the PDF or a photo of the code. No app to install.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -20,8 +20,8 @@
     <link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel">
     <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel">
     <meta property="og:type" content="article">
-    <meta property="og:title" content="2D-Doc: verifying French official documents">
-    <meta property="og:description" content="The 2D-Doc barcode on tax notices, pay slips and official certificates: what it contains, what it actually proves, and why it differs from every other check.">
+    <meta property="og:title" content="2D-Doc Reader: Read and Verify a French 2D-Doc Code Online">
+    <meta property="og:description" content="Read and verify the 2D-Doc barcode on French tax notices, pay slips and certificates for free, from the PDF or a photo of the code. No app to install.">
     <meta property="og:url" content="https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents">
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -29,8 +29,8 @@
     <meta property="og:site_name" content="TrustyFile">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="2D-Doc: verifying French official documents">
-    <meta name="twitter:description" content="The 2D-Doc barcode on tax notices, pay slips and official certificates: what it contains, what it actually proves, and why it differs from every other check.">
+    <meta name="twitter:title" content="2D-Doc Reader: Read and Verify a French 2D-Doc Code Online">
+    <meta name="twitter:description" content="Read and verify the 2D-Doc barcode on French tax notices, pay slips and certificates for free, from the PDF or a photo of the code. No app to install.">
     <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
     <style>
 /* The fonts, the two themes, the page background, the header and the footer
@@ -109,8 +109,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 {
         "@context": "https://schema.org",
         "@type": "Article",
-        "headline": "2D-Doc: verifying French official documents",
-        "description": "The 2D-Doc barcode on tax notices, pay slips and official certificates: what it contains, what it actually proves, and why it differs from every other check.",
+        "headline": "2D-Doc Reader: Read and Verify a French 2D-Doc Code Online",
+        "description": "Read and verify the 2D-Doc barcode on French tax notices, pay slips and certificates for free, from the PDF or a photo of the code. No app to install.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
         "dateModified": "2026-12-14",
@@ -157,7 +157,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 3,
-                        "name": "2D-Doc: verifying French official documents"
+                        "name": "2D-Doc Reader: Read and Verify a French 2D-Doc Code Online"
                 }
         ]
 }
@@ -173,6 +173,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "acceptedAnswer": {
                                 "@type": "Answer",
                                 "text": "Decode it, compare its data with the printed text, then verify its signature against the issuer's certificate. TrustyFile runs all three steps on an uploaded PDF or on a photo of the code."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Is a 2D-Doc a QR code?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "No: it is a DataMatrix, another square barcode. Some barcode scanners display it, but only as a string of characters, without verifying the signature or comparing the data with the document."
                         }
                 },
                 {
@@ -216,9 +224,9 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </header>
     <main class="guide">
 
-    <h1>2D-Doc: the only check that proves something</h1>
+    <h1>2D-Doc: read the code, and check it is genuine</h1>
     <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
-    <p class="intro">Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.</p>
+    <p class="intro">No app is needed to read a 2D-Doc: upload the PDF, or a photo of the code, and TrustyFile decodes it and verifies its signature. Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
@@ -255,6 +263,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <dl class="faq">
         <dt>How do I verify a 2D-Doc barcode?</dt>
         <dd>Decode it, compare its data with the printed text, then verify its signature against the issuer&#x27;s certificate. TrustyFile runs all three steps on an uploaded PDF or on a photo of the code.</dd>
+        <dt>Is a 2D-Doc a QR code?</dt>
+        <dd>No: it is a DataMatrix, another square barcode. Some barcode scanners display it, but only as a string of characters, without verifying the signature or comparing the data with the document.</dd>
         <dt>Does a valid 2D-Doc prove the document is genuine?</dt>
         <dd>It proves the data held in the code is genuine. It says nothing about information the code does not carry, nor about who is presenting the document.</dd>
         <dt>What if a document has no 2D-Doc?</dt>
