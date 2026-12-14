@@ -478,7 +478,6 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
         details.history_panel_html(view, lang)
         + details.entities_panel_html(result, view.full_text, lang)
         + details.bank_panel_html(result, view.full_text, lang)
-        + twod_pdf_panel_html(document.twod_docs, document.twod_signatures, lang)
         + details.mrz_panel_html(result, lang)
     )
     t = translator(lang)
@@ -490,6 +489,8 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
                                         lang, demo=document.demo),
         "score_card": verdict.score_card_html(result, summary, lang),
         "reasons": findings.reasons_html(result, view, lang),
+        # The signed barcode data is what a reader checks first: not folded.
+        "twod_doc": twod_pdf_panel_html(document.twod_docs, document.twod_signatures, lang),
         "feedback_question": actions.feedback_question_html(lang),
         "feedback_thanks": actions.feedback_thanks_html(lang),
         "feedback_privacy": actions.feedback_privacy_html(lang),

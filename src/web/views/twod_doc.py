@@ -34,8 +34,8 @@ def twod_rows_html(twod_doc_data: TwoDocData, lang: str) -> str:
 
     _2d_row = "display:flex; padding:4px 0; border-bottom:1px solid var(--line);"
     _2d_key = "color:var(--muted); font-size:0.75rem; width:160px; flex-shrink:0;"
-    _2d_val = "color:var(--soft-text); font-size:0.75rem;"
-    _2d_val_bold = "color:var(--text); font-size:0.75rem; font-weight:bold;"
+    _2d_val = "color:var(--soft-text); font-size:0.75rem; min-width:0; overflow-wrap:anywhere;"
+    _2d_val_bold = "color:var(--text); font-size:0.75rem; font-weight:bold; min-width:0; overflow-wrap:anywhere;"
 
     rows_2d = ""
     rows_2d += (f'<div style="{_2d_row}"><span style="{_2d_key}">{t("twod_doc_type")}</span>'
