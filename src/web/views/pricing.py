@@ -126,10 +126,10 @@ COPY = {
 
 # What search engines and link previews show for the page.
 HEAD = {
-    "fr": ("Tarifs - TrustyFile",
+    "fr": ("Tarifs TrustyFile : analyse de PDF gratuite, packs et API",
            "Tarifs de TrustyFile : analyse gratuite d'un PDF par jour, pack de 10 PDF à 2,99 €, "
            "abonnements avec API de 15 à 99 € HT par mois (bientôt)."),
-    "en": ("Pricing - TrustyFile",
+    "en": ("TrustyFile pricing: free PDF analysis, packs and API",
            "TrustyFile pricing: one free PDF analysis a day, a 10-PDF pack for €2.99, "
            "subscriptions with API access from €15 to €99 a month excl. VAT (coming soon)."),
 }
@@ -175,9 +175,9 @@ def pricing_html(lang: str) -> str:
 <h1>{copy["title"]}</h1>
 <p class="tf-pr-lead">{copy["lead"]}</p>
 </div>
-<p class="tf-pr-eyebrow tf-pr-group">{copy["one_off"]}</p>
+<h2 class="tf-pr-eyebrow tf-pr-group">{copy["one_off"]}</h2>
 <div class="tf-pr-plans tf-pr-plans-2">{"".join(_card(p, copy, home) for p in one_off)}</div>
-<p class="tf-pr-eyebrow tf-pr-group">{copy["subscriptions"]}</p>
+<h2 class="tf-pr-eyebrow tf-pr-group">{copy["subscriptions"]}</h2>
 <div class="tf-pr-plans tf-pr-plans-3">{"".join(_card(p, copy, home) for p in subscriptions)}</div>
 <div class="tf-pr-card tf-pr-contact">
 <div><p class="tf-pr-contact-title">{copy["contact_title"]}</p><p>{copy["contact_text"]}</p></div>

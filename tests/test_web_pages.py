@@ -189,6 +189,9 @@ def test_pricing_page_in_both_languages(client, path, lang, price, other):
     assert f'rel="canonical" href="https://www.trustyfile.com{path}"' in page
     assert 'hreflang="x-default" href="https://www.trustyfile.com/tarifs"' in page
     assert other in page
+    # A real title, and no level skipped: h1, h2 per plan group, h3 per card.
+    assert re.search(r"<title>[^<]{40,60}</title>", page)
+    assert [int(h) for h in re.findall(r"<h([1-6])", page)][:3] == [1, 2, 3]
     # Batch analysis is free for everyone: never sold as a paid feature.
     assert "Analyse par lot" not in page and "Batch analysis" not in page
     assert client.head(path).status_code == 200

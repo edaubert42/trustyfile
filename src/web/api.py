@@ -66,6 +66,7 @@ from src.intake import MAX_BYTES, MAX_PAGES, looks_like_pdf, page_count
 from src.pipeline import temporary_pdf
 from src.report import SCHEMA_VERSION, build_report, report_json
 from src.site import chrome
+from src.site.content import SITE
 
 logger = logging.getLogger(__name__)
 
@@ -227,7 +228,8 @@ def api_docs() -> HTMLResponse:
     page = page.replace("<html>", '<html lang="en" data-theme="dark">', 1)
     page = page.replace(
         "<head>",
-        f'<head>\n{DOCS_THEME}\n    <meta name="description" content="{DOCS_DESCRIPTION}">',
+        f'<head>\n{DOCS_THEME}\n    <meta name="description" content="{DOCS_DESCRIPTION}">'
+        f'\n    <link rel="canonical" href="{SITE}/api/docs">',
         1,
     )
     page = page.replace(

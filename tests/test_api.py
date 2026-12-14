@@ -86,6 +86,7 @@ def test_openapi_is_served_under_the_api_prefix(client):
     # What Bing's site scan asks of every crawled page.
     assert docs.text.count("<h1") == 1
     assert '<meta name="description" content="' in docs.text
+    assert '<link rel="canonical" href="https://www.trustyfile.com/api/docs">' in docs.text
     assert 25 <= len(api_module.DOCS_DESCRIPTION) <= 160  # Bing's range
     assert '<html lang="en" data-theme="dark">' in docs.text
     # It follows the theme chosen on the site, like every other page.

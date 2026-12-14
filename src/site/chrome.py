@@ -14,6 +14,12 @@ from pathlib import Path
 
 from src.i18n import translator
 
+# The pricing page is served by the app (src/web/views/pricing.py); its
+# addresses and last change live here so the header, the app and the
+# sitemap agree. Bump the date when the grid or the copy changes.
+PRICING_PATHS = {"fr": "/tarifs", "en": "/en/pricing"}
+PRICING_MODIFIED = "2026-12-10"
+
 STATIC = Path(__file__).resolve().parent.parent / "web" / "static"
 
 # The theme the visitor chose (the toggle saves it), else the system's;
@@ -93,7 +99,7 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
             <a class="tf-navlink" href="{guides}">{t('footer_guides')}</a>
             <a class="tf-navlink" href="{guides}#outils">{t('footer_tools')}</a>
             <a class="tf-navlink" href="/api/docs">API</a>
-            <a class="tf-navlink" href="{'/tarifs' if lang == 'fr' else '/en/pricing'}">{t('nav_pricing')}</a>
+            <a class="tf-navlink" href="{PRICING_PATHS[lang]}">{t('nav_pricing')}</a>
             <span class="tf-chips">
 {toggle}{switch}            </span>
         </nav>

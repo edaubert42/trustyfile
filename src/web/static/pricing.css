@@ -122,6 +122,9 @@ h3 .tf-pr-pill { margin-left: 2px; vertical-align: 2px; }
 
 /* app.css pulls every h2 up (a Streamlit-era rule, with !important). */
 .tf-pricing h2 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 56px 0 6px !important; }
+/* The plan groups are h2 for the outline (h1, then the h3 cards) but look like the eyebrow. */
+.tf-pricing h2.tf-pr-group { font-size: 12px; font-weight: 400; letter-spacing: 0.08em; margin: 40px 0 14px !important; }
+.tf-pricing .tf-pr-hero + h2.tf-pr-group { margin-top: 56px !important; }
 .tf-pr-faq-item { padding: 16px 0; border-top: 1px solid var(--line); }
 .tf-pr-faq-item h3 { font-size: 15px; font-weight: 600; }
 .tf-pricing .tf-pr-faq-item p { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.6; }
