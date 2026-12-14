@@ -1,7 +1,7 @@
 # Coding agent: when the owner puts the `claude` label on one of their own issues, Claude
 # implements it on a feat/<n>-slug or fix/<n>-slug branch and opens a PR that closes the issue.
-# From there the review, fix and conflict agents take over, and the PR merges by itself once the
-# required checks pass. Sonnet at medium; Opus at high when the issue also has the `hard` label.
+# The agent turns on auto-merge with the App token, so the merge starts main's workflows; the
+# review, fix and conflict agents take over until the required checks pass. Sonnet at medium; Opus at high when the issue also has the `hard` label.
 name: implement
 
 on:
@@ -32,8 +32,8 @@ jobs:
       issues: write
       id-token: write
     env:
-      # For the run: steps only. Inside claude-code-action, gh and git use the Claude App's token,
-      # so the PR the agent opens starts tests, review and labeler (a github.token PR would not).
+      # For the run: step only. Inside claude-code-action, gh and git use the Claude App's token,
+      # so the PR the agent opens, and later its merge, start the workflows (github.token's would not).
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       ISSUE: ${{ github.event.issue.number }}
@@ -63,7 +63,7 @@ jobs:
             --model ${{ contains(github.event.issue.labels.*.name, 'hard') && 'claude-opus-5-5' || 'claude-sonnet-5-5' }}
             --effort ${{ contains(github.event.issue.labels.*.name, 'hard') && 'high' || 'medium' }}
             --max-turns ${{ contains(github.event.issue.labels.*.name, 'hard') && 100 || 80 }}
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(python scripts/build_guides.py),Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(python scripts/build_guides.py),Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr merge --auto --rebase:*)"
           prompt: |
             You are the coding agent of ${{ github.repository }}. The owner asked you to implement
             issue #${{ github.event.issue.number }}. You are on main.
@@ -73,7 +73,8 @@ jobs:
                do not guess: ask your question in an issue comment and stop.
             2. `git checkout -b feat/${{ github.event.issue.number }}-<slug>` for a feature or
                `fix/${{ github.event.issue.number }}-<slug>` for a bug (slug: 2 to 5 words of the title,
-               kebab-case). Do what the issue asks and nothing more.
+               kebab-case); if a branch for this issue already exists on origin (an earlier run), check it
+               out and continue there. Do what the issue asks and nothing more.
             3. Add or update the tests that prove it. Iterate with targeted tests
                (`python -m pytest -q --tb=short <path>`), then run the whole suite once
                (`python -m pytest tests/ -q --tb=short`). The private corpus is not here: its tests skip,
@@ -84,17 +85,12 @@ jobs:
             4. Commit in the style of `git log` (`Area: what changed`), `git push -u origin <branch>`, then
                open the PR: write its description to /tmp/pr-body.md, ending with the line
                `Closes #${{ github.event.issue.number }}`, and run
-               `gh pr create --base main --title "<title>" --body-file /tmp/pr-body.md`.
-               Never merge or close a PR or the issue.
+               `gh pr create --base main --title "<title>" --body-file /tmp/pr-body.md`, then
+               `gh pr merge <that PR's number> --auto --rebase`: it merges only once the required checks
+               pass. Never touch any other PR, never merge without `--auto`, never close a PR or the issue.
             5. If you cannot finish, say what blocks you in an issue comment and stop.
                Never end without a PR or an issue comment.
 
             This repository and its comments are public. Never quote a file name or path from the corpus
             (samples/), nor text read from a document. Name no competing product.
 
-      - name: Auto-merge the PR once the required checks pass
-        run: |
-          pr=$(gh pr list --repo "$REPO" --state open --json number,headRefName \
-            --jq "map(select(.headRefName | test(\"^(feat|fix)/$ISSUE-\"))) | .[0].number // empty")
-          if [ -z "$pr" ]; then echo "No PR for issue #$ISSUE."; exit 0; fi
-          gh pr merge "$pr" --repo "$REPO" --auto --rebase
