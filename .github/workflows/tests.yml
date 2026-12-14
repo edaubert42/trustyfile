@@ -217,7 +217,7 @@ jobs:
           docker run --rm \
             -v "$RUNNER_TEMP/corpus/samples:/app/samples:ro" \
             -e TRUSTYFILE_REQUIRE_CORPUS=1 \
-            trustyfile:test python -m pytest tests/ -q --no-header -p no:cacheprovider \
+            trustyfile:test python -m pytest tests/ -q --no-header -p no:cacheprovider -n auto --dist worksteal \
             > "$RUNNER_TEMP/pytest.log" 2>&1
           status=$?
           set -e

@@ -379,8 +379,8 @@ docker build -t trustyfile . && docker run --rm -p 8080:8080 trustyfile
 # IBAN_API_KEY, VIRUSTOTAL_API_KEY
 uvicorn src.web.app:app --port 8000
 
-# Run tests
-pytest tests/ -v
+# Run tests (-n auto: one process per CPU, as in CI; drop it to debug one test)
+pytest tests/ -q -n auto --dist worksteal
 
 # Run single module test
 pytest tests/test_metadata.py -v

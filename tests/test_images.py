@@ -362,17 +362,10 @@ class TestCheckImageOnlyPdf:
 # FIXTURES for PDF-based tests
 # =============================================================================
 
-TEST_DIR = os.path.join(os.path.dirname(__file__), ".test_pdfs_images")
-
-
 @pytest.fixture
-def pdf_dir():
-    """Create and clean up temporary directory for test PDFs."""
-    os.makedirs(TEST_DIR, exist_ok=True)
-    yield TEST_DIR
-    for f in os.listdir(TEST_DIR):
-        os.remove(os.path.join(TEST_DIR, f))
-    os.rmdir(TEST_DIR)
+def pdf_dir(tmp_path):
+    """A directory of its own for each test's PDFs (tests run in parallel)."""
+    return str(tmp_path)
 
 
 def create_pdf_with_text(pdf_dir, filename, text, position=(100, 100)):
