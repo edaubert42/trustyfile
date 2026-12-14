@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-from src.site import assets, content, render
+from src.site import assets, chrome, content, render
 
 
 # --- Drift ------------------------------------------------------------------
@@ -255,8 +255,10 @@ def test_indexnow_maps_every_generated_page_to_its_sitemap_url():
     # Every page file maps to a URL the sitemap lists...
     assert mapped <= sitemap, mapped - sitemap
     # ...and every guide/tool URL of the sitemap has its file (the landing
-    # pages "/" and "/en" are rendered by the app, not generated).
-    assert sitemap - mapped == {f"{content.SITE}/", f"{content.SITE}/en"}
+    # and pricing pages are rendered by the app, not generated).
+    app_pages = {f"{content.SITE}/", f"{content.SITE}/en",
+                 *(content.SITE + path for path in chrome.PRICING_PATHS.values())}
+    assert sitemap - mapped == app_pages
     assert indexnow.url_for_page_file("public/sitemap.xml") is None
 
 
@@ -370,6 +372,9 @@ def test_sitemap_is_well_formed_and_complete():
     for lang, tool in _all_tools():
         url = f"{content.SITE}{content.CHROME[lang]['tools_path']}/{tool.slug}"
         assert url in locs, f"{url} missing from sitemap.xml"
+    # The pricing pages are served by the app, not generated: easy to forget.
+    for path in chrome.PRICING_PATHS.values():
+        assert content.SITE + path in locs, f"{path} missing from sitemap.xml"
 
 
 def test_sitemap_urls_all_resolve_to_a_committed_file():
@@ -380,7 +385,8 @@ def test_sitemap_urls_all_resolve_to_a_committed_file():
     app rather than read from a file, so they are skipped.
     """
     root = ET.fromstring((ROOT / "public" / "sitemap.xml").read_text(encoding="utf-8"))
-    app_pages = {content.SITE + "/", content.SITE + "/en"}
+    app_pages = {content.SITE + "/", content.SITE + "/en",
+                 *(content.SITE + path for path in chrome.PRICING_PATHS.values())}
 
     for el in root.findall("sm:url/sm:loc", SITEMAP_NS):
         url = el.text

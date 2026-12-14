@@ -278,7 +278,7 @@ def landing_page_en(request: Request) -> HTMLResponse:
 
 # --- Pricing ------------------------------------------------------------------
 
-PRICING_PATHS = {"fr": "/tarifs", "en": "/en/pricing"}
+PRICING_PATHS = chrome.PRICING_PATHS
 
 
 def _pricing(lang: str) -> HTMLResponse:

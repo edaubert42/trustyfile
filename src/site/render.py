@@ -18,7 +18,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.site.assets import CHECKSUM_JS, STYLESHEET, TOOL_GLUE_JS
-from src.site.chrome import HEAD_TAGS, THEME_SCRIPT, footer_html, header_html
+from src.site.chrome import (
+    HEAD_TAGS,
+    PRICING_MODIFIED,
+    PRICING_PATHS,
+    THEME_SCRIPT,
+    footer_html,
+    header_html,
+)
 from src.site.content import (
     AUDIENCES,
     CHROME,
@@ -721,7 +728,7 @@ class SitemapEntry:
 
 
 def sitemap_entries() -> list[SitemapEntry]:
-    """Every indexable URL: the two app landing pages plus all guides.
+    """Every indexable URL: the app's landing and pricing pages, then the guides.
 
     hreflang annotations must be reciprocal — each URL lists both languages,
     including itself — or Google discards the whole cluster.
@@ -733,6 +740,11 @@ def sitemap_entries() -> list[SitemapEntry]:
     entries = [
         SitemapEntry(fr_home, fr_home, en_home, "1.0", newest),
         SitemapEntry(en_home, fr_home, en_home, "0.9", newest),
+    ]
+    fr_pricing, en_pricing = (SITE + PRICING_PATHS[code] for code in ("fr", "en"))
+    entries += [
+        SitemapEntry(fr_pricing, fr_pricing, en_pricing, "0.6", PRICING_MODIFIED),
+        SitemapEntry(en_pricing, fr_pricing, en_pricing, "0.6", PRICING_MODIFIED),
     ]
     for lang in ("fr", "en"):
         other = "en" if lang == "fr" else "fr"
