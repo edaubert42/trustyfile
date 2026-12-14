@@ -101,7 +101,9 @@ trustyfile/
 │                             # (Sonnet, then Opus; the 3rd time it hands over to you).
 │                             # conflicts.yml: after each merge, Claude rebases the
 │                             # PRs that now conflict with main and force-pushes
-├── .github/actions/test-env/ # Python + system libs for the fix/conflict agents
+│                             # implement.yml: label `claude` on your own issue, Claude
+│                             # implements it and opens the PR (Opus if also `hard`)
+├── .github/actions/test-env/ # Python + system libs for the coding/fix/conflict agents
 ├── src/
 │   ├── analyzer.py           # Main orchestrator — wires all 15 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
@@ -480,8 +482,10 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - `main` only changes through a PR (direct push refused, admins included).
   Required checks: `image (production)` and `corpus`. Merging deploys
   production on Railway.
-- One branch per feature/fix (`feat/<slug>`, `fix/<slug>`) from `origin/main`,
-  never stacked.
+- Issue first: every feature or fix starts from a GitHub issue (what is wanted,
+  and when it is done). Its branch is `feat/<n>-<slug>` or `fix/<n>-<slug>`
+  from `origin/main`, never stacked, and its PR says `Closes #<n>`. To have a
+  CI agent do it, put the `claude` label on the issue (`implement.yml`).
 - Labels: one `type:` (feature, bug, docs, test, chore) and one or more
   `area:` (front, back, detection, ci, site). PRs get them by themselves from
   the branch prefix and the files changed; issues are labelled by hand.
