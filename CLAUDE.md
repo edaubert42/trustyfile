@@ -95,7 +95,8 @@ trustyfile/
 │                             # only gate. A second job, `corpus`, runs the detection
 │                             # gates on the encrypted private corpus (see Known gaps).
 │                             # review.yml: Claude reviews each PR; its `review` job
-│                             # fails unless the verdict on the head is "ready to merge"
+│                             # fails unless the verdict on the head is "ready to merge".
+│                             # labeler.yml: labels each PR (rules in .github/labeler.yml)
 ├── src/
 │   ├── analyzer.py           # Main orchestrator — wires all 15 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
@@ -476,6 +477,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   production on Railway.
 - One branch per feature/fix (`feat/<slug>`, `fix/<slug>`) from `origin/main`,
   never stacked.
+- Labels: one `type:` (feature, bug, docs, test, chore) and one or more
+  `area:` (front, back, detection, ci, site). PRs get them by themselves from
+  the branch prefix and the files changed; issues are labelled by hand.
 - Push to `staging` for a Railway preview; CI does not run on that branch.
 
 ## Important Notes
