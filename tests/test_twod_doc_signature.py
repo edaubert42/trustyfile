@@ -33,7 +33,14 @@ from cryptography.x509.oid import NameOID
 
 from src.evidence import GENUINE_CODES, HARD_POSITIVE_CODES, flag_to_evidence
 from src.models import Flag
-from src.modules.twod_doc import _signature_flags, parse_twod_doc
+from src.modules.twod_doc import (
+    TwoDocData,
+    TwoDocField,
+    _flags_from_verification,
+    _signature_flags,
+    parse_twod_doc,
+    verify_2d_doc_against_pdf,
+)
 from src.modules.twod_doc_crypto import (
     CertificateStore,
     SignatureCheck,
@@ -321,6 +328,42 @@ class TestSignatureFlagGating:
         the tamper evidence; a positive flag here would be laundering."""
         check = SignatureCheck("valid", _CA_ID, _CERT_ID)
         assert _signature_flags(check, [_mismatch_flag()]) == []
+
+    def test_identity_only_consistency_is_not_hard_positive(self):
+        """A driving-licence record's barcode signs who it is about, not its
+        points or offences: matching the holder alone must not excuse an
+        editor's traces (#103)."""
+        check = SignatureCheck("valid", _CA_ID, _CERT_ID)
+        identity_only = Flag(severity="medium", code="TWOD_DOC_CONSISTENT", message="",
+                             details={"fields_compared": 4, "content_fields": 0})
+        assert _signature_flags(check, [identity_only]) == []
+
+
+# --- Holder identity (driving-licence record, #103) ---------------------------
+
+_RECORD = TwoDocData(header=None, fields=[
+    TwoDocField("6G", "DUPONT"), TwoDocField("60", "JEAN PAUL"),
+    TwoDocField("69", "01021990"), TwoDocField("6A", "NANTES"),
+])
+_RECORD_PAGE = "Prénom(s), NOM\nJean Paul, DUPONT\nNé le\n01/02/1990 à Nantes (044)"
+
+
+class TestHolderIdentity:
+    def test_matching_holder_is_consistent_but_not_content(self):
+        flags = _flags_from_verification(verify_2d_doc_against_pdf(_RECORD, _RECORD_PAGE))
+        assert [f.code for f in flags] == ["TWOD_DOC_CONSISTENT"]
+        assert flags[0].details == {"fields_compared": 4, "content_fields": 0}
+
+    def test_edited_name_is_a_mismatch(self):
+        page = _RECORD_PAGE.replace("DUPONT", "MARTIN")
+        flags = _flags_from_verification(verify_2d_doc_against_pdf(_RECORD, page))
+        assert [(f.code, f.details["di"]) for f in flags] == [("TWOD_DOC_FIELD_MISMATCH", "6G")]
+
+    def test_page_without_the_holder_compares_nothing(self):
+        """A scan with no text, or page 1 of 5 when the identity is on page 2."""
+        result = verify_2d_doc_against_pdf(_RECORD, "Relevé d'information intégral\n1/5")
+        assert result.comparisons == []
+        assert _flags_from_verification(result) == []
 
     def test_invalid_is_critical_soft_flag(self):
         # CRITICAL, not high: a lone high scored 92/GENUINE under the -4.0-nat

@@ -1800,6 +1800,53 @@ def find_amount_in_pdf(pdf_text: str, amount: float, tolerance: float = 0.01) ->
     return None
 
 
+# Who a personal record is about (DI 6G/60/69/6A, e.g. on a driving-licence
+# record, type AB). They bind the barcode to the page's holder but say nothing
+# about the record itself (points, offences): see _signature_flags.
+HOLDER_IDENTITY_DIS: dict[str, str] = {
+    "6G": "Nom",
+    "60": "Prénoms",
+    "69": "Date de naissance",
+    "6A": "Lieu de naissance",
+}
+
+
+def _holder_identity_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[ComparisonMatch]:
+    """
+    Compare the holder's identity fields of a 2D-Doc against the visible text.
+
+    When the page shows none of them, nothing is compared: a scan without a
+    text layer, or an extract of pages that do not carry the identity, cannot
+    show them, and their absence says nothing about an edit. One field found
+    is enough to know the page shows the holder; then each missing one counts.
+
+    Example:
+        >>> td = TwoDocData(header=None, fields=[TwoDocField("6G", "DUPONT"),
+        ...                                      TwoDocField("69", "01021990")])
+        >>> [(c.di, c.match) for c in _holder_identity_comparisons(td, "Dupont né le 01/02/1990")]
+        [('6G', True), ('69', True)]
+        >>> [(c.di, c.match) for c in _holder_identity_comparisons(td, "Martin né le 01/02/1990")]
+        [('6G', False), ('69', True)]
+        >>> _holder_identity_comparisons(td, "Page 1/5")
+        []
+    """
+    wanted = []
+    for di, label in HOLDER_IDENTITY_DIS.items():
+        value = twod_doc.get_field(di)
+        if not value:
+            continue
+        if di == "69" and len(value) == 8 and value.isdigit():
+            value = f"{value[:2]}/{value[2:4]}/{value[4:]}"  # DDMMYYYY, as printed
+        wanted.append((di, label, value, find_text_in_pdf(pdf_text, value)))
+    if all(found is None for *_, found in wanted):
+        return []
+    return [
+        ComparisonMatch(di=di, field_name=label, twod_doc_value=value, pdf_value=found,
+                        match=found is not None, confidence=0.9)
+        for di, label, value, found in wanted
+    ]
+
+
 def verify_2d_doc_against_pdf(
     twod_doc: TwoDocData,
     pdf_text: str,
@@ -2251,6 +2298,16 @@ def verify_2d_doc_against_pdf(
     # Determine overall result
     # =========================================================================
 
+    # =========================================================================
+    # Holder's identity (driving-licence record and other personal records)
+    # =========================================================================
+    for c in _holder_identity_comparisons(twod_doc, pdf_text):
+        comparisons.append(c)
+        if not c.match:
+            fraud_indicators.append(
+                f"{c.field_name} non trouvé: 2D-DOC contient '{c.twod_doc_value}'"
+            )
+
     overall_match = all(c.match for c in comparisons) if comparisons else True
 
     return TwoDocVerificationResult(
@@ -2381,7 +2438,10 @@ def _flags_from_verification(result: TwoDocVerificationResult) -> list[Flag]:
             message=(f"All {len(result.comparisons)} fields of the document's "
                      "signed 2D-Doc barcode match the visible text — "
                      "machine-verified consistency evidence."),
-            details={"fields_compared": len(result.comparisons)},
+            details={
+                "fields_compared": len(result.comparisons),
+                "content_fields": sum(c.di not in HOLDER_IDENTITY_DIS for c in result.comparisons),
+            },
         ))
     return flags
 
@@ -2422,7 +2482,12 @@ def _signature_flags(check, verification_flags: list[Flag]) -> list[Flag]:
         verification_flags: flags already produced by
             _flags_from_verification for the SAME barcode.
     """
-    consistent = any(f.code == "TWOD_DOC_CONSISTENT" for f in verification_flags)
+    # Identity fields alone prove who the record is about, not what it says:
+    # a record whose points were edited in Acrobat would otherwise have its
+    # editor traces excused (scoring.VERIFIED_DOCUMENT_CODES) and read GENUINE.
+    consistent = any(f.code == "TWOD_DOC_CONSISTENT"
+                     and (f.details or {}).get("content_fields", 1) > 0
+                     for f in verification_flags)
 
     if check.status == "valid" and consistent:
         return [Flag(
