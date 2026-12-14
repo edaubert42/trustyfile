@@ -92,15 +92,17 @@ trustyfile/
 │                             # (production Python + 3.14), then boots the runtime
 │                             # image and smoke-tests it. Railway builds the same
 │                             # Dockerfile and runs no tests: "Wait for CI" is the
-│                             # only gate
+│                             # only gate. A second job, `corpus`, runs the detection
+│                             # gates on the encrypted private corpus (see Known gaps)
 ├── src/
-│   ├── analyzer.py           # Main orchestrator — wires all 14 modules
+│   ├── analyzer.py           # Main orchestrator — wires all 15 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
 │   ├── evidence.py           # Ledger primitives
 │   ├── summary.py            # EN/FR verdict + narrative generation
 │   ├── preview.py            # Page render + evidence-box overlay
 │   ├── before_after.py       # Earlier version still in the file: the "before"
 │   │                         # layer of the preview's before/after bar
+│   ├── dates.py              # to_naive_utc: the ONE place aware/naive dates meet
 │   ├── report.py             # AnalysisResult -> versioned JSON report (download + API)
 │   ├── intake.py             # Shared limits + PDF checks (batch page, API)
 │   ├── pipeline.py           # Shared temp file + 2D-Doc scan/signatures (page, batch, API)
@@ -118,14 +120,14 @@ trustyfile/
 │   ├── web/                  # The website (display layer)
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
 │   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
-│   │   │                     # mounts the JSON API
+│   │   │                     # 2D-Doc phone photo upload; mounts the JSON API
 │   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota),
 │   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
 │   │   │                     # StoredBatch, StoredPhoto) and how it is produced
 │   │   ├── store.py          # In-memory TTL store behind /r/<token> (15 min,
 │   │   │                     # capped in count and bytes, nothing on disk)
-│   │   ├── templates/        # Jinja: base, landing, results, batch, message
+│   │   ├── templates/        # Jinja: base, landing, results, batch, message, pricing
 │   │   ├── static/           # chrome.css/.js (shared header, footer, themes) and app.css
 │   │   │                     # on every page; landing.css, pricing.css, results.css on
 │   │   │                     # one page each (a class is styled in one file only,
@@ -140,12 +142,14 @@ trustyfile/
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │                         # content.py (data), assets.py (CSS/JS), render.py,
 │   │                         # chrome.py (header + footer of EVERY page: app, guides, API)
-│   ├── modules/              # 14 detection modules (see Analysis Modules)
+│   ├── modules/              # 15 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B
 │   │   ├── visual.py         # Module C
 │   │   ├── fonts.py          # Module D
-│   │   ├── structure.py      # Module E
+│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks)
+│   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
+│   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
@@ -156,11 +160,13 @@ trustyfile/
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes
+│   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo (memory only, never on disk)
 │   │   ├── twod_doc_crypto.py # 2D-Doc ECDSA verification (offline, certs
 │   │   │                     # committed under src/data/twod_doc_certs/)
 │   │   ├── pades.py          # PDF signature (PAdES) verification, pyHanko,
 │   │   │                     # offline: EU qualified CAs in src/data/eutl_certs/
-│   │   └── span_conflict.py  # Shared helper (overlay + invisible)
+│   │   ├── span_conflict.py  # Shared helper (overlay + invisible)
+│   │   └── data/             # provenance_signatures.json (producer fingerprints)
 │   └── extractors/
 │       ├── pdf_extractor.py  # PDF text/image extraction
 │       └── ocr.py            # OCR of scanned IDs only: MRZ (eng), issuance date (fra)
@@ -172,12 +178,14 @@ trustyfile/
 │   ├── sitemap.xml, llms.txt (generated), robots.txt
 │   └── <key>.txt             # IndexNow ownership key (see scripts/indexnow.py)
 ├── scripts/                  # build_corpus, generate_tampered, eval_harness,
+│                             # run_analysis (one file from the CLI), fetch_*_certs,
+│                             # generate_demo_pdf / make_demo_invoice (the /demo PDF),
 │                             # build_guides (writes what src/site renders),
 │                             # indexnow (ping Bing & co.; runs by itself after each
 │                             # production deploy via .github/workflows/indexnow.yml;
 │                             # GEO notes: docs/superpowers/research/2026-11-11-geo-ai-search.md)
 ├── docs/superpowers/         # Specs, plans, research (design history)
-├── tests/                    # 43 files, ~888 tests
+├── tests/                    # ~92 files, ~2450 tests locally, ~1900 in CI
 └── samples/                  # Corpus — gitignored, holds real documents
     ├── legitimate/
     ├── suspicious/
@@ -376,8 +384,9 @@ pytest tests/ --cov=src --cov-report=html
 ## Current Phase
 
 Phases 1-5 are largely shipped. The MVP is deployed (Railway, behind Caddy),
-14 modules are wired into `analyzer.py`, and ~888 tests run in CI on every
-push. Phase 8 (detection depth) is where active work sits.
+15 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
+on every push (~2450 locally with the corpus). Phase 8 (detection depth) is
+where active work sits; the site was redesigned in 2026-12 (see Site).
 
 **Phase 1 - MVP** — done
 - [x] Project structure, PDF extraction, Modules A/B/C/D/F
@@ -413,6 +422,10 @@ push. Phase 8 (detection depth) is where active work sits.
 - [ ] Content stream decompression: analyze FlateDecode for hidden changes
 - [ ] Object-level diff: compare PDF objects between versions
 - [ ] Source URL detection: identify the origin of web-generated PDFs
+  - Check for links pointing to same domain
+  - Analyze image URLs if loaded from external sources
+  - Look for footer/header text with URLs
+  - Match document content against known website templates
 
 **Phase 8 - Detection depth** (current)
 - [x] Coverage gate — blind documents fail closed to UNVERIFIABLE
@@ -433,17 +446,35 @@ push. Phase 8 (detection depth) is where active work sits.
       (`scoring.outweighed_codes`). `STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING`
       is proof of modification. Not checked offline: revocation; signing
       time is the one the signer claims.
+- [x] Editor marks in the page content stream (`acrobat_edit.py`,
+      `editor_marks.py`) — survive a full rewrite of the file
+- [x] Before/after bar on the preview (`src/before_after.py`): the earlier
+      revision still in the file, rendered next to the submitted one
+- [x] 2D-Doc from a phone photo (`twod_doc_photo.py`)
+- [x] The uploader may declare the document type instead of the classifier
+
+**Site** (2026-12)
+- [x] Redesign: Geist, dark/light tokens, shared header/footer (`src/site/chrome.py`)
+      on the app, guides and API page; landing "piste B", results RV12/RV13
+- [x] Pricing page `/tarifs`, `/en/pricing` — paid plans shown, no billing yet
 
 ### Known gaps
-- The zero-FP corpus gates parametrize over `samples/`, which is gitignored,
-  so **they run locally only** — CI is ~764 tests, not ~888. A green CI badge
-  is not full coverage.
+- The zero-FP corpus gates parametrize over `samples/`, which is gitignored.
+  The `image` CI job cannot run them (~1900 tests, not ~2450); the separate
+  required `corpus` job decrypts the private `trustyfile-corpus` repository
+  and runs them, printing only the counts line (the logs are public). A PR
+  that only touches the site, docs or translations skips them.
 - `src/scoring.py` still carries an in-place mutation flagged as a smell from
   the pre-ledger engine.
-  - Check for links pointing to same domain
-  - Analyze image URLs if loaded from external sources
-  - Look for footer/header text with URLs
-  - Match document content against known website templates
+
+## Git workflow
+
+- `main` only changes through a PR (direct push refused, admins included).
+  Required checks: `image (production)` and `corpus`. Merging deploys
+  production on Railway.
+- One branch per feature/fix (`feat/<slug>`, `fix/<slug>`) from `origin/main`,
+  never stacked.
+- Push to `staging` for a Railway preview; CI does not run on that branch.
 
 ## Important Notes
 
