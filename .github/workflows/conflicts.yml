@@ -1,0 +1,96 @@
+# Conflict agent: after each merge to main (once `tests` has run on it), every open feat/ or fix/
+# PR of this repository that now conflicts with main is rebased by Claude, which resolves the
+# conflicts and force-pushes. The push starts a new review and CI, and auto-merge carries on.
+# workflow_run, not push: the action does not run on push events.
+name: conflicts
+
+on:
+  workflow_run: # runs main's version of this file; reads nothing from the triggering run
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.find.outputs.prs }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # GitHub computes mergeability lazily: UNKNOWN until it has, so ask again for a while.
+          for _ in $(seq 1 12); do
+            list=$(gh pr list --repo "$REPO" --state open --limit 100 \
+              --json number,headRefName,isCrossRepository,mergeable \
+              --jq '[.[] | select((.isCrossRepository | not) and (.headRefName | test("^(feat|fix)/")))]')
+            [ "$(jq '[.[] | select(.mergeable == "UNKNOWN")] | length' <<<"$list")" = 0 ] && break
+            sleep 10
+          done
+          prs=$(jq -c '[.[] | select(.mergeable == "CONFLICTING") | {number, branch: .headRefName}]' <<<"$list")
+          echo "PRs in conflict with main: $prs"
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+
+  resolve:
+    needs: find
+    if: needs.find.outputs.prs != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.find.outputs.prs) }}
+    concurrency:
+      group: conflicts-${{ matrix.pr.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    env:
+      # A command left running in the background ends the agent's turn before it reports.
+      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.pr.branch }}
+          fetch-depth: 0
+
+      # From main, not ./: the PR branch checked out above may predate this action.
+      - uses: edaubert42/trustyfile/.github/actions/test-env@main
+
+      - uses: anthropics/claude-code-action@e5812cd75691ca7bbfc57c0ecf4441db3a1ab7dd # v1.0.281
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allow_fork_prs: "false"
+          restrict_untrusted_prs: "false"
+          claude_args: |
+            --model claude-sonnet-5-5
+            --effort medium
+            --max-turns 50
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+          prompt: |
+            You are the conflict agent of ${{ github.repository }}. PR #${{ matrix.pr.number }}, branch
+            `${{ matrix.pr.branch }}`, which you have checked out, conflicts with main since a merge.
+
+            1. Read the PR description (`gh pr view ${{ matrix.pr.number }}`) and CLAUDE.md, then `git rebase origin/main`.
+            2. For each conflict, read what main changed (`git log -p ORIG_HEAD..origin/main -- <file>`) and what
+               the PR changed, and keep the intent of both: never drop a change from main nor from the PR.
+            3. If two changes contradict each other (two rules deciding the same case differently, for example),
+               do not choose: `git rebase --abort`, explain the contradiction in a PR comment, and stop.
+            4. Run the tests of the files that conflicted (`python -m pytest -q --tb=short <path>`), then the whole
+               suite once (`python -m pytest tests/ -q --tb=short`). The private corpus is not here: its tests skip.
+            5. `git push --force-with-lease`, then post one PR comment, at most 3 lines: which files conflicted
+               and how you resolved them. Never close or merge a PR.
+
+            This repository and its comments are public. Never quote a file name or path from the corpus
+            (samples/), nor text read from a document. Name no competing product.

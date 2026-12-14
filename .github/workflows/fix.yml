@@ -67,18 +67,9 @@ jobs:
           ref: ${{ steps.pr.outputs.branch }}
           fetch-depth: 0
 
-      # The production image's system libraries (Dockerfile), so the agent can run the tests.
       - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
-      - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-fra libdmtx0t64
-          pip install -q -r requirements-dev.txt
+        # From main, not ./: the PR branch checked out above may predate this action.
+        uses: edaubert42/trustyfile/.github/actions/test-env@main
 
       - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
         uses: anthropics/claude-code-action@e5812cd75691ca7bbfc57c0ecf4441db3a1ab7dd # v1.0.281
