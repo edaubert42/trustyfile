@@ -123,18 +123,31 @@ def test_landing_is_indexable_and_carries_structured_data(client):
     assert "application/ld+json" in text
 
 
-@pytest.mark.parametrize("path", ["/fr", "/index.html", "/r/", "/b/"])
+@pytest.mark.parametrize("path", ["/index.html", "/r/", "/b/"])
 def test_partial_addresses_redirect_home(client, path):
     response = client.get(path)
     assert response.status_code == 301
     assert response.headers["location"] == "/"
 
 
+@pytest.mark.parametrize("path", ["/fr", "/fr/"])
+def test_fr_stays_french_for_an_english_browser(client, path):
+    response = client.get(path, headers={"accept-language": "en-US"})
+    assert response.status_code == 301
+    assert response.headers["location"] == "/?lang=fr"
+    assert '<html lang="fr"' in client.get(response.headers["location"], headers={"accept-language": "en-US"}).text
+
+
+def test_negotiated_pages_vary_on_accept_language(client):
+    """/ answers French or English by browser: caches must key on the header."""
+    vary = client.get("/").headers["vary"]
+    assert "accept-language" in vary.lower()
+
+
 def test_trailing_slash_is_one_page_not_two(client):
     response = client.get("/en/")
     assert response.status_code == 301
     assert response.headers["location"] == "/en"
-    assert client.get("/fr/").headers["location"] == "/"
 
 
 def test_head_request_on_the_landing_page(client):
