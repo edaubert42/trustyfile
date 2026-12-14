@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Ce que TrustyFile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu'il ne peut pas prouver et ce que deviennent vos documents.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/comment-fonctionne-trustyfile"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment TrustyFile analyse un document</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
     <p class="intro">TrustyFile est un outil gratuit qui cherche, dans un PDF, les traces techniques d'une falsification. Il ne lit pas le document comme un humain : il examine la façon dont le fichier a été fabriqué, puis il pèse les indices trouvés. Cette page décrit la méthode, et surtout ses limites.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -255,7 +255,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="savoir-dire-non-verifiable">Savoir dire « non vérifiable »</h2>
     <p>Un scan aplati ou une photo ne contient ni couche texte, ni polices, ni historique : la plupart des contrôles n'ont rien à examiner. L'absence d'anomalie ne prouve alors rien, et TrustyFile affiche « non vérifiable », sans score, plutôt qu'un bon score par défaut. Demander le PDF d'origine rend la vérification possible.</p>
     <h2 id="le-seul-controle-qui-prouve-la-signature-2d-doc">Le seul contrôle qui prouve : la signature 2D-Doc</h2>
-    <p>Tous les indices ci-dessus rendent une falsification plus ou moins probable. Une signature cryptographique est d'une autre nature : quand un document porte un code 2D-Doc, TrustyFile vérifie sa signature ECDSA hors ligne, avec les certificats publiés par l'ANTS. Une signature valide établit que les données du code sont celles de l'émetteur. Le <a href="/guides/2d-doc-verifier-un-document-officiel">guide sur le 2D-Doc</a> détaille ce que cela prouve, et ce que cela ne prouve pas.</p>
+    <p>Tous les indices ci-dessus rendent une falsification plus ou moins probable. Une signature cryptographique est d'une autre nature : quand un document porte un code 2D-Doc, TrustyFile vérifie sa signature ECDSA hors ligne, avec les certificats publiés par <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">l'ANTS</a>. Une signature valide établit que les données du code sont celles de l'émetteur. Le <a href="/guides/2d-doc-verifier-un-document-officiel">guide sur le 2D-Doc</a> détaille ce que cela prouve, et ce que cela ne prouve pas.</p>
     <h2 id="ce-que-trustyfile-ne-peut-pas-faire">Ce que TrustyFile ne peut pas faire</h2>
     <ul>
         <li>Certifier qu'un document est authentique : un score élevé signale peu de traces de manipulation, rien de plus.</li>

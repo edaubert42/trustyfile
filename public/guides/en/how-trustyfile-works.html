@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "What TrustyFile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.",
         "inLanguage": "en",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-trustyfile-works"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How TrustyFile analyses a document</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
     <p class="intro">TrustyFile is a free tool that looks for the technical traces of forgery in a PDF. It does not read the document the way a person does: it examines how the file was made, then weighs the evidence it finds. This page describes the method, and above all its limits.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -255,7 +255,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="knowing-when-to-say-unverifiable">Knowing when to say &quot;unverifiable&quot;</h2>
     <p>A flattened scan or a photo has no text layer, no fonts and no history: most checks have nothing to examine. Finding no anomaly then proves nothing, and TrustyFile shows "unverifiable", with no score, rather than a good score by default. Asking for the original PDF makes verification possible.</p>
     <h2 id="the-one-check-that-proves-the-2d-doc-signature">The one check that proves: the 2D-Doc signature</h2>
-    <p>All the clues above make forgery more or less likely. A cryptographic signature is different in kind: when a document carries a 2D-Doc code, TrustyFile verifies its ECDSA signature offline, with the certificates published by the French ANTS. A valid signature establishes that the data in the code is the issuer's. The <a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc guide</a> details what that proves, and what it does not.</p>
+    <p>All the clues above make forgery more or less likely. A cryptographic signature is different in kind: when a document carries a 2D-Doc code, TrustyFile verifies its ECDSA signature offline, with the certificates published by the <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">French ANTS</a>. A valid signature establishes that the data in the code is the issuer's. The <a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc guide</a> details what that proves, and what it does not.</p>
     <h2 id="what-trustyfile-cannot-do">What TrustyFile cannot do</h2>
     <ul>
         <li>Certify that a document is genuine: a high score means few signs of manipulation, nothing more.</li>

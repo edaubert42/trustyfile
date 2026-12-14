@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Edited amounts, altered dates, swapped bank details: the technical evidence that gives away a tampered invoice PDF, and how to check for it.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to check whether an invoice has been tampered with</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
     <p class="intro">Invoice fraud no longer takes any special skill — a free PDF editor is enough to change an amount or a bank account number. The good news is that those edits almost always leave traces in the file, if you know where to look.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -245,7 +245,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Empty metadata</strong> on a document supposedly issued by a large company: industrial billing pipelines fill those fields in.</li>
     </ul>
     <h2 id="2-count-the-pdf-revisions">2. Count the PDF revisions</h2>
-    <p>The PDF format lets a program save a change by <em>appending</em> data to the end of the file instead of rewriting it. This is an incremental update, and the previous state stays physically present in the file.</p>
+    <p>The PDF format lets a program save a change by <em>appending</em> data to the end of the file instead of rewriting it. This is <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">an incremental update</a>, and the previous state stays physically present in the file.</p>
     <p>The practical consequence: on a multi-revision document you can often render the earlier version and compare. An amount that changes between two revisions is one of the few pieces of evidence that comes close to proof.</p>
     <p>Watch for false positives: an electronic signature legitimately adds a revision, and some administrative forms add one every time they are filled in.</p>
     <h2 id="3-examine-the-fonts-line-by-line">3. Examine the fonts line by line</h2>

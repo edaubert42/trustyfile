@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "The 2D-Doc barcode on tax notices, pay slips and official certificates: what it contains, what it actually proves, and why it differs from every other check.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>2D-Doc: the only check that proves something</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
     <p class="intro">Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -235,7 +235,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#check-with-the-issuer-in-parallel">Check with the issuer in parallel</a></li>
     </ol>
     <h2 id="what-a-2d-doc-is">What a 2D-Doc is</h2>
-    <p>2D-Doc is a two-dimensional DataMatrix barcode specified by the French ANTS (national agency for secure documents). It appears on tax notices, pay slips, social security certificates, proof-of-address bills from some suppliers, and assorted administrative documents.</p>
+    <p>2D-Doc is a two-dimensional DataMatrix barcode specified by <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">the French ANTS</a> (national agency for secure documents). It appears on tax notices, pay slips, social security certificates, proof-of-address bills from some suppliers, and assorted administrative documents.</p>
     <p>It holds two things: the document's key data in clear text (name, amount, date, reference), and a <strong>cryptographic signature</strong> of that data, produced with the issuer's private key.</p>
     <h2 id="why-it-beats-everything-else">Why it beats everything else</h2>
     <p>Metadata can be rewritten, fonts can be imitated, a scan erases the traces. A cryptographic signature cannot: without the issuer's private key you cannot produce a valid signature over modified data.</p>

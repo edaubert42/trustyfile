@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Le code 2D-Doc des avis d'imposition, bulletins de salaire et attestations : ce qu'il contient, ce qu'il prouve, et pourquoi il change la donne.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-14",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel"
@@ -216,7 +216,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>2D-Doc : le seul contrôle qui prouve quelque chose</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
     <p class="intro">Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -235,7 +235,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#le-controle-officiel-en-parallele">Le contrôle officiel en parallèle</a></li>
     </ol>
     <h2 id="ce-qu-est-un-2d-doc">Ce qu&#x27;est un 2D-Doc</h2>
-    <p>Le 2D-Doc est un code-barres bidimensionnel, au format DataMatrix, défini par l'ANTS (Agence nationale des titres sécurisés). On le trouve sur les avis d'imposition, les bulletins de salaire, les attestations de la Sécurité sociale, les justificatifs de domicile de certains fournisseurs, et divers documents administratifs.</p>
+    <p>Le 2D-Doc est un code-barres bidimensionnel, au format DataMatrix, <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">défini par l'ANTS</a> (Agence nationale des titres sécurisés). On le trouve sur les avis d'imposition, les bulletins de salaire, les attestations de la Sécurité sociale, les justificatifs de domicile de certains fournisseurs, et divers documents administratifs.</p>
     <p>Il contient deux choses : les données clés du document en clair (nom, montant, date, référence), et une <strong>signature cryptographique</strong> de ces données, produite par la clé privée de l'émetteur.</p>
     <h2 id="pourquoi-c-est-plus-fort-que-tout-le-reste">Pourquoi c&#x27;est plus fort que tout le reste</h2>
     <p>Les métadonnées se réécrivent, les polices se réimitent, un scan efface les traces. Une signature cryptographique, non : sans la clé privée de l'émetteur, on ne peut pas produire une signature valide pour des données modifiées.</p>
