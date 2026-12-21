@@ -284,6 +284,42 @@ _EINVOICE_MISMATCH_CODES: frozenset[str] = frozenset({
 })
 
 
+def _excuse_modify_date_gap(module_results: list[ModuleResult],
+                            einvoice_xml: bool) -> list[ModuleResult]:
+    """Grade the XMP modification-date gap "low" when a pipeline explains it.
+
+    Signing a PDF, or attaching a Factur-X/ZUGFeRD XML, saves the file again
+    and can leave /ModDate behind xmp:ModifyDate. Only the ModifyDate variant
+    of STRUCT_XMP_DATE_MISMATCH is concerned: backdating the creation date is
+    not something those pipelines do. Low keeps the finding in the details but
+    out of the reasons given with the verdict.
+
+    Args:
+        module_results: Results of the analysis modules. Not modified.
+        einvoice_xml: True when the file carries an e-invoice XML.
+
+    Returns:
+        The same list, or a copy with the excused flags replaced.
+
+    Example:
+        A signed file with a ModifyDate gap -> that flag comes back "low".
+    """
+    codes = {f.code for r in module_results for f in r.flags}
+    signed = bool(codes & _SIGNATURE_PRESENT_CODES)
+    einvoice_ok = einvoice_xml and not (codes & _EINVOICE_MISMATCH_CODES)
+    if not (signed or einvoice_ok):
+        return module_results
+
+    def regrade(f: Flag) -> Flag:
+        if (f.code == "STRUCT_XMP_DATE_MISMATCH"
+                and (f.details or {}).get("date_field") == "ModifyDate"):
+            return replace(f, severity="low")
+        return f
+
+    return [replace(r, flags=[regrade(f) for f in r.flags])
+            for r in module_results]
+
+
 def proven_modification_codes(flags: list[Flag], document_type: str,
                               coverage_blind: bool = False,
                               einvoice_xml: bool = False) -> list[str]:
@@ -530,6 +566,9 @@ def create_analysis_result(
     # (see outweighed_codes): shown to the reader, not scored.
     outweighed = outweighed_codes([f for r in module_results for f in r.flags])
 
+    einvoice_xml = any((r.details or {}).get("einvoice_xml") for r in module_results)
+    module_results = _excuse_modify_date_gap(module_results, einvoice_xml)
+
     # Build the evidence ledger. A module that found nothing (no flags AND
     # score >= 100) ABSTAINS: it contributes no evidence rather than nudging
     # trust upward. Modules score from their FLAGS, not their numeric score.
@@ -551,7 +590,6 @@ def create_analysis_result(
             if ev is not None:
                 evidence.append(ev)
 
-    einvoice_xml = any((r.details or {}).get("einvoice_xml") for r in module_results)
     proven = proven_modification_codes(
         scored_flags, document_type, coverage_blind, einvoice_xml=einvoice_xml)
     unverified = sorted({f.code for f in scored_flags if f.code in UNVERIFIED_ORIGIN_CODES}

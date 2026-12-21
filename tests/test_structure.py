@@ -562,6 +562,109 @@ class TestCheckXmpInfoDateMismatch:
 
 
 # =============================================================================
+# XMP EDITOR NAMED WITHOUT x:xmptk, AND XMP ModifyDate GAP
+# =============================================================================
+
+def _pdf_with_xmp(tmp_path, body: str, producer: str = "wkhtmltopdf",
+                  mod_date: str = "D:20240115100000Z") -> str:
+    """A PDF with the given /Info and a catalog XMP without x:xmptk."""
+    doc = fitz.open()
+    doc.new_page().insert_text((72, 72), "Facture 100,00 EUR")
+    doc.set_metadata({"producer": producer, "modDate": mod_date,
+                      "creationDate": "D:20240115100000Z"})
+    doc.set_xml_metadata(
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" '
+        f'xmlns:xmp="http://ns.adobe.com/xap/1.0/">{body}</rdf:Description>'
+        '</rdf:RDF></x:xmpmeta>'
+    )
+    path = str(tmp_path / "xmp.pdf")
+    doc.save(path)
+    doc.close()
+    return path
+
+
+def _structure_flags(path: str) -> list:
+    from src.extractors.pdf_extractor import extract_pdf_data
+    from src.modules.structure import analyze_structure
+    return analyze_structure(extract_pdf_data(path), verify_signatures=False).flags
+
+
+class TestXmpDeclaredEditor:
+    @pytest.mark.parametrize("body, editor", [
+        ("<pdf:Producer>Foxit PDF Editor 12</pdf:Producer>", "Foxit PDF Editor"),
+        ("<pdf:Producer>Adobe Acrobat Pro 23</pdf:Producer>", "Adobe Acrobat"),
+        ("<xmp:CreatorTool>Nitro Pro 13</xmp:CreatorTool>", "Nitro PDF"),
+        ("<xmp:CreatorTool>sejda.com</xmp:CreatorTool>", "Sejda"),
+    ])
+    def test_editor_without_xmptk_is_flagged(self, tmp_path, body, editor):
+        flags = [f for f in _structure_flags(_pdf_with_xmp(tmp_path, body))
+                 if f.code == "STRUCT_XMP_EDITOR_MISMATCH"]
+        assert [(f.severity, f.details["detected_editor"]) for f in flags] == [
+            ("high", editor)]
+
+    @pytest.mark.parametrize("body, producer", [
+        ("<pdf:Producer>Nitro Pro 13</pdf:Producer>", "Nitro Pro 13"),
+        ("<xmp:CreatorTool>Acrobat PDFMaker 23 for Word</xmp:CreatorTool>", "x"),
+        ("<pdf:Producer>Acrobat Distiller 23</pdf:Producer>", "x"),
+        ("<pdf:Producer>wkhtmltopdf</pdf:Producer>", "wkhtmltopdf"),
+    ])
+    def test_agreeing_or_generator_names_are_clean(self, tmp_path, body, producer):
+        path = _pdf_with_xmp(tmp_path, body, producer=producer)
+        assert "STRUCT_XMP_EDITOR_MISMATCH" not in [
+            f.code for f in _structure_flags(path)]
+
+    def test_scanner_is_downgraded(self, tmp_path):
+        path = _pdf_with_xmp(tmp_path, "<pdf:Producer>Adobe Acrobat</pdf:Producer>",
+                             producer="ScanSnap Manager")
+        flags = [f for f in _structure_flags(path)
+                 if f.code == "STRUCT_XMP_EDITOR_MISMATCH"]
+        assert [f.severity for f in flags] == ["medium"]
+
+
+class TestXmpModifyDateGap:
+    LATER = "<xmp:ModifyDate>2024-01-25T10:00:00Z</xmp:ModifyDate>"
+
+    def _date_flags(self, path):
+        return [f for f in _structure_flags(path)
+                if f.code == "STRUCT_XMP_DATE_MISMATCH"]
+
+    def test_later_xmp_modify_date_is_flagged(self, tmp_path):
+        flags = self._date_flags(_pdf_with_xmp(tmp_path, self.LATER))
+        assert [f.severity for f in flags] == ["medium"]
+        assert flags[0].details["date_field"] == "ModifyDate"
+        assert flags[0].details["difference_days"] == 10
+
+    @pytest.mark.parametrize("xmp_date", [
+        "2024-01-16T10:00:00Z",   # within the tolerance
+        "2023-06-01T10:00:00Z",   # XMP older than Info: template pattern
+    ])
+    def test_tolerated_gaps(self, tmp_path, xmp_date):
+        body = f"<xmp:ModifyDate>{xmp_date}</xmp:ModifyDate>"
+        assert self._date_flags(_pdf_with_xmp(tmp_path, body)) == []
+
+    @pytest.mark.parametrize("extra, einvoice, severity", [
+        ([], False, "medium"),
+        (["STRUCT_SIGNATURE_TRUSTED"], False, "low"),
+        ([], True, "low"),
+        (["ARITH_XML_VISIBLE_MISMATCH"], True, "medium"),
+    ])
+    def test_excused_on_signed_or_consistent_einvoice(
+            self, tmp_path, extra, einvoice, severity):
+        from src.models import Flag, ModuleResult
+        from src.scoring import create_analysis_result
+        flags = self._date_flags(_pdf_with_xmp(tmp_path, self.LATER))
+        original = ModuleResult(
+            module="structure", score=85, confidence=0.95,
+            flags=flags + [Flag("low", code, "m") for code in extra],
+            details={"einvoice_xml": einvoice})
+        result = create_analysis_result("h", [original], 1, document_type="invoice")
+        assert result.modules[0].flags[0].severity == severity
+        assert original.flags[0].severity == "medium"  # input not mutated
+
+
+# =============================================================================
 # LINEARIZED ("Fast Web View") FILES ARE NOT EDITED FILES
 # =============================================================================
 # Regression (2026-11-04): 4 of 5 real documents sent by the owner were

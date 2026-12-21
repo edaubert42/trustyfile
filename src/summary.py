@@ -945,6 +945,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"then saved with {(f.details or {}).get('detected_editor', 'another tool')}."
     ),
     "STRUCT_XMP_DATE_MISMATCH": lambda f: (
+        f"The file's XMP metadata records a change "
+        f"{f.details['difference_days']} days after the visible modification "
+        f"date."
+        if f.details and f.details.get("date_field") == "ModifyDate" else
         f"The visible creation date is "
         f"{f.details['difference_days']} days earlier than the one stored in "
         f"the file's XMP metadata — a sign the date was moved back."
@@ -1606,6 +1610,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"puis enregistré avec {(f.details or {}).get('detected_editor', 'un autre outil')}."
     ),
     "STRUCT_XMP_DATE_MISMATCH": lambda f: (
+        f"Les métadonnées XMP du fichier gardent la trace d'un changement "
+        f"{f.details['difference_days']} jours après la date de modification "
+        f"affichée."
+        if f.details and f.details.get("date_field") == "ModifyDate" else
         f"La date de création affichée est antérieure de "
         f"{f.details['difference_days']} jours à celle enregistrée dans les "
         f"métadonnées XMP du fichier — signe d'une date antidatée."

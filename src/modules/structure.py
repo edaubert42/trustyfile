@@ -962,6 +962,148 @@ SCANNER_SIGNATURES = [
 ]
 
 
+# Interactive or consumer editors that may name themselves in the XMP fields
+# pdf:Producer / xmp:CreatorTool. Each entry: (pattern searched in the XMP
+# value, words that make /Info agree with it, name shown to the reader).
+# Acrobat's PDFMaker (the Office plug-in) and Distiller are excluded: they
+# CREATE files, they do not edit them.
+XMP_DECLARED_EDITORS: list[tuple[re.Pattern, tuple[str, ...], str]] = [
+    (re.compile(r"acrobat(?!\s*(?:pdfmaker|distiller))", re.I), ("adobe", "acrobat"),
+     "Adobe Acrobat"),
+    (re.compile(r"foxit", re.I), ("foxit",), "Foxit PDF Editor"),
+    (re.compile(r"nitro", re.I), ("nitro",), "Nitro PDF"),
+    (re.compile(r"sejda", re.I), ("sejda",), "Sejda"),
+    (re.compile(r"ilovepdf", re.I), ("ilovepdf",), "iLovePDF"),
+    (re.compile(r"smallpdf", re.I), ("smallpdf",), "Smallpdf"),
+    (re.compile(r"pdf-?xchange editor", re.I), ("xchange",), "PDF-XChange Editor"),
+    (re.compile(r"pdfelement", re.I), ("pdfelement",), "PDFelement"),
+    (re.compile(r"pdfescape", re.I), ("pdfescape",), "PDFescape"),
+    (re.compile(r"dochub", re.I), ("dochub",), "DocHub"),
+    (re.compile(r"soda ?pdf", re.I), ("soda",), "Soda PDF"),
+    (re.compile(r"pdf ?candy", re.I), ("candy",), "PDF Candy"),
+]
+
+# pdf:Producer and xmp:CreatorTool, in attribute or element form (same two
+# spellings, and same legacy "xap:" prefix, as xmp:CreateDate below).
+_XMP_TOOL_FIELD_RE = re.compile(
+    r"(pdf:Producer|(?:xmp|xap):CreatorTool)"
+    r"(?:\s*=\s*[\"']([^\"']*)[\"']|>([^<]*)<)"
+)
+
+
+def _read_catalog_xmp(pdf_path: str) -> str:
+    """Return the document-level XMP packet (catalog /Metadata), or "".
+
+    get_xml_metadata() follows the catalog's /Metadata entry only, so the XMP
+    embedded in images (a logo exported from Photoshop years ago) is never
+    read: it says nothing about the document itself.
+
+    Args:
+        pdf_path: path to the PDF.
+
+    Returns:
+        The XMP text, "" when absent or when the file cannot be read.
+
+    Example:
+        >>> _read_catalog_xmp("/nonexistent.pdf")
+        ''
+    """
+    try:
+        doc = fitz.open(pdf_path)
+        try:
+            return doc.get_xml_metadata() or ""
+        finally:
+            doc.close()
+    except Exception as e:
+        # Never crash on a malformed PDF: no XMP read means no flag.
+        logger.error(f"Error reading XMP metadata: {e}")
+        return ""
+
+
+def check_xmp_declared_editor(pdf_path: str, producer: str | None,
+                              creator: str | None) -> list[Flag]:
+    """Flag an editor named in the XMP that /Info does not mention.
+
+    Complements the x:xmptk check: many editors write no toolkit attribute but
+    still sign the XMP with pdf:Producer or xmp:CreatorTool.
+
+    Args:
+        pdf_path: path to the PDF.
+        producer: Producer from /Info.
+        creator: Creator from /Info.
+
+    Returns:
+        At most one STRUCT_XMP_EDITOR_MISMATCH flag: high, or medium when
+        /Info names a scanner.
+
+    Example:
+        /Info says "wkhtmltopdf", XMP says <pdf:Producer>Nitro Pro</pdf:Producer>
+        -> one high flag with details["detected_editor"] == "Nitro PDF".
+    """
+    info = f"{producer or ''} {creator or ''}".lower()
+    for match in _XMP_TOOL_FIELD_RE.finditer(_read_catalog_xmp(pdf_path)):
+        value = (match.group(2) or match.group(3) or "").strip()
+        for pattern, info_words, editor in XMP_DECLARED_EDITORS:
+            if pattern.search(value) and not any(w in info for w in info_words):
+                return [_xmp_editor_flag(producer, creator, editor, {
+                    "xmp_field": match.group(1),
+                    "xmp_value": value,
+                })]
+    return []
+
+
+def _xmp_editor_flag(producer: str | None, creator: str | None, editor: str,
+                     evidence: dict) -> Flag:
+    """Build the STRUCT_XMP_EDITOR_MISMATCH flag, downgraded for scans.
+
+    Args:
+        producer: Producer from /Info.
+        creator: Creator from /Info.
+        editor: name of the editor the XMP reveals.
+        evidence: what revealed it, merged into the flag details.
+
+    Returns:
+        A high flag, or a medium one when /Info names a scanner.
+
+    Example:
+        _xmp_editor_flag("ScanSnap", None, "Adobe Acrobat", {}).severity
+        -> "medium"
+    """
+    original_tool = producer or creator or "unknown"
+
+    # Scanning then opening in an editor (OCR, viewing) is a normal workflow.
+    info = f"{(producer or '').lower()} {(creator or '').lower()}"
+    is_scanner = any(sig in info for sig in SCANNER_SIGNATURES)
+
+    if is_scanner:
+        severity = "medium"
+        message = f"Scanned document ({original_tool}) later opened in {editor}"
+        explanation = (f"This document was created by a scanner ({original_tool}) and "
+                       f"later opened in {editor}. This is a common workflow "
+                       f"(scan → OCR or view in Acrobat) and is usually not suspicious.")
+    else:
+        severity = "high"
+        message = f"Document created by {original_tool} but later modified with {editor}"
+        explanation = (f"The XMP metadata reveals that {editor} was used to edit "
+                       f"this document, even though the Producer field still says "
+                       f"'{original_tool}'. This is a strong indicator of "
+                       f"post-creation editing.")
+
+    return Flag(
+        severity=severity,
+        code="STRUCT_XMP_EDITOR_MISMATCH",
+        message=message,
+        details={
+            "original_producer": producer,
+            "original_creator": creator,
+            **evidence,
+            "detected_editor": editor,
+            "is_scanned": is_scanner,
+            "explanation": explanation,
+        },
+    )
+
+
 def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str | None) -> list[Flag]:
     """
     Check if the XMP toolkit reveals a different editor than the Producer/Creator.
@@ -1045,46 +1187,8 @@ def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str
             return flags  # No mismatch — same software
 
         # Mismatch detected!
-        original_tool = producer or creator or "unknown"
-
-        # Check if the original producer/creator is a scanner
-        # Scanning → opening in Acrobat is a normal workflow, not tampering
-        combined_lower = f"{producer_lower} {creator_lower}"
-        is_scanner = any(sig in combined_lower for sig in SCANNER_SIGNATURES)
-
-        if is_scanner:
-            # Lower severity: scan → Acrobat is expected
-            flags.append(Flag(
-                severity="medium",
-                code="STRUCT_XMP_EDITOR_MISMATCH",
-                message=f"Scanned document ({original_tool}) later opened in {detected_editor}",
-                details={
-                    "original_producer": producer,
-                    "original_creator": creator,
-                    "xmp_toolkit": xmptk,
-                    "detected_editor": detected_editor,
-                    "is_scanned": True,
-                    "explanation": f"This document was created by a scanner ({original_tool}) and "
-                                  f"later opened in {detected_editor}. This is a common workflow "
-                                  f"(scan → OCR or view in Acrobat) and is usually not suspicious.",
-                }
-            ))
-        else:
-            flags.append(Flag(
-                severity="high",
-                code="STRUCT_XMP_EDITOR_MISMATCH",
-                message=f"Document created by {original_tool} but later modified with {detected_editor}",
-                details={
-                    "original_producer": producer,
-                    "original_creator": creator,
-                    "xmp_toolkit": xmptk,
-                    "detected_editor": detected_editor,
-                    "is_scanned": False,
-                    "explanation": f"The XMP metadata reveals that {detected_editor} was used to edit "
-                                  f"this document, even though the Producer field still says '{original_tool}'. "
-                                  f"This is a strong indicator of post-creation editing.",
-                }
-            ))
+        flags.append(_xmp_editor_flag(producer, creator, detected_editor,
+                                      {"xmp_toolkit": xmptk}))
 
     except Exception as e:
         logger.error(f"Error checking XMP toolkit: {e}")
@@ -1123,6 +1227,12 @@ XMP_INFO_DATE_TOLERANCE = timedelta(days=2)
 _XMP_CREATE_DATE_RE = re.compile(
     r"(?:xmp|xap):CreateDate\s*=\s*[\"']([^\"']+)[\"']"            # attribute form
     r"|<(?:xmp|xap):CreateDate>\s*([^<]+?)\s*</(?:xmp|xap):CreateDate>"  # element form
+)
+
+
+_XMP_MODIFY_DATE_RE = re.compile(
+    r"(?:xmp|xap):ModifyDate\s*=\s*[\"']([^\"']+)[\"']"            # attribute form
+    r"|<(?:xmp|xap):ModifyDate>\s*([^<]+?)\s*</(?:xmp|xap):ModifyDate>"  # element form
 )
 
 
@@ -1191,10 +1301,15 @@ def extract_xmp_create_date(xmp_text: str | None) -> str | None:
 def check_xmp_info_date_mismatch(
     pdf_path: str,
     info_creation_date: datetime | None,
+    info_mod_date: datetime | None = None,
 ) -> list[Flag]:
-    """Flag a document whose Info creation date is earlier than its XMP one.
+    """Flag a document whose Info dates are earlier than its XMP ones.
 
-    Only ONE direction is flagged, deliberately:
+    Two comparisons, one flag at most: the creation dates (backdating), else
+    the modification dates (xmp:ModifyDate later than /ModDate: the Info dates
+    were reset after an edit the XMP still records).
+
+    Only ONE direction is flagged for the creation date, deliberately:
 
     - Info EARLIER than XMP (flagged, medium): the visible creation date
       claims the file existed before the date its own XMP recorded. That is
@@ -1212,6 +1327,7 @@ def check_xmp_info_date_mismatch(
         pdf_path: path to the PDF.
         info_creation_date: the Info /CreationDate, already parsed by the
             extractor (aware UTC, see parse_pdf_date), or None.
+        info_mod_date: the Info /ModDate, parsed the same way, or None.
 
     Returns:
         A list with one STRUCT_XMP_DATE_MISMATCH flag, or an empty list.
@@ -1221,63 +1337,99 @@ def check_xmp_info_date_mismatch(
         details["difference_days"] == 65. Info says 2024-03-20 and XMP
         2024-01-15 -> no flag (template pattern).
     """
-    if info_creation_date is None:
-        return []  # nothing to compare against
+    xmp_text = _read_catalog_xmp(pdf_path)
 
-    # Read the DOCUMENT-level XMP only. get_xml_metadata() follows the
-    # catalog's /Metadata entry. Scanning every XML stream instead (as the
-    # toolkit check above does) would also pick up the XMP embedded in images:
-    # a logo made in Photoshop in 2015 carries CreateDate 2015, which says
-    # nothing about when the document itself was created.
-    try:
-        doc = fitz.open(pdf_path)
-        try:
-            xmp_text = doc.get_xml_metadata()
-        finally:
-            doc.close()
-    except Exception as e:
-        # Never crash on a malformed PDF: no XMP read means no flag.
-        logger.error(f"Error reading XMP metadata: {e}")
-        return []
+    found = _xmp_date_gap(xmp_text, _XMP_CREATE_DATE_RE, info_creation_date)
+    if found:
+        info_date, xmp_date, xmp_raw = found
+        gap = xmp_date - info_date
+        return [Flag(
+            severity="medium",
+            code="STRUCT_XMP_DATE_MISMATCH",
+            message=(
+                f"Creation date in the document info ({info_date.date()}) is "
+                f"{gap.days} days earlier than the one recorded in its XMP metadata "
+                f"({xmp_date.date()})"
+            ),
+            details={
+                "date_field": "CreateDate",
+                "info_creation_date": info_date.isoformat(),
+                "xmp_create_date": xmp_date.isoformat(),
+                "xmp_create_date_raw": xmp_raw,
+                "difference_days": gap.days,
+                "explanation": (
+                    "A PDF stores its creation date twice, and generators write both "
+                    "at once. Here the date shown by viewers is earlier than the copy "
+                    "in the XMP metadata: the visible date was likely changed after "
+                    "the fact (backdating), or the file was re-processed by a tool "
+                    "that rewrote its XMP."
+                ),
+            },
+        )]
 
-    xmp_raw = extract_xmp_create_date(xmp_text)
+    found = _xmp_date_gap(xmp_text, _XMP_MODIFY_DATE_RE, info_mod_date)
+    if found:
+        info_date, xmp_date, xmp_raw = found
+        gap = xmp_date - info_date
+        return [Flag(
+            severity="medium",
+            code="STRUCT_XMP_DATE_MISMATCH",
+            message=(
+                f"The XMP metadata records a modification on {xmp_date.date()}, "
+                f"{gap.days} days after the one in the document info "
+                f"({info_date.date()})"
+            ),
+            details={
+                "date_field": "ModifyDate",
+                "info_mod_date": info_date.isoformat(),
+                "xmp_modify_date": xmp_date.isoformat(),
+                "xmp_modify_date_raw": xmp_raw,
+                "difference_days": gap.days,
+                "explanation": (
+                    "A PDF stores its modification date twice. The XMP metadata "
+                    "records a later change than the date shown by viewers: the "
+                    "visible date was likely reset after an edit."
+                ),
+            },
+        )]
+
+    return []
+
+
+def _xmp_date_gap(
+    xmp_text: str, pattern: re.Pattern, info_date: datetime | None,
+) -> tuple[datetime, datetime, str] | None:
+    """Compare one XMP date with its Info copy.
+
+    Args:
+        xmp_text: the document-level XMP packet.
+        pattern: regex for the XMP date (attribute and element forms).
+        info_date: the parsed Info date, or None.
+
+    Returns:
+        (info date, XMP date, raw XMP text) when the XMP date is later than
+        the Info one by more than XMP_INFO_DATE_TOLERANCE, else None.
+
+    Example:
+        XMP ModifyDate "2024-03-20", Info 2024-01-15 -> a 65-day gap tuple.
+    """
+    match = pattern.search(xmp_text)
+    if info_date is None or not match:
+        return None
+    # Exactly one of the two alternatives matched; the other group is None.
+    xmp_raw = match.group(1) or match.group(2)
     xmp_date = parse_xmp_date(xmp_raw)
     if xmp_date is None:
-        return []  # no XMP date, or one we cannot compare safely
+        return None  # a date we cannot compare safely
 
     # The extractor already returns aware UTC, but normalise anyway so a naive
-    # datetime from another caller (tests, scripts) cannot raise a TypeError
-    # on the subtraction below.
-    if info_creation_date.tzinfo is None:
-        info_creation_date = info_creation_date.replace(tzinfo=timezone.utc)
+    # datetime from another caller (tests, scripts) cannot raise a TypeError.
+    if info_date.tzinfo is None:
+        info_date = info_date.replace(tzinfo=timezone.utc)
 
-    # Positive gap = Info claims an EARLIER creation than XMP (backdating).
-    gap = xmp_date - info_creation_date
-    if gap <= XMP_INFO_DATE_TOLERANCE:
-        return []
-
-    return [Flag(
-        severity="medium",
-        code="STRUCT_XMP_DATE_MISMATCH",
-        message=(
-            f"Creation date in the document info ({info_creation_date.date()}) is "
-            f"{gap.days} days earlier than the one recorded in its XMP metadata "
-            f"({xmp_date.date()})"
-        ),
-        details={
-            "info_creation_date": info_creation_date.isoformat(),
-            "xmp_create_date": xmp_date.isoformat(),
-            "xmp_create_date_raw": xmp_raw,
-            "difference_days": gap.days,
-            "explanation": (
-                "A PDF stores its creation date twice, and generators write both "
-                "at once. Here the date shown by viewers is earlier than the copy "
-                "in the XMP metadata: the visible date was likely changed after "
-                "the fact (backdating), or the file was re-processed by a tool "
-                "that rewrote its XMP."
-            ),
-        },
-    )]
+    if xmp_date - info_date <= XMP_INFO_DATE_TOLERANCE:
+        return None
+    return info_date, xmp_date, xmp_raw
 
 
 # =============================================================================
@@ -2523,17 +2675,18 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
         pdf_data.file_path,
     ))
 
-    # Check if XMP toolkit reveals a hidden editor
-    all_flags.extend(check_xmp_toolkit_mismatch(
-        pdf_data.file_path,
-        pdf_data.metadata.producer,
-        pdf_data.metadata.creator,
-    ))
+    # Check if the XMP reveals a hidden editor: by its toolkit string, else by
+    # the editor's name in pdf:Producer / xmp:CreatorTool (one flag at most)
+    xmp_args = (pdf_data.file_path, pdf_data.metadata.producer,
+                pdf_data.metadata.creator)
+    all_flags.extend(check_xmp_toolkit_mismatch(*xmp_args)
+                     or check_xmp_declared_editor(*xmp_args))
 
-    # Check if the visible creation date was moved earlier than the XMP copy
+    # Check if the visible dates were moved earlier than their XMP copies
     all_flags.extend(check_xmp_info_date_mismatch(
         pdf_data.file_path,
         pdf_data.metadata.creation_date,
+        pdf_data.metadata.mod_date,
     ))
 
     # Calculate score
