@@ -116,20 +116,20 @@ def _column_amounts(cells: list[tuple], header: dict) -> dict[str, Decimal]:
         if len(above) != 1 or above[0] in found:
             raise _Unclear("an amount that is not under one column")
         if above[0] in ("debit", "credit"):
-            found[above[0]] = abs(amount)
+            found[above[0]] = amount            # signed: a reversal is "-50,00"
     return found
 
 
 def _balance(cells: list[tuple], header: dict) -> Decimal:
-    """A balance with its sign: negative in the debit column or if "debiteur"."""
+    """A balance with its sign: negative in the debit column or if printed "-"."""
     columns = _column_amounts(cells, header)
     if len(columns) != 1:
         raise _Unclear("a balance without one amount")
     (side, amount), = columns.items()
     words = " ".join(text for text, *_ in cells)
-    if "debiteur" in words and side == "credit":
+    if "debiteur" in words and side == "credit" and amount >= 0:
         raise _Unclear("a debit balance in the credit column")
-    return -amount if side == "debit" else amount
+    return -abs(amount) if side == "debit" else amount
 
 
 def _read(rows: list[list[tuple]]) -> dict | None:
@@ -209,7 +209,9 @@ def check_bank_statement(file_path: str) -> list[Flag]:
     # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
     totals = statement["totals"]
     for side, operations in statement["sums"].items():
-        if abs(operations - totals[side]) > TOLERANCE:
+        # Some banks print every debit with a "-", the total not always.
+        gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]
+        if abs(gap) > TOLERANCE:
             return [Flag(
                 severity="critical", code="ARITH_BANK_TOTALS_MISMATCH",
                 message=(f"The {side} operations add up to {operations:.2f}, "
@@ -217,8 +219,12 @@ def check_bank_statement(file_path: str) -> list[Flag]:
                 details={"side": side, "operations": float(operations), "printed": float(totals[side])})]
     if statement["opening"] is None or statement["closing"] is None:
         return []
-    expected = statement["opening"] + totals["credit"] - totals["debit"]
-    if abs(expected - statement["closing"]) <= TOLERANCE:
+    before_debits = statement["opening"] + totals["credit"]
+    expected = before_debits - abs(totals["debit"])
+    # A negative debit total is that "-" convention, or more reversals than
+    # debits: both readings are accepted.
+    if any(abs(value - statement["closing"]) <= TOLERANCE
+           for value in (expected, before_debits - totals["debit"])):
         return []
     return [Flag(
         severity="critical", code="ARITH_BANK_BALANCE_MISMATCH",
