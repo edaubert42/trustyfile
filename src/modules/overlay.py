@@ -590,7 +590,7 @@ _NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+")
 _DATE_RE = re.compile(r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}|\d{4}-\d{2}-\d{2}")
 
 # Currency words are allowed inside a "value" change ("200,00 EUR").
-_CURRENCY_WORDS = frozenset({"eur", "euro", "euros", "usd", "gbp", "chf"})
+CURRENCY_WORDS = frozenset({"eur", "euro", "euros", "usd", "gbp", "chf"})
 
 # Value-bearing categories worth flagging when they change across a revision
 # boundary: dates, IBAN, SIREN/SIRET/VAT-shaped digit runs, and (falling
@@ -644,7 +644,7 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
         if not _is_value_bearing(text):
             return False
         for word in re.findall(r"[^\W\d_]{3,}", text):     # runs of 3+ letters
-            if word.casefold() not in _CURRENCY_WORDS:
+            if word.casefold() not in CURRENCY_WORDS:
                 return False
     return True
 

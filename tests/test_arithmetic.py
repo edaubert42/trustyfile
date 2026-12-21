@@ -12,7 +12,7 @@ import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import (
-    analyze_arithmetic, find_visible_grand_total,
+    analyze_arithmetic, find_visible_grand_total, read_visible_grand_total,
     xml_totals, internal_check, cross_check, check_iban, _xml_ibans, TOLERANCE,
 )
 
@@ -25,14 +25,18 @@ CII_NS = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
 RAM = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
 
 
-def _cii_xml(basis, tax, grand, due=None, prepaid=None, ibans=None, debtor_ibans=None):
+def _cii_xml(basis, tax, grand, due=None, prepaid=None, ibans=None, debtor_ibans=None,
+             type_code=None, header="ExchangedDocument"):
     """A minimal CII document carrying the header monetary summation, with the
     same namespace shape as real Factur-X. `due`/`prepaid`/`ibans` optional;
     each entry in `ibans` becomes a PayeePartyCreditorFinancialAccount/IBANID
     (the payee account — "where to pay"). Each entry in `debtor_ibans` becomes a
     PayerPartyDebtorFinancialAccount/IBANID (the SEPA direct-debit customer
     account — a DIFFERENT account that must never be compared to the visible
-    creditor IBAN)."""
+    creditor IBAN). `type_code` adds the document header `header` carrying it
+    (380 = invoice, 381 = credit note)."""
+    header_el = (f'<rsm:{header}><ram:TypeCode>{type_code}</ram:TypeCode></rsm:{header}>'
+                 if type_code is not None else '')
     due = grand if due is None else due
     prepaid_el = f'<ram:TotalPrepaidAmount>{prepaid}</ram:TotalPrepaidAmount>' if prepaid is not None else ''
     iban_el = "".join(
@@ -50,6 +54,7 @@ def _cii_xml(basis, tax, grand, due=None, prepaid=None, ibans=None, debtor_ibans
     )
     return (
         f'<rsm:CrossIndustryInvoice xmlns:rsm="{CII_NS}" xmlns:ram="{RAM}">'
+        f'{header_el}'
         f'<rsm:SupplyChainTradeTransaction><ram:ApplicableHeaderTradeSettlement>'
         f'{iban_el}'
         f'<ram:SpecifiedTradeSettlementHeaderMonetarySummation>'
@@ -587,3 +592,150 @@ class TestUblIbans:
     def test_ubl_iban_overlap_clears(self):
         text = "IBAN FR76 3000 6000 0112 3456 7890 189"
         assert check_iban(text, _ubl_xml()) is None
+
+
+# =============================================================================
+# Totals laid out as a table: label in one column, value in another (issue #122)
+# =============================================================================
+
+def _table_pdf(tmp_path, rows, xml, xml_name="factur-x.xml", extra=()):
+    """An invoice whose rows are tuples of cells, one table column per cell.
+
+    Every row is drawn on one baseline; PyMuPDF's plain text still puts each
+    cell on its own line, which is what hid the visible total.
+    """
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    y = 500
+    for cells in rows:
+        for x, cell in zip((56, 250, 350, 450), cells):
+            if cell:
+                page.insert_text(fitz.Point(x, y), cell, fontname="helv", fontsize=11)
+        y += 18
+    for line in extra:
+        page.insert_text(fitz.Point(56, y), line, fontname="helv", fontsize=11)
+        y += 18
+    doc.embfile_add(xml_name, xml)
+    path = str(tmp_path / "table.pdf")
+    doc.save(path)
+    doc.close()
+    return path
+
+
+def _flag(pdf_path, code):
+    result = analyze_arithmetic(extract_pdf_data(pdf_path))
+    return next((f for f in result.flags if f.code == code), None)
+
+
+FR_ROWS = [("Total HT :", "", "", "3 000,00 EUR"), ("TVA 20 % :", "", "", "600,00 EUR")]
+
+
+class TestTwoColumnTotal:
+    CII = _cii_xml("3000.00", "600.00", "3600.00", ibans=[IBAN_A])
+    UBL = _ubl_xml(payable="3600.00", tax_excl="3000.00", tax_incl="3600.00",
+                   tax="600.00", iban=IBAN_A)
+
+    def test_plain_text_alone_misses_the_total(self, tmp_path):
+        """The bug: the label and its value are on two lines of plain text."""
+        path = _table_pdf(tmp_path, [("TOTAL TTC :", "", "", "3 600,00 EUR")], self.CII)
+        text = extract_pdf_data(path).text_by_page[0]
+        assert "TOTAL TTC :\n3 600,00 EUR" in text
+        assert find_visible_grand_total(text) is None
+        assert read_visible_grand_total(path, text) == 3600.0
+
+    @pytest.mark.parametrize("xml, name", [(CII, "factur-x.xml"), (UBL, "invoice.xml")],
+                             ids=["cii", "ubl"])
+    def test_edited_total_is_flagged_even_when_the_iban_matches(self, tmp_path, xml, name):
+        path = _table_pdf(tmp_path, FR_ROWS + [("TOTAL TTC :", "", "", "4 600,00 EUR")],
+                          xml, name, extra=[f"IBAN : {IBAN_A}"])
+        flag = _flag(path, "ARITH_XML_VISIBLE_MISMATCH")
+        assert flag is not None and flag.severity == "critical"
+        assert flag.details["visible"] == 4600.0
+        assert _flag(path, "ARITH_XML_CONSISTENT") is None
+
+    @pytest.mark.parametrize("xml, name", [(CII, "factur-x.xml"), (UBL, "invoice.xml")],
+                             ids=["cii", "ubl"])
+    def test_genuine_total_is_verified(self, tmp_path, xml, name):
+        path = _table_pdf(tmp_path, FR_ROWS + [("TOTAL TTC :", "", "", "3 600,00 EUR")],
+                          xml, name, extra=[f"IBAN : {IBAN_A}"])
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+        assert _flag(path, "ARITH_XML_CONSISTENT").details == {
+            "total_verified": True, "iban_verified": True}
+
+    @pytest.mark.parametrize("vat_label", ["Total TVA", "Total taxes", "VAT total"])
+    def test_vat_total_row_neither_hides_nor_replaces_the_total(self, tmp_path, vat_label):
+        vat_row = (vat_label, "", "", "600,00 EUR")
+        forged = _table_pdf(tmp_path, [vat_row, ("Total TTC", "", "", "4 600,00 EUR")], self.CII)
+        assert _codes(forged) == {"ARITH_XML_VISIBLE_MISMATCH"}
+        # The VAT total alone is not read as a grand total contradicting the XML.
+        assert _codes(_table_pdf(tmp_path, [vat_row], self.CII)) == set()
+
+    @pytest.mark.parametrize("row", [
+        ("Total", "3 000,00", "600,00", "3 600,00"),     # net | VAT | gross recap
+        ("Total TTC", "Acompte", "", "50,00"),           # the amount is the other label's
+        ("Total", "3", "600,00", ""),                    # 3 items, or 3 600,00?
+    ])
+    def test_unclear_row_stays_silent(self, tmp_path, row):
+        assert _codes(_table_pdf(tmp_path, [row], self.CII)) == set()
+
+    def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
+        assert read_visible_grand_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == 120.0
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("Total TTC -233,47 \u20ac", -233.47),
+    ("Total TTC   \u2212233,47", -233.47),       # true minus sign
+    ("Grand total -\u20ac1,233.47", -1233.47),
+    ("Gesamtbetrag   8,79-", -8.79),           # minus written after the amount
+    ("Total TTC - 233,47", 233.47),            # a separator, not a sign
+    ("Total   TTC   233,47", 233.47),          # widely spaced words
+    ("Total tax included 120.00", 120.0),      # a grand total, not the VAT sum
+    ("Total TVA comprise 120,00", 120.0),
+])
+def test_grand_total_line_reading(line, expected):
+    assert find_visible_grand_total(line) == expected
+
+
+class TestCreditNotes:
+    ROW = [("Total TTC", "", "", "-120,00 EUR")]
+
+    @pytest.mark.parametrize("header", ["ExchangedDocument", "HeaderExchangedDocument"])
+    def test_cii_381_negative_page_matches_positive_xml(self, tmp_path, header):
+        xml = _cii_xml("100.00", "20.00", "120.00", type_code="381", header=header)
+        assert _codes(_table_pdf(tmp_path, self.ROW, xml)) == {"ARITH_XML_CONSISTENT"}
+
+    def test_ubl_creditnote_negative_page_matches_positive_xml(self, tmp_path):
+        path = _table_pdf(tmp_path, self.ROW, _ubl_xml(root="CreditNote"), "credit.xml")
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+    def test_edited_credit_note_is_still_flagged(self, tmp_path):
+        xml = _cii_xml("100.00", "20.00", "120.00", type_code="381")
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "-920,00 EUR")], xml)
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    def test_correction_with_negative_totals_on_both_sides(self, tmp_path):
+        """Rechnungskorrektur (384): the sign is kept, so it matches as is."""
+        xml = _cii_xml("-7.67", "-1.12", "-8.79", type_code="384")
+        path = _table_pdf(tmp_path, [("Bruttobetrag", "", "", "-8,79")], xml)
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+    def test_plain_invoice_gets_no_sign_tolerance(self):
+        """380, or a tax's own TypeCode reading 381, is not a credit note."""
+        invoice = _cii_xml("100.00", "20.00", "120.00", type_code="380")
+        stray = _cii_xml("100.00", "20.00", "120.00", type_code="381", header="TradeTax")
+        for xml in (invoice, stray):
+            flag = cross_check(-120.0, xml_totals(xml))
+            assert flag is not None and flag.code == "ARITH_XML_VISIBLE_MISMATCH"
+
+
+@pytest.mark.parametrize("label", [
+    "Gesamtbetrag der Zuschl\u00e4ge", "Gesamtbetrag der Abschl\u00e4ge",
+    "Gesamtbetrag   der   Abschl\u00e4ge",       # words spaced like columns
+])
+def test_german_charge_and_allowance_lines_are_not_the_total(tmp_path, label):
+    xml = _cii_xml("100.00", "19.00", "119.00")
+    charge = (label, "", "", "-9,07")
+    assert _codes(_table_pdf(tmp_path, [charge], xml)) == set()
+    # Next to the real total, they do not make it ambiguous either.
+    total = ("Bruttobetrag", "", "", "119,00")
+    assert _codes(_table_pdf(tmp_path, [charge, total], xml)) == {"ARITH_XML_CONSISTENT"}
