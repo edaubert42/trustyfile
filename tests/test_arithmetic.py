@@ -798,6 +798,11 @@ class TestTwoColumnTotal:
         "Total : 4 600,00 TTC (3 000,00 HT, 600,00 TVA)",
         "Gesamtbetrag 4 600,00 EUR MwSt. 19 % : 600,00 EUR",
         "Gesamtbetrag 4 600,00 EUR (MwSt. enthalten)",
+        # Labels no word list knows: a VAT sum or a discount is never above every
+        # sum of the XML, so this is a total.
+        "Total TVA et port compris 4 600,00 EUR",
+        "Total moins remise : 4 600,00 EUR",
+        "Gesamtbetrag samt MwSt. : 4 600,00 EUR",
     ])
     def test_forged_total_on_a_line_that_names_another_sum(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
@@ -855,6 +860,15 @@ class TestTwoColumnTotal:
         row = ("Total", "3 000,00 HT", "600,00 TVA", total)
         assert _codes(_table_pdf(tmp_path, [row], self.CII, extra=[self.IBAN])) == codes
 
+    @pytest.mark.parametrize("line", [
+        "Gesamtbetrag 2 600,00 EUR (MwSt. 19 %)", "Gesamtbetrag 2 600,00 EUR (19 % MwSt.)",
+        "Gesamtbetrag nach Steuern : 2 600,00", "Total after tax: 2 600,00",
+        "Total TTC 2 600,00 EUR TVA 20 %",
+    ])
+    def test_lowered_total_next_to_a_vat_word(self, tmp_path, line):
+        path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
     def test_vat_number_on_the_row_of_a_forged_total_does_not_hide_it(self, tmp_path):
         row = ("USt-IdNr. DE123456789", "", "Gesamtbetrag", "4 600,00")
         assert _codes(_table_pdf(tmp_path, [row], self.CII)) == {"ARITH_XML_VISIBLE_MISMATCH"}
@@ -875,7 +889,7 @@ class TestTwoColumnTotal:
                           extra=[self.IBAN])
         assert _codes(path) == {"ARITH_XML_CONSISTENT"}
 
-        def fail(text):
+        def fail(*args):
             raise RuntimeError("simulated")
         monkeypatch.setattr(visible_total, "read_totals", fail)
         assert _codes(path) == set()
