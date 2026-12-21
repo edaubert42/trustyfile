@@ -25,7 +25,7 @@ from src.dates import to_naive_utc
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
 from src.modules.amount_words import check_amount_in_words
-from src.modules.iban import extract_iban, validate_iban_checksum, visible_ibans
+from src.modules.iban import extract_iban, validate_iban_checksum, visible_ibans, without_ibans
 
 
 # =============================================================================
@@ -2233,7 +2233,7 @@ _BUYER_LABEL = re.compile(
     r"|(?:bill(?:ed)?|invoiced?|sold|ship)[ \t]+to|(?:billing|invoice|shipping|delivery)[ \t]+address"
     r"|adresse[ \t]+de[ \t]+(?:facturation|livraison)|kunde|rechnungsempf[äa]nger|rechnung[ \t]+an"
     r"|rechnungsadresse|lieferadresse)\b"
-    r"(?![ \t:-]*(?:(?:n[°ºo]|num[ée]ro|r[ée]f(?:[ée]rence)?|id|code|number)[ \t.:#]*(?:$|[\w./-]*\d)"
+    r"(?![ \t:-]*(?:(?:n[°º]|(?:no|num[ée]ro|r[ée]f(?:[ée]rence)?|id|code|number)\b)[ \t.:#]*(?:$|[\w./-]*\d)"
     r"|[\w./-]*\d[\w./-]*[ \t]*$))",
     re.IGNORECASE | re.MULTILINE)
 # How far under "Client :" its address and its company numbers can go.
@@ -2273,8 +2273,7 @@ def check_foreign_iban(text: str) -> list[Flag]:
     if not abroad or len(abroad) < len(ibans):
         return []
     # "TVA incluse, IBAN : LT68 3250..." is no Lithuanian VAT number.
-    accounts = "|".join(r"\s?".join(iban) for iban in ibans)
-    if _FOREIGN_ISSUER.search(re.sub(accounts, "", text, flags=re.I)):
+    if _FOREIGN_ISSUER.search(without_ibans(text)):
         return []
     sirens = {siret[:9] for siret, valid, _ in extract_siret(text)
               if valid and not _is_the_buyers(siret, text)}
