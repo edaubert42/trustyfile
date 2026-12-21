@@ -52,7 +52,8 @@ _ANY_MONEY = re.compile(rf"(?<![\d.,]){_SUM}(?!\s*%)")
 _LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:(?<![a-z]){_CURRENCY} ?)?(?P<amount>{_SUM})\s*{_CURRENCY}?$")
 # A cell that ends with a number, and the numbers that may be an amount: "50",
 # "2 000", "-200". Not a phone number ("01 23 45 67 89") nor a date.
-_LAST_NUMBER = re.compile(r"(?:^|[\s:])[-–+(]?\s?(?P<number>\d[\d .,']*)[-–)]?(?:\s?(?:h\.?t\.?|ttc|net))?$")
+_LAST_NUMBER = re.compile(
+    rf"(?:^|[\s:€$£])[-–−+(]?\s?(?P<number>\d[\d .,']*)[-–−)]?(?:\s?(?:{_CURRENCY}|h\.?t\.?|ttc|net))*$")
 _WHOLE_AMOUNT = re.compile(r"[1-9]\d{0,2}(?:[ .,']\d{3})+|[1-9]\d*")
 _MAYBE_AMOUNT = re.compile(rf"(?:{_WHOLE_AMOUNT.pattern})(?:[.,]\d)?")
 _YEAR = re.compile(r"[a-z]+ (?:19|20)\d\d$")             # "octobre 2026", in one cell
@@ -170,13 +171,22 @@ def _readings(cell: str) -> list[float]:
     return sorted(readings)
 
 
-def _is_table_line(cells: list[str]) -> bool:
-    """True when the last three numbers of a row are quantity, price, amount."""
+def _line_amounts(cells: list[str]) -> set[float]:
+    """What a row of the table may come to, when its last three numbers are
+    quantity, price, amount. Empty for any other row.
+
+    Example:
+        >>> _line_amounts(["support", "2", "200,00", "400,00"]), _line_amounts(["total", "400,00"])
+        ({400.0}, set())
+        >>> sorted(_line_amounts(["vis", "10", "1,250 €", "12,500 €"]))         # three decimals, or thousands
+        [12.5, 12500.0]
+    """
     numbers = [_readings(cell) for cell in cells if not _PERCENT.fullmatch(cell)][-3:]
-    if len(numbers) < 3 or [] in numbers:
-        return False
+    if len(numbers) < 3:
+        return set()
     quantities, prices, amounts = numbers
-    return any(abs(quantity * price - amounts[-1]) <= TOLERANCE for quantity in quantities for price in prices)
+    return {amount for amount in amounts for quantity in quantities for price in prices
+            if abs(quantity * price - amount) <= TOLERANCE}
 
 
 def _may_hold_an_amount(cells: list[str]) -> bool:
@@ -218,15 +228,15 @@ def read_row(row: str) -> Row:
     money = _ANY_MONEY.findall(text)
     if not money:
         cells = text.split(_COLUMN_GAP)
-        kind = "other" if _is_table_line(cells) else "number" if _may_hold_an_amount(cells) else ""
+        kind = "other" if _line_amounts(cells) else "number" if _may_hold_an_amount(cells) else ""
         return Row(kind, 0.0, rates, text)
     text = re.sub(rf"\s*{_PERCENT.pattern}$", "", text)      # a column with the VAT rate
     last = _LAST_AMOUNT.search(text)
     if not last:
         return Row("other", 0.0, rates, text)
     amount = _amount(last["amount"])
-    if _is_table_line(text.split(_COLUMN_GAP)):
-        return Row("line", amount, rates, text)
+    if line_amounts := _line_amounts(text.split(_COLUMN_GAP)):
+        return Row("line" if len(line_amounts) == 1 else "other", min(line_amounts), rates, text)
     label = _PERCENT.sub(" ", text[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
     kind = _label_kind(label) if len(money) == 1 else "other"
     return Row(kind, amount, rates, text)
