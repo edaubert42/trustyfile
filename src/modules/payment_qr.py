@@ -79,9 +79,9 @@ def _is_printed(amount: Decimal, text: str) -> bool:
     may_continue = len(units.split(",")[0]) == 3
     units = r"[ \u00a0\u202f.,'’]?".join(units.split(","))
     ways = [rf"{units}\s?[.,€]\s?{cents}(?!\d)"]
-    if cents == "00":           # "1 200 €", or alone in its table cell
-        ways.append(rf"{units}(?=\s*(?:€|EUR|euros?\b)|[ ]*$)")
-    for found in re.finditer(rf"(?<![\d.,'’])(?:{'|'.join(ways)})", text, re.M | re.I):
+    if cents == "00":           # "1 200 €", but not the start of "1 200,50" or "1 200 000"
+        ways.append(rf"{units}(?![.,]?\d|[ \u00a0\u202f.,'’]\d{{3}}(?!\d))")
+    for found in re.finditer(rf"(?<!\d)(?<!\d[.,'’])(?:{'|'.join(ways)})", text):
         before = text[max(0, found.start() - 20):found.start()]
         # Not the end of a longer number: "200,00" is not printed in "4 200,00".
         if not (may_continue and _LEADING_GROUPS.search(before)):

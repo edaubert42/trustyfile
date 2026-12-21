@@ -1532,7 +1532,8 @@ def _has_signature_value(pdf_path: str) -> bool:
                     obj_str = doc.xref_object(xref)
                 except Exception:
                     continue
-                if obj_str and ('/Type /Sig' in obj_str
+                # Whole name: /SigFieldLock and /SigRef are not signatures.
+                if obj_str and (re.search(r'/Type\s*/Sig\b', obj_str)
                                 or '/SubFilter /adbe.pkcs7' in obj_str
                                 or '/SubFilter /ETSI' in obj_str):
                     return True

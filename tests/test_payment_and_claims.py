@@ -82,6 +82,7 @@ def test_page_against_the_payment_code(text, expected):
     # after a year, a date, a time, another amount
     ("2026 200,00", True), ("15/10/2026 200,00", True), ("15.10.2026 200,00", True),
     ("15/10/26 200,00", True), ("15.10.26 200,00", True), ("12:30 200,00", True), ("2,50 200,00", True),
+    ("..........200,00", True), ("200 TTC", True), ("€200.", True), ("200 net", True), ("200,50", False),
 ])
 def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
     flags = check_payment_qr([(0, _payload(amount="EUR200.00"))], f"Total TTC {total} EUR\nIBAN : {IBAN}")
@@ -108,8 +109,9 @@ def test_real_qr_code_of_an_edited_invoice(tmp_path):
 ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautaire : FR03552081317\n"
 
 
-def test_french_company_paid_abroad():
-    flag, = check_foreign_iban(ISSUER + f"TVA de 20 %\nIBAN : {LITHUANIA}")
+@pytest.mark.parametrize("above", ["", "Service client : 01 23 45 67 89\n", "N° client : C-1042\n", "Client : 1042\n"])
+def test_french_company_paid_abroad(above):
+    flag, = check_foreign_iban(above + ISSUER + f"TVA de 20 %\nIBAN : {LITHUANIA}")
     assert flag.code == "CONTENT_FOREIGN_IBAN_FR_ISSUER"
     assert flag.severity == "medium"
     assert flag.details["iban"] == LITHUANIA.replace(" ", "")
@@ -148,6 +150,7 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Signé électroniquement par A. Martin (signature qualifiée eIDAS)",
     "Signé électroniquement par É. Martin (signature qualifiée eIDAS)",
     "Signé électroniquement par E\N{COMBINING ACUTE ACCENT}. Martin (signature qualifiée eIDAS)",
+    "Votre facture\nSigné électroniquement par Jean\nDupont (signature qualifiée\nEIDAS)",
     "This document was digitally signed with a qualified certificate",
 ])
 def test_signature_claims(text):
@@ -187,6 +190,7 @@ def test_claim_without_a_signature(tmp_path):
 
 @pytest.mark.parametrize("value, flagged", [
     ("null", True),                                             # an empty field
+    ("<</Type /SigFieldLock /Action /All>>", True),
     ("<</Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached>>", False),
 ])
 def test_claim_with_a_signature_field(tmp_path, value, flagged):

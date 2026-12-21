@@ -2226,9 +2226,11 @@ _FOREIGN_ISSUER = re.compile(
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
     r"[ .]?[A-Z]?\d{2}[\d. ]{4}"
     r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|(?:\+|\b00)(?:41|423|44|47)[ (]")
+# At the start of its line: "Service client" and "N° client" name nobody.
 _BUYER_LABEL = re.compile(
-    r"\b(?:clients?|customer|buyer|acheteur|destinataire|factur[ée]e?\s+[àa]|adress[ée]e?\s+[àa]"
-    r"|(?:bill(?:ed)?|invoiced?|sold|ship)\s+to|kunde|rechnungsempf[äa]nger|rechnung\s+an)\b", re.IGNORECASE)
+    r"^[ \t]*(?:client|customer|buyer|acheteur|destinataire|factur[ée]e?[ \t]+[àa]|adress[ée]e?[ \t]+[àa]"
+    r"|(?:bill(?:ed)?|invoiced?|sold|ship)[ \t]+to|kunde|rechnungsempf[äa]nger|rechnung[ \t]+an)\b"
+    r"(?!\s*:?\s*\d)", re.IGNORECASE | re.MULTILINE)
 # How far under "Client :" its address and its company numbers can go.
 _BUYER_BLOCK = 250
 
