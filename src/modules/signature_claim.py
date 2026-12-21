@@ -37,9 +37,10 @@ _NOT_THIS_DOCUMENT = re.compile(
     r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
 # The end of a sentence, or a new line that starts one. Not the dot of an initial
-# ("A. Martin"), nor a sentence about the certificate, which goes on with the claim.
+# ("A. Martin", "É. Martin"), nor a sentence about the certificate, which goes on with
+# the claim. [^\W\d_a-zà-ÿ] reads: a letter that is not lowercase, accented or not.
 _SENTENCE_END = re.compile(
-    r"(?:(?<!\b[A-Z])[.;!?](?=\s|$)|\n\s*(?=[A-ZÀ-Ý]))(?!\s*(?i:certificat|(?:digital|qualified) certificate))")
+    r"(?:(?<!\b[^\W\d_a-zà-ÿ])[.;!?](?=\s|$)|\n\s*(?=[A-ZÀ-Ý]))(?!\s*(?i:certificat|(?:digital|qualified) certificate))")
 
 
 def find_signature_claim(text: str) -> str | None:

@@ -65,6 +65,7 @@ def test_amount_of_a_payment_code(payload, amount):
     (f"Total TTC 2 000,00 EUR\nReste à payer : 1 200€00\nIBAN : {IBAN}", []),
     (f"Total TTC 1.200,00 EUR\nIBAN : {IBAN}", []),
     (f"Total TTC\n1200\nTVA 200,00\nIBAN : {IBAN}", []),
+    (f"Echéance 15/10/2026 1 200,00 EUR\nIBAN : {IBAN}", []),
     (f"Total TTC 41 200,00 EUR\nIBAN : {IBAN}", ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]),     # a digit added
     (f"Total TTC 1 200 000,00 EUR\nIBAN : {IBAN}", ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]),
     ("Scannez pour payer", []),                                                 # the page prints no amount
@@ -76,7 +77,11 @@ def test_page_against_the_payment_code(text, expected):
 
 @pytest.mark.parametrize("total, printed", [
     ("4 200,00", False), ("4.200,00", False), ("4,200.00", False), ("200 500,00", False),
+    ("1 234 200,00", False), ("4\xa0200,00", False), ("-4 200,00", False), ("2026 4 200,00", False),
     ("200,00", True), ("4\n200,00", True),                      # two lines: two numbers
+    # after a year, a date, a time, another amount
+    ("2026 200,00", True), ("15/10/2026 200,00", True), ("15.10.2026 200,00", True),
+    ("15/10/26 200,00", True), ("15.10.26 200,00", True), ("12:30 200,00", True), ("2,50 200,00", True),
 ])
 def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
     flags = check_payment_qr([(0, _payload(amount="EUR200.00"))], f"Total TTC {total} EUR\nIBAN : {IBAN}")
@@ -141,6 +146,8 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Ce relevé est revêtu d'une signature électronique qualifiée",
     "Contrat signé numériquement.\nCertificat délivré par Autorité de Certification X",
     "Signé électroniquement par A. Martin (signature qualifiée eIDAS)",
+    "Signé électroniquement par É. Martin (signature qualifiée eIDAS)",
+    "Signé électroniquement par E\N{COMBINING ACUTE ACCENT}. Martin (signature qualifiée eIDAS)",
     "This document was digitally signed with a qualified certificate",
 ])
 def test_signature_claims(text):
@@ -157,6 +164,7 @@ def test_signature_claims(text):
     "Le règlement eIDAS définit la signature électronique qualifiée.",
     "This contract may be electronically signed under eIDAS.",
     "Signé électroniquement par A. Martin. Une signature qualifiée est possible sur demande.",
+    "Signé électroniquement par É. Martin. Une signature qualifiée est possible sur demande.",
     "Signé électroniquement par A. Martin\nLe règlement eIDAS définit la signature qualifiée",
     "Le contrat peut être\nsigné électroniquement (eIDAS)",
 ])
