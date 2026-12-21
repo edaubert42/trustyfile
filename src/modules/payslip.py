@@ -105,8 +105,9 @@ _ADDITION_WORDS = _CORRECTION_WORDS + (
     "panier", "non soumis", "interessement", "participation", "ijss", "subrogation",
     "activite partielle", "teletravail", "mobilite", "forfaitaire", "forfait velo",
 )
-# Paid by the employer to the city, on most payslips: no money for the employee.
-_EMPLOYER_TRANSPORT_TAX = re.compile(r"(?:versement|contribution|taxe) (?:de |au )?(?:mobilite|transport)")
+# "Versement mobilité", paid to the city, is on most payslips: no money for the
+# employee, unlike "versement mobilités durables" or "transport domicile-travail".
+_EMPLOYER_TRANSPORT_TAX = re.compile(r"versement (?:mobilite|transport)\b(?!\s*(?:durable|domicile|travail|salarie|en commun))")
 # Contributions counted apart, which the printed total may or may not include.
 _CONTRIBUTION_DETAILS = ("csg", "crds", "mutuelle", "prevoyance", "exoneration")
 
