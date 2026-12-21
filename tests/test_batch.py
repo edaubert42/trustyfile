@@ -272,7 +272,7 @@ def test_app_accepts_several_files_and_renders_the_batch_page():
     source = (web / "app.py").read_text()
     assert "MAX_BATCH_FILES = 10" in source
     assert "build_batch_report(" in source and "batch_report_filename(" in source
-    assert "analyse_document(" in (web / "documents.py").read_text()
+    assert "analyse_document," in (web / "documents.py").read_text()
     page = (web / "templates" / "batch.html").read_text() + (web / "templates" / "results.html").read_text()
     for key in ("batch_open", "batch_back", "batch_download"):
         assert f"t('{key}')" in page, key

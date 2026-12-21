@@ -18,6 +18,8 @@ Why the guards:
   bound. A concurrency cap answers 503 at once when every slot is busy rather
   than queueing work that would slow the pages for everyone; a per-key rate
   limit keeps one script from monopolising the slots.
+- An analysis runs in a child process, stopped over 60 s or 1.5 GB (422): see
+  src/web/limited.py.
 - The upload lives on disk only for the duration of the analysis (the
   analyzer takes a path) and is unlinked in a ``finally`` — the same "not
   retained" promise the UI makes.
@@ -67,6 +69,7 @@ from src.pipeline import temporary_pdf
 from src.report import SCHEMA_VERSION, build_report, report_json
 from src.site import chrome
 from src.site.content import SITE
+from src.web import limited
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +93,7 @@ RATE_WINDOW_S = 60
 
 MSG_NOT_A_PDF = "The file could not be opened as a PDF. Only PDF documents are analysed."
 MSG_TOO_MANY_PAGES = "The document has {count} pages; the limit is {limit}."
+MSG_TOO_COMPLEX = "The document takes too much time or memory to analyse. The analysis was stopped."
 MSG_TOO_LARGE = "The file is larger than {limit_mb} MB."
 MSG_BUSY = "Every analysis slot is busy. Retry shortly."
 MSG_RATE_LIMITED = "Too many requests from this client. Retry after the indicated delay."
@@ -342,7 +346,7 @@ def _quota_headers(quota: Quota) -> dict[str, str]:
 
 def _run_analysis(data: bytes, *, filename: str, lang: str, external: bool, document_type: str | None) -> str:
     """
-    The blocking part, run in the threadpool: temp file → analyzer → report text.
+    The blocking part, run in a child process: temp file → analyzer → report text.
 
     The analyzer reads a path, so the bytes are written to a temp file for
     exactly this call; `temporary_pdf` deletes the file even when a module
@@ -382,7 +386,7 @@ def health() -> dict:
         401: {"description": "API key missing, invalid, revoked or expired"},
         413: {"description": "File larger than 10 MB"},
         415: {"description": "Not a PDF"},
-        422: {"description": "More than 20 pages, or invalid parameters"},
+        422: {"description": "More than 20 pages, too long to analyse, or invalid parameters"},
         429: {"description": "Rate limit or monthly quota reached (Retry-After header)"},
         503: {"description": "Every analysis slot busy (Retry-After header)"},
     },
@@ -439,7 +443,10 @@ async def analyze(
 
     if not looks_like_pdf(data):
         return _error(415, "NOT_A_PDF", MSG_NOT_A_PDF)
-    pages = page_count(data)
+    try:
+        pages = await run_in_threadpool(limited.run, page_count, limited.DISPLAY_LIMIT_S, data)
+    except limited.Stopped:
+        return _error(422, "TOO_COMPLEX", MSG_TOO_COMPLEX)
     if not pages:  # None (unparsable) or 0 (nothing to analyse)
         return _error(415, "NOT_A_PDF", MSG_NOT_A_PDF)
     if pages > MAX_PAGES:
@@ -467,13 +474,19 @@ async def analyze(
     started = time.monotonic()
     try:
         text = await run_in_threadpool(
+            limited.run,
             _run_analysis,
+            limited.ANALYSIS_LIMIT_S,
             data,
             filename=((file.filename or "").strip() or "upload.pdf")[:255],
             lang=lang,
             external=external,
             document_type=document_type,
         )
+    except limited.Stopped as exc:
+        logger.warning("API analysis stopped: %s (%d bytes, %d pages)", exc, total, pages)
+        await run_in_threadpool(store.release, usage_id)
+        return _error(422, "TOO_COMPLEX", MSG_TOO_COMPLEX)
     except Exception:
         # Full traceback to the server log; a stable, content-free message
         # to the caller (module internals and file text stay inside).
