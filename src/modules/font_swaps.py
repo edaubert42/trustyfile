@@ -55,9 +55,6 @@ MAX_TOTAL_CMAP_BYTES = 20_000_000
 # string that needs more different codes is not one, its table is not read.
 MAX_AMOUNT_CODES = 64
 
-# Places where one drawing is looked for: the first ones can be covered.
-MAX_PLACES = 5
-
 # Cross-line value: a label and its value share a baseline, a size and a small
 # gap (fractions of the font size; the size difference is in points).
 BASELINE_TOLERANCE = 0.12
@@ -311,8 +308,7 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
         drawings, shown = {}, {}
         for glyph, boxes in glyphs.items():
             # The first place where it is really drawn: one can be covered.
-            seen = (image.digit(fitz.Rect(box) * page.rotation_matrix)
-                    for box in boxes[:MAX_PLACES])
+            seen = (image.digit(fitz.Rect(box) * page.rotation_matrix) for box in boxes)
             drawing = next((d for d in seen if d is not None), None)
             if drawing is not None:
                 drawings[glyph] = drawing
