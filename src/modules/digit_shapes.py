@@ -10,6 +10,7 @@ Measured on ~1,480 installed fonts: a digit reads as another one by
 MISREAD_MARGIN in about 1% of the cases, nearly always a "1" (with or without
 its foot) in a thin italic.
 """
+import logging
 from functools import lru_cache
 
 import cv2
@@ -18,10 +19,16 @@ import numpy as np
 
 from src.render_safety import safe_zoom
 
+logger = logging.getLogger(__name__)
+
 # An 11 pt digit is then about 45 pixels high.
 _RENDER_DPI = 400
 _SIZE = (16, 24)                # width, height every drawing is brought to
 _MIN_INK = 100                  # contrast with the background, out of 255
+# A crafted page can declare thousands of drawings, each as big as the page. An
+# honest one is asked for a few: the digits a font draws in two ways.
+_MAX_CROPS = 500
+_MAX_POINTS = 150               # height or width of the biggest digit looked at
 # Two cuts of one digit (aligned or proportional figures) score above this,
 # two different digits of a text font below it.
 SAME_DRAWING = 0.85
@@ -41,6 +48,7 @@ class PageImage:
                                  colorspace=fitz.csGRAY, annots=False)
         self._gray = np.frombuffer(pixmap.samples, np.uint8).reshape(
             pixmap.h, pixmap.stride)[:, :pixmap.w]
+        self._crops_left = _MAX_CROPS
 
     def digit(self, bbox) -> np.ndarray | None:
         """The character inside `bbox` (as displayed), cropped to its ink.
@@ -49,9 +57,14 @@ class PageImage:
         size, the text colour or the background: two of them are compared with
         likeness(). None when nothing is drawn there.
         """
-        x0, y0, x1, y1 = (round(v * self._zoom) for v in bbox)
-        crop = self._gray[max(y0, 0):y1, max(x0, 0):x1]
-        if not crop.size:
+        if self._crops_left == 0:
+            return None
+        self._crops_left -= 1
+        if self._crops_left == 0:
+            logger.warning("digit_shapes: %d digits looked at on one page, the rest is not", _MAX_CROPS)
+        x0, y0, x1, y1 = (max(round(v * self._zoom), 0) for v in bbox)  # none left of the page
+        crop = self._gray[y0:y1, x0:x1]
+        if not crop.size or max(crop.shape) > _MAX_POINTS * self._zoom:
             return None
         background = int(np.median(np.concatenate([crop[0], crop[-1]])))
         ink = cv2.absdiff(crop, background)

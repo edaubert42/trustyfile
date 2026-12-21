@@ -28,6 +28,7 @@ from itertools import takewhile
 from typing import Collection, Iterator, NamedTuple
 
 import fitz  # PyMuPDF
+import numpy as np
 
 from src.models import Flag
 from src.modules.acrobat_edit import MAX_PAGES, content_streams, tokenize
@@ -53,6 +54,9 @@ MAX_TOTAL_CMAP_BYTES = 20_000_000
 # An amount is written with ten digits, a few separators and a currency: a
 # string that needs more different codes is not one, its table is not read.
 MAX_AMOUNT_CODES = 64
+
+# Places where one drawing is looked for: the first ones can be covered.
+MAX_PLACES = 5
 
 # Cross-line value: a label and its value share a baseline, a size and a small
 # gap (fractions of the font size; the size difference is in points).
@@ -307,7 +311,8 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
         drawings, shown = {}, {}
         for glyph, boxes in glyphs.items():
             # The first place where it is really drawn: one can be covered.
-            seen = (image.digit(fitz.Rect(box) * page.rotation_matrix) for box in boxes)
+            seen = (image.digit(fitz.Rect(box) * page.rotation_matrix)
+                    for box in boxes[:MAX_PLACES])
             drawing = next((d for d in seen if d is not None), None)
             if drawing is not None:
                 drawings[glyph] = drawing
@@ -374,6 +379,16 @@ def _place(origin) -> tuple[float, float]:
     return round(origin[0], 1), round(origin[1], 1)
 
 
+def _inside_fields(page: "fitz.Page", points: list) -> np.ndarray:
+    """For each point, True when it is inside a form field of the page."""
+    xy = np.array(points, dtype=float).reshape(-1, 2)
+    inside = np.zeros(len(xy), dtype=bool)
+    for widget in page.widgets():
+        x0, y0, x1, y1 = widget.rect
+        inside |= ((xy >= (x0, y0)) & (xy <= (x1, y1))).all(axis=1)
+    return inside
+
+
 def check_crossline_value(page: "fitz.Page") -> list[dict]:
     """Values after a "Label :" written in a font the page hardly uses.
 
@@ -383,16 +398,19 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
     """
     painted = {_place(char[2]) for trace in page.get_texttrace()
                if trace["type"] != _INVISIBLE for char in trace["chars"]}
-    fields = [widget.rect for widget in page.widgets()]
     spans = []
-    for block in page.get_text("dict")["blocks"]:
+    for block in page.get_text("rawdict")["blocks"]:
         for number, line in enumerate(block.get("lines", [])):
             for span in line["spans"]:
-                if (span["text"].strip() and _place(span["origin"]) in painted
-                        and not any(fitz.Point(span["origin"]) in field for field in fields)):
-                    spans.append({**span, "text": span["text"].strip(),
-                                  "line": (block["number"], number),
-                                  "family": font_family(span["font"])})
+                # The first letter: MuPDF may put a space of its own before it.
+                first = next((c for c in span["chars"] if not c["c"].isspace()), None)
+                if first and _place(first["origin"]) in painted:
+                    spans.append({"text": "".join(c["c"] for c in span["chars"]).strip(),
+                                  "font": span["font"], "family": font_family(span["font"]),
+                                  "size": span["size"], "bbox": span["bbox"],
+                                  "origin": first["origin"], "line": (block["number"], number)})
+    typed = _inside_fields(page, [span["origin"] for span in spans])
+    spans = [span for span, in_field in zip(spans, typed) if not in_field]
     uses = Counter(span["family"] for span in spans)
     labels = [s for s in spans if s["text"].endswith(":") and s["family"] != "_cidfont"
               and uses[s["family"]] >= LABEL_FAMILY_MIN_SPANS]
