@@ -139,6 +139,10 @@ FLAG_THEME_MAP: dict[str, str] = {
     # tampering: payslip figures that contradict each other
     "PAYSLIP_NET_MISMATCH": "tampering",
     "PAYSLIP_PAS_RATE_MISMATCH": "tampering",
+    "PAYSLIP_TRANSFER_MISMATCH": "tampering",
+    "ARITH_BANK_TOTALS_MISMATCH": "tampering",
+    "ARITH_BANK_BALANCE_MISMATCH": "tampering",
+    "CONTENT_AMOUNT_WORDS_MISMATCH": "tampering",
     "PAYSLIP_PAID_BEFORE_PERIOD": "tampering",
 
     # tampering: signed 2D-Doc barcode vs visible text consistency
@@ -681,6 +685,23 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"visible and machine-readable amounts disagree."
         if f.details else ("The printed total does not match the embedded "
                             "e-invoice data.")
+    ),
+    "ARITH_BANK_TOTALS_MISMATCH": lambda f: (
+        f"The statement does not add up: its {f.details['side']} operations come to "
+        f"{f.details['operations']:,.2f}, but the total shown is {f.details['printed']:,.2f}."
+    ),
+    "ARITH_BANK_BALANCE_MISMATCH": lambda f: (
+        f"The statement does not add up: its opening balance and its operations lead to "
+        f"{f.details['expected']:,.2f}, but the closing balance shown is {f.details['printed']:,.2f}."
+    ),
+    "CONTENT_AMOUNT_WORDS_MISMATCH": lambda f: (
+        f"The amount written in words ({f.details['words']:,.2f}) is not the one "
+        + (f"in figures next to it ({f.details['figures']:,.2f})."
+           if f.details['figures'] is not None else "in figures: no figure in the document matches it.")
+    ),
+    "PAYSLIP_TRANSFER_MISMATCH": lambda f: (
+        f"The payslip announces a bank transfer of {f.details['transfer']:,.2f}, but the net "
+        f"paid shown is {f.details['net_paid']:,.2f}."
     ),
     "PAYSLIP_NET_MISMATCH": lambda f: (
         f"The payslip does not add up: net before tax {f.details['net_before_tax']:,.2f} "
@@ -1360,6 +1381,23 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"Les montants visibles et lisibles par machine divergent."
         if f.details else ("Le total imprimé ne correspond pas aux données de "
                            "facture électronique intégrées.")
+    ),
+    "ARITH_BANK_TOTALS_MISMATCH": lambda f: (
+        f"Le relevé ne tombe pas juste : ses opérations au {'débit' if f.details['side'] == 'debit' else 'crédit'} font "
+        f"{_eur_fr(f.details['operations'])}, mais le total affiché est {_eur_fr(f.details['printed'])}."
+    ),
+    "ARITH_BANK_BALANCE_MISMATCH": lambda f: (
+        f"Le relevé ne tombe pas juste : l'ancien solde et les opérations mènent à "
+        f"{_eur_fr(f.details['expected'])}, mais le nouveau solde affiché est {_eur_fr(f.details['printed'])}."
+    ),
+    "CONTENT_AMOUNT_WORDS_MISMATCH": lambda f: (
+        f"Le montant écrit en lettres ({_eur_fr(f.details['words'])}) n'est pas celui "
+        + (f"écrit en chiffres à côté ({_eur_fr(f.details['figures'])})."
+           if f.details['figures'] is not None else "écrit en chiffres : aucun montant du document n'y correspond.")
+    ),
+    "PAYSLIP_TRANSFER_MISMATCH": lambda f: (
+        f"Le bulletin annonce un virement de {_eur_fr(f.details['transfer'])}, mais le net "
+        f"payé affiché est {_eur_fr(f.details['net_paid'])}."
     ),
     "PAYSLIP_NET_MISMATCH": lambda f: (
         f"Le bulletin ne tombe pas juste : net avant impôt {_eur_fr(f.details['net_before_tax'])} "

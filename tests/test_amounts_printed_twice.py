@@ -1,0 +1,212 @@
+"""The same amount printed twice must agree (issue #146): in words and in
+figures, as net pay and as bank transfer, as operations, totals and balances."""
+
+import fitz
+import pytest
+
+from src.extractors.pdf_extractor import PDFData, PDFMetadata
+from src.modules.amount_words import check_amount_in_words, french_number
+from src.modules.arithmetic import analyze_arithmetic
+from src.modules.bank_statement import check_bank_statement
+from src.modules.content import analyze_content
+from src.modules.payslip import _normalize, analyze_payslip, check_transfer
+from src.scoring import create_analysis_result
+from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
+
+
+# --- in words and in figures ---------------------------------------------------
+
+@pytest.mark.parametrize("words, value", [
+    ("zero", 0), ("seize", 16), ("dix-sept", 17), ("vingt et un", 21), ("soixante et onze", 71),
+    ("soixante-dix-neuf", 79), ("quatre-vingts", 80), ("quatre-vingt-dix-neuf", 99), ("septante-deux", 72),
+    ("cent", 100), ("deux cents", 200), ("douze cents", 1200), ("mille", 1000),
+    ("sept cent trente-cinq", 735), ("trois mille quatre cent vingt", 3420), ("quatre-vingt mille", 80_000),
+    ("deux millions trois cent mille un", 2_300_001),
+])
+def test_french_numbers(words, value):
+    assert french_number(words) == value
+
+
+@pytest.mark.parametrize("words", [
+    "cent vingt cent", "deux trois", "trente vingt", "vingt cent", "mille mille", "mille millions", "et", "vingt et"])
+def test_words_that_are_not_a_number(words):
+    assert french_number(words) is None
+
+
+@pytest.mark.parametrize("text, figures", [
+    ("la somme de sept cent trente-cinq euros (755,00 EUR)", 755.0),
+    ("la somme de sept\ncent trente-cinq euros (1 735,00 €)", 1735.0),
+    ("Arrêtée la présente facture à la somme de cent vingt euros. Total TTC 220,00", None),
+])
+def test_words_that_disagree(text, figures):
+    flag, = check_amount_in_words(text)
+    assert (flag.code, flag.severity) == ("CONTENT_AMOUNT_WORDS_MISMATCH", "critical")
+    assert flag.details["figures"] == figures
+
+
+@pytest.mark.parametrize("text", [
+    "la somme de sept cent trente-cinq euros (735,00 EUR)",
+    "entre quatre-vingt-dix Euros (90€) et trois mille Euros (3 000€)",
+    "douze euros et cinquante centimes (12,50 €)",
+    "mille euros (1 500 € charges comprises)",          # the brackets say something else
+    "cent vingt cent euros (735,00 EUR)",               # misread words
+    "cinq (6) cartes",
+    "Arrêtée la présente facture à cent vingt euros. Total TTC : 120,00",
+    "Une remise de cent euros. Total TTC : 120,00",     # an ordinary sentence, no figures next to it
+])
+def test_words_that_agree_or_are_unclear(text):
+    assert check_amount_in_words(text) == []
+
+
+# --- net pay and bank transfer ----------------------------------------------------
+
+NET = "NET PAYÉ EN EUROS   2 964,14"
+
+
+def _transfer(*lines):
+    return check_transfer(list(lines), _normalize(" ".join(lines)))
+
+
+@pytest.mark.parametrize("line", [
+    "Virement de 2 313,14 EUR sur votre compte bancaire", "Virement du net payé :   2 313,14"])
+def test_transfer_is_not_the_net_paid(line):
+    flag = _transfer(NET, line)
+    assert (flag.code, flag.severity) == ("PAYSLIP_TRANSFER_MISMATCH", "critical")
+    assert flag.details == {"transfer": 2313.14, "net_paid": 2964.14}
+
+
+@pytest.mark.parametrize("lines", [
+    ("Virement de 2 964,14 EUR sur votre compte bancaire",),
+    ("Virement le 30/10/2026",),                                              # no amount
+    ("Virement de 2 000,00 EUR", "Virement de 964,14 EUR"),                   # two accounts
+    ("Virement de 2 313,14 EUR", "Acompte versé le 15"),                      # an advance explains it
+    ("Virement de 2 313,14 EUR", "Solde par chèque"),
+    ("Frais de virement international 12,00 EUR",),                           # another meaning
+])
+def test_transfer_that_agrees_or_is_unclear(lines):
+    assert _transfer(NET, *lines) is None
+
+
+# --- bank statement ------------------------------------------------------------------
+
+OPENING = ("", "Ancien solde créditeur au 01/10/2026", "", "1 500,00")
+OPERATIONS = [("02/10/2026", "Loyer", "750,00", ""), ("05/10/2026", "Salaire", "", "1 650,00"),
+              ("09/10/2026", "Carte TOTAL ACCESS", "86,40", "")]
+TOTAL = ("", "Total des mouvements", "836,40", "1 650,00")
+CLOSING = ("", "Nouveau solde créditeur au 31/10/2026", "", "2 313,60")
+
+
+def _statement(tmp_path, operations=OPERATIONS, opening=OPENING, total=TOTAL, closing=CLOSING, extra=(),
+               after_total=(), header=("Date", "Libellé", "Débit", "Crédit")):
+    """A one-page statement. Cells after the label: debit, credit, then two
+    free places, right-aligned at x = 380 and x = 501 (between the columns)."""
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((45, 60), "BANQUE DU TEST - RELEVE DE COMPTE")
+    rows = [header, opening, *operations, *extra, total, *after_total, closing]
+    for i, row in enumerate(r for r in rows if r):
+        y = 100 + 20 * i
+        page.insert_text((45, y), row[0], fontsize=9)
+        page.insert_text((120, y), row[1], fontsize=9)
+        for right, cell in zip((460, 548, 380, 501), row[2:]):
+            page.insert_text((right - fitz.get_text_length(cell, fontsize=9), y), cell, fontsize=9)
+    path = tmp_path / "statement.pdf"
+    doc.save(path)
+    doc.close()
+    return str(path)
+
+
+def _codes(path):
+    return [f.code for f in check_bank_statement(path)]
+
+
+def test_statement_that_adds_up(tmp_path):
+    assert _codes(_statement(tmp_path)) == []
+
+
+def test_forgotten_total(tmp_path):
+    operations = [OPERATIONS[0], ("05/10/2026", "Salaire", "", "2 650,00"), OPERATIONS[2]]
+    flag, = check_bank_statement(_statement(tmp_path, operations, closing=(*CLOSING[:3], "3 313,60")))
+    assert (flag.code, flag.severity) == ("ARITH_BANK_TOTALS_MISMATCH", "critical")
+    assert flag.details == {"side": "credit", "operations": 2650.0, "printed": 1650.0}
+
+
+def test_amount_moved_to_the_other_column(tmp_path):
+    operations = [("02/10/2026", "Loyer", "", "750,00"), *OPERATIONS[1:]]
+    assert _codes(_statement(tmp_path, operations)) == ["ARITH_BANK_TOTALS_MISMATCH"]
+
+
+def test_forgotten_closing_balance(tmp_path):
+    flag, = check_bank_statement(_statement(tmp_path, closing=(*CLOSING[:3], "9 313,60")))
+    assert flag.code == "ARITH_BANK_BALANCE_MISMATCH"
+    assert flag.details == {"expected": 2313.6, "printed": 9313.6}
+
+
+def test_overdrawn_account(tmp_path):
+    opening = ("", "Ancien solde débiteur", "1 500,00", "")
+    closing = ("", "Nouveau solde débiteur", "686,40", "")
+    assert _codes(_statement(tmp_path, opening=opening, closing=closing)) == []
+
+
+def test_total_printed_on_one_side_only(tmp_path):
+    assert _codes(_statement(tmp_path, total=("", "Total des débits", "836,40", ""))) == []
+
+
+def test_running_balance_column_is_ignored(tmp_path):
+    operations = [(*row, balance) for row, balance in zip(OPERATIONS, ("99,00", "98,00", "97,00"))]
+    header = ("Date", "Libellé", "Débit", "Crédit", "Solde")
+    assert _codes(_statement(tmp_path, operations, header=header)) == []
+
+
+@pytest.mark.parametrize("change", [
+    {"extra": [("", "Sous-total", "750,00", "")]},
+    {"extra": [("", "Report", "", "10,00")]},
+    {"extra": [("", "Frais sans date", "5,00", "")]},
+    {"extra": [("", "Ancien solde créditeur", "", "10,00")]},      # a second account
+    {"opening": ("", "Ancien solde débiteur", "", "1 500,00")},    # wrong column for its label
+    {"extra": [("12/10/2026", "Frais", "", "", "", "5,00")]},      # between two columns
+    {"extra": [("12/10/2026", "Frais", "5,00 (1)", "")]},          # a figure we cannot read
+    {"after_total": [("12/10/2026", "Frais", "5,00", "")]},        # another table
+    {"after_total": [("Date", "Libellé", "", "", "Débit", "Crédit")]},
+    {"total": None},
+    {"header": ("Date", "Libellé", "Montant", "Devise")},
+])
+def test_unclear_statements_are_skipped(tmp_path, change):
+    """Every one of these also has a wrong closing balance: only silence is right."""
+    assert _codes(_statement(tmp_path, closing=(*CLOSING[:3], "9 313,60"), **change)) == []
+
+
+def test_statement_that_cannot_be_read(tmp_path):
+    (tmp_path / "broken.pdf").write_bytes(b"%PDF-1.7 broken")
+    assert _codes(str(tmp_path / "broken.pdf")) == []
+
+
+# --- verdict and sentences ------------------------------------------------------------
+
+def test_each_module_reports_it_and_alone_it_gives_review(tmp_path):
+    """Wired in its module, and never enough on its own for a fraud band."""
+    def data(text="", path=""):
+        return PDFData(file_path=path, file_hash="h", page_count=1, metadata=PDFMetadata(), text_by_page=[text])
+    words = data("cent vingt euros (150,00 EUR)")
+    statement = data("Débit Crédit", _statement(tmp_path, closing=(*CLOSING[:3], "9 313,60")))
+    payslip = data(f"{NET}\nVirement de 2 313,14 EUR")
+    for module, code in [(analyze_content(words), "CONTENT_AMOUNT_WORDS_MISMATCH"),
+                         (analyze_arithmetic(statement), "ARITH_BANK_BALANCE_MISMATCH"),
+                         (analyze_payslip(payslip), "PAYSLIP_TRANSFER_MISMATCH")]:
+        assert [f.code for f in module.flags] == [code]
+        assert create_analysis_result("h", [module], document_type="attestation").band == "REVIEW"
+
+
+def test_sentences_quote_the_amounts(tmp_path):
+    flags = [
+        *check_amount_in_words("cent vingt euros (150,00 EUR)"),
+        *check_amount_in_words("Arrêtée la présente facture à cent vingt euros"),
+        _transfer(NET, "Virement de 2 313,14 EUR"),
+        *check_bank_statement(_statement(tmp_path, closing=(*CLOSING[:3], "9 313,60"))),
+        *check_bank_statement(_statement(tmp_path, OPERATIONS[:2])),
+    ]
+    expected = ["150,00", "120,00", "2\u202f313,14", "9\u202f313,60", "débit"]
+    assert len(flags) == len(expected)
+    for flag, part in zip(flags, expected):
+        assert part in SENTENCE_TEMPLATES_FR[flag.code](flag)
+        assert SENTENCE_TEMPLATES[flag.code](flag).endswith(".")

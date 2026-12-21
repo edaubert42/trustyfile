@@ -24,6 +24,7 @@ import datefinder
 from src.dates import to_naive_utc
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
+from src.modules.amount_words import check_amount_in_words
 
 
 # =============================================================================
@@ -2459,6 +2460,7 @@ def analyze_content(pdf_data: PDFData) -> ModuleResult:
 
     # Run amount checks
     all_flags.extend(check_duplicate_amounts(full_text))
+    all_flags.extend(check_amount_in_words(full_text))
 
     # Run invoice reference checks
     all_flags.extend(check_reference_date_match(full_text, dates))

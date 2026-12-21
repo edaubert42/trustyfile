@@ -37,6 +37,7 @@ from src.models import Flag, ModuleResult
 from src.modules.span_conflict import money_value
 from src.modules.structure import is_einvoice_attachment
 from src.modules.content import IBAN_LENGTHS, validate_iban_checksum
+from src.modules.bank_statement import check_bank_statement
 
 logger = logging.getLogger(__name__)
 
@@ -575,6 +576,12 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         logger.warning("arithmetic: e-invoice XML check failed for %s: %s",
                        getattr(pdf_data, "file_path", "?"), exc)
         confidence = min(confidence, 0.5)
+
+    # Bank statements: the pages are read again only when a "debit" is printed.
+    if re.search(r"d[ée]bit", text, re.I):
+        statement_flags = check_bank_statement(pdf_data.file_path)
+        checked_anything = checked_anything or bool(statement_flags)
+        flags.extend(statement_flags)
 
     # Nothing checkable (no anchors, no XML) → low-confidence clean result.
     if not checked_anything:

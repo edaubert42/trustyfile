@@ -72,7 +72,7 @@ flowchart LR
 | Module | What it checks |
 |---|---|
 | metadata | Producer/Creator fingerprints, date sanity, repair marks |
-| content | Dates, references, French company ids, IBAN checksums, anachronisms |
+| content | Dates, references, French company ids, IBAN checksums, anachronisms, amounts in words vs figures |
 | visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs |
 | fonts | Font diversity, subset mixing, mid-line changes |
 | images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
@@ -80,10 +80,10 @@ flowchart LR
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string |
-| arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol) |
+| arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); bank statements: operations vs totals vs balances |
 | forensics | Error-level analysis (ELA) of page renders |
 | identity | MRZ check digits on ID documents (conditional) |
-| payslip | Net paid = net before tax − withholding tax, tax = base × rate, payment date vs pay period (conditional: payslips) |
+| payslip | Net paid = net before tax − withholding tax, tax = base × rate, bank transfer = net paid, payment date vs pay period (conditional: payslips) |
 | twod_doc | French 2D-Doc barcodes vs visible text, ECDSA signature checked offline against bundled certificates (needs libdmtx) |
 
 **Also:**
@@ -262,7 +262,9 @@ trustyfile/
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── provenance.py     # producer structural fingerprints
 │   │   ├── span_conflict.py  # shared span helper (overlay + invisible)
+│   │   ├── amount_words.py   # amounts in French words vs figures
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)
+│   │   ├── bank_statement.py # operations vs totals vs balances
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums

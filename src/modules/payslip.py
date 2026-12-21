@@ -7,13 +7,14 @@ which French law fixes since the 2019 withholding-tax reform (prélèvement à
 la source, "PAS"). A forger who edits the net pay to look richer rarely
 redoes every dependent figure.
 
-Three checks, each run ONLY when every number it needs is read without
+Four checks, each run ONLY when every number it needs is read without
 ambiguity (one value per label, on the label's own line). Anything unclear
 is skipped, never guessed: a skipped check is silence, a wrong guess would be
 a false positive on an honest applicant, the worst outcome for this tool.
 
   PAYSLIP_NET_MISMATCH        net paid  !=  net before tax - PAS amount
   PAYSLIP_PAS_RATE_MISMATCH   PAS amount  !=  PAS base x PAS rate
+  PAYSLIP_TRANSFER_MISMATCH   bank transfer  !=  net paid
   PAYSLIP_PAID_BEFORE_PERIOD  payment date  <  first day of the pay period
 
 Example (the identity behind PAYSLIP_NET_MISMATCH):
@@ -71,6 +72,13 @@ _ADJUSTMENT_WORDS = (
     "regularisation", "retenue sur net", "titres-restaurant", "titre restaurant",
     "tickets restaurant", "ticket restaurant",
 )
+
+# "Virement de 2 313,14 EUR sur votre compte bancaire": words allowed around the
+# amount of the transfer line, on top of _FILLER_WORDS.
+_TRANSFER_LABELS = ("virement",)
+_TRANSFER_WORDS = frozenset({"bancaire", "votre", "compte", "d", "un", "par", "net", "paye"})
+# Part of the pay handed over another way: the transfer is legitimately lower.
+_OTHER_PAYMENT_WORDS = ("cheque", "especes")
 
 # French-format money amount: "2 400,00", "2.400,00", "168,00", "-168,00".
 # Thousands groups need exactly three digits, so two amounts separated by
@@ -149,8 +157,10 @@ def _after_label(line: str, labels: tuple[str, ...], exclude: tuple[str, ...] = 
     return None
 
 
-def _only_filler_words(remainder: str) -> bool:
+def _only_filler_words(remainder: str, extra: frozenset[str] = frozenset()) -> bool:
     """True if the text after a label holds nothing but numbers and fillers.
+
+    extra: words allowed for this label only.
 
     Example:
         >>> _only_filler_words(" en euros 2 232,00")
@@ -160,7 +170,7 @@ def _only_filler_words(remainder: str) -> bool:
     """
     without_numbers = _PERCENT_RE.sub(" ", remainder)
     words = re.findall(r"[a-z]+", without_numbers)
-    return all(word in _FILLER_WORDS for word in words)
+    return all(word in _FILLER_WORDS or word in extra for word in words)
 
 
 def _remainders(lines: list[str], labels: tuple[str, ...], exclude: tuple[str, ...] = ()) -> list[str]:
@@ -297,6 +307,39 @@ def check_pas_rate(pas: dict | None) -> Flag | None:
     )
 
 
+def check_transfer(lines: list[str], full_text_norm: str) -> Flag | None:
+    """PAYSLIP_TRANSFER_MISMATCH: the bank transfer must be the net paid.
+
+    The transfer line sits under the table, far from the figures a forger
+    changes: raising the salary and every total still leaves it behind.
+
+    Skipped (None) unless there is one transfer amount and one net paid, and
+    nothing on the payslip explains a difference (an advance already paid, a
+    garnishment, a part paid by cheque).
+
+    Example:
+        "NET PAYÉ EN EUROS 2 964,14" and "Virement de 2 313,14 EUR sur votre
+        compte bancaire" -> Flag(critical, PAYSLIP_TRANSFER_MISMATCH)
+    """
+    if any(word in full_text_norm for word in _ADJUSTMENT_WORDS + _OTHER_PAYMENT_WORDS):
+        return None
+    transfers = [line_amounts(r) for r in _remainders(lines, _TRANSFER_LABELS)
+                 if line_amounts(r) and _only_filler_words(r, _TRANSFER_WORDS)]
+    net_paid = _single_value(_remainders(lines, _NET_PAID_LABELS, exclude=("avant", "virement")))
+    if net_paid is None or len(transfers) != 1 or len(transfers[0]) != 1:
+        return None
+    transfer = abs(transfers[0][0])
+    if abs(transfer - net_paid) <= TOLERANCE:
+        return None
+    return Flag(
+        severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
+        code="PAYSLIP_TRANSFER_MISMATCH",
+        message=(f"The payslip announces a bank transfer of {transfer:.2f} "
+                 f"for a net pay of {net_paid:.2f}."),
+        details={"transfer": transfer, "net_paid": net_paid},
+    )
+
+
 def _to_date(day: str, month: str, year: str) -> date | None:
     try:
         return date(int(year), int(month), int(day))
@@ -400,6 +443,7 @@ def analyze_payslip(pdf_data) -> ModuleResult:
         pas = read_pas_line(lines)
         for check in (lambda: check_net(lines, full_text_norm, pas),
                       lambda: check_pas_rate(pas),
+                      lambda: check_transfer(lines, full_text_norm),
                       lambda: check_paid_before_period(full_text_norm)):
             flag = check()
             if flag is not None:
