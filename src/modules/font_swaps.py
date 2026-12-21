@@ -25,24 +25,20 @@ import re
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from itertools import chain, repeat, takewhile
-from typing import Collection, Iterator, NamedTuple
+from typing import Collection, Iterator
 
 import fitz  # PyMuPDF
 import numpy as np
 
 from src.models import Flag
-from src.modules.acrobat_edit import (
-    MAX_PAGES, content_streams, name_bytes, resource_names, resources_owner, tokenize)
+from src.modules.acrobat_edit import MAX_PAGES
 from src.modules.digit_shapes import (
     SAME_DRAWING, PageImage, is_a_digit, likeness, reads_as_another,
 )
 from src.modules.font_names import extract_base_font_name, font_family
+from src.modules.text_operators import INVISIBLE, page_fonts, text_operations
 
 logger = logging.getLogger(__name__)
-
-_SHOW_OPERATORS = (b"Tj", b"TJ", b"'", b'"')
-_NUMBER = re.compile(rb"[-+.\d]+$")
-_INVISIBLE = 3      # text render mode of a scan's hidden OCR text
 
 # A font needs this many text operations to be the page's own font, against
 # which a second copy used once or twice stands out.
@@ -66,121 +62,11 @@ MAX_SIZE_DIFFERENCE = 0.5
 LABEL_FAMILY_MIN_SPANS = 5
 VALUE_FAMILY_MAX_SPANS = 2
 
-MAX_DRAWN_ITEMS = 200_000   # text operators and forms followed on one page
-MAX_DRAWN_BYTES = 2_000_000 # and the text they write
-MAX_FORM_DEPTH = 10
-
 _CURRENCY = r"(?:€|EUR|\$|USD|£|GBP|CHF)"
 _AMOUNT = re.compile(rf"[-+]?\d[\d .,'\u00a0\u202f]*[.,]\d{{2}}\s?{_CURRENCY}?"
                      rf"|[-+]?\d[\d \u00a0\u202f]*\s?{_CURRENCY}")
 # An amount, a date, a number: digits and separators, nothing else.
 _VALUE = re.compile(rf"[-+]?\d[\d\s.,'/\-]*{_CURRENCY}?")
-
-
-class TextOperation(NamedTuple):
-    """One text operator of a page: the font it uses and the bytes it draws."""
-    font: int       # object number of the font
-    text: bytes
-
-
-# =============================================================================
-# READING THE TEXT OPERATORS
-# =============================================================================
-
-_ESCAPES = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
-_ESCAPE = re.compile(rb"\\([0-7]{1,3}|\r\n|.)", re.S)
-
-
-def _string_bytes(token: bytes) -> bytes:
-    """The bytes a PDF string stands for, written "(...)" or "<...>".
-
-    Examples:
-        >>> _string_bytes(b"(a\\\\051)"), _string_bytes(b"<0041>")
-        (b'a)', b'\\x00A')
-    """
-    if token.startswith(b"<"):
-        digits = re.sub(rb"[^0-9A-Fa-f]", b"", token)
-        return bytes.fromhex((digits + b"0" * (len(digits) % 2)).decode())
-
-    def unescape(match: re.Match) -> bytes:
-        code = match.group(1)
-        if code[:1] in b"01234567":
-            return bytes([int(code, 8) & 0xFF])
-        if code in (b"\n", b"\r", b"\r\n"):
-            return b""                      # a line cut in the source, not in the text
-        return _ESCAPES.get(code, code)
-
-    return _ESCAPE.sub(unescape, token[1:-1])
-
-
-def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperation]:
-    """Every visible text operator of a page, in drawing order: the text of a form
-    comes where the page draws it, as many times as it does.
-
-    Fonts and forms are named by the resources of the stream that uses them, so
-    the same name can be two fonts. A form without a name uses the page's. The
-    font and the render mode are part of the state that q saves and Q restores.
-    """
-    page_owner = resources_owner(doc, page.xref)
-    known: dict = {}
-
-    def find(kind: str, token: bytes, owner: int) -> int | None:
-        name = name_bytes(token[1:])
-        for lister in (owner, page_owner):
-            if lister and name in (names := resource_names(doc, lister, kind, known)):
-                return names[name]
-        return None
-
-    page_streams = set(page.get_contents())
-    # 0 for the page, or a form -> its operators, and the number of the forms it draws
-    drawn: dict[int, list[TextOperation | int]] = defaultdict(list)
-    state: tuple[int | None, int] = (None, 0)
-    saved: list[tuple[int | None, int]] = []
-
-    for xref, stream in content_streams(doc, page):
-        owner = 0 if xref in page_streams else xref
-        if owner:                           # a form starts afresh
-            state, saved = (None, 0), []
-        operands: list[tuple[str, bytes]] = []
-        for token in tokenize(stream):
-            word = stream[token.start:token.end]
-            if token.kind != "operator" or _NUMBER.match(word):
-                operands.append((token.kind, word))
-                continue
-            if word == b"q":
-                saved.append(state)
-            elif word == b"Q" and saved:
-                state = saved.pop()
-            elif word == b"Tf" and len(operands) >= 2:
-                state = (find("Font", operands[-2][1], owner), state[1])
-            elif word == b"Tr" and operands:
-                state = (state[0], int(operands[-1][1]) if operands[-1][1].isdigit() else 0)
-            elif word in _SHOW_OPERATORS and state[0] and state[1] != _INVISIBLE:
-                text = b"".join(_string_bytes(w) for kind, w in operands if kind == "string")
-                drawn[owner].append(TextOperation(state[0], text))
-            elif word == b"Do" and operands:
-                form = find("XObject", operands[-1][1], owner)
-                if form:                    # an image has no text: drawn[it] is empty
-                    drawn[owner].append(form)
-            operands = []
-
-    operations: list[TextOperation] = []
-    stack, size = [iter(drawn[0])], 0
-    # Bounded: forms drawing forms can multiply, or draw themselves.
-    for _ in range(MAX_DRAWN_ITEMS):
-        item = next(stack[-1], None)
-        if isinstance(item, TextOperation):
-            operations.append(item)
-            size += len(item.text)
-        elif item is None:
-            stack.pop()
-        elif len(stack) < MAX_FORM_DEPTH:
-            stack.append(iter(drawn[item]))
-        if not stack or size > MAX_DRAWN_BYTES:
-            break
-    if stack:
-        logger.warning("font_swaps: too much text on page %d, the rest is not read", page.number + 1)
-    return operations
 
 
 # =============================================================================
@@ -325,12 +211,12 @@ def _copy_of_each_character(page: "fitz.Page", spans: list[dict]) -> Iterator[in
     shortcut: None for the whole page when the two readings disagree (an encoding
     we do not read, a hidden layer): two copies are then taken for one.
     """
-    names = Counter(extract_base_font_name(font[3])[0] for font in page.get_fonts(full=True))
+    doc = page.parent
+    names = Counter(extract_base_font_name(name)[0] for name, _kind in page_fonts(doc, page).values())
     if max(names.values(), default=0) < 2:
         return repeat(None)
-    doc = page.parent
     drawn = [(operation, _codes(doc, operation.font, operation.text))
-             for operation in _text_operations(doc, page)]
+             for operation in text_operations(doc, page)]
     fonts = [operation.font for operation, codes in drawn for _ in codes]
     traced = [span["font"] for span in spans for _ in span["chars"]]
     annotated = page.first_annot or page.first_widget
@@ -351,7 +237,7 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
     """
     # font name -> digit -> (copy of the font, drawing number) -> where it is on the page
     used: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    spans = [span for span in page.get_texttrace() if span["type"] != _INVISIBLE]
+    spans = [span for span in page.get_texttrace() if span["type"] != INVISIBLE]
     # A negative number is no drawing: the "i" of a ligature "fi".
     for span in spans:
         span["chars"] = [char for char in span["chars"] if char[1] >= 0]
@@ -410,10 +296,8 @@ def check_micro_subset(doc: "fitz.Document", page: "fitz.Page",
     """Fonts embedded twice, whose second copy only writes an amount."""
     copies: dict[str, list[int]] = defaultdict(list)
     composite = set()
-    for xref, _ext, kind, basefont, *_ in page.get_fonts(full=True):
-        name = extract_base_font_name(basefont)[0].replace(" ", "").lower()
-        if xref and xref not in copies[name]:
-            copies[name].append(xref)
+    for xref, (basefont, kind) in page_fonts(doc, page).items():
+        copies[extract_base_font_name(basefont)[0].replace(" ", "").lower()].append(xref)
         if kind == "Type0":
             composite.add(xref)
     twice = {name: fonts for name, fonts in copies.items()
@@ -422,7 +306,7 @@ def check_micro_subset(doc: "fitz.Document", page: "fitz.Page",
         return []                                   # nearly every page stops here
 
     texts: dict[int, list[bytes]] = defaultdict(list)
-    for operation in _text_operations(doc, page):
+    for operation in text_operations(doc, page):
         texts[operation.font].append(operation.text)
 
     found = []
@@ -474,7 +358,7 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
     are left out: both honestly come in a font of their own.
     """
     painted = {_place(char[2]) for trace in page.get_texttrace()
-               if trace["type"] != _INVISIBLE for char in trace["chars"]}
+               if trace["type"] != INVISIBLE for char in trace["chars"]}
     spans = []
     for block in page.get_text("rawdict")["blocks"]:
         for number, line in enumerate(block.get("lines", [])):

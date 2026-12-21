@@ -168,6 +168,7 @@ trustyfile/
 │   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit,
 │   │   │                     # second copy of the font, value font used nowhere else
 │   │   ├── font_names.py     # Shared helper: subset prefix, font family
+│   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")

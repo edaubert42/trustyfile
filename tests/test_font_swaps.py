@@ -1,5 +1,4 @@
 """Values replaced through the fonts themselves (issue #128)."""
-import re
 import struct
 import time
 
@@ -9,8 +8,8 @@ import pytest
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.digit_shapes import PageImage, reads_as_another
 from src.modules.font_swaps import (
-    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES, MAX_DRAWN_BYTES, _string_bytes,
-    _text_operations, find_font_swaps, parse_to_unicode,
+    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES,
+    find_font_swaps, parse_to_unicode,
 )
 from src.modules.fonts import analyze_fonts
 from src.scoring import create_analysis_result
@@ -215,54 +214,6 @@ def test_same_drawing_number_in_two_copies_of_a_font(tmp_path, wrap, forged):
     assert len({(s["font"], c[1]) for s in trace for c in s["chars"] if c[0] == ord("1")}) == 1
     hits = [hit for flag in find_font_swaps(str(tmp_path / "copies.pdf")) for hit in flag.details["hits"]]
     assert [(hit["read"], hit["shown"]) for hit in hits] == ([("1", "9")] if forged else [])
-
-
-def _with_forms(forms: dict[int, tuple[str, bytes]], first: str) -> tuple:
-    """A page that draws /N. forms: number -> (its own form list, its content)."""
-    doc = fitz.open()
-    page = doc.new_page()
-    page.insert_text((60, 100), "x")
-    xrefs = {number: doc.get_new_xref() for number in forms}
-    for number, (listed, content) in forms.items():
-        listed = re.sub(r"@(\d+)", lambda m: f"{xrefs[int(m[1])]} 0 R", listed)
-        doc.update_object(xrefs[number], f"<</Type/XObject/Subtype/Form/BBox[0 0 9 9]/Resources<<{listed}>>>>")
-        doc.update_stream(xrefs[number], content)
-    resources = int(doc.xref_get_key(page.xref, "Resources")[1].split()[0])
-    doc.xref_set_key(resources, "XObject", f"<</N {xrefs[0]} 0 R>>")
-    contents = page.get_contents()[0]
-    doc.update_stream(contents, doc.xref_stream(contents) + first.encode())
-    return doc, page
-
-
-@pytest.mark.parametrize("draw", [" /N Do", " /#4e Do"])
-def test_form_whose_name_is_unusual_is_read(draw):
-    doc, page = _with_forms({0: ("", b"BT /helv 9 Tf (9 200,00) Tj ET")}, draw)
-    assert [operation.text for operation in _text_operations(doc, page)] == [b"x", b"9 200,00"]
-
-
-@pytest.mark.parametrize("name", ["N", "Other"])
-def test_nested_form_that_pymupdf_does_not_list_is_read(name):
-    """get_xobjects stops at a form it already met. /N is also a name of the page."""
-    amount = b"BT /helv 9 Tf (9 200,00) Tj ET"
-    doc, page = _with_forms({0: ("/XObject<</Met @0/Mid @1>>", b"/Mid Do"),
-                             1: (f"/XObject<</{name} @2>>", f"/{name} Do".encode()), 2: ("", amount)}, " /N Do")
-    assert name not in [listed for _x, listed, owner, _b in page.get_xobjects() if owner]
-    assert [operation.text for operation in _text_operations(doc, page)] == [b"x", b"9 200,00"]
-
-
-def test_text_of_a_form_drawn_again_and_again_is_bounded():
-    text = b"BT /helv 9 Tf (" + b"1" * 100_000 + b") Tj ET"
-    doc, page = _with_forms({0: ("/XObject<</N @0>>", (text + b" /N Do ") * 3)}, " /N Do" * 50)
-    assert sum(len(operation.text) for operation in _text_operations(doc, page)) < MAX_DRAWN_BYTES + 200_000
-
-
-def test_forms_that_multiply_are_bounded():
-    """Ten forms, each drawing the next one ten times: 10^10 texts."""
-    forms = {n: (f"/XObject<</N @{n + 1}>>", b"/N Do " * 10) for n in range(9)}
-    doc, page = _with_forms({**forms, 9: ("", b"q Q")}, " /N Do")
-    start = time.monotonic()
-    assert len(_text_operations(doc, page)) == 1
-    assert time.monotonic() - start < 5
 
 
 @pytest.mark.parametrize("name", ["helv", "hebo", "tiro", "tibo", "cour", "cjk"])
@@ -543,11 +494,6 @@ def test_filled_form_field_is_silent(tmp_path):
 # Reading helpers
 # =============================================================================
 
-def test_string_bytes():
-    assert _string_bytes(rb"(a\)\051\\)") == b"a))\\"
-    assert _string_bytes(b"(a\\\nb)") == b"ab"
-    assert _string_bytes(b"<00 41 4>") == b"\x00\x41\x40"
-
 
 def test_parse_to_unicode_skips_ligatures_and_bounds_ranges():
     table = parse_to_unicode(b"beginbfchar <01> <00660069> <02> <0031> endbfchar "
@@ -577,19 +523,6 @@ def test_parse_to_unicode_work_is_bounded(cmap):
     start = time.process_time()
     parse_to_unicode(cmap, range(MAX_AMOUNT_CODES))
     assert time.process_time() - start < 5
-
-
-def test_font_is_restored_by_the_q_operator(tmp_path):
-    doc = fitz.open()
-    page = doc.new_page()
-    page.insert_text((60, 60), "x", fontname="helv")
-    page.insert_text((60, 90), "y", fontname="tiro")
-    doc.update_stream(page.get_contents()[0],
-                      b"BT /helv 9 Tf (a) Tj q /tiro 9 Tf (b) Tj Q (c) Tj 3 Tr (hidden) Tj ET")
-    page.set_contents(page.get_contents()[0])
-    names = {xref: name for xref, _e, _t, _b, name, *_ in page.get_fonts()}
-    assert [(names[o.font], o.text) for o in _text_operations(doc, page)] == [
-        ("helv", b"a"), ("tiro", b"b"), ("helv", b"c")]
 
 
 def test_unreadable_file_is_silent(tmp_path):
