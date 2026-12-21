@@ -73,10 +73,15 @@ _SPECIFIC_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS if a not in _BARE_ANC
 _TAX_INCLUDED_WORDS = frozenset({
     "ttc", "with", "avec", "incl", "inc", "inkl", "including", "included",
     "compris", "comprise", "comprises", "inclus", "incluse", "incluses",
+    "mit", "inklusive", "enthält", "enthalten", "einschliesslich", "einschl", "brutto",   # casefold: ß is ss
+})
+_VAT_WORDS = frozenset({
+    "tva", "vat", "tax", "taxes",
+    "mwst", "ust", "mehrwertsteuer", "umsatzsteuer", "steuer", "steuern",
 })
 # These name another sum (the VAT, the net) unless the label also says "tax
 # included": "Total net TTC" is the grand total, "Total net" is not.
-_TAX_OR_NET_WORDS = frozenset({"tax", "taxes", "vat", "tva", "mwst", "net"})
+_TAX_OR_NET_WORDS = _VAT_WORDS | {"net"}
 _TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | {
     "en", "de", "la", "général", "general", "amount", "facture", "invoice",
     "toutes", "due", "dû", "à", "a", "régler", "regler", "payable",
@@ -85,18 +90,16 @@ _TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | 
 # into the grand total: "Total TVA" / "Total TVA comprise", "Total remise" /
 # "Total remise déduite".
 _OTHER_SUMS = (
-    (frozenset({"tva", "vat", "mwst", "tax", "taxes", "ht"}), _TAX_INCLUDED_WORDS),
+    (_VAT_WORDS | {"ht"}, _TAX_INCLUDED_WORDS),
     (frozenset({"remise", "remises", "rabais", "ristourne", "ristournes", "escompte",
                 "escomptes", "discount", "discounts"}),
      frozenset({"déduit", "déduite", "déduites", "après", "after", "less", "net", "nette"})),
 )
 
 # "Gesamtbetrag" is an amount to pay and also the start of "Gesamtbetrag der
-# Umsatzsteuer", the VAT sum. Only the words right after it tell: "Gesamtbetrag
-# mit MwSt." is the grand total, and a "USt-IdNr." may share its row.
-_GERMAN_VAT_SUM_RE = re.compile(
-    r"gesamtbetrag\s+(?:(?:der|des|an|von)\s+(?:gesetzlichen\s+)?)?"
-    r"(?:(?:umsatz|mehrwert)?steuern?|ust|mwst)\b(?!\W*(?:inkl|incl|enthalten))", re.I)
+# Umsatzsteuer", the VAT sum: the words after it tell. Those before it do not, a
+# "USt-IdNr." may share its row.
+_GERMAN_LABEL_RE = re.compile("gesamtbetrag.*", re.I)
 
 # "T.T.C." is "TTC", not three one-letter words. Same for "H.T." and "T.V.A.".
 _DOTTED_RE = re.compile(r"\b(?:T\.\s?T\.\s?C|H\.\s?T|T\.\s?V\.\s?A)\b\.?", re.I)
@@ -104,20 +107,20 @@ _WORD_RE = re.compile(r"[^\W\d_]+")
 # Written after an amount, these qualify it ("Total 3 000,00 EUR HT"); written
 # before one, they are its label ("HT : 3 000,00").
 _TAX_QUALIFIERS = frozenset({"ht", "ttc"})
-_VAT_NAMES = frozenset({"tva", "vat"})
+_VAT_NAMES = frozenset({"tva", "vat", "mwst", "ust"})
 # Short words that start a label. Any other word of three letters or less after
 # an amount is a unit or a preposition ("12,50 h", "120,00 le 15/10").
-_SHORT_LABELS = frozenset({"tax", "net", "ust"})
+_SHORT_LABELS = frozenset({"tax", "net"})
 _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 
 # One amount and no more, in a run of amounts separated by single spaces.
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
-_COLON_RE = re.compile(r"\s*[:=]")
+_COLON_RE = re.compile(r"\.?\s*[:=]")
 # The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
 # its currency, and up to the next word.
 _NEXT_AMOUNT_RE = re.compile(
-    "\\s*(?:\\(?\\d[\\d.,]*\\s*%\\)?\\s*)?[-\u2212\u2013\u20ac$\u00a3]?\\s*" + _ONE_AMOUNT_RE.pattern
+    "[\\s.(]*(?:\\d[\\d.,]*\\s*%[\\s):=]*)?[-\u2212\u2013\u20ac$\u00a3]?\\s*" + _ONE_AMOUNT_RE.pattern
     + "\\s*(?:[\u20ac$\u00a3]|(?:eur|euros?)\\b)?\\s*", re.I)
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
 # anchored shape as overlay._AMOUNT_RE (rejects date fragments via the trailing
@@ -151,14 +154,16 @@ class Reading(NamedTuple):
 # CUTTING A LINE INTO LABELS AND AMOUNTS
 # =============================================================================
 
-def _label_starts(line: str) -> set[int]:
-    """Where the words that begin a label are, among those found after an amount.
+def _label_words(line: str) -> tuple[set[int], set[int]]:
+    """Positions of the words that begin a label, and of those that close one,
+    written after their amount ("120,00 TTC").
 
     HT, TTC and TVA are written before their amount or after it. The next amount
     is theirs, unless the word after THAT amount claims it: the line is read from
     its end.
 
-    Examples (the words that begin a label are marked):
+    Examples (the words that begin a label are marked, HT / TTC / TVA close one
+    when they are not):
         "[Total] : 120,00 EUR [dont] [TVA] 20,00"
         "[Total] : 120,00 EUR ([HT] : 100,00)"
         "[Total] 100,00 HT 20,00 TVA 120,00 TTC"      they qualify the amounts
@@ -184,7 +189,7 @@ def _label_starts(line: str) -> set[int]:
         elif name in _TAX_QUALIFIERS | _VAT_NAMES:
             qualifiers.add(word.start())
         last = False
-    return labels
+    return labels, qualifiers
 
 
 def _label_pieces(line: str) -> list[str]:
@@ -192,28 +197,33 @@ def _label_pieces(line: str) -> list[str]:
 
     One line can carry several totals side by side. Read as a whole, only one
     of them would count, and a net total or a discount would hide the grand
-    total. A new piece starts at the first label after an amount; in a table
-    row, at the beginning of the label's cell.
+    total. A new piece starts at the first label after an amount (in a table
+    row, at the beginning of the label's cell), or after an amount's "TTC".
 
     Examples:
         >>> _label_pieces("Total HT : 3 000,00 Total TTC : 3 600,00")
         ['Total HT : 3 000,00', 'Total TTC : 3 600,00']
+        >>> _label_pieces("Total 3 600,00 TTC 600,00 TVA")
+        ['Total 3 600,00 TTC', '600,00 TVA', '']
         >>> _label_pieces("Gesamtbetrag   der   Abschläge   12,00 EUR")
         ['Gesamtbetrag   der   Abschläge   12,00 EUR']
         >>> _label_pieces("Total   12,50 heures   3 000,00 EUR")
         ['Total   12,50 heures   3 000,00 EUR']
     """
     in_table = _COLUMN_GAP in line
-    labels = _label_starts(line)
+    labels, qualifiers = _label_words(line)
     amount_ends = [m.end() for m in _LINE_AMOUNT_RE.finditer(line)]
     pieces, start, read = [], 0, 0          # `read`: amounts already in a piece
     for word in _WORD_RE.finditer(line):
+        closes = word.start() in qualifiers
+        if not closes and word.start() not in labels:
+            continue
         cut = word.start()
-        if in_table:
+        if in_table and not closes:
             cell = line.rfind(_COLUMN_GAP, 0, cut)
             cut = cell + len(_COLUMN_GAP) if cell >= 0 else 0
-        if (read < len(amount_ends) and start < amount_ends[read] <= cut
-                and word.start() in labels):
+        if read < len(amount_ends) and start < amount_ends[read] <= cut:
+            cut = word.end() if closes else cut
             pieces.append(line[start:cut].strip())
             start = cut
             while read < len(amount_ends) and amount_ends[read] <= start:
@@ -374,7 +384,8 @@ def _read_piece(piece: str) -> tuple[str, float | None]:
     if value is None:
         return "other", None
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
-        return ("other" if _GERMAN_VAT_SUM_RE.search(piece) else "to pay"), value
+        german = _GERMAN_LABEL_RE.search(piece)
+        return ("other" if german and _names_other_sum(german.group()) else "to pay"), value
     if _names_other_sum(piece):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
