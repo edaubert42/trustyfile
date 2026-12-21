@@ -22,6 +22,8 @@ from dataclasses import dataclass
 import fitz  # PyMuPDF
 
 from src.models import Flag, ModuleResult
+from src.modules.font_names import extract_base_font_name, font_family, is_glyph_fallback
+from src.modules.font_swaps import find_font_swaps
 from src.extractors.pdf_extractor import PDFData
 
 logger = logging.getLogger(__name__)
@@ -59,35 +61,6 @@ class FontInfo:
 # =============================================================================
 # FONT EXTRACTION
 # =============================================================================
-
-def extract_base_font_name(font_name: str) -> tuple[str, bool]:
-    """
-    Extract the base font name, removing subset prefix if present.
-
-    Subset fonts have a prefix like "ABCDEF+" before the font name.
-    This happens when only some characters of a font are embedded.
-
-    Args:
-        font_name: Full font name (e.g., "BCDFGH+Helvetica-Bold")
-
-    Returns:
-        Tuple of (base_name, is_subset)
-
-    Example:
-        >>> extract_base_font_name("BCDFGH+Helvetica-Bold")
-        ("Helvetica-Bold", True)
-        >>> extract_base_font_name("Arial")
-        ("Arial", False)
-    """
-    # Subset pattern: 6 uppercase letters followed by +
-    subset_pattern = r"^[A-Z]{6}\+"
-
-    if re.match(subset_pattern, font_name):
-        base_name = font_name[7:]  # Remove "ABCDEF+"
-        return base_name, True
-    else:
-        return font_name, False
-
 
 def extract_fonts_from_pdf(pdf_path: str) -> list[FontInfo]:
     """
@@ -369,82 +342,6 @@ def check_mixed_subset_fonts(fonts: list[FontInfo]) -> list[Flag]:
     return flags
 
 
-def _is_glyph_fallback(text: str) -> bool:
-    """True if this span is a lone symbol the body font could not render.
-
-    A renderer that meets a character missing from the current font substitutes a
-    symbol-capable one for that character alone. The result is a one-character
-    span in a different family — indistinguishable, by family alone, from retyped
-    text. It is not evidence of editing: it is how every PDF generator draws a
-    bullet in a font that has no bullet glyph.
-
-    Observed on the known-good i2d_free_fiber.pdf, where the three "suspicious"
-    lines were "• Téléphone :", "• Courrier :" and "• Internet :" — in each case
-    the only differing span was the leading "•" in DejaVuSans, because the body
-    font NimbusSanL-Regu has no bullet. Three lines is also the threshold that
-    escalates this flag to HIGH, so one systemic fallback pattern was worth
-    1.5 nats against a legitimate invoice.
-
-    Kept deliberately narrow — a SINGLE non-alphanumeric character. A retyped
-    value is digits or letters and is never caught by this.
-
-    Examples:
-        >>> _is_glyph_fallback("•")
-        True
-        >>> _is_glyph_fallback("1350")   # a retyped amount
-        False
-    """
-    stripped = text.strip()
-    return len(stripped) == 1 and not stripped.isalnum()
-
-
-# Font family = base name without style suffix (-Bold, -Italic, etc.) and
-# without subset prefix (ABCDEF+). Common aliases are normalised
-# (ArialMT = Arial, etc.) so that one family under two names is not a "change".
-FAMILY_ALIASES = {
-    "arialmt": "arial",
-    "timesnewroman": "times",
-    "times": "times",
-    "couriernew": "courier",
-    "couriermt": "courier",
-    "helveticaneue": "helvetica",
-}
-
-
-# PostScript-name vendor suffixes, not part of the family: Monotype's "MT"
-# and Microsoft's "PS"/"PSMT". The regular face carries them glued to the
-# family ("CourierNewPSMT"), the bold one splits them around the style
-# ("CourierNewPS-BoldMT"): without stripping, one family read as two.
-_PS_SUFFIX_RE = re.compile(r"(?:psmt|ps|mt)$")
-
-
-def _font_family(font_name: str) -> str:
-    """Font family, ignoring style, subset prefix, vendor suffix and aliases.
-
-    Examples:
-        >>> _font_family("ABCDEF+Helvetica-Bold")
-        'helvetica'
-        >>> _font_family("ArialMT")
-        'arial'
-        >>> _font_family("CourierNewPSMT") == _font_family("CourierNewPS-BoldMT")
-        True
-        >>> _font_family("TimesNewRomanPS-BoldMT")
-        'times'
-        >>> _font_family("CIDFont+F1")      # auto-generated name, not a family
-        '_cidfont'
-    """
-    base, _ = extract_base_font_name(font_name)            # drop "ABCDEF+"
-    family = re.split(r"[-,]", base)[0].strip().lower()     # drop "-Bold", ",Italic"
-    # Generic CID font names (CIDFont+F1, ...) are auto-generated and don't
-    # represent real font families.
-    if family.startswith("cidfont"):
-        return "_cidfont"
-    stripped = _PS_SUFFIX_RE.sub("", family).strip()
-    if len(stripped) >= 4:                 # never shrink a short name to nothing
-        family = stripped
-    return FAMILY_ALIASES.get(family, family)
-
-
 # Two spans share a baseline when their origins' y differ by less than this
 # fraction of the font size. Measured on the real-tool corpus: a year retyped
 # by an editor sits 0.04-0.37 pt off the original baseline (fonts 10-12 pt),
@@ -462,7 +359,7 @@ def _is_lone_accented_letter(text: str) -> bool:
 
     A generator whose font lacks an accented glyph draws that one letter in a
     fallback font: "Factur" + "é" is then a mid-word font change with nothing
-    edited. Same reasoning as _is_glyph_fallback, for letters.
+    edited. Same reasoning as is_glyph_fallback, for letters.
 
     Examples:
         >>> _is_lone_accented_letter("é")
@@ -595,11 +492,11 @@ def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
         l_text, r_text = ls["text"], rs["text"]
         if l_text[-1].isspace() or not _continues_word(l_text, r_text):
             continue                                  # a space = two words
-        if _is_glyph_fallback(l_text) or _is_glyph_fallback(r_text):
+        if is_glyph_fallback(l_text) or is_glyph_fallback(r_text):
             continue
         if _is_lone_accented_letter(l_text) or _is_lone_accented_letter(r_text):
             continue                                  # "Factur" + "é": accent fallback
-        l_fam, r_fam = _font_family(ls.get("font", "")), _font_family(rs.get("font", ""))
+        l_fam, r_fam = font_family(ls.get("font", "")), font_family(rs.get("font", ""))
         if "_cidfont" in (l_fam, r_fam) or l_fam == r_fam:
             continue
         found.append({
@@ -669,7 +566,7 @@ def check_midline_font_changes(pdf_path: str) -> list[Flag]:
                         if not text:
                             continue
                         font = span.get("font", "")
-                        family = _font_family(font)
+                        family = font_family(font)
                         span_families.append({
                             "text": text,
                             "font": font,
@@ -681,11 +578,11 @@ def check_midline_font_changes(pdf_path: str) -> list[Flag]:
 
                     # Check if font family changes within this line
                     # Exclude generic CID font names — they're not real families,
-                    # and lone symbol glyphs — see _is_glyph_fallback.
+                    # and lone symbol glyphs — see is_glyph_fallback.
                     families_on_line = set(
                         s["family"] for s in span_families
                         if s["family"] != "_cidfont"
-                        and not _is_glyph_fallback(s["text"])
+                        and not is_glyph_fallback(s["text"])
                     )
 
                     if len(families_on_line) > 1:
@@ -810,6 +707,7 @@ def analyze_fonts(pdf_data: PDFData) -> ModuleResult:
     all_flags.extend(check_font_embedding(fonts))
     all_flags.extend(check_mixed_subset_fonts(fonts))
     all_flags.extend(check_midline_font_changes(pdf_data.file_path))
+    all_flags.extend(find_font_swaps(pdf_data.file_path))
 
     # Calculate score
     score = 100

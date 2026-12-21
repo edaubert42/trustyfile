@@ -301,12 +301,12 @@ class TestGlyphFallbackNotAnEdit:
     """
 
     def test_lone_symbol_is_glyph_fallback(self):
-        from src.modules.fonts import _is_glyph_fallback
+        from src.modules.font_names import is_glyph_fallback
         for symbol in ["•", "—", "©", "→", "·"]:
-            assert _is_glyph_fallback(symbol)
+            assert is_glyph_fallback(symbol)
 
     def test_real_content_is_never_glyph_fallback(self):
         """The guard must not swallow a retyped value."""
-        from src.modules.fonts import _is_glyph_fallback
+        from src.modules.font_names import is_glyph_fallback
         for text in ["1350", "1 350,00 €", "Total", "9", "A", "€1350"]:
-            assert not _is_glyph_fallback(text)
+            assert not is_glyph_fallback(text)

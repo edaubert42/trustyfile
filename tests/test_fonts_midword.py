@@ -128,7 +128,7 @@ def test_is_lone_accented_letter():
 # "CourierNewPSMT" (regular) next to "CourierNewPS-BoldMT" (bold): one family
 # read as "couriernewpsmt" vs "couriernewps". Same for every Word export
 # mixing TimesNewRomanPSMT and TimesNewRomanPS-BoldMT.
-from src.modules.fonts import _font_family  # noqa: E402
+from src.modules.font_names import font_family  # noqa: E402
 
 
 @pytest.mark.parametrize("regular, bold", [
@@ -138,14 +138,14 @@ from src.modules.fonts import _font_family  # noqa: E402
     ("ABCDEF+CourierNewPSMT", "GHIJKL+CourierNewPS-BoldItalicMT"),
 ])
 def test_regular_and_bold_are_one_family(regular, bold):
-    assert _font_family(regular) == _font_family(bold)
+    assert font_family(regular) == font_family(bold)
 
 
 def test_times_new_roman_is_times():
     # A retype in Times-Roman over TimesNewRomanPSMT is the SAME family: font
     # names alone cannot see it (the old "detection" of such retypes was the
     # suffix bug, not evidence).
-    assert _font_family("TimesNewRomanPSMT") == _font_family("Times-Roman") == "times"
+    assert font_family("TimesNewRomanPSMT") == font_family("Times-Roman") == "times"
 
 
 @pytest.mark.parametrize("name, family", [
@@ -154,4 +154,4 @@ def test_times_new_roman_is_times():
     ("Calibri-Bold", "calibri"),
 ])
 def test_other_names_unaffected(name, family):
-    assert _font_family(name) == family
+    assert font_family(name) == family
