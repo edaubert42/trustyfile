@@ -171,8 +171,37 @@ def _font_whose_one_draws_a_nine() -> bytes:
     return bytes(data)
 
 
+@pytest.mark.parametrize("quarter", [90, 180, 270])
+def test_false_digit_on_a_page_turned_afterwards(tmp_path, quarter):
+    """/Rotate alone, the content unchanged: the page is displayed sideways."""
+    _, doc, xref, font = _embedded_pdf(tmp_path, rotate=quarter)
+    _declare(doc, xref, _bfchar(_table(font, {"9": "1"})))
+    doc.save(tmp_path / "sideways.pdf")
+    flag, = find_font_swaps(str(tmp_path / "sideways.pdf"))
+    assert [(hit["read"], hit["shown"]) for hit in flag.details["hits"]] == [("1", "9")]
+
+
+def _as_a_form(doc):
+    """The honest line and the forged one, each drawn by a form, last one first."""
+    out = fitz.open()
+    page = out.new_page()
+    for y in (400, 0):                              # the page draws its forms in this order
+        page.show_pdf_page(fitz.Rect(0, y, 595, y + 842), doc, 0)
+    page.insert_text((60, 700), "Merci", fontsize=11)
+    return out
+
+
+def _with_a_field(doc):
+    widget = fitz.Widget()
+    widget.field_name, widget.field_type = "ref", fitz.PDF_WIDGET_TYPE_TEXT
+    widget.rect, widget.field_value = fitz.Rect(60, 300, 200, 320), "1042"
+    doc[0].add_widget(widget)
+    return doc
+
+
 @pytest.mark.parametrize("forged", [True, False])
-def test_same_drawing_number_in_two_copies_of_a_font(tmp_path, forged):
+@pytest.mark.parametrize("wrap", [lambda doc: doc, _as_a_form, _with_a_field], ids=["page", "forms", "field"])
+def test_same_drawing_number_in_two_copies_of_a_font(tmp_path, wrap, forged):
     honest = fitz.Font("cjk").buffer
     doc = fitz.open()
     page = doc.new_page()
@@ -180,11 +209,30 @@ def test_same_drawing_number_in_two_copies_of_a_font(tmp_path, forged):
     page.insert_font(fontname="F1", fontbuffer=_font_whose_one_draws_a_nine() if forged else honest)
     page.insert_text((60, 100), "Facture 2026-1042", fontname="F0")
     page.insert_text((60, 130), "Total : 1 200,00 EUR", fontname="F1")
-    doc.save(tmp_path / "copies.pdf")
-    trace = fitz.open(tmp_path / "copies.pdf")[0].get_texttrace()
+    wrap(doc).save(tmp_path / "copies.pdf")
+    trace = [s for s in fitz.open(tmp_path / "copies.pdf")[0].get_texttrace() if "Droid" in s["font"]]
     assert len({(s["font"], c[1]) for s in trace for c in s["chars"] if c[0] == ord("1")}) == 1
     hits = [hit for flag in find_font_swaps(str(tmp_path / "copies.pdf")) for hit in flag.details["hits"]]
     assert [(hit["read"], hit["shown"]) for hit in hits] == ([("1", "9")] if forged else [])
+
+
+def test_forms_that_multiply_are_bounded():
+    """Ten forms, each drawing the next one ten times: 10^10 texts."""
+    doc = fitz.open()
+    page = doc.new_page()
+    forms = [doc.get_new_xref() for _ in range(10)]
+    for form, below in zip(forms, [*forms[1:], None]):
+        resources = f"/Resources<</XObject<</N {below} 0 R>>>>" if below else ""
+        doc.update_object(form, f"<</Type/XObject/Subtype/Form/BBox[0 0 9 9]{resources}>>")
+        doc.update_stream(form, b"/N Do " * 10 if below else b"q Q")
+    page.insert_text((60, 100), "x")
+    resources = int(doc.xref_get_key(page.xref, "Resources")[1].split()[0])
+    doc.xref_set_key(resources, "XObject", f"<</N {forms[0]} 0 R>>")
+    contents = page.get_contents()[0]
+    doc.update_stream(contents, doc.xref_stream(contents) + b" /N Do")
+    start = time.monotonic()
+    assert len(_text_operations(doc, page)) == 1
+    assert time.monotonic() - start < 5
 
 
 @pytest.mark.parametrize("name", ["helv", "hebo", "tiro", "tibo", "cour", "cjk"])
@@ -398,6 +446,14 @@ def test_value_retyped_on_a_turned_page(tmp_path, rotation):
     page.set_rotation(rotation)
     doc.save(tmp_path / "turned.pdf")
     assert _codes(tmp_path / "turned.pdf") == [CROSSLINE]
+
+
+@pytest.mark.parametrize("rotation", [90, 180, 270])
+def test_turning_the_page_does_not_hide_a_retyped_value(tmp_path, rotation):
+    doc = fitz.open(_form_pdf(tmp_path))
+    doc[0].set_rotation(rotation)
+    doc.save(tmp_path / "sideways.pdf")
+    assert _codes(tmp_path / "sideways.pdf") == [CROSSLINE]
 
 
 @pytest.mark.parametrize("change", [
