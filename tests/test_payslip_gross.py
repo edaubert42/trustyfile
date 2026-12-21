@@ -51,6 +51,9 @@ def test_meal_vouchers_taken_from_the_net_are_honest(line):
     "Forfait mobilités durables   50,00",
     "Forfait vélo   50,00",
     "Allocation forfaitaire   50,00",
+    "Contribution au transport domicile-travail   50,00",
+    "Versement transport domicile-travail   50,00",
+    "Versement mobilités durables   50,00",
 ])
 def test_allowances_on_top_of_the_gross_are_honest(line):
     assert _flags(line, net="2 450,00", paid="2 267,14") == []
