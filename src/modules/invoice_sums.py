@@ -41,23 +41,28 @@ TOLERANCE = 0.02            # each printed amount is rounded to the cent
 SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part
+MAX_ROW_LENGTH = 500        # a longer row is not read: the patterns below would be slow
 
 _CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
 _MONEY = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)[.,]\d{2}(?![\d.,]*\d)"
+_WHOLE = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)(?![.,]?\d)"
+# An amount has cents, or a currency next to it: "15,00", "15 €", "€15".
+_SUM = rf"(?:{_MONEY}|{_WHOLE}(?=\s?{_CURRENCY}(?![a-z]))|(?<=[€$£]){_WHOLE}|(?<=[€$£] ){_WHOLE})"
+_ANY_MONEY = re.compile(rf"(?<![\d.,]){_SUM}(?!\s*%)")
 # The amount that ends a row, with nothing glued before it: not "-120,00".
-_LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:{_CURRENCY} ?)?(?P<amount>{_MONEY})\s*{_CURRENCY}?$")
-_ANY_MONEY = re.compile(rf"(?<![\d.,]){_MONEY}(?!\s*%)")
+_LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:(?<![a-z]){_CURRENCY} ?)?(?P<amount>{_SUM})\s*{_CURRENCY}?$")
+# A row that ends with a number, and the numbers that may be an amount: "50",
+# "2 000". Not a phone number ("01 23 45 67 89") nor a date.
+_LAST_NUMBER = re.compile(r"(?:^|[\s:])(?P<number>\d[\d .,']*)$")
+_WHOLE_AMOUNT = re.compile(r"[1-9]\d{0,2}(?:[ .,']\d{3})+|[1-9]\d*")
+_YEAR = re.compile(r"[a-z]+ (?:19|20)\d\d$")             # "octobre 2026", in one cell
+# The whole label of a reference: "n° client", "numero de facture", "invoice no.".
+_REFERENCE = re.compile(
+    r"(?=.*\b(?:n°|no\b|num\b|numero|number|ref\b|reference|siren|siret|client|customer|facture|invoice))"
+    r"(?:(?:no|num|numero|number|votre|notre|your|our|de|du|ref|reference|siren|siret|client|customer|"
+    r"facture|invoice|commande|order|devis|quote|contrat|contract|dossier)\b|n°|[ .:'])+")
 _PERCENT = re.compile(r"\(?\d+(?:[.,]\d+)?\s*%\)?")
-# An amount printed without cents: "15 €", "€15", or a column of digits alone.
-_WHOLE_MONEY = re.compile(rf"(?<![\d.,])\d+\s*{_CURRENCY}(?![a-z])|(?:[€$£]|\b(?:eur|usd|gbp|chf))\s*\d+(?![.,]?\d)")
-_WHOLE_CELL = re.compile(r"\d{1,3}(?: \d{3})+|\d+")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
-# The label of an identifier, not of an amount: "n° client", "numero de facture".
-# No digit in it: "reference 1042   2000" may be an item and its price.
-_IDENTIFIER = re.compile(r"\D*\b(?:n°|no[.:]|no$|(?:numero|number|ref|reference|siren)\b)\D*")
-# The titles of the table: "designation   qte   p.u. ht   montant ht".
-_COLUMN_TITLE = re.compile(
-    r"\b(?:designation|description|libelle|article|item|qte|quantite|qty|quantity|prix|p\.? ?u|price|montant|amount)\b")
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
 _NUMBER_CELL = re.compile(
@@ -91,10 +96,15 @@ _NOT_TAXED = re.compile(
 _NOT_ADDED = re.compile(r"\b(?:dont|inclus\w*|compris\w*|options?|optionnel\w*|variantes?|included|optional)\b")
 
 
+# Printed on every page of a company, and never part of the sums.
+_SHARE_CAPITAL = re.compile(r"\b(?:au capital|capital social|share capital)\b")
+
+
 class Row(NamedTuple):
     """One visual row. `rates`: its percentages. `kind`: "net", "vat", "gross",
     "due" (left to pay), "total" (the word alone), "line" (quantity x price =
-    amount), "other" (holds money, not explained) or "" (no money).
+    amount), "other" (holds money, not explained), "number" (ends with a number
+    that may be an amount) or "" (none of these).
     """
     kind: str
     amount: float
@@ -155,34 +165,18 @@ def _is_table_line(cells: list[str]) -> bool:
     return abs(quantity * price - amount) <= TOLERANCE
 
 
-def _is_identifier(cells: list[str]) -> bool:
-    """True when the label before the last cell says it is a number, not money.
+def _may_be_an_amount(text: str) -> bool:
+    """True when a row ends with a whole number that may be money.
 
     Example:
-        >>> _is_identifier(["n° client", "4521"]), _is_identifier(["forfait n° 3", "2000"])
-        (True, False)
-    """
-    return len(cells) > 1 and _IDENTIFIER.fullmatch(cells[-2]) is not None
-
-
-def _unread_money(text: str, rates: tuple[float, ...]) -> bool:
-    """True when a row without a cent amount may still add or remove money.
-
-    A discount given as a percentage alone, or an amount without cents. Legal
-    notices ("capital de 10 000 €") are not one, nor is a customer number.
-
-    Example:
-        >>> [_unread_money(t, ()) for t in ("frais de port   15 €", "capital de 10 000 €", "n° client   4521")]
+        >>> [_may_be_an_amount(t) for t in ("pompe ref. abc   2000", "n° client   4521", "paris, le 3 mai 2026")]
         [True, False, False]
     """
-    if _NOTICE.search(text):
+    cell = text.split(_COLUMN_GAP)[-1]
+    last = _LAST_NUMBER.search(cell)
+    if not last or not _WHOLE_AMOUNT.fullmatch(last["number"].rstrip(" .,'")) or _YEAR.search(cell):
         return False
-    if rates and _CHARGE.search(text):
-        return True
-    if _WHOLE_MONEY.search(text):
-        return True
-    cells = text.split(_COLUMN_GAP)
-    return len(cells) > 1 and _WHOLE_CELL.fullmatch(cells[-1].strip()) is not None and not _is_identifier(cells)
+    return not _REFERENCE.fullmatch(text[:len(text) - len(last["number"])])
 
 
 def read_row(row: str) -> Row:
@@ -195,15 +189,22 @@ def read_row(row: str) -> Row:
         'line'
         >>> read_row("Frais de port   12,00").kind, read_row("Merci de votre confiance").kind
         ('other', '')
+        >>> read_row("Frais de port   15 €").kind, read_row("Frais de port   15").kind
+        ('other', 'number')
     """
+    if len(row) > MAX_ROW_LENGTH:
+        return Row("other", 0.0, (), "")
     text = _normalize(row).strip()
+    if _SHARE_CAPITAL.search(text):
+        return Row("", 0.0, (), text)
     rates = tuple(line_percents(text))
     money = _ANY_MONEY.findall(text)
     if not money:
-        return Row("other" if _unread_money(text, rates) else "", 0.0, rates, text)
+        is_line = _is_table_line(text.split(_COLUMN_GAP))       # "Support   2   200   400"
+        return Row("other" if is_line else "number" if _may_be_an_amount(text) else "", 0.0, rates, text)
     text = re.sub(rf"\s*{_PERCENT.pattern}$", "", text)      # a column with the VAT rate
     last = _LAST_AMOUNT.search(text)
-    amount = money_value(last["amount"]) if last else None
+    amount = _number(last["amount"]) if last else None
     if amount is None:
         return Row("other", 0.0, rates, text)
     if _is_table_line(text.split(_COLUMN_GAP)):
@@ -221,6 +222,10 @@ def _only(rows: list[Row], kind: str) -> float | None:
     """The amount of this kind when the document gives one value only."""
     values = {row.amount for row in rows if row.kind == kind}
     return values.pop() if len(values) == 1 else None
+
+
+def _is_charge(row: Row) -> bool:
+    return bool(_CHARGE.search(row.text)) and not _NOTICE.search(row.text)
 
 
 def _same(a: float, b: float, slack: float = TOLERANCE) -> bool:
@@ -277,7 +282,7 @@ def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
     rate, = rates
     slack = TOLERANCE + ROUNDING_PER_ROW * sum(row.kind == "line" for row in rows)
     # An amount of the page may be the part of the net that is taxed.
-    bases = {net} | {money_value(m) or 0.0 for row in rows for m in _ANY_MONEY.findall(row.text)}
+    bases = {net} | {_number(m) or 0.0 for row in rows for m in _ANY_MONEY.findall(row.text)}
     if any(_same(base * rate / 100, vat, slack) for base in bases):
         return None
     expected = round(net * rate / 100, 2)
@@ -289,43 +294,15 @@ def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
         details={"net": net, "rate": rate, "vat": vat, "expected": expected})
 
 
-def _above_the_table(rows: list[Row]) -> int:
-    """How many rows stand above the column titles, 0 when no titles are found.
-
-    Example:
-        "Client   4521", "Désignation   Qté   P.U. HT   Montant HT", "Conseil   3   200,00   600,00" -> 1
-    """
-    for i, row in enumerate(rows):
-        titles = [cell for cell in row.text.split(_COLUMN_GAP) if _COLUMN_TITLE.search(cell)]
-        if not row.kind and len(titles) >= 3:
-            return i
-    return 0
-
-
-def _is_bare_number(row: Row) -> bool:
-    """True for "Client   4521": a number, and nothing that says it is money."""
-    return row.kind == "other" and not any(
-        pattern.search(row.text) for pattern in (_ANY_MONEY, _WHOLE_MONEY, _CHARGE))
-
-
 def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | None:
     first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
     lines = [i for i, row in enumerate(rows) if row.kind == "line"]
     if not lines or lines[-1] > first_net:
         return None
-    # "Remise 10 %": how much it takes off is not printed, wherever it stands.
-    if any(row.rates and _CHARGE.search(row.text) and not _ANY_MONEY.search(row.text)
-           and not _NOTICE.search(row.text) for row in rows):
+    if any(row.kind not in ("line", "") or row.kind and _NOT_ADDED.search(row.text) for row in rows[:first_net]):
         return None
-    above_the_table = _above_the_table(rows[:lines[0]])
-    for i, row in enumerate(rows[:first_net]):
-        if i < above_the_table and _is_bare_number(row):
-            continue        # a customer number, a postcode: items come after the titles
-        # "Forfait   50": an amount without cents, inside the table.
-        cells = row.text.split(_COLUMN_GAP)
-        in_table = i > lines[0] and _number(cells[-1]) is not None and not _is_identifier(cells)
-        if row.kind != "line" and (row.kind or in_table) or row.kind == "line" and _NOT_ADDED.search(row.text):
-            return None
+    if any(row.rates and _is_charge(row) for row in rows):      # "Remise 10 %"
+        return None
     total = round(sum(rows[i].amount for i in lines), 2)
     slack = TOLERANCE + ROUNDING_PER_ROW * len(lines)
     # Prices to the public are printed with VAT: their sum is the total to pay.
@@ -349,10 +326,10 @@ def check_rows(rows: list[str]) -> Flag | None:
     net, vat, gross = (_only(read, kind) for kind in ("net", "vat", "gross"))
     if net is None:
         return None
-    charged = any(row.kind == "other" and _CHARGE.search(row.text) and not _NOTICE.search(row.text)
-                  for row in read)
+    charged = any(row.kind in ("other", "number") and _is_charge(row) for row in read)
     if not (charged or vat is None or gross is None
-            or any(row.kind not in ("net", "vat", "gross", "") for row in _totals_block(read))):
+            or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates)
+                   for row in _totals_block(read))):
         flag = _check_totals(read, net, vat, gross) or _check_rate(read, net, vat)
         if flag:
             return flag

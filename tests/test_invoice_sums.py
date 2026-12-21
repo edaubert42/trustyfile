@@ -1,11 +1,13 @@
 """The sums printed on an invoice without e-invoice XML (issue #129)."""
+import time
+
 import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.invoice_sums import check_rows
+from src.modules.invoice_sums import check_rows, read_row
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 TOTALS, RATE, LINES = (f"ARITH_VISIBLE_{name}_MISMATCH" for name in ("TOTALS", "VAT_RATE", "LINES"))
@@ -44,6 +46,7 @@ def test_one_figure_was_changed(change, code):
     ("Total hors taxes 1.000,00", "TVA à 20% 200,00", "Total 9.200,00"),
     ("Subtotal   €1,000.00", "VAT (20%)   €200.00", "Total   €9,200.00"),
     ("Total excl. VAT   1,000.00 EUR", "VAT 20%   200.00 EUR", "Total incl. VAT   9,200.00 EUR"),
+    ("Total HT   CHF 1 000,00", "TVA 20 %   CHF 200,00", "Total TTC   CHF 1 200,10"),
     ("RIB FR76 3000   Total HT   1 000,00", "Banque du Test   TVA 20 %   200,00", "BIC TESTFRPP   Total TTC   9 200,00"),
 ])
 def test_other_layouts_are_read(net, vat, gross):
@@ -55,6 +58,10 @@ def test_other_layouts_are_read(net, vat, gross):
     {"between": ["Frais de port   15,00 EUR"], "gross": "Total TTC   1 215,00 EUR"},
     {"between": ["Éco-participation   2,00 EUR"], "gross": "Total TTC   1 202,00 EUR"},
     {"between": ["Shipping   15.00"], "gross": "Total TTC   1 215,00 EUR"},
+    {"between": ["Frais de port   15 €"], "gross": "Total TTC   1 215,00 EUR"},
+    {"between": ["Frais de port   €15"], "gross": "Total TTC   1 215,00 EUR"},
+    {"between": ["Éco-participation   2"], "gross": "Total TTC   1 202,00 EUR"},
+    {"between": ["Rabais commercial 10 %"], "vat": "TVA 20 %   180,00", "gross": "Total TTC   1 080,00"},
     {"after": ["Acompte versé   -300,00", "Net à payer   900,00"]},
     {"between": ["Frais de port   15 €"], "gross": "Total TTC   1 215,00 EUR"},             # no cents
     {"between": ["Frais de port   15"], "gross": "Total TTC   1 215,00 EUR"},
@@ -86,6 +93,10 @@ BIG = {"net": "Total HT   3 000,00", "vat": "TVA 20 %   600,00", "gross": "Total
 @pytest.mark.parametrize("items", [
     [*ITEMS, "Forfait installation   2 000,00"],                        # no quantity
     [*ITEMS, "Forfait installation   2000"],                            # nor cents
+    ["Forfait installation   2000", *ITEMS],
+    ["Forfait installation   2 000 €", *ITEMS],
+    [*ITEMS, "Audit   2   1000   2000"],
+    ["Conseil   5   1 000,00   5 000,00", "Remise 40 %"],
     [*ITEMS, "Report   2 000,00"],                                      # carried over to the next page
     [*ITEMS, "Audit   10   250,00   2 000,00"],                         # 20 % off: not quantity x price
     ["Pack   1   3 000,00   3 000,00", "dont conseil   3   200,00   600,00"],
@@ -111,12 +122,26 @@ def test_identifier_does_not_hide_a_forged_net(row):
     assert check_rows([*ITEMS, row, *BIG.values()]).code == LINES               # repeated on page 2
 
 
-def test_bare_number_counts_only_where_an_item_can_be():
-    titles = HEAD[-1]
-    assert check_rows(["Client   4521", titles, *ITEMS, *BIG.values()]).code == LINES
-    assert check_rows(["Client   4521", *ITEMS, *BIG.values()]) is None         # no titles: it may be an item
-    assert check_rows([titles, "Forfait n° 3   2000", *ITEMS, *BIG.values()]) is None
-    assert check_rows(["Remise   2000", titles, *ITEMS, *BIG.values()]) is None
+@pytest.mark.parametrize("row", [
+    "Tél. 01 23 45 67 89", "Paris, le 15 octobre 2026", "Date : 15.10.2026", "Client   4521", "SIRET 552 081 317 00025",
+])
+def test_header_numbers_do_not_hide_a_forged_net(row):
+    assert check_rows([row, *HEAD, *ITEMS, *BIG.values()]).code == LINES
+
+
+@pytest.mark.parametrize("row", [
+    "Pompe réf. ABC   2000", "Forfait n° 3   2000", "Forfait client   2000", "Prestation octobre   2000", "Remise   2000",
+])
+def test_number_that_may_be_an_item_is_not_left_out(row):
+    assert check_rows([*HEAD, row, *ITEMS, *BIG.values()]) is None
+    assert check_rows([row, *HEAD, *ITEMS, *BIG.values()]) is None              # a first, smaller table
+
+
+def test_endless_rows_are_not_read():
+    start = time.monotonic()
+    for row in ("n°" * 20_000 + "x 5", "5 " * 20_000 + "x", "1 234" * 20_000, "1 234" * 90 + " x"):
+        read_row(row)
+    assert time.monotonic() - start < 1
 
 
 @pytest.mark.parametrize("where", ["before", "after"])
@@ -146,6 +171,16 @@ def test_invoice_with_xml_is_left_to_the_xml_checks(tmp_path):
 def test_lines_of_other_tables_are_read(item):
     assert _code(items=[ITEMS[0], item], **BIG) == LINES
     assert _code(items=[ITEMS[0], item]) is None
+
+
+def test_whole_amounts_with_a_currency_are_read():
+    assert _code(net="Total HT   1 000 €", vat="TVA 20 %   200 €", gross="Total TTC   4 200 €") == TOTALS
+    assert _code(items=["Conseil   3   200 €   600 €", "Support   2   200 €   400 €"], **BIG) == LINES
+
+
+def test_numbers_above_the_table_do_not_matter():
+    assert _code("Date   Référence   Désignation   Qté   Prix   Montant", **BIG) == LINES
+    assert check_rows(["Commande n° 1042", *HEAD, *ITEMS, *BIG.values()]).code == LINES
 
 
 def test_support_is_not_shipping():

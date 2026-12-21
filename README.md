@@ -80,7 +80,7 @@ flowchart LR
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string |
-| arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); bank statements: operations vs totals vs balances; without XML, the printed sums: net + VAT = total, VAT rate, invoice lines |
+| arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); without XML, the printed sums: net + VAT = total, VAT rate, invoice lines; bank statements: operations vs totals vs balances |
 | forensics | Error-level analysis (ELA) of page renders |
 | identity | MRZ check digits on ID documents (conditional) |
 | payslip | Net paid = net before tax − withholding tax, tax = base × rate, bank transfer = net paid, net vs gross and contributions, month vs year so far, payment date vs pay period (conditional: payslips) |
