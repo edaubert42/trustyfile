@@ -105,6 +105,8 @@ _ADDITION_WORDS = _CORRECTION_WORDS + (
     "panier", "non soumis", "interessement", "participation", "ijss", "subrogation",
     "activite partielle", "teletravail", "mobilite", "forfaitaire", "forfait velo",
 )
+# Paid by the employer to the city, on most payslips: no money for the employee.
+_EMPLOYER_TRANSPORT_TAX = re.compile(r"(?:versement|contribution|taxe) (?:de |au )?(?:mobilite|transport)")
 # Contributions counted apart, which the printed total may or may not include.
 _CONTRIBUTION_DETAILS = ("csg", "crds", "mutuelle", "prevoyance", "exoneration")
 
@@ -405,7 +407,8 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
         gross 3 200,00, contributions 704,00, net before tax 3 496,00
         -> Flag(critical, PAYSLIP_NET_EXCEEDS_GROSS)
     """
-    if any(word in full_text_norm for word in _ADDITION_WORDS):
+    paid_to_employee = _EMPLOYER_TRANSPORT_TAX.sub("", full_text_norm)
+    if any(word in paid_to_employee for word in _ADDITION_WORDS):
         return None
     before_tax = _single_value(_remainders(lines, _BEFORE_TAX_LABELS))
     # "Salaire brut de base" leaves out the overtime: not the gross pay.
