@@ -36,16 +36,19 @@ _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
 _LEADING_GROUPS = re.compile(r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:[ .,'’]\d{3})* $")
 
 
-_MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|march|mar|avril|avr|april|apr|mai|may(?! [a-z])"
+_MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|march|mar|avril|avr|april|apr|mai|may(?! (?:be|not|also|only|have|include|apply|vary)\b)"
           r"|juin|june?|juillet|juil|july?|ao[ûu]t|august|aug|septembre|september|sept?|octobre|october|oct"
           r"|novembre|november|nov|d[ée]cembre|d[ée]c|december|dec)\b\.?")
-_DAY = r"\b(?:0?[1-9]|[12]\d|3[01])"
-# Numbers that are certainly no money: dates, rates, delays.
+_DAY = r"(?:0?[1-9]|[12]\d|3[01])"
+_YEAR = r"(?:19|20)\d\d(?![.,]?\d| ?(?:€|EUR))"
+# Numbers that are certainly no money: dates, rates, delays. Never the end of an
+# amount: "850,12 mars" is 850,12.
 _NOT_MONEY = re.compile(
-    rf"{_DAY}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\b|{_DAY}/(?:0?[1-9]|1[0-2])\b(?!/)|\b\d{{4}}-\d{{2}}-\d{{2}}\b"
-    rf"|{_DAY}(?:er|st|nd|rd|th)? ?(?:of )?{_MONTH}(?:,? (?:19|20)\d\d\b)?"
-    rf"|\b{_MONTH} (?:\d{{1,2}}(?:st|nd|rd|th)?,? )?(?:19|20)\d\d\b"
-    r"|\b\d+(?:[.,]\d+)? ?%|\b\d+ ?(?:jours?|days?|mois|months?)\b|(?<!montant )(?<!total )\bnet \d\d(?= *$)", re.I | re.M)
+    rf"(?<![\d.,])(?:{_DAY}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\b|{_DAY}/(?:0?[1-9]|1[0-2])\b(?!/)|\d{{4}}-\d\d-\d\d\b"
+    rf"|{_DAY}(?:er|st|nd|rd|th)? ?(?:of )?\b{_MONTH}(?:,? {_YEAR})?"
+    r"|\d+(?:[.,]\d+)? ?%|\d+ ?(?:jours?|days?|mois|months?)\b)"
+    rf"|\b{_MONTH} (?:{_DAY}(?:st|nd|rd|th)?,? )?{_YEAR}"
+    r"|(?<!montant )(?<!total )\bnet \d\d(?= *$)", re.I | re.M)
 # Words a sum follows directly: "Net à payer 50", "Amount due: 50".
 _MONEY_LABEL = (r"\b(?:total(?: net)?|ttc|ht|payer|r[ée]gler|pay|d(?:û|ue|ûe)|montant(?: net)?|amount|somme|sum"
                 r"|prix|price|solde|balance|reste)[ :=.]+(?:de )?")
@@ -92,34 +95,30 @@ def _is_printed(amount: Decimal, text: str) -> bool:
         >>> _is_printed(Decimal("150.00"), "15/10/2026 150,00 €")
         True
     """
-    text = re.sub(r"[^\S\n]", " ", text)         # no-break, thin... spaces
+    text = _NOT_MONEY.sub(";", re.sub(r"[^\S\n]", " ", text))      # no-break, thin... spaces
     units, cents = f"{amount:,.2f}".split(".")
     # Only a group of three digits can go on with a number started on its left.
     may_continue = len(units.split(",")[0]) == 3
     units = "[ .,'’]?".join(units.split(","))
 
-    def found(ways: list[str], where: str) -> bool:
+    def found(ways: list[str]) -> bool:
         """One of `ways`, not as the end of a longer number ("200,00" in "4 200,00")."""
         return any(
-            not (may_continue and _LEADING_GROUPS.search(where[max(0, match.start() - 20):match.start()]))
-            for match in re.finditer(rf"(?<!\d)(?<!\d[/.,:'’-])(?:{'|'.join(ways)})", where, re.M | re.I))
+            not (may_continue and _LEADING_GROUPS.search(text[max(0, match.start() - 20):match.start()]))
+            for match in re.finditer(rf"(?<!\d)(?<!\d[/.,:'’-])(?:{'|'.join(ways)})", text, re.M | re.I))
 
-    if found([rf"{units} ?[.,€] ?{cents}(?!\d)"], text):
-        return True
+    ways = [rf"{units} ?[.,€] ?{cents}(?!\d)"]
     if cents != "00":
-        return False
-    # Without cents: "1200,-", then a number next to a currency.
-    whole = rf"{units}(?![a-z]|[.,-]?\d|[ .,'’]\d{{3}}(?!\d))"
-    if found([rf"{units}[.,] ?[-–—]", rf"{whole} ?(?:€|EUR\b|euros?\b)",
-              rf"(?:(?<=€)|(?<=€ )|(?<=EUR )){whole}"], text):
-        return True
-    # Then a number alone, which must not be part of a date, a rate or a delay.
-    text = _NOT_MONEY.sub(";", text)
+        return found(ways)
+    ways.append(rf"{units}[.,] ?[-–—]")             # "1200,-"
+    money = r"(?:€|EUR\b|euros?\b|TTC\b|HT\b|net\b)"
+    whole = rf"{units}(?![.,-]?\d|[ .,'’]\d{{3}}(?!\d)|(?!{money})[a-z])"
     if amount >= 100:
-        return found([whole], text)
+        return found([*ways, whole])
     # A small number can be a quantity: something must say it is money.
-    return bool(re.search(_MONEY_LABEL + whole, text, re.I)) or found(
-        [rf"{whole} ?(?:TTC|HT|net)\b", rf"(?:^|(?<=[:=.])|(?<=[:=.] )){whole}(?=[ .]*$)"], text)
+    return bool(re.search(_MONEY_LABEL + whole, text, re.I)) or found([
+        *ways, rf"{whole} ?{money}", rf"(?:(?<=€)|(?<=€ )|(?<=EUR )){whole}",
+        rf"(?:^|(?<=[:=.])|(?<=[:=.] )){whole}(?=[ .]*$)"])             # alone in its table cell
 
 
 def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
