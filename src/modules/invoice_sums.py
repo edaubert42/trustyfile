@@ -33,7 +33,6 @@ from typing import NamedTuple
 from src.models import Flag
 from src.modules.identity import _is_digital_native_page
 from src.modules.payslip import _normalize, line_percents, visual_lines
-from src.modules.span_conflict import money_value
 
 logger = logging.getLogger(__name__)
 
@@ -51,10 +50,11 @@ _SUM = rf"(?:{_MONEY}|{_WHOLE}(?=\s?{_CURRENCY}(?![a-z]))|(?<=[€$£]){_WHOLE}|
 _ANY_MONEY = re.compile(rf"(?<![\d.,]){_SUM}(?!\s*%)")
 # The amount that ends a row, with nothing glued before it: not "-120,00".
 _LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:(?<![a-z]){_CURRENCY} ?)?(?P<amount>{_SUM})\s*{_CURRENCY}?$")
-# A row that ends with a number, and the numbers that may be an amount: "50",
-# "2 000". Not a phone number ("01 23 45 67 89") nor a date.
-_LAST_NUMBER = re.compile(r"(?:^|[\s:])(?P<number>\d[\d .,']*)$")
+# A cell that ends with a number, and the numbers that may be an amount: "50",
+# "2 000", "-200". Not a phone number ("01 23 45 67 89") nor a date.
+_LAST_NUMBER = re.compile(r"(?:^|[\s:])[-–+(]?\s?(?P<number>\d[\d .,']*)[-–)]?(?:\s?(?:h\.?t\.?|ttc|net))?$")
 _WHOLE_AMOUNT = re.compile(r"[1-9]\d{0,2}(?:[ .,']\d{3})+|[1-9]\d*")
+_MAYBE_AMOUNT = re.compile(rf"(?:{_WHOLE_AMOUNT.pattern})(?:[.,]\d)?")
 _YEAR = re.compile(r"[a-z]+ (?:19|20)\d\d$")             # "octobre 2026", in one cell
 # The whole label of a reference: "n° client", "numero de facture", "invoice no.".
 _REFERENCE = re.compile(
@@ -66,7 +66,7 @@ _COLUMN_GAP = "   "         # what visual_lines puts between two columns
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
 _NUMBER_CELL = re.compile(
-    rf"(?:{_CURRENCY} ?)?(?P<number>\d{{1,3}}(?:[ .,']\d{{3}})+[.,]\d{{2}}|\d{{1,3}}(?: \d{{3}})+|\d+(?:[.,]\d+)?)"
+    rf"(?:{_CURRENCY} ?)?(?P<number>\d{{1,3}}(?:[ .,']\d{{3}})+[.,]\d{{2}}|\d{{1,3}}(?:[ ']\d{{3}})+|\d+(?:[.,]\d+)?)"
     rf"\s*(?:{_CURRENCY}|[a-z]{{1,8}}\.?)?")
 
 # --- Labels, as sets of words. A label with any other word is not one of ours.
@@ -140,43 +140,60 @@ def _label_kind(label: str) -> str:
     return "total" if "total" in words else "other"
 
 
-def _number(cell: str) -> float | None:
-    """The number a table cell holds, None when it holds anything else.
+def _amount(text: str) -> float:
+    """The value of a printed amount, whatever separates its thousands.
 
     Example:
-        >>> _number("1 200,50 eur"), _number("1,5 h"), _number("2 000"), _number("octobre 2026")
-        (1200.5, 1.5, 2000.0, None)
+        >>> _amount("1 200,50"), _amount("1'000.00"), _amount("1.000"), _amount("15")
+        (1200.5, 1000.0, 1000.0, 15.0)
+    """
+    digits = int(re.sub(r"\D", "", text))
+    return digits / 100 if re.fullmatch(_MONEY, text) else float(digits)
+
+
+def _readings(cell: str) -> list[float]:
+    """The numbers a table cell may hold: "1,000" is 1 or 1 000. None for a text.
+
+    Example:
+        >>> _readings("1 200,50 eur"), _readings("1,5 h"), _readings("1,000"), _readings("octobre 2026")
+        ([1200.5], [1.5], [1.0, 1000.0], [])
     """
     match = _NUMBER_CELL.fullmatch(cell)
     if not match:
-        return None
+        return []
     number = match["number"]
     if re.fullmatch(_MONEY, number):
-        return money_value(number)
-    return float(number.replace(" ", "").replace(",", "."))
+        return [_amount(number)]
+    readings = {float(re.sub("[ ']", "", number).replace(",", "."))}
+    if _WHOLE_AMOUNT.fullmatch(number):
+        readings.add(_amount(number))
+    return sorted(readings)
 
 
 def _is_table_line(cells: list[str]) -> bool:
     """True when the last three numbers of a row are quantity, price, amount."""
-    numbers = [_number(cell) for cell in cells if not _PERCENT.fullmatch(cell)][-3:]
-    if len(numbers) < 3 or None in numbers:
+    numbers = [_readings(cell) for cell in cells if not _PERCENT.fullmatch(cell)][-3:]
+    if len(numbers) < 3 or [] in numbers:
         return False
-    quantity, price, amount = numbers
-    return abs(quantity * price - amount) <= TOLERANCE
+    quantities, prices, amounts = numbers
+    return any(abs(quantity * price - amounts[-1]) <= TOLERANCE for quantity in quantities for price in prices)
 
 
-def _may_be_an_amount(text: str) -> bool:
-    """True when a row ends with a whole number that may be money.
+def _may_hold_an_amount(cells: list[str]) -> bool:
+    """True when a cell ends with a whole number that may be money.
 
     Example:
-        >>> [_may_be_an_amount(t) for t in ("pompe ref. abc   2000", "n° client   4521", "paris, le 3 mai 2026")]
+        >>> [_may_hold_an_amount(cells) for cells in (["pompe ref. abc", "2000"], ["n° client", "4521"], ["le 3 mai 2026"])]
         [True, False, False]
     """
-    cell = text.split(_COLUMN_GAP)[-1]
-    last = _LAST_NUMBER.search(cell)
-    if not last or not _WHOLE_AMOUNT.fullmatch(last["number"].rstrip(" .,'")) or _YEAR.search(cell):
-        return False
-    return not _REFERENCE.fullmatch(text[:len(text) - len(last["number"])])
+    label = ""
+    for cell in cells:
+        last = _LAST_NUMBER.search(cell)
+        if last and _MAYBE_AMOUNT.fullmatch(last["number"].rstrip(" .,'")) and not _YEAR.search(cell):
+            if not _REFERENCE.fullmatch(cell[:last.start()].strip() or label):
+                return True
+        label = cell
+    return False
 
 
 def read_row(row: str) -> Row:
@@ -200,13 +217,14 @@ def read_row(row: str) -> Row:
     rates = tuple(line_percents(text))
     money = _ANY_MONEY.findall(text)
     if not money:
-        is_line = _is_table_line(text.split(_COLUMN_GAP))       # "Support   2   200   400"
-        return Row("other" if is_line else "number" if _may_be_an_amount(text) else "", 0.0, rates, text)
+        cells = text.split(_COLUMN_GAP)
+        kind = "other" if _is_table_line(cells) else "number" if _may_hold_an_amount(cells) else ""
+        return Row(kind, 0.0, rates, text)
     text = re.sub(rf"\s*{_PERCENT.pattern}$", "", text)      # a column with the VAT rate
     last = _LAST_AMOUNT.search(text)
-    amount = _number(last["amount"]) if last else None
-    if amount is None:
+    if not last:
         return Row("other", 0.0, rates, text)
+    amount = _amount(last["amount"])
     if _is_table_line(text.split(_COLUMN_GAP)):
         return Row("line", amount, rates, text)
     label = _PERCENT.sub(" ", text[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
@@ -282,7 +300,7 @@ def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
     rate, = rates
     slack = TOLERANCE + ROUNDING_PER_ROW * sum(row.kind == "line" for row in rows)
     # An amount of the page may be the part of the net that is taxed.
-    bases = {net} | {_number(m) or 0.0 for row in rows for m in _ANY_MONEY.findall(row.text)}
+    bases = {net} | {_amount(m) for row in rows for m in _ANY_MONEY.findall(row.text)}
     if any(_same(base * rate / 100, vat, slack) for base in bases):
         return None
     expected = round(net * rate / 100, 2)

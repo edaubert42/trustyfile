@@ -130,6 +130,7 @@ def test_header_numbers_do_not_hide_a_forged_net(row):
 
 
 @pytest.mark.parametrize("row", [
+    "Remise   -200", "Forfait   2000   20 %", "Forfait   2000 HT", "Forfait   2000,-", "Forfait   62,5",
     "Pompe réf. ABC   2000", "Forfait n° 3   2000", "Forfait client   2000", "Prestation octobre   2000", "Remise   2000",
 ])
 def test_number_that_may_be_an_item_is_not_left_out(row):
@@ -171,6 +172,17 @@ def test_invoice_with_xml_is_left_to_the_xml_checks(tmp_path):
 def test_lines_of_other_tables_are_read(item):
     assert _code(items=[ITEMS[0], item], **BIG) == LINES
     assert _code(items=[ITEMS[0], item]) is None
+
+
+@pytest.mark.parametrize("net, vat, gross", [
+    ("Total HT   CHF 1'000.00", "TVA 20 %   CHF 200.00", "Total TTC   CHF {}'200.00"),
+    ("Subtotal   €1,000", "VAT (20%)   €200", "Total   €{},200"),
+    ("Total HT   1.000 €", "TVA 20 %   200 €", "Total TTC   {}.200 €"),
+])
+def test_thousands_whatever_separates_them(net, vat, gross):
+    items = ["Conseil   3   200,00   600,00", "Support   1,000   400,00   400,00"]
+    assert _code(items=items, net=net, vat=vat, gross=gross.format(1)) is None
+    assert _code(items=items, net=net, vat=vat, gross=gross.format(4)) == TOTALS
 
 
 def test_whole_amounts_with_a_currency_are_read():
