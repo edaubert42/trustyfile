@@ -44,6 +44,8 @@ def test_words_that_are_not_a_number(words):
     ("Arrêtée la présente facture à la somme de cent vingt euros\nConditions de paiement\n150,00", None),
     ("Arrêtée la présente facture à la somme de cent vingt euros\nAvec nos sentiments distingués\n150,00", None),
     ("Arrêtée la présente facture à la somme de cent vingt euros\nPayable dans nos centres\n150,00", None),
+    ("Arrêtée la présente facture à la somme de cent vingt euros\nCantine scolaire\n150,00", None),
+    ("Arrêtée la présente facture à la somme de cent vingt euros\nMontant ventilé\n150,00", None),
 ])
 def test_words_that_disagree(text, figures):
     flag, = check_amount_in_words(text)
@@ -77,6 +79,9 @@ def test_words_that_disagree(text, figures):
     "Arrêtée la présente facture à cent vingt euros\net 50cts. 120,50",
     "Arrêtée la présente facture à cent vingt euros\net cinquante cemtimes. 120,50",
     "Arrêtée la présente facture à cent vingt euros\net cinquamte centirnes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros\net cinquante centmes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros\net vingt-cinq oentimes. 120,25",
+    "Arrêtée la présente facture à cent vingt euros\n50 cent1mes. 120,50",
 ])
 def test_words_that_agree_or_are_unclear(text):
     assert check_amount_in_words(text) == []
