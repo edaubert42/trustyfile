@@ -40,6 +40,7 @@ TOLERANCE = 0.02            # each printed amount is rounded to the cent
 SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part
+MAX_VAT_RATE = 30           # the highest in Europe is 27; "100 %" is the progress of the work
 MAX_ROW_LENGTH = 500        # a longer row is not read: the patterns below would be slow
 
 _CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
@@ -230,14 +231,14 @@ def read_row(row: str) -> Row:
         cells = text.split(_COLUMN_GAP)
         kind = "other" if _line_amounts(cells) else "number" if _may_hold_an_amount(cells) else ""
         return Row(kind, 0.0, rates, text)
-    text = re.sub(rf"\s*{_PERCENT.pattern}$", "", text)      # a column with the VAT rate
-    last = _LAST_AMOUNT.search(text)
+    bare = re.sub(rf"\s*{_PERCENT.pattern}$", "", text)      # a column with the VAT rate
+    last = _LAST_AMOUNT.search(bare)
     if not last:
         return Row("other", 0.0, rates, text)
     amount = _amount(last["amount"])
-    if line_amounts := _line_amounts(text.split(_COLUMN_GAP)):
+    if line_amounts := _line_amounts(bare.split(_COLUMN_GAP)):
         return Row("line" if len(line_amounts) == 1 else "other", min(line_amounts), rates, text)
-    label = _PERCENT.sub(" ", text[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
+    label = _PERCENT.sub(" ", bare[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
     kind = _label_kind(label) if len(money) == 1 else "other"
     return Row(kind, amount, rates, text)
 
@@ -304,13 +305,30 @@ def _taxed_in_part(rows: list[Row], base: float, slack: float) -> bool:
     return any(_same(total, base, slack) for total in sums)
 
 
+def _vat_rate(rows: list[Row]) -> float | None:
+    """The VAT rate of the page, None when there is none, or maybe several.
+
+    Printed on a VAT row, or alone in a cell of a line. Any other percentage above
+    the net may be a second rate; below, it is a payment term ("30 % à la commande").
+    """
+    first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
+    known: set[float] = set()
+    possible: set[float] = set()
+    for i, row in enumerate(rows):
+        if row.kind == "vat" or re.search(r"\b(?:tva|vat)\b", row.text):
+            known.update(row.rates)
+        elif row.kind == "line":
+            cells = [cell for cell in row.text.split(_COLUMN_GAP) if _PERCENT.fullmatch(cell)]
+            known.update(rate for cell in cells for rate in line_percents(cell) if rate <= MAX_VAT_RATE)
+        if row.kind and i < first_net and not _NOTICE.search(row.text):
+            possible.update(row.rates)
+    return known.pop() if len(known) == 1 and possible <= known else None
+
+
 def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
-    # "10 % de pénalités de retard" is no VAT rate, any other row with an amount may be taxed.
-    rates = {rate for row in rows for rate in row.rates
-             if row.kind and not _NOTICE.search(row.text) or re.search(r"\b(?:tva|vat)\b", row.text)}
-    if len(rates) != 1 or not vat or any(_NOT_TAXED.search(row.text) for row in rows):
+    rate = _vat_rate(rows)
+    if rate is None or not vat or any(_NOT_TAXED.search(row.text) for row in rows):
         return None
-    rate, = rates
     slack = TOLERANCE + ROUNDING_PER_ROW * sum(row.kind == "line" for row in rows)
     # An amount of the page may be the part of the net that is taxed.
     bases = {net} | {_amount(m) for row in rows for m in _ANY_MONEY.findall(row.text)}
