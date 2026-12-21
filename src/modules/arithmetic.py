@@ -103,6 +103,12 @@ def _label_re(label: str) -> re.Pattern:
 
 
 _GRAND_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS)
+# The two anchors that say nothing about WHICH total. On a rebuilt table row
+# they count only when the label says no more than that: "Total remise" (the
+# discounts) and "TVA totale" (the VAT sum) are not the grand total.
+_BARE_ANCHORS = ("total", "montant total")
+_BARE_RES = tuple(_label_re(a) for a in _BARE_ANCHORS)
+_SPECIFIC_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS if a not in _BARE_ANCHORS)
 _NOT_GRAND_RES = (*(_label_re(m) for m in _NOT_GRAND_MARKERS), _VAT_TOTAL_RE)
 
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
@@ -169,15 +175,47 @@ def _amount_after_label(remainder: str) -> float | None:
     return values.pop() if len(values) == 1 else None
 
 
-def _grand_total_candidates(text: str) -> set:
+def _is_plain_total_label(row: str) -> bool:
+    """True when a table row's label can be trusted to name the grand total.
+
+    Examples:
+        >>> _is_plain_total_label("Total   3 600,00 EUR")
+        True
+        >>> _is_plain_total_label("Total remise   50,00")
+        False
+        >>> _is_plain_total_label("TVA totale   600,00")
+        False
+    """
+    if any(a.search(row) for a in _SPECIFIC_RES):
+        return True
+    # Words that may follow a bare anchor and still name the grand total.
+    allowed = CURRENCY_WORDS | {
+        "en", "général", "general", "amount", "with", "incl", "inc",
+        "including", "included", "tax", "taxes", "vat", "tva", "comprise",
+        "incluse",
+    }
+    for match in (a.search(row) for a in _BARE_RES):
+        if not match:
+            continue
+        # Only the anchor's own table cell is its label.
+        before = row[:match.start()].split(_COLUMN_GAP)[-1]
+        after = row[match.end():].split(_COLUMN_GAP)[0]
+        if not re.search(r"[^\W\d_]", before) and all(
+                w.casefold() in allowed for w in re.findall(r"[^\W\d_]+", after)):
+            return True
+    return False
+
+
+def _grand_total_candidates(text: str, table: bool = False) -> set:
     """Distinct amounts on lines carrying a grand-total label (the value sits to
-    the right of its label on an invoice row)."""
+    the right of its label on an invoice row). `table` = the lines are rebuilt
+    table rows, where a bare "total" must be the whole label."""
     out = set()
     for raw in (text or "").splitlines():
         if any(m.search(raw) for m in _NOT_GRAND_RES):
             continue  # a net, VAT or allowance line, never the grand total
         ends = [m.end() for m in (a.search(raw) for a in _GRAND_RES) if m]
-        if not ends:
+        if not ends or (table and not _is_plain_total_label(raw)):
             continue
         value = _amount_after_label(raw[max(ends):])
         if value is not None:
@@ -200,22 +238,31 @@ def find_visible_grand_total(text: str):
     return next(iter(cands)) if len(cands) == 1 else None
 
 
-def read_visible_grand_total(file_path: str, text: str) -> float | None:
+def read_visible_grand_total(file_path: str, text: str,
+                             totals: dict | None = None) -> float | None:
     """The visible grand total, read as a table first, then as plain text.
 
     Invoices often print "TOTAL TTC :" and its value in two table columns.
     PyMuPDF's plain text puts each cell on its own line, so the label has no
     amount next to it; the visual rows put the two back together. The plain
-    text stays as the fallback for files whose rows cannot be rebuilt or give
-    no single answer (rotated pages, for instance).
+    text stays as the fallback for files whose rows cannot be rebuilt or show
+    no total (rotated pages, for instance).
+
+    When the rows show different totals, the plain text only sees some of them:
+    its value may contradict the XML (`totals`), never confirm it.
 
     Example:
         Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
         baseline -> 3600.0, where the plain text alone gives None.
     """
     rows = visual_lines(file_path) or []
-    total = find_visible_grand_total("\n".join(rows))
-    return total if total is not None else find_visible_grand_total(text)
+    candidates = _grand_total_candidates("\n".join(rows), table=True)
+    if len(candidates) == 1:
+        return next(iter(candidates))
+    plain = find_visible_grand_total(text)
+    if candidates and cross_check(plain, totals) is None:
+        return None
+    return plain
 
 
 # =============================================================================
@@ -251,7 +298,7 @@ _CII_ROOT = "CrossIndustryInvoice"
 # apart (UNTDID 1001: 380 = invoice, 381 = credit note). The header element is
 # HeaderExchangedDocument in ZUGFeRD 1.0, ExchangedDocument since.
 _CII_HEADERS = ("ExchangedDocument", "HeaderExchangedDocument")
-_CII_CREDIT_NOTE = "381"
+_CREDIT_NOTE_CODE = "381"
 
 
 def _xml_root(xml_bytes: bytes | None):
@@ -279,8 +326,12 @@ def _is_credit_note(root) -> bool:
     """
     if _local(root.tag) == "CreditNote":
         return True
+    # UBL also allows a credit note under the Invoice root.
+    if any(_local(child.tag) == "InvoiceTypeCode"
+           and (child.text or "").strip() == _CREDIT_NOTE_CODE for child in root):
+        return True
     return any(
-        _local(child.tag) == "TypeCode" and (child.text or "").strip() == _CII_CREDIT_NOTE
+        _local(child.tag) == "TypeCode" and (child.text or "").strip() == _CREDIT_NOTE_CODE
         for header in root.iter() if _local(header.tag) in _CII_HEADERS
         for child in header
     )
@@ -617,7 +668,8 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
             # the page is not read again for files without an e-invoice XML
             # (the visible-text identity check was removed, see _GRAND_ANCHORS).
             try:
-                visible_grand = read_visible_grand_total(pdf_data.file_path, text)
+                visible_grand = read_visible_grand_total(
+                    pdf_data.file_path, text, totals)
             except Exception as exc:
                 logger.warning("arithmetic: visible-total extraction failed: %s", exc)
                 confidence = min(confidence, 0.5)

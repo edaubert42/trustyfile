@@ -678,6 +678,28 @@ class TestTwoColumnTotal:
     def test_unclear_row_stays_silent(self, tmp_path, row):
         assert _codes(_table_pdf(tmp_path, [row], self.CII)) == set()
 
+    @pytest.mark.parametrize("label", ["Total remise", "TVA totale"])
+    def test_other_total_is_not_the_grand_total(self, tmp_path, label):
+        """The real total has a label we do not know: stay silent."""
+        rows = [(label, "", "", "50,00 EUR"), ("Net TTC", "", "", "3 600,00 EUR")]
+        assert _codes(_table_pdf(tmp_path, rows, self.CII)) == set()
+
+    @pytest.mark.parametrize("label", ["Total", "Total en EUR", "Total incl. VAT"])
+    def test_bare_total_label_is_still_read(self, tmp_path, label):
+        path = _table_pdf(tmp_path, [(label, "", "", "4 600,00 EUR")], self.CII)
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    def test_two_different_totals_are_never_verified(self, tmp_path):
+        """A forged two-column total next to an untouched inline one."""
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "4 600,00 EUR")], self.CII,
+                          extra=["Net a payer : 3 600,00 EUR"])
+        assert _codes(path) == set()
+
+    def test_two_different_totals_keep_the_inline_mismatch(self, tmp_path):
+        path = _table_pdf(tmp_path, [("Net a payer", "", "", "3 600,00 EUR")], self.CII,
+                          extra=["Total TTC : 4 600,00 EUR"])
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
     def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
         assert read_visible_grand_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == 120.0
 
@@ -706,6 +728,13 @@ class TestCreditNotes:
 
     def test_ubl_creditnote_negative_page_matches_positive_xml(self, tmp_path):
         path = _table_pdf(tmp_path, self.ROW, _ubl_xml(root="CreditNote"), "credit.xml")
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+    def test_ubl_invoice_type_381_is_a_credit_note(self, tmp_path):
+        xml = _ubl_xml().replace(
+            b"<cac:", b"<cbc:InvoiceTypeCode>381</cbc:InvoiceTypeCode><cac:", 1)
+        assert xml_totals(xml)["credit_note"] is True
+        path = _table_pdf(tmp_path, self.ROW, xml, "invoice.xml")
         assert _codes(path) == {"ARITH_XML_CONSISTENT"}
 
     def test_edited_credit_note_is_still_flagged(self, tmp_path):
