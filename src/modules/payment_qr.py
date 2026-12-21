@@ -36,6 +36,11 @@ _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
 _LEADING_GROUPS = re.compile(r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:[ .,'’]\d{3})* $")
 
 
+# Words a sum follows directly: "Net à payer 1200", "Amount due: 50".
+_MONEY_LABEL = (r"\b(?:total|ttc|ht|net|payer|r[ée]gler|pay|due|d[ûu]e?|montant|amount|somme|sum|prix|price"
+                r"|solde|balance|reste)[ :=.]+(?:de )?")
+
+
 class Transfer(NamedTuple):
     """What a payment QR code asks the bank to do. `amount` None = left open."""
     iban: str
@@ -81,14 +86,17 @@ def _is_printed(amount: Decimal, text: str) -> bool:
     ways = [rf"{units} ?[.,€] ?{cents}(?!\d)"]
     if cents == "00":
         # Without cents, something must say it is money: "TVA 20 %", "15/10/2026" are not.
-        whole = rf"{units}(?![.,]?\d|[ .,'’]\d{{3}}(?!\d))"
+        whole = rf"{units}(?![.,]?\d|[ .,'’]\d{{3}}(?!\d)| ?%|/)"
+        if re.search(_MONEY_LABEL + whole, text, re.I):
+            return True
         ways += [
             rf"{units}[.,] ?[-–—]",                                         # "1200,-"
             rf"{whole} ?(?:€|EUR\b|euros?\b|TTC\b|HT\b|net\b)",
             rf"(?:(?<=€)|(?<=€ )|(?<=EUR )){whole}",
-            # at the end of its line: alone, or after its label
-            rf"(?:^|(?<=[:=.])|(?<=[:=.] )|(?<=TTC )|(?<=total )){whole}(?=[ .]*$)",
+            rf"(?:^|(?<=[:=.])|(?<=[:=.] )){whole}(?=[ .]*$)",              # alone in its table cell
         ]
+        if amount >= 100:           # "Loyer 1200" ends a line; "Page 20", "TVA 20" do too
+            ways.append(rf"{whole}(?=[ .]*$)")
     for found in re.finditer(rf"(?<!\d)(?<!\d[/.,:'’-])(?:{'|'.join(ways)})", text, re.M | re.I):
         before = text[max(0, found.start() - 20):found.start()]
         # Not the end of a longer number: "200,00" is not printed in "4 200,00".
