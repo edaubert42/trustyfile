@@ -31,8 +31,9 @@ _TOTAL_LABEL_RE = re.compile(
     r"|amount\s+due|total\s+due|grand\s+total|gesamtbetrag|bruttobetrag)\b", re.I)
 
 # A cell that starts with an amount, whatever follows it: "1 200,00 EUR TTC *",
-# "1 200 EUR", "1200". Not a rate ("20,00 %") nor a date ("21.12.2026").
-_CURRENCY = r"(?:[€$£]|(?:EUR|USD|GBP|CHF|euros?)\b)"
+# "1 200 EUR", "1200". Not a rate ("20,00 %") nor a date ("21.12.2026"). Whatever
+# follows: missing "200,00 EUR de TVA" is better than flagging a written total.
+_CURRENCY = r"(?:[€$£]|(?:EUR|USD|GBP|CHF|euros?)(?![a-z]))"
 _AMOUNT_RE = re.compile(
     rf"(?!\d{{1,2}}[./-]\d{{1,2}}[./-]\d){_CURRENCY}?\s*-?\d[\d\s.,']*?"
     rf"(?:[.,]\d{{2}}(?!\s*[%\d])|(?<=\d)\s*{_CURRENCY}|(?<=\d)$)", re.I)
