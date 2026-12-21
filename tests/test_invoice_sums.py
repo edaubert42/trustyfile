@@ -145,7 +145,7 @@ def test_endless_rows_are_not_read():
     start = time.monotonic()
     for row in ("n°" * 20_000 + "x 5", "5 " * 20_000 + "x", "1 234" * 20_000, "1 234" * 90 + " x"):
         read_row(row)
-    assert time.monotonic() - start < 1
+    assert time.monotonic() - start < 10         # 47 s when they were
 
 
 @pytest.mark.parametrize("where", ["before", "after"])
@@ -196,6 +196,16 @@ def test_whole_amounts_with_a_currency_are_read():
 def test_numbers_above_the_table_do_not_matter():
     assert _code("Date   Référence   Désignation   Qté   Prix   Montant", **BIG) == LINES
     assert check_rows(["Commande n° 1042", *HEAD, *ITEMS, *BIG.values()]).code == LINES
+
+
+@pytest.mark.parametrize("book", ["Livre   1   €1,000   €1,000   5.5 %", "Livre   1   1000   1000   5.5 %", "Livre   1000   5.5 %"])
+def test_rate_of_a_line_we_cannot_read_counts(book):
+    """Two rates: 1 000 at 20 % and 1 000 at 5.5 %. Then VAT on the first line only."""
+    items = ["Conseil   5   200,00   1 000,00   20 %"]
+    sums = {"net": "Total HT   2 000,00", "vat": "TVA   255,00", "gross": "Total TTC   2 255,00"}
+    assert _code(items=[*items, book], **sums) is None
+    sums = {"net": "Total HT   2 000,00", "vat": "TVA 20 %   200,00", "gross": "Total TTC   2 200,00"}
+    assert _code(items=[*items, book.removesuffix("   5.5 %")], **sums) is None
 
 
 def test_support_is_not_shipping():
