@@ -36,11 +36,17 @@ _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
     r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
-# The end of a sentence, or a new line that starts one. Not the dot of an initial
-# ("A. Martin", "É. Martin"), nor a sentence about the certificate, which goes on with
-# the claim. [^\W\d_a-zà-ÿ] reads: a letter that is not lowercase, accented or not.
-_SENTENCE_END = re.compile(
-    r"(?:(?<!\b[^\W\d_a-zà-ÿ])[.;!?](?=\s|$)|\n\s*(?=[A-ZÀ-Ý]))(?!\s*(?i:certificat|(?:digital|qualified) certificate))")
+# The end of a sentence: not the dot of an initial ("A. Martin", "É. Martin"), nor
+# before a sentence about the certificate, which goes on with the claim.
+# [^\W\d_a-zà-ÿ] reads: a letter that is not lowercase, accented or not.
+_DOT = r"(?<!\b[^\W\d_a-zà-ÿ])[.;!?](?=\s|$)(?!\s*(?i:certificat|(?:digital|qualified) certificate))"
+# Lines often end without a dot. Before the claim, a line that starts with a capital
+# is a new sentence. After it, a name can start the line ("signé par Jean / Dupont"):
+# only the usual first words of a sentence count.
+_START = re.compile(rf"{_DOT}|\n\s*(?=[A-ZÀ-Ý])")
+_END = re.compile(
+    rf"{_DOT}|\n\s*(?=(?:Les?|La|L['’]|Une?|Nous|Nos|Notre|Vous|Vos|Votre|Ces?|Cette|Pour|En|Si"
+    r"|The|An?|We|Our|You|Your|This|These|For|If)\b)")
 
 
 def find_signature_claim(text: str) -> str | None:
@@ -54,10 +60,13 @@ def find_signature_claim(text: str) -> str | None:
         >>> find_signature_claim("Signé électroniquement par A. Martin") is None
         True
     """
-    for sentence in _SENTENCE_END.split(unicodedata.normalize("NFC", text)):
-        claim = _SIGNED.search(sentence)
-        if claim and _CHECKABLE.search(sentence) and not _NOT_THIS_DOCUMENT.search(sentence):
-            return " ".join(sentence[claim.start():].split())
+    text = unicodedata.normalize("NFC", text)
+    for claim in _SIGNED.finditer(text):
+        # One letter more, then removed: a new line is judged by its first letter.
+        before = _START.split(text[max(0, claim.start() - 100):claim.start() + 1])[-1][:-1]
+        said = _END.split(text[claim.start():claim.end() + 200])[0]
+        if _CHECKABLE.search(before + said) and not _NOT_THIS_DOCUMENT.search(before + said):
+            return " ".join(said.split())
     return None
 
 
