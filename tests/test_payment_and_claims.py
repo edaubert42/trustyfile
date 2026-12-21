@@ -179,6 +179,11 @@ def test_french_company_paid_abroad(above, vat):
     assert flag.details["iban"] == LITHUANIA.replace(" ", "")
 
 
+def test_foreign_iban_cut_over_lines_is_no_vat_number():
+    flag, = check_foreign_iban(f"{ISSUER}TVA incluse\n" + LITHUANIA.replace(" ", "\n"))
+    assert flag.code == "CONTENT_FOREIGN_IBAN_FR_ISSUER"
+
+
 @pytest.mark.parametrize("text", [
     ISSUER + f"IBAN : {IBAN}",
     ISSUER + f"IBAN : {IBAN}\nor {LITHUANIA}",
@@ -213,6 +218,10 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
 
 @pytest.mark.parametrize("text", [
     CLAIM,
+    "Document signé électroniquement (signature qualifiée eIDAS), toute modification l'annule.",
+    "Devis et annexes signés électroniquement (signature qualifiée eIDAS).",
+    "Les documents sont signés électroniquement (signature qualifiée eIDAS).",
+    "This is an electronically signed document (eIDAS).",
     "Document signe electroniquement (signature qualifiee eIDAS / PAdES).",
     "IBAN : FR76 3000\nContrat signé numériquement, certificat délivré\npar Autorité de Certification X",
     "Ce relevé est revêtu d'une signature électronique qualifiée",
@@ -231,6 +240,8 @@ def test_signature_claims(text):
 
 @pytest.mark.parametrize("text", [
     "Les documents signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",
+    "Un document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un écrit.",
+    "Any contract electronically signed under eIDAS is valid.",
     "Tout document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un écrit.",
     "Electronically signed documents under eIDAS have the same legal effect.",
     "Signature du client :",

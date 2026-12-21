@@ -18,9 +18,9 @@ from src.models import Flag
 # Same value as analyzer.MIN_TEXT_CHARS_PER_PAGE: below it the page is a scan.
 _MIN_CHARS_PER_PAGE = 50
 
-# The page says the document IS signed... Not "les documents signés": a general rule.
+# The page says the document IS signed...
 _SIGNED = re.compile(
-    r"\bsign[ée]e?\s+(?:[ée]lectroniquement|num[ée]riquement)\b"
+    r"\bsign[ée]e?s?\s+(?:[ée]lectroniquement|num[ée]riquement)\b"
     r"|\b(?:rev[êe]tue?|munie?)\s+d['’]une\s+signature\s+(?:[ée]lectronique|num[ée]rique)\b"
     r"|\bsignature\s+[ée]lectronique\s+(?:qualifi[ée]e\s+)?(?:appos[ée]e|v[ée]rifi[ée]e|valide)\b"
     r"|\b(?:electronically|digitally)\s+signed\b", re.I)
@@ -34,8 +34,14 @@ _CHECKABLE = re.compile(
 # The sentence is a rule, or speaks of another document.
 _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
-    r"|tout|toute|chaque|any|every|documents|contracts|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
+    r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
+# A general rule: "un document signé...", "les contrats signés...", unlike "devis et
+# annexes signés..." and "les documents sont signés...". Then its English order.
+_ANY_DOCUMENT = re.compile(
+    r"\b(?:une?|tou(?:te?s?|s)|chaque|les|des|an?|any|every|all)"
+    r"(?:\s+(?!(?:est|sont|a|ont|[ée]t[ée]|is|are|was|were|has|have|been)\b)[\w'’-]+){1,3}\s+$", re.I)
+_SIGNED_DOCUMENTS = re.compile(r"\w+\s+signed\s+(?:documents|contracts|agreements|records|invoices)\b", re.I)
 # The end of a sentence: not the dot of an initial ("A. Martin", "É. Martin"), nor
 # before a sentence about the certificate, which goes on with the claim.
 # [^\W\d_a-zà-ÿ] reads: a letter that is not lowercase, accented or not.
@@ -69,6 +75,8 @@ def find_signature_claim(text: str) -> str | None:
         proof = _CHECKABLE.search(said)
         end = proof.end() if proof else claim.end() - claim.start()
         said = said[:end] + _START.split(said[end:])[0]
+        if _ANY_DOCUMENT.search(before) or _SIGNED_DOCUMENTS.match(said):
+            continue
         if _CHECKABLE.search(before + said) and not _NOT_THIS_DOCUMENT.search(before + said):
             return " ".join(said.split())
     return None
