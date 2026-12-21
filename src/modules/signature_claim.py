@@ -36,10 +36,10 @@ _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
     r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
-# The dot of an initial ("A. Martin") does not end a sentence.
-_SENTENCE_END = re.compile(r"(?<!\b[A-Z])[.;!?](?=\s)")
-# The only next sentence that still speaks of this signature: its certificate.
-_CERTIFICATE_LINE = re.compile(r"\s*(?:certificat\b|(?:digital\s+|qualified\s+)?certificate\b)", re.I)
+# The end of a sentence, or a new line that starts one. Not the dot of an initial
+# ("A. Martin"), nor a sentence about the certificate, which goes on with the claim.
+_SENTENCE_END = re.compile(
+    r"(?:(?<!\b[A-Z])[.;!?](?=\s|$)|\n\s*(?=[A-ZÀ-Ý]))(?!\s*(?i:certificat|(?:digital|qualified) certificate))")
 
 
 def find_signature_claim(text: str) -> str | None:
@@ -53,20 +53,15 @@ def find_signature_claim(text: str) -> str | None:
         >>> find_signature_claim("Signé électroniquement par A. Martin") is None
         True
     """
-    text = " ".join(unicodedata.normalize("NFC", text).split())
-    for claim in _SIGNED.finditer(text):
-        before = _SENTENCE_END.split(text[max(0, claim.start() - 60):claim.start()])[-1]
-        sentence, *following = _SENTENCE_END.split(text[claim.start():claim.end() + 160])
-        said = sentence
-        if following and _CERTIFICATE_LINE.match(following[0]):
-            said += ". " + following[0]
-        if _CHECKABLE.search(before + said) and not _NOT_THIS_DOCUMENT.search(before + sentence):
-            return sentence.strip().removesuffix(".")
+    for sentence in _SENTENCE_END.split(unicodedata.normalize("NFC", text)):
+        claim = _SIGNED.search(sentence)
+        if claim and _CHECKABLE.search(sentence) and not _NOT_THIS_DOCUMENT.search(sentence):
+            return " ".join(sentence[claim.start():].split())
     return None
 
 
 def check_signature_claim(text_by_page: list[str]) -> list[Flag]:
-    """STRUCT_CLAIMED_SIG_MISSING, for a document already known to hold no signature."""
+    """STRUCT_CLAIMED_SIG_MISSING. The caller checks that the file holds no signature."""
     text = "\n".join(text_by_page)
     if len("".join(text.split())) < _MIN_CHARS_PER_PAGE * len(text_by_page):
         return []

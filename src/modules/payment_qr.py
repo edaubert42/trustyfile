@@ -30,10 +30,6 @@ from src.models import Flag
 from src.modules.iban import IBAN_LENGTHS, validate_iban_checksum, visible_ibans
 
 _AMOUNT_FIELD = re.compile(r"EUR(\d{1,9})(?:\.(\d{1,2}))?")
-# What a page may print between two digits of an amount: "1 200,00", "12€50".
-_SEPARATORS = r"[\s.,'’€]*"
-# What groups thousands on one line: space, no-break spaces, dot, comma, apostrophe.
-_THOUSANDS = r"[   .,'’]"
 _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
 
 
@@ -66,29 +62,19 @@ def parse_payment_qr(payload: str) -> Transfer | None:
 def _is_printed(amount: Decimal, text: str) -> bool:
     """True when the amount is in the text, however it is written.
 
-    A piece of a longer number does not count: 200 is not in "4 200,00".
-
     Example:
         >>> _is_printed(Decimal("1200.00"), "Total TTC 1 200,00 €"), _is_printed(Decimal("1200.00"), "1200 EUR")
         (True, True)
-        >>> _is_printed(Decimal("1200.00"), "Total TTC 4 200,00 €")
-        False
         >>> _is_printed(Decimal("200.00"), "Total TTC 4 200,00 €")
         False
     """
-    units, cents = str(amount).split(".")
-    pattern = _SEPARATORS.join(units)
-    pattern += rf"(?P<cents>{_SEPARATORS}{_SEPARATORS.join(cents)})" + ("?" if cents == "00" else "")
-    for found in re.finditer(rf"(?<!\d){pattern}(?!\d)", text):
-        # "4 200": a group of three digits after another one is its thousands.
-        before = text[max(0, found.start() - 2):found.start()]
-        if re.match(r"\d{3}(?!\d)", found[0]) and re.search(rf"\d{_THOUSANDS}$", before):
-            continue
-        # "200 500": without cents, the number may go on to the right.
-        if not found["cents"] and re.match(rf"{_THOUSANDS}\d{{3}}(?!\d)", text[found.end():]):
-            continue
-        return True
-    return False
+    units, cents = f"{amount:,.2f}".split(".")
+    units = r"[ \u00a0\u202f.,'’]?".join(units.split(","))
+    ways = [rf"{units}\s?[.,€]\s?{cents}(?!\d)"]
+    if cents == "00":           # "1 200 €", or alone in its table cell
+        ways.append(rf"{units}(?=\s*(?:€|EUR|euros?\b)|[ ]*$)")
+    # Not the end of a longer number: "200,00" is not printed in "4 200,00".
+    return bool(re.search(rf"(?<![\d.,'’])(?<!\d[ \u00a0\u202f])(?:{'|'.join(ways)})", text, re.M | re.I))
 
 
 def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
