@@ -51,6 +51,8 @@ _OPENING = re.compile(r"\b(?:ancien solde|solde (?:precedent|initial|anterieur|d
 _CLOSING = re.compile(r"\b(?:nouveau solde|solde (?:final|de cloture)|(?:closing|ending|new) balance)\b")
 _TOTAL = re.compile(r"^tota(?:l|ux)\b")
 _DATED = re.compile(r"^\d{1,2}[/.\- ]\d{1,2}\b")
+_SHOP = re.compile(r"\bnew balance\b")       # a dated row: the balance, or shoes?
+_DASHES = ("-", "–", "—", "−")
 
 _AMOUNT = re.compile(r"([-+]?)\s?(\d{1,3}(?:[ .]\d{3})+|\d+),(\d{2})|([-+]?)\s?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})")
 _SIDE = re.compile(r"^(debit|credit)s?(?: \(?(?:€|eur|euros?)\)?)?$")      # "Débits (EUR)" -> debit
@@ -106,9 +108,17 @@ def _column_amounts(cells: list[tuple], header: dict) -> dict[str, Decimal]:
     figure we cannot read ("750,00 *") in the debit or credit column.
     """
     found: dict[str, Decimal] = {}
-    for text, x0, x1 in cells:
+    columns = [{name for name, (left, right) in header.items() if x0 <= right and x1 >= left}
+               for _text, x0, x1 in cells]
+    for i, (text, *_) in enumerate(cells):
         amount = _amount(text)
-        above = [name for name, (left, right) in header.items() if x0 <= right and x1 >= left]
+        above = list(columns[i])
+        if text in _DASHES:
+            # Alone in its column, "-" means nothing there. Next to an amount, a minus?
+            for j in (i - 1, i + 1):
+                if (0 <= j < len(cells) and _amount(cells[j][0]) is not None
+                        and (not above or columns[i] & columns[j])):
+                    raise _Unclear("a dash that may be a minus sign")
         if amount is None:
             if {"debit", "credit"} & set(above) and re.search(r"\d", text):
                 raise _Unclear("a figure that is not an amount")
@@ -151,6 +161,8 @@ def _read(rows: list[list[tuple]]) -> dict | None:
             continue
         text = " ".join(cell for cell, *_ in cells)
         amounts = _column_amounts(cells, header)
+        if _DATED.match(text) and _SHOP.search(text):
+            raise _Unclear("a balance, or a purchase")
         if _OPENING.search(text):
             if opening is not None:
                 raise _Unclear("two accounts")
@@ -207,7 +219,12 @@ def check_bank_statement(file_path: str) -> list[Flag]:
         return []
 
     # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
-    totals = statement["totals"]
+    totals, opening = statement["totals"], statement["opening"]
+    if opening:
+        # Some totals include the opening balance, printed in the same column.
+        side = "credit" if opening > 0 else "debit"
+        if abs(abs(totals[side]) - abs(opening) - abs(statement["sums"][side])) <= TOLERANCE:
+            totals[side] = statement["sums"][side]
     for side, operations in statement["sums"].items():
         # Some banks print every debit with a "-", the total not always.
         gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]
@@ -217,9 +234,9 @@ def check_bank_statement(file_path: str) -> list[Flag]:
                 message=(f"The {side} operations add up to {operations:.2f}, "
                          f"the printed total is {totals[side]:.2f}"),
                 details={"side": side, "operations": float(operations), "printed": float(totals[side])})]
-    if statement["opening"] is None or statement["closing"] is None:
+    if opening is None or statement["closing"] is None:
         return []
-    before_debits = statement["opening"] + totals["credit"]
+    before_debits = opening + totals["credit"]
     expected = before_debits - abs(totals["debit"])
     # A negative debit total is that "-" convention, or more reversals than
     # debits: both readings are accepted.
