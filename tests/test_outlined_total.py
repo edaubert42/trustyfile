@@ -115,6 +115,8 @@ def test_amount_glued_to_its_label_is_written(tmp_path):
     ("Acompte 30 %", 14, True),
     ("1 200,00 EUR TTC *", 14, False),
     ("1 200 EUR", 14, False),
+    ("EUR1200,00", 14, False),
+    ("200,00 EUR de TVA", 14, False),   # accepted: any amount there counts as the total
     ("21.12.2026", 14, True),
     ("20,00 % de TVA", 14, True),
 ])
