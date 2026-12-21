@@ -72,11 +72,11 @@ flowchart LR
 | Module | What it checks |
 |---|---|
 | metadata | Producer/Creator fingerprints, date sanity, repair marks |
-| content | Dates, references, French company ids, IBAN checksums, anachronisms, amounts in words vs figures |
-| visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs |
+| content | Dates, references, French company ids, IBAN checksums, a French company paid only abroad, anachronisms, amounts in words vs figures |
+| visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs, payment code vs the account and amount on the page |
 | fonts | Font diversity, subset mixing, mid-line changes, digits drawn as one and declared as another, amounts retyped with their own copy of the font |
 | images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
-| structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page |
+| structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page, certified signature claimed but absent |
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string |
@@ -253,11 +253,14 @@ trustyfile/
 │   │   ├── metadata.py
 │   │   ├── content.py
 │   │   ├── visual.py
+│   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
+│   │   ├── iban.py           # IBANs in a text: finding, checking
 │   │   ├── fonts.py          # calls font_swaps.py (values replaced through the fonts)
 │   │   ├── font_swaps.py, font_names.py, digit_shapes.py, text_operators.py
 │   │   ├── images.py
 │   │   ├── structure.py
 │   │   ├── form_fields.py    # form fields that contradict the page
+│   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── overlay.py        # cover-and-retype / cross-revision detector
 │   │   ├── outlined_total.py # grand total drawn as shapes, no text
 │   │   ├── invisible.py      # invisible / hidden text mismatch

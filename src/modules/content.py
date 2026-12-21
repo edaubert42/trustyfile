@@ -25,6 +25,7 @@ from src.dates import to_naive_utc
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
 from src.modules.amount_words import check_amount_in_words
+from src.modules.iban import extract_iban, validate_iban_checksum, visible_ibans
 
 
 # =============================================================================
@@ -2030,131 +2031,6 @@ def extract_capital_social(text: str) -> list[tuple[str, str]]:
     return results
 
 
-def validate_iban_checksum(iban: str) -> bool:
-    """
-    Validate an IBAN using the modulo 97 algorithm (ISO 13616).
-
-    How it works:
-    1. Move the first 4 characters (country code + check digits) to the end
-    2. Convert each letter to a number: A=10, B=11, ..., Z=35
-    3. The resulting number modulo 97 must equal 1
-
-    Example with FR7630006000011234567890189:
-    - Rearrange: 30006000011234567890189FR76
-    - Convert letters: 30006000011234567890189153276
-    - 30006000011234567890189153276 % 97 == 1 → valid
-
-    Args:
-        iban: IBAN string without spaces, uppercase
-
-    Returns:
-        True if checksum is valid
-    """
-    # Move first 4 chars to the end
-    rearranged = iban[4:] + iban[:4]
-
-    # Convert letters to numbers (A=10, B=11, ..., Z=35)
-    numeric_str = ""
-    for char in rearranged:
-        if char.isdigit():
-            numeric_str += char
-        else:
-            numeric_str += str(ord(char) - ord("A") + 10)
-
-    # Check modulo 97
-    return int(numeric_str) % 97 == 1
-
-
-# ISO 13616 registry: canonical IBAN length per country code. A candidate
-# whose country is absent is NOT treated as an IBAN (fail-safe). Exactly one
-# mod-97 attempt per candidate — a brute-force length search was proven to
-# fabricate "IBANs" out of ordinary reference numbers (2026-07-12 review).
-IBAN_LENGTHS = {
-    "AL": 28, "AD": 24, "AT": 20, "AZ": 28, "BH": 22, "BY": 28, "BE": 16,
-    "BA": 20, "BR": 29, "BG": 22, "CR": 22, "HR": 21, "CY": 28, "CZ": 24,
-    "DK": 18, "DO": 28, "EG": 29, "SV": 28, "EE": 20, "FO": 18, "FI": 18,
-    "FR": 27, "GE": 22, "DE": 22, "GI": 23, "GR": 27, "GL": 18, "GT": 28,
-    "HU": 28, "IS": 26, "IQ": 23, "IE": 22, "IL": 23, "IT": 27, "JO": 30,
-    "KZ": 20, "XK": 20, "KW": 30, "LV": 21, "LB": 28, "LY": 25, "LI": 21,
-    "LT": 20, "LU": 20, "MT": 31, "MR": 27, "MU": 30, "MD": 24, "MC": 27,
-    "ME": 22, "NL": 18, "MK": 19, "NO": 15, "PK": 24, "PS": 29, "PL": 28,
-    "PT": 25, "QA": 29, "RO": 24, "RU": 33, "SM": 27, "SA": 24, "RS": 22,
-    "SC": 31, "SK": 24, "SI": 19, "ES": 24, "SD": 18, "SE": 24, "CH": 21,
-    "TL": 23, "TN": 24, "TR": 26, "UA": 29, "AE": 23, "GB": 22, "VA": 22,
-    "VG": 24,
-}
-
-
-def extract_iban(text: str) -> list[tuple[str, bool, str]]:
-    """
-    Extract all IBAN numbers from text.
-
-    An IBAN consists of:
-    - 2 letter country code (FR, DE, BE, GB, etc.)
-    - 2 check digits
-    - 10-30 alphanumeric characters (BBAN = national account number)
-
-    Common formats in documents:
-    - "IBAN : FR76 1234 5678 9012 3456 7890 123"
-    - "IBAN: FR7612345678901234567890123"
-    - "FR76 1234 5678 9012 3456 7890 123" (without label)
-
-    Args:
-        text: Full document text
-
-    Returns:
-        List of (iban, is_valid, context) tuples where:
-        - iban: the IBAN in electronic format (no spaces)
-        - is_valid: True if modulo 97 checksum passes
-        - context: surrounding text (±20 chars)
-    """
-    results = []
-
-    # IBAN pattern: 2 uppercase letters + 2 digits + 10-30 alphanumeric chars
-    # Supports spaces between groups of 4 characters
-    # We use a single broad pattern and rely on format validation + checksum to filter
-    patterns = [
-        # With explicit IBAN label (captures everything after "IBAN:" until a non-IBAN char)
-        r"iban\s*:?\s*([A-Z]{2}\s?\d{2}(?:\s?[\dA-Z]{4}){2,7}(?:\s?[\dA-Z]{1,4})?)",
-        # Without label — standalone IBAN (2 letters + 2 digits + groups of digits)
-        r"\b([A-Z]{2}\d{2}(?:\s?\d{4}){2,7}(?:\s?\d{1,4})?)\b",
-    ]
-
-    seen = set()
-    for pattern in patterns:
-        for match in re.finditer(pattern, text, re.IGNORECASE):
-            raw = match.group(1).strip()
-            # Remove spaces to get electronic format
-            iban = raw.replace(" ", "").upper()
-
-            # The country must issue IBANs, and the capture must reach its
-            # length. Cut to that length: the regex can run into the next word.
-            # Without this, a loan number "KH2026..." (Cambodia has no IBAN)
-            # went to the IBAN API and came back "invalid" at high severity.
-            expected_len = IBAN_LENGTHS.get(iban[:2])
-            if expected_len is None or len(iban) < expected_len:
-                continue
-            iban = iban[:expected_len]
-            if not re.match(r"^[A-Z]{2}\d{2}[A-Z0-9]+$", iban):
-                continue
-
-            # Skip duplicates
-            if iban in seen:
-                continue
-
-            is_valid = validate_iban_checksum(iban)
-            seen.add(iban)
-
-            # Get context (surrounding text)
-            start = max(0, match.start() - 20)
-            end = min(len(text), match.end() + 20)
-            context = text[start:end].strip()
-
-            results.append((iban, is_valid, context))
-
-    return results
-
-
 def check_legal_mentions(text: str) -> list[Flag]:
     """
     Check for presence and validity of French legal mentions.
@@ -2343,6 +2219,51 @@ def check_iban_validity(text: str) -> list[Flag]:
     return flags
 
 
+# A VAT number of another EU country, after its label: the issuer may be foreign.
+_FOREIGN_VAT = re.compile(
+    r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b[^\d\n]{0,30}?"
+    r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
+    r"[ .]?[A-Z]?\d{2}[\d. ]{4}")
+
+
+def check_foreign_iban(text: str) -> list[Flag]:
+    """CONTENT_FOREIGN_IBAN_FR_ISSUER: a French company paid only abroad.
+
+    The usual payment fraud replaces the account of a real supplier by one
+    opened online, often in another country. Honest companies also bank abroad,
+    so the flag stays mild.
+
+    A French BUYER's numbers on a foreign supplier's invoice must not count:
+    hence a valid SIRET and a valid VAT number of the same company, and no VAT
+    number of another country.
+
+    Args:
+        text: Full document text
+
+    Returns:
+        At most one flag.
+
+    Example:
+        SIRET 552 081 317 00018, TVA FR03552081317, IBAN LT68 3250... only
+        -> one medium flag with details["iban"] = "LT683250..."
+    """
+    ibans = visible_ibans(text)
+    abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
+    if not abroad or len(abroad) < len(ibans) or _FOREIGN_VAT.search(text):
+        return []
+    sirens = {siret[:9] for siret, valid, _ in extract_siret(text) if valid}
+    sirens &= {vat[4:] for vat, valid, _ in extract_french_vat(text) if valid}
+    if not sirens:
+        return []
+    return [Flag(
+        severity="medium",
+        code="CONTENT_FOREIGN_IBAN_FR_ISSUER",
+        message=f"A French company (SIREN {min(sirens)}) asks to be paid only on a foreign "
+                f"account: {', '.join(abroad)}",
+        details={"iban": abroad[0], "country": abroad[0][:2], "siren": min(sirens)},
+    )]
+
+
 # =============================================================================
 # MAIN ANALYSIS FUNCTION
 # =============================================================================
@@ -2471,6 +2392,7 @@ def analyze_content(pdf_data: PDFData) -> ModuleResult:
 
     # Local IBAN mod-97 validation (default, no network)
     all_flags.extend(check_iban_validity(full_text))
+    all_flags.extend(check_foreign_iban(full_text))
     all_flags.extend(check_nir_validity(full_text))
 
     # Calculate score
