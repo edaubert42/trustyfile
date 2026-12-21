@@ -30,6 +30,10 @@ _TOTAL_LABEL_RE = re.compile(
     r"\b(?:total\s+ttc|montant\s+ttc|total\s+[àa]\s+payer|net\s+[àa]\s+payer"
     r"|amount\s+due|total\s+due|grand\s+total|gesamtbetrag|bruttobetrag)\b", re.I)
 
+# An amount alone on its line, with or without its currency.
+_AMOUNT_RE = re.compile(
+    r"(?:[€$£]|EUR|USD|GBP|CHF)?\s*-?\d[\d\s.,']*(?:[€$£]|EUR|USD|GBP|CHF|euros?)?", re.I)
+
 # Size of a drawn digit, relative to the height of the label's text box (a text
 # box is about 1.4 times the font size, a digit about 0.7 times). The upper
 # bound leaves room for a total printed bigger than its label, and stays under
@@ -44,7 +48,8 @@ MIN_GLYPHS = 3
 # Share of its convex hull a solid box fills, and share of its bounding box a
 # frame fills (measured on the curves' control points: an oval 0 fills 0.90).
 SOLID_MIN_FILL, FRAME_MIN_FILL = 0.97, 0.97
-# Darkest channel of a colour one can write on (0 is black, 1 is white).
+# Luminance of a colour one can write on (0 is black, 1 is white): pale yellow or
+# light blue are, the dark blue or red of a printed number are not.
 LIGHT_FILL = 0.5
 
 
@@ -77,6 +82,11 @@ def _bounds(points: list[fitz.Point]) -> fitz.Rect:
     """Bounding box of an outline."""
     xs, ys = [p.x for p in points], [p.y for p in points]
     return fitz.Rect(min(xs), min(ys), max(xs), max(ys))
+
+
+def _luminance(rgb: tuple[float, float, float]) -> float:
+    """How light a colour looks: yellow 0.93, light blue 0.8, red 0.21."""
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
 
 
 def _is_box_shape(points: list[fitz.Point], has_hole: bool, is_light: bool) -> bool:
@@ -145,25 +155,41 @@ def _is_blank_boxes(run: list[fitz.Rect], box_shapes: set[tuple]) -> bool:
 
 
 def _is_alone(label: fitz.Rect, painted_spans: list[dict], matrix: fitz.Matrix) -> bool:
-    """True when the page shows the label, and no written digit next to it.
+    """True when the page shows the label, and no written amount next to it.
 
-    Next to it: right of the label on the same row, or just under it, where
-    some invoices print the amount. A label nobody sees (the hidden text layer
+    Next to it: a digit right of the label on the same row, or an amount just
+    under it, where some invoices print it. Under it only an amount counts:
+    "Dont TVA 20 %" is another line. A label nobody sees (the hidden text layer
     of a scan, or of a page drawn as shapes from end to end) is not a label.
     """
-    shown = False
+    shown, under = False, []
     for span in painted_spans:
         for char in span.get("chars", []):
             x0, y0, x1, y1 = fitz.Rect(char[3]) * matrix
             x, y = (x0 + x1) / 2, (y0 + y1) / 2
-            on_row = label.y0 <= y <= label.y1
-            shown = shown or (on_row and label.x0 <= x <= label.x1)
-            if chr(char[0]).isdigit() and (
-                    (on_row and x0 >= label.x1)
-                    or (label.y1 < y <= label.y1 + 1.5 * label.height
-                        and label.x0 - label.height <= x <= label.x1 + label.height)):
-                return False
-    return shown
+            if label.y0 <= y <= label.y1:
+                shown = shown or label.x0 <= x <= label.x1
+                if x0 >= label.x1 and chr(char[0]).isdigit():
+                    return False
+            elif label.y1 < y <= label.y1 + 1.5 * label.height:
+                under.append((y, x0, x1, chr(char[0])))
+    return shown and not _has_amount_under(label, under)
+
+
+def _has_amount_under(label: fitz.Rect, chars: list[tuple]) -> bool:
+    """True when the first line under the label has an amount alone in its column.
+
+    `chars` are (middle y, x0, x1, character), in any order.
+    """
+    first = min((char[0] for char in chars), default=0)
+    columns: list[list] = []                        # [x0, x1, text]
+    for x0, x1, char in sorted(c[1:] for c in chars if c[0] - first < label.height / 2):
+        if not columns or x0 - columns[-1][1] > label.height:
+            columns.append([x0, x1, ""])
+        columns[-1][1] = x1
+        columns[-1][2] += char
+    return any(x0 <= label.x1 and x1 >= label.x0 and _AMOUNT_RE.fullmatch(text.strip())
+               for x0, x1, text in columns)
 
 
 def _drawn_number(label: fitz.Rect, drawings: list[dict],
@@ -193,7 +219,7 @@ def _drawn_number(label: fitz.Rect, drawings: list[dict],
                 shapes.append(box)
                 # A hole is an outline of the same drawing strictly inside this one.
                 inside = ((edges[:, :2] > tuple(box.tl)) & (edges[:, 2:] < tuple(box.br))).all(axis=1)
-                if _is_box_shape(points, bool(inside.any()), min(drawing["fill"]) >= LIGHT_FILL):
+                if _is_box_shape(points, bool(inside.any()), _luminance(drawing["fill"]) >= LIGHT_FILL):
                     box_shapes.add(tuple(box))
 
     runs: list[list[fitz.Rect]] = []
