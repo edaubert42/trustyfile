@@ -2659,7 +2659,8 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
         sig_info = verify_signature(pdf_data.file_path, page_text)
         has_trusted_signature = sig_info["is_trusted"]
         all_flags.extend(check_signature(sig_info))
-        if not sig_info["has_signature"]:
+        # An empty signature field signs nothing: it must not silence the claim.
+        if not sig_info["has_signature"] or (sig_info["checked"] and not sig_info["count"]):
             all_flags.extend(check_signature_claim(pdf_data.text_by_page))
 
     # Run all structure checks

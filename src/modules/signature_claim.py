@@ -36,7 +36,10 @@ _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
     r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
-_SENTENCE_END = re.compile(r"[.;!?](?=\s)")
+# The dot of an initial ("A. Martin") does not end a sentence.
+_SENTENCE_END = re.compile(r"(?<!\b[A-Z])[.;!?](?=\s)")
+# The only next sentence that still speaks of this signature: its certificate.
+_CERTIFICATE_LINE = re.compile(r"\s*(?:certificat\b|(?:digital\s+|qualified\s+)?certificate\b)", re.I)
 
 
 def find_signature_claim(text: str) -> str | None:
@@ -53,8 +56,10 @@ def find_signature_claim(text: str) -> str | None:
     text = " ".join(unicodedata.normalize("NFC", text).split())
     for claim in _SIGNED.finditer(text):
         before = _SENTENCE_END.split(text[max(0, claim.start() - 60):claim.start()])[-1]
-        said = text[claim.start():claim.end() + 160]            # may go on in a second sentence
-        sentence = _SENTENCE_END.split(said)[0]
+        sentence, *following = _SENTENCE_END.split(text[claim.start():claim.end() + 160])
+        said = sentence
+        if following and _CERTIFICATE_LINE.match(following[0]):
+            said += ". " + following[0]
         if _CHECKABLE.search(before + said) and not _NOT_THIS_DOCUMENT.search(before + sentence):
             return sentence.strip().removesuffix(".")
     return None

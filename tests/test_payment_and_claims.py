@@ -1,5 +1,6 @@
 """What a page says about payment and signature, against the rest of the file (issue #131)."""
 
+import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
@@ -69,6 +70,21 @@ def test_page_against_the_payment_code(text, expected):
     assert _codes(check_payment_qr([(0, _payload())], text)) == expected
 
 
+@pytest.mark.parametrize("amount, total, printed", [
+    ("EUR200.00", "4 200,00", False),
+    ("EUR200.00", "4 200,00", False),
+    ("EUR200.00", "4.200,00", False),
+    ("EUR200.00", "4,200.00", False),
+    ("EUR200.00", "200 500,00", False),
+    ("EUR1200.00", "1 200 000,00", False),
+    ("EUR200.00", "200,00", True),
+    ("EUR200.00", "4\n200,00", True),       # two lines: two numbers
+])
+def test_a_piece_of_a_longer_amount_is_not_it(amount, total, printed):
+    flags = check_payment_qr([(0, _payload(amount=amount))], f"Total TTC {total} EUR\nIBAN : {IBAN}")
+    assert (not flags) is printed
+
+
 def test_code_that_leaves_the_amount_open():
     assert check_payment_qr([(0, _payload(amount=""))], f"Total 50,00 EUR {IBAN}") == []
 
@@ -104,6 +120,8 @@ def test_french_company_paid_abroad():
     f"SIRET : 552 081 317 00018\nIBAN : {LITHUANIA}",
     ISSUER.replace("FR03552081317", "FR40732829320") + f"IBAN : {LITHUANIA}",   # two companies
     f"Muster GmbH, USt-IdNr. DE 123 456 789\nKunde: {ISSUER}IBAN : {LITHUANIA}",  # foreign supplier
+    f"Muster AG, CHE-123.456.789 MWST\nKunde: {ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG, Tel. +41 44 000 00 00\nClient : {ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
 ])
 def test_foreign_iban_is_silent(text):
     assert check_foreign_iban(text) == []
@@ -122,6 +140,7 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Contrat signé numériquement.\nCertificat délivré par Autorité de Certification X",
     "Ce relevé est revêtu d'une signature électronique qualifiée",
     "This document was digitally signed with a qualified certificate",
+    "Signé électroniquement par A. Martin (signature qualifiée eIDAS)",
 ])
 def test_signature_claims(text):
     assert find_signature_claim(text)
@@ -136,6 +155,8 @@ def test_signature_claims(text):
     "Selon votre devis signé électroniquement (eIDAS) le 12/03",
     "Le règlement eIDAS définit la signature électronique qualifiée.",
     "This contract may be electronically signed under eIDAS.",
+    "Signé électroniquement par A. Martin. Nous proposons aussi la signature qualifiée.",
+    "Signed electronically by J. Doe. Ask us about our qualified signature offer.",
 ])
 def test_rules_and_plain_mentions_are_not_claims(text):
     assert find_signature_claim(text) is None
@@ -153,3 +174,18 @@ def test_claim_counts_only_without_a_signature(tmp_path, monkeypatch, signed):
     monkeypatch.setattr("src.modules.structure.verify_signature", lambda *_: summary)
     codes = _codes(analyze_structure(extract_pdf_data(str(path))).flags)
     assert ("STRUCT_CLAIMED_SIG_MISSING" in codes) is not signed
+
+
+def test_an_empty_signature_field_does_not_silence_the_claim(tmp_path):
+    path = tmp_path / "claim.pdf"
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((40, 80), CLAIM)
+    widget = fitz.Widget()
+    widget.field_type = fitz.PDF_WIDGET_TYPE_SIGNATURE
+    widget.field_name = "sig"
+    widget.rect = fitz.Rect(40, 120, 240, 170)
+    page.add_widget(widget)
+    doc.save(str(path))
+    doc.close()
+    assert "STRUCT_CLAIMED_SIG_MISSING" in _codes(analyze_structure(extract_pdf_data(str(path))).flags)

@@ -2224,6 +2224,12 @@ _FOREIGN_VAT = re.compile(
     r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b[^\d\n]{0,30}?"
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
     r"[ .]?[A-Z]?\d{2}[\d. ]{4}")
+# A supplier from outside the EU: Swiss company number (CHE-123.456.789),
+# Norwegian one (... MVA), or a phone number of CH, LI, GB or NO.
+_NON_EU_ISSUER = re.compile(
+    r"\bCHE[- ]?\d{3}[. ]?\d{3}[. ]?\d{3}\b"
+    r"|\b\d{3} ?\d{3} ?\d{3} ?MVA\b"
+    r"|(?:\+|\b00)(?:41|423|44|47)[ (]")
 
 
 def check_foreign_iban(text: str) -> list[Flag]:
@@ -2234,8 +2240,8 @@ def check_foreign_iban(text: str) -> list[Flag]:
     so the flag stays mild.
 
     A French BUYER's numbers on a foreign supplier's invoice must not count:
-    hence a valid SIRET and a valid VAT number of the same company, and no VAT
-    number of another country.
+    hence a valid SIRET and a valid VAT number of the same company, and no sign
+    of a foreign supplier (VAT number, company number, phone prefix).
 
     Args:
         text: Full document text
@@ -2249,7 +2255,9 @@ def check_foreign_iban(text: str) -> list[Flag]:
     """
     ibans = visible_ibans(text)
     abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
-    if not abroad or len(abroad) < len(ibans) or _FOREIGN_VAT.search(text):
+    if not abroad or len(abroad) < len(ibans):
+        return []
+    if _FOREIGN_VAT.search(text) or _NON_EU_ISSUER.search(text):
         return []
     sirens = {siret[:9] for siret, valid, _ in extract_siret(text) if valid}
     sirens &= {vat[4:] for vat, valid, _ in extract_french_vat(text) if valid}
