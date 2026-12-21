@@ -74,7 +74,7 @@ jobs:
           allow_fork_prs: "false"
           restrict_untrusted_prs: "false"
           claude_args: |
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --effort medium
             --max-turns 50
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(git:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"

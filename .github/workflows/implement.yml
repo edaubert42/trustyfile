@@ -60,7 +60,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: |
-            --model ${{ contains(github.event.issue.labels.*.name, 'hard') && 'claude-opus-5-5' || 'claude-sonnet-5-5' }}
+            --model ${{ contains(github.event.issue.labels.*.name, 'hard') && 'claude-opus-5-6' || 'claude-sonnet-5-6' }}
             --effort ${{ contains(github.event.issue.labels.*.name, 'hard') && 'high' || 'medium' }}
             --max-turns ${{ contains(github.event.issue.labels.*.name, 'hard') && 100 || 80 }}
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(python scripts/build_guides.py),Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr merge --auto --rebase)"
