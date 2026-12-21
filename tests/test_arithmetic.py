@@ -784,6 +784,13 @@ class TestTwoColumnTotal:
         "Total 4 600,00 EUR TTC dont TVA 600,00 EUR",
         "Total avec TVA : 4 600,00 EUR",
         "Total net de remise : 4 600,00 EUR",
+        "Montant T.T.C. : 4 600,00 EUR",
+        "Gesamtbetrag mit MwSt. : 4 600,00 EUR",
+        "Gesamtbetrag (enthält 19 % MwSt.) 4 600,00 EUR",
+        "Gesamtbetrag MwSt. inkl. 4 600,00 EUR",
+        "Total 4 600,00 EUR TVA comprise",
+        "Total TTC 4 600,00 TVA 20 % 600,00",
+        "Total TTC 4 600,00 TVA à 20 % 600,00",
     ])
     def test_forged_total_on_a_line_that_names_another_sum(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
@@ -795,6 +802,7 @@ class TestTwoColumnTotal:
         "Total TVA : 600,00 EUR TTC : 3 600,00 EUR", "Total 3 000,00 HT 3 600,00 TTC",
         "Total 3 000,00 HT 600,00 TVA 3 600,00 TTC", "Total TTC 3 000,00 600,00 3 600,00",
         "Total HT 3 000,00 TVA 600,00 TTC 3 600,00",
+        "Total HT 3 000,00 + TVA 600,00 = 3 600,00 TTC", "Total HT / TTC : 3 000,00 / 3 600,00",
         "Total : 3 600,00 EUR (HT : 3 000,00 EUR, TVA : 600,00 EUR)",
     ])
     def test_vat_and_net_sums_are_not_a_second_total(self, tmp_path, line):
@@ -808,6 +816,10 @@ class TestTwoColumnTotal:
         "Total TTC 3 000,00 600,00 4 600,00",
         "Total TVA : 600,00 EUR TTC : 4 600,00 EUR",
         "Total HT : 3 000,00 EUR TTC : 4 600,00 EUR",
+        "Total HT 3 000,00 + TVA 600,00 = 4 600,00 TTC",
+        "Total HT 3 000,00 TVA 600,00 4 600,00 TTC",
+        "Total HT 3 000,00 4 600,00 TTC",
+        "Total HT / TTC : 3 000,00 / 4 600,00",
         "Total TVA : 1 600,00 EUR",             # a VAT sum the XML does not know
         "Total remise 5 % : 4 600,00 EUR",      # a label nobody expects
     ])
@@ -829,6 +841,16 @@ class TestTwoColumnTotal:
         path = _table_pdf(tmp_path, [("Total TTC", "", "", "4 600,00 EUR")], self.CII,
                           extra=["Total remise : 50,00 EUR"])
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    @pytest.mark.parametrize("total, codes", [
+        ("3 600,00 TTC", {"ARITH_XML_CONSISTENT"}), ("4 600,00 TTC", set())])
+    def test_net_vat_and_gross_in_one_row(self, tmp_path, total, codes):
+        row = ("Total", "3 000,00 HT", "600,00 TVA", total)
+        assert _codes(_table_pdf(tmp_path, [row], self.CII, extra=[self.IBAN])) == codes
+
+    def test_vat_number_on_the_row_of_a_forged_total_does_not_hide_it(self, tmp_path):
+        row = ("USt-IdNr. DE123456789", "", "Gesamtbetrag", "4 600,00")
+        assert _codes(_table_pdf(tmp_path, [row], self.CII)) == {"ARITH_XML_VISIBLE_MISMATCH"}
 
     def test_unidentified_total_alone_is_read(self, tmp_path):
         path = _table_pdf(tmp_path, [], self.CII, extra=["Total commande : 4 600,00 EUR"])
@@ -872,12 +894,24 @@ def test_grand_total_line_reading(line, expected):
     ("Total commande : 120,00 EUR", "unknown", {120.0}),
     ("Total T.V.A. : 20,00", "other", {20.0}),
     ("Gesamtbetrag der Umsatzsteuer   20,00", "other", {20.0}),
+    ("Gesamtbetrag der gesetzlichen MwSt.   20,00", "other", {20.0}),
+    ("Gesamtbetrag der Rechnung mit MwSt.   120,00", "to pay", {120.0}),
+    ("Sous-total TTC : 50,00", None, set()),    # one per section, unknown to the XML
+    # HT and TVA written after their amounts: 90,00 is a net sum, not the total.
+    ("Total 90,00 HT 18,00 TVA", "other", {90.0, 18.0}),
+    ("Total 90,00 HT 18,00 TVA 20 % 108,00 TTC", "other", {90.0, 18.0, 108.0}),
     ("Gesamtbetrag inkl. MwSt.   120,00 EUR", "to pay", {120.0}),
     ("Total   100,00   20,00   120,00", "other", {100.0, 20.0, 120.0}),
     ("Total H.T. : 100,00", None, set()),       # net totals are left out
 ])
 def test_kind_of_a_total_line(line, kind, values):
     assert {(r.kind, r.value) for r in read_totals(line)} == {(kind, value) for value in values}
+
+
+def test_very_long_line_is_read():
+    """No recursion error on a hostile line."""
+    readings = read_totals("Total 7,00" + " HT 1,00" * 3000)
+    assert {(r.kind, r.value) for r in readings} == {("total", 7.0), ("other", 1.0)}
 
 
 def test_no_amount_of_a_total_line_disappears():

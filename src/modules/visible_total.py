@@ -92,11 +92,11 @@ _OTHER_SUMS = (
 )
 
 # "Gesamtbetrag" is an amount to pay and also the start of "Gesamtbetrag der
-# Umsatzsteuer", the VAT sum.
-_GERMAN_VAT_SUM = (
-    (frozenset({"umsatzsteuer", "mehrwertsteuer", "steuer", "steuern", "ust", "mwst"}),
-     _TAX_INCLUDED_WORDS | {"inklusive", "einschließlich", "einschl", "brutto"}),
-)
+# Umsatzsteuer", the VAT sum. Only the words right after it tell: "Gesamtbetrag
+# mit MwSt." is the grand total, and a "USt-IdNr." may share its row.
+_GERMAN_VAT_SUM_RE = re.compile(
+    r"gesamtbetrag\s+(?:(?:der|des|an|von)\s+(?:gesetzlichen\s+)?)?"
+    r"(?:(?:umsatz|mehrwert)?steuern?|ust|mwst)\b(?!\W*(?:inkl|incl|enthalten))", re.I)
 
 # "T.T.C." is "TTC", not three one-letter words. Same for "H.T." and "T.V.A.".
 _DOTTED_RE = re.compile(r"\b(?:T\.\s?T\.\s?C|H\.\s?T|T\.\s?V\.\s?A)\b\.?", re.I)
@@ -113,6 +113,12 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 # One amount and no more, in a run of amounts separated by single spaces.
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
+_COLON_RE = re.compile(r"\s*[:=]")
+# The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
+# its currency, and up to the next word.
+_NEXT_AMOUNT_RE = re.compile(
+    "\\s*(?:\\(?\\d[\\d.,]*\\s*%\\)?\\s*)?[-\u2212\u2013\u20ac$\u00a3]?\\s*" + _ONE_AMOUNT_RE.pattern
+    + "\\s*(?:[\u20ac$\u00a3]|(?:eur|euros?)\\b)?\\s*", re.I)
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
 # anchored shape as overlay._AMOUNT_RE (rejects date fragments via the trailing
 # lookahead), tolerant of NBSP/narrow-NBSP thousands separators. A rate
@@ -145,29 +151,40 @@ class Reading(NamedTuple):
 # CUTTING A LINE INTO LABELS AND AMOUNTS
 # =============================================================================
 
-def _starts_label(line: str, word: re.Match) -> bool:
-    """True when this word, found after an amount, begins the next label.
+def _label_starts(line: str) -> set[int]:
+    """Where the words that begin a label are, among those found after an amount.
 
-    Examples (the word is marked):
-        "Total : 120,00 EUR [dont] TVA 20,00"         -> True
-        "Total : 120,00 EUR ([HT] : 100,00)"          -> True
-        "Total 100,00 EUR [HT]"                       -> False, it qualifies 100,00
-        "Total 100,00 [HT] 20,00 [TVA] 120,00 TTC"    -> False, same
-        "Total 12,50 [h] 3 000,00"                    -> False, a unit
+    HT, TTC and TVA are written before their amount or after it. The next amount
+    is theirs, unless the word after THAT amount claims it: the line is read from
+    its end.
+
+    Examples (the words that begin a label are marked):
+        "[Total] : 120,00 EUR [dont] [TVA] 20,00"
+        "[Total] : 120,00 EUR ([HT] : 100,00)"
+        "[Total] 100,00 HT 20,00 TVA 120,00 TTC"      they qualify the amounts
+        "[Total] HT 100,00 + [TVA] 20,00 = 120,00 TTC"
+        "[Total] 12,50 h 3 000,00"                    a unit
     """
-    name = word.group().casefold()
-    if name in CURRENCY_WORDS or name in _LONG_UNITS:
-        return False
-    if name in _TAX_QUALIFIERS | _VAT_NAMES:
-        rest = line[word.end():]
-        if re.match(r"\s*[:=]", rest):
-            return True
-        words = _WORD_RE.findall(rest)
-        if words and words[-1].casefold() in _TAX_QUALIFIERS:
-            return False                    # this line writes them after amounts
-        return name in _VAT_NAMES or bool(
-            re.match(r"\s*[-\u2212\u2013\u20ac$\u00a3]?\s*\d", rest))
-    return len(name) > 3 or name in _SHORT_LABELS
+    labels, qualifiers = set(), set()
+    last = True                                         # the last word of the line
+    for word in reversed(list(_WORD_RE.finditer(line))):
+        name = word.group().casefold()
+        if name in CURRENCY_WORDS or name in _LONG_UNITS:
+            is_label = False
+        elif name not in _TAX_QUALIFIERS | _VAT_NAMES:
+            is_label = len(name) > 3 or name in _SHORT_LABELS
+        elif _COLON_RE.match(line, word.end()):
+            is_label = True
+        elif own := _NEXT_AMOUNT_RE.match(line, word.end()):
+            is_label = own.end() not in qualifiers
+        else:
+            is_label = name in _VAT_NAMES and not last  # "TVA comprise", "TVA à 20 %"
+        if is_label:
+            labels.add(word.start())
+        elif name in _TAX_QUALIFIERS | _VAT_NAMES:
+            qualifiers.add(word.start())
+        last = False
+    return labels
 
 
 def _label_pieces(line: str) -> list[str]:
@@ -187,6 +204,7 @@ def _label_pieces(line: str) -> list[str]:
         ['Total   12,50 heures   3 000,00 EUR']
     """
     in_table = _COLUMN_GAP in line
+    labels = _label_starts(line)
     amount_ends = [m.end() for m in _LINE_AMOUNT_RE.finditer(line)]
     pieces, start, read = [], 0, 0          # `read`: amounts already in a piece
     for word in _WORD_RE.finditer(line):
@@ -195,7 +213,7 @@ def _label_pieces(line: str) -> list[str]:
             cell = line.rfind(_COLUMN_GAP, 0, cut)
             cut = cell + len(_COLUMN_GAP) if cell >= 0 else 0
         if (read < len(amount_ends) and start < amount_ends[read] <= cut
-                and _starts_label(line, word)):
+                and word.start() in labels):
             pieces.append(line[start:cut].strip())
             start = cut
             while read < len(amount_ends) and amount_ends[read] <= start:
@@ -285,8 +303,8 @@ def _is_plain_total_label(piece: str) -> bool:
     return False
 
 
-def _names_other_sum(piece: str, sums=_OTHER_SUMS + _GERMAN_VAT_SUM) -> bool:
-    """True for the label of a VAT, net or discount sum, among `sums`.
+def _names_other_sum(piece: str) -> bool:
+    """True for the label of a VAT, net or discount sum.
 
     Examples:
         >>> _names_other_sum("Montant total de la TVA : 600,00")
@@ -297,7 +315,7 @@ def _names_other_sum(piece: str, sums=_OTHER_SUMS + _GERMAN_VAT_SUM) -> bool:
         False
     """
     words = _words(piece)
-    return any(words & names and not words & exceptions for names, exceptions in sums)
+    return any(words & names and not words & exceptions for names, exceptions in _OTHER_SUMS)
 
 
 def _all_amounts(piece: str) -> set[float]:
@@ -322,7 +340,8 @@ def read_totals(text: str) -> set[Reading]:
 
     No amount of such a line disappears: the ones that belong to no total are
     of kind "other". Only net totals and subtotals (_NOT_GRAND_MARKERS) are left
-    out: invoices print one per section, and the XML need not know them.
+    out: invoices print one per section, and the XML need not know them. A net
+    label that also says "TTC" holds the grand total too: it is kept.
 
     Example:
         >>> sorted(read_totals("Total TTC : 120,00 dont TVA : 20,00"))
@@ -330,17 +349,21 @@ def read_totals(text: str) -> set[Reading]:
     """
     found = set()
     for line in (text or "").splitlines():
+        line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group()), line)
         if not any(anchor.search(line) for anchor in _GRAND_RES):
             continue
-        line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group()), line)
         for piece in _label_pieces(line):
             if any(marker.search(piece) for marker in _NOT_GRAND_RES):
-                continue
-            kind, value = _read_piece(piece)
-            if kind == "other":
-                found |= {Reading(kind, amount) for amount in _all_amounts(piece)}
+                if not _TAX_QUALIFIERS <= _words(piece):    # "Total HT / TTC": both sums
+                    continue
+                kind, value = "other", None
             else:
+                kind, value = _read_piece(piece)
+            left = _all_amounts(piece)
+            if kind != "other":
                 found.add(Reading(kind, value))
+                left.discard(abs(value))
+            found |= {Reading("other", amount) for amount in left}
     return found
 
 
@@ -351,7 +374,7 @@ def _read_piece(piece: str) -> tuple[str, float | None]:
     if value is None:
         return "other", None
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
-        return ("other" if _names_other_sum(piece, _GERMAN_VAT_SUM) else "to pay"), value
+        return ("other" if _GERMAN_VAT_SUM_RE.search(piece) else "to pay"), value
     if _names_other_sum(piece):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
