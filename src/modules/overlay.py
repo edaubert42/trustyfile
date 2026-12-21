@@ -1421,8 +1421,10 @@ def _analyze_page(page, page_angle: float, page_num: int, corroboration: dict) -
                        page_num, exc)
 
     try:
-        flags.extend(find_outlined_totals(page, visual_rows(page.get_text("words")),
-                                          spans, page_num))
+        # Rows as displayed: on a /Rotate page the raw ones run vertically.
+        words = [(*(fitz.Rect(w[:4]) * page.rotation_matrix), *w[4:])
+                 for w in page.get_text("words")]
+        flags.extend(find_outlined_totals(page, visual_rows(words), spans, page_num))
     except Exception as exc:
         logger.warning("overlay: outlined-total signal failed on page %d: %s", page_num, exc)
 
