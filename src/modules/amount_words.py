@@ -19,7 +19,9 @@ What a finding proves: the document contradicts itself. A typing mistake in a
 hand-made receipt does this too, so the flag is soft: it asks for a check.
 
 Skipped, never guessed: words that do not form a valid French number (an OCR
-error, "cent vingt cent"), and brackets holding anything but one amount.
+error, "cent vingt cent"), a number that may be the end of a longer one we
+cannot read ("cemt vingt", "un milliard cent"), a sum followed by cents we did
+not read ("euros et 50 centimes"), and brackets holding anything but one amount.
 
 Few real documents of the local corpus write a sum in words (2026-12-21): the
 guards above, not a measurement, are what limits false alarms.
@@ -41,22 +43,32 @@ _SCALES = {"mille": 1_000, "million": 1_000_000, "millions": 1_000_000}
 _WORD = "(?:" + "|".join(sorted([*_VALUES, *_SCALES, "cents?", "et"], key=len, reverse=True)) + ")"
 _NUMBER_WORDS = rf"{_WORD}(?:[\s-]+{_WORD}){{0,20}}"     # bounded: a hostile page may repeat "un" forever
 
+# What may stand just before a number written in front of brackets. Anything else
+# could be a misread or unsupported part of it ("cemt", "milliards"): skip.
+_BEFORE_A_NUMBER = re.compile(r"(?:^|[:;,.(=\"«]|\b(?:de|a|entre|soit|montant|somme)|\bd')$")
+
 # "cent vingt euros", "un million d'euros", "douze euros et cinquante centimes"
 _SUM = (rf"\b(?P<euros>{_NUMBER_WORDS})\s+(?:d')?euros?\b"
         rf"(?:\s+(?:et\s+)?(?P<cents>{_NUMBER_WORDS})\s+(?:centimes?|cents?)\b)?")
-_FIGURES = r"(?<![\d.,])(?P<units>\d{1,3}(?:[ .]\d{3})+|\d+)(?:,(?P<decimals>\d{2}))?(?![\d.,]*\d)"
+# "1 200,50", "1.200,50", "1200.50", "1,200.50". A thousands separator is never a
+# line break: "1" above "120,00" is a quantity and a price.
+_FIGURES = (r"(?<![\d.,])(?P<units>\d{1,3}(?:,\d{3})+(?=\.\d{2})|\d{1,3}(?:[ .]\d{3})+|\d+)"
+            r"(?:[.,](?P<decimals>\d{2}))?(?![\d.,]*\d)")
 _CURRENCY = r"(?:€|eur\b|euros?\b)"
 
 _SUM_THEN_FIGURES = re.compile(rf"{_SUM}\s*\(\s*{_FIGURES}\s*{_CURRENCY}\s*\)")
 _CLOSING_FORMULA = re.compile(
-    rf"\barretee?\s+(?:la|le)\s+present[e]?\s+\w+\s+a\s+(?:la\s+somme\s+de\s+)?{_SUM}")
+    rf"\barretee?\s+(?:la|le)\s+present[e]?\s+\w+\s+a\s+(?:la\s+somme\s+de\s+)?{_SUM}"
+    # What may be the rest of the sum follows: cents we did not read.
+    rf"(?!\s*,?\s*(?:et\b|\d|{_WORD}\b))")
 _ANY_FIGURES = re.compile(_FIGURES)
 
 
 def _normalize(text: str) -> str:
-    """Lower case, no accents, single spaces: "Arrêtée  à" -> "arretee a"."""
+    """Lower case, no accents, single spaces, line breaks kept: "Arrêtée  à" -> "arretee a"."""
     decomposed = unicodedata.normalize("NFKD", text.lower().replace("’", "'"))
-    return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())
+    plain = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return "\n".join(" ".join(line.split()) for line in plain.splitlines())
 
 
 def french_number(words: str) -> int | None:
@@ -123,7 +135,7 @@ def _flag(match: re.Match, words: Decimal, figures: Decimal | None) -> Flag:
         code="CONTENT_AMOUNT_WORDS_MISMATCH",
         message=f"The amount in words is {words:.2f} but {printed}",
         details={"words": float(words), "figures": None if figures is None else float(figures),
-                 "text": match["euros"]},
+                 "text": " ".join(match["euros"].split())},
     )
 
 
@@ -145,6 +157,8 @@ def check_amount_in_words(text: str) -> list[Flag]:
     """
     norm = _normalize(text)
     for match in _SUM_THEN_FIGURES.finditer(norm):
+        if not _BEFORE_A_NUMBER.search(norm[:match.start()].rstrip()[-20:]):
+            continue
         words, figures = _sum_in_words(match), _sum_in_figures(match)
         if words is not None and words != figures:
             return [_flag(match, words, figures)]

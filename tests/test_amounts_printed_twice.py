@@ -53,6 +53,17 @@ def test_words_that_disagree(text, figures):
     "cinq (6) cartes",
     "Arrêtée la présente facture à cent vingt euros. Total TTC : 120,00",
     "Une remise de cent euros. Total TTC : 120,00",     # an ordinary sentence, no figures next to it
+    "Arrêtée la présente facture à cent vingt euros\nQté 1\n120,00",        # two lines, not 1 120
+    "Arrêtée la présente facture à cent vingt euros. Total : 120.00",
+    "Arrêtée la présente facture à mille deux cents euros. Total : 1,200.00",
+    "la somme de cent vingt euros (120.00 EUR)",
+    "la somme de cemt vingt euros (120,00 EUR)",                          # unknown word
+    "la somme de deux milliards cent euros (2 000 000 100 EUR)",
+    "la somme de quatre-vimgt-dix euros (90 €)",
+    "Arrêtée la présente facture à cent vingt euros et 50 centimes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros 50 centimes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros et cinquante cemtimes. 120,50",
+    "la somme de cent vingt euros et 50 centimes (120,50 EUR)",
 ])
 def test_words_that_agree_or_are_unclear(text):
     assert check_amount_in_words(text) == []
@@ -156,6 +167,24 @@ def test_running_balance_column_is_ignored(tmp_path):
     operations = [(*row, balance) for row, balance in zip(OPERATIONS, ("99,00", "98,00", "97,00"))]
     header = ("Date", "Libellé", "Débit", "Crédit", "Solde")
     assert _codes(_statement(tmp_path, operations, header=header)) == []
+
+
+def test_reversal_line(tmp_path):
+    operations = [*OPERATIONS, ("12/10/2026", "Annulation salaire", "", "-50,00")]
+    path = _statement(tmp_path, operations, total=(*TOTAL[:3], "1 600,00"), closing=(*CLOSING[:3], "2 263,60"))
+    assert _codes(path) == []
+
+
+@pytest.mark.parametrize("total", ["-836,40", "836,40"])
+def test_debits_printed_with_a_minus(tmp_path, total):
+    operations = [(date, label, debit and f"-{debit}", credit) for date, label, debit, credit in OPERATIONS]
+    assert _codes(_statement(tmp_path, operations, total=(*TOTAL[:2], total, TOTAL[3]))) == []
+
+
+@pytest.mark.parametrize("label", ["Nouveau solde au 31/10/2026", "Nouveau solde débiteur"])
+def test_negative_balance_in_the_credit_column(tmp_path, label):
+    opening = ("", "Ancien solde", "", "-1 500,00")
+    assert _codes(_statement(tmp_path, opening=opening, closing=("", label, "", "-686,40"))) == []
 
 
 @pytest.mark.parametrize("change", [
