@@ -805,6 +805,7 @@ def test_contradicting_producer_is_a_rewrite(cls, engine, producer):
     (_PDF_LIB, "pdf-lib (https://github.com/Hopding/pdf-lib)", "Microsoft Word"),
     (_PDFIUM, "PDFium", None),
     (_PDFIUM, "Chromium", None),
+    (_PDFIUM, "Foxit Reader PDF Printer", None),     # same header bytes as PDFium
     (_PDFIUM, "Skia/PDF m120", "Chromium"),
     (_PDF_LIB, "Acme Till 4.2", "Microsoft Word"),   # unknown application
     (_PDFIUM, "Acme Scan Export", None),

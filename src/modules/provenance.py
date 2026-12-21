@@ -79,9 +79,11 @@ _BREAKING_REWRITE_ENGINES = frozenset({"pymupdf"})
 #
 # Structural tool -> (name shown to the reader, writers compatible with it).
 # Chromium and Skia ship PDFium, so their names do not contradict its bytes.
+# PDFium comes from Foxit's code and inherited its header bytes, so Foxit's
+# name does not contradict them either.
 _CONTRADICTION_ENGINES: dict[str, tuple[str, frozenset[str]]] = {
     "pdf_lib": ("pdf-lib", frozenset({"pdf-lib"})),
-    "pdfium": ("PDFium", frozenset({"pdfium", "chromium", "skia"})),
+    "pdfium": ("PDFium", frozenset({"pdfium", "chromium", "skia", "foxit"})),
 }
 
 # Software that writes PDF files with its own writer, never through MuPDF or

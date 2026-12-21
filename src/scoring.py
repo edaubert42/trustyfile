@@ -125,10 +125,11 @@ PROVENANCE_BREAK_CODES: frozenset[str] = frozenset({
                                    # rewrite too. 0 of 176 legit files, 2026-11-13
     "STRUCT_EMPTY_TEXT_OPERATOR",  # a text operator left with no characters: an
                                    # editor deleted text. 0 of 176 legit files
-    "PROVENANCE_FILE_REWRITTEN",   # bytes laid out by PyMuPDF while the Producer
-                                   # names a known other tool: the file was written
-                                   # again afterwards (the pass that wipes an edit's
-                                   # traces). 0 of 176 legit files, 2026-11-13
+    "PROVENANCE_FILE_REWRITTEN",   # bytes laid out by PyMuPDF, pdf-lib or PDFium
+                                   # while the Producer names a known other tool:
+                                   # the file was written again afterwards (the pass
+                                   # that wipes an edit's traces). 0 legit files
+                                   # (measures in modules/provenance.py)
 })
 
 # Among the provenance codes, the ones showing that an editor WROTE ON THE
