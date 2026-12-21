@@ -63,6 +63,10 @@ def test_amount_of_a_payment_code(payload, amount):
     ("Total TTC 1 200,00 EUR\nIBAN : FR76 XXXX XXXX XXXX 189", []),             # masked
     (f"Total TTC 2 000,00 EUR\nReste à payer : 1200 €\nIBAN : {IBAN}", []),     # a deposit was paid
     (f"Total TTC 2 000,00 EUR\nReste à payer : 1 200€00\nIBAN : {IBAN}", []),
+    (f"Total TTC 1.200,00 EUR\nIBAN : {IBAN}", []),
+    (f"Total TTC\n1200\nTVA 200,00\nIBAN : {IBAN}", []),
+    (f"Total TTC 41 200,00 EUR\nIBAN : {IBAN}", ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]),     # a digit added
+    (f"Total TTC 1 200 000,00 EUR\nIBAN : {IBAN}", ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]),
     ("Scannez pour payer", []),                                                 # the page prints no amount
     ("FR76\n3000 6000\n0112 3456\n7890 189\n1 200,00 " + OTHER, []),            # cut in table cells
 ])
@@ -70,18 +74,12 @@ def test_page_against_the_payment_code(text, expected):
     assert _codes(check_payment_qr([(0, _payload())], text)) == expected
 
 
-@pytest.mark.parametrize("amount, total, printed", [
-    ("EUR200.00", "4 200,00", False),
-    ("EUR200.00", "4 200,00", False),
-    ("EUR200.00", "4.200,00", False),
-    ("EUR200.00", "4,200.00", False),
-    ("EUR200.00", "200 500,00", False),
-    ("EUR1200.00", "1 200 000,00", False),
-    ("EUR200.00", "200,00", True),
-    ("EUR200.00", "4\n200,00", True),       # two lines: two numbers
+@pytest.mark.parametrize("total, printed", [
+    ("4 200,00", False), ("4.200,00", False), ("4,200.00", False), ("200 500,00", False),
+    ("200,00", True), ("4\n200,00", True),                      # two lines: two numbers
 ])
-def test_a_piece_of_a_longer_amount_is_not_it(amount, total, printed):
-    flags = check_payment_qr([(0, _payload(amount=amount))], f"Total TTC {total} EUR\nIBAN : {IBAN}")
+def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
+    flags = check_payment_qr([(0, _payload(amount="EUR200.00"))], f"Total TTC {total} EUR\nIBAN : {IBAN}")
     assert (not flags) is printed
 
 
@@ -119,9 +117,11 @@ def test_french_company_paid_abroad():
     f"TVA intracommunautaire : FR03552081317\nIBAN : {LITHUANIA}",              # no SIRET: a buyer
     f"SIRET : 552 081 317 00018\nIBAN : {LITHUANIA}",
     ISSUER.replace("FR03552081317", "FR40732829320") + f"IBAN : {LITHUANIA}",   # two companies
-    f"Muster GmbH, USt-IdNr. DE 123 456 789\nKunde: {ISSUER}IBAN : {LITHUANIA}",  # foreign supplier
-    f"Muster AG, CHE-123.456.789 MWST\nKunde: {ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
-    f"Muster AG, Tel. +41 44 000 00 00\nClient : {ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    # foreign suppliers, the French numbers are the buyer's
+    f"Muster GmbH, USt-IdNr. DE 123 456 789\n{ISSUER}IBAN : {LITHUANIA}",
+    f"Muster AG, CHE-123.456.789 MWST\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Acme Inc, New York\nBill to:\n{ISSUER}IBAN : {LITHUANIA}",
 ])
 def test_foreign_iban_is_silent(text):
     assert check_foreign_iban(text) == []
@@ -137,10 +137,11 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
 @pytest.mark.parametrize("text", [
     CLAIM,
     "Document signe electroniquement (signature qualifiee eIDAS / PAdES).",
-    "Contrat signé numériquement.\nCertificat délivré par Autorité de Certification X",
+    "IBAN : FR76 3000\nContrat signé numériquement, certificat délivré\npar Autorité de Certification X",
     "Ce relevé est revêtu d'une signature électronique qualifiée",
-    "This document was digitally signed with a qualified certificate",
+    "Contrat signé numériquement.\nCertificat délivré par Autorité de Certification X",
     "Signé électroniquement par A. Martin (signature qualifiée eIDAS)",
+    "This document was digitally signed with a qualified certificate",
 ])
 def test_signature_claims(text):
     assert find_signature_claim(text)
@@ -155,8 +156,9 @@ def test_signature_claims(text):
     "Selon votre devis signé électroniquement (eIDAS) le 12/03",
     "Le règlement eIDAS définit la signature électronique qualifiée.",
     "This contract may be electronically signed under eIDAS.",
-    "Signé électroniquement par A. Martin. Nous proposons aussi la signature qualifiée.",
-    "Signed electronically by J. Doe. Ask us about our qualified signature offer.",
+    "Signé électroniquement par A. Martin. Une signature qualifiée est possible sur demande.",
+    "Signé électroniquement par A. Martin\nLe règlement eIDAS définit la signature qualifiée",
+    "Le contrat peut être\nsigné électroniquement (eIDAS)",
 ])
 def test_rules_and_plain_mentions_are_not_claims(text):
     assert find_signature_claim(text) is None
@@ -166,26 +168,26 @@ def test_scan_with_a_stamp_is_silent():
     assert check_signature_claim([CLAIM, "", "", ""]) == []
 
 
-@pytest.mark.parametrize("signed", [False, True])
-def test_claim_counts_only_without_a_signature(tmp_path, monkeypatch, signed):
-    path = tmp_path / "claim.pdf"
-    _make_pdf_with_qr(path, "x", CLAIM)
-    summary = {"has_signature": signed, "is_trusted": False, "checked": True, "count": 1}
-    monkeypatch.setattr("src.modules.structure.verify_signature", lambda *_: summary)
-    codes = _codes(analyze_structure(extract_pdf_data(str(path))).flags)
-    assert ("STRUCT_CLAIMED_SIG_MISSING" in codes) is not signed
+def _claim_codes(path):
+    return "STRUCT_CLAIMED_SIG_MISSING" in _codes(analyze_structure(extract_pdf_data(str(path))).flags)
 
 
-def test_an_empty_signature_field_does_not_silence_the_claim(tmp_path):
-    path = tmp_path / "claim.pdf"
-    doc = fitz.open()
-    page = doc.new_page()
-    page.insert_text((40, 80), CLAIM)
-    widget = fitz.Widget()
-    widget.field_type = fitz.PDF_WIDGET_TYPE_SIGNATURE
-    widget.field_name = "sig"
-    widget.rect = fitz.Rect(40, 120, 240, 170)
-    page.add_widget(widget)
-    doc.save(str(path))
-    doc.close()
-    assert "STRUCT_CLAIMED_SIG_MISSING" in _codes(analyze_structure(extract_pdf_data(str(path))).flags)
+def test_claim_without_a_signature(tmp_path):
+    _make_pdf_with_qr(tmp_path / "claim.pdf", "x", CLAIM)
+    assert _claim_codes(tmp_path / "claim.pdf")
+
+
+@pytest.mark.parametrize("value, flagged", [
+    ("null", True),                                             # an empty field
+    ("<</Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached>>", False),
+])
+def test_claim_with_a_signature_field(tmp_path, value, flagged):
+    _make_pdf_with_qr(tmp_path / "claim.pdf", "x", CLAIM)
+    doc = fitz.open(tmp_path / "claim.pdf")
+    field, signature = doc.get_new_xref(), doc.get_new_xref()
+    doc.update_object(signature, value)
+    doc.update_object(field, f"<</Type/Annot/Subtype/Widget/FT/Sig/T(s)/Rect[0 0 0 0]/V {signature} 0 R>>")
+    doc.xref_set_key(doc[0].xref, "Annots", f"[{field} 0 R]")
+    doc.xref_set_key(doc.pdf_catalog(), "AcroForm", f"<</Fields[{field} 0 R]/SigFlags 3>>")
+    doc.save(tmp_path / "field.pdf")
+    assert _claim_codes(tmp_path / "field.pdf") is flagged

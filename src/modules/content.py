@@ -2219,17 +2219,25 @@ def check_iban_validity(text: str) -> list[Flag]:
     return flags
 
 
-# A VAT number of another EU country, after its label: the issuer may be foreign.
-_FOREIGN_VAT = re.compile(
+# The issuer may be foreign: a VAT number of another country after its label, a
+# Swiss company number, a Norwegian one, a phone number of CH, LI, GB or NO.
+_FOREIGN_ISSUER = re.compile(
     r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b[^\d\n]{0,30}?"
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
-    r"[ .]?[A-Z]?\d{2}[\d. ]{4}")
-# A supplier from outside the EU: Swiss company number (CHE-123.456.789),
-# Norwegian one (... MVA), or a phone number of CH, LI, GB or NO.
-_NON_EU_ISSUER = re.compile(
-    r"\bCHE[- ]?\d{3}[. ]?\d{3}[. ]?\d{3}\b"
-    r"|\b\d{3} ?\d{3} ?\d{3} ?MVA\b"
-    r"|(?:\+|\b00)(?:41|423|44|47)[ (]")
+    r"[ .]?[A-Z]?\d{2}[\d. ]{4}"
+    r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|(?:\+|\b00)(?:41|423|44|47)[ (]")
+_BUYER_LABEL = re.compile(
+    r"\b(?:clients?|customer|buyer|acheteur|destinataire|factur[ée]e?\s+[àa]|adress[ée]e?\s+[àa]"
+    r"|(?:bill(?:ed)?|invoiced?|sold|ship)\s+to|kunde|rechnungsempf[äa]nger|rechnung\s+an)\b", re.IGNORECASE)
+# How far under "Client :" its address and its company numbers can go.
+_BUYER_BLOCK = 250
+
+
+def _is_the_buyers(siret: str, text: str) -> bool:
+    """True when every place printing this SIRET is a few lines under a buyer label."""
+    places = re.finditer(r"\s?".join(siret), text)
+    return all(_BUYER_LABEL.search(text[max(0, place.start() - _BUYER_BLOCK):place.start()])
+               for place in places)
 
 
 def check_foreign_iban(text: str) -> list[Flag]:
@@ -2240,8 +2248,8 @@ def check_foreign_iban(text: str) -> list[Flag]:
     so the flag stays mild.
 
     A French BUYER's numbers on a foreign supplier's invoice must not count:
-    hence a valid SIRET and a valid VAT number of the same company, and no sign
-    of a foreign supplier (VAT number, company number, phone prefix).
+    hence a valid SIRET and a valid VAT number of the same company, not printed
+    in the buyer's address block, and no sign of a foreign issuer.
 
     Args:
         text: Full document text
@@ -2255,11 +2263,10 @@ def check_foreign_iban(text: str) -> list[Flag]:
     """
     ibans = visible_ibans(text)
     abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
-    if not abroad or len(abroad) < len(ibans):
+    if not abroad or len(abroad) < len(ibans) or _FOREIGN_ISSUER.search(text):
         return []
-    if _FOREIGN_VAT.search(text) or _NON_EU_ISSUER.search(text):
-        return []
-    sirens = {siret[:9] for siret, valid, _ in extract_siret(text) if valid}
+    sirens = {siret[:9] for siret, valid, _ in extract_siret(text)
+              if valid and not _is_the_buyers(siret, text)}
     sirens &= {vat[4:] for vat, valid, _ in extract_french_vat(text) if valid}
     if not sirens:
         return []
