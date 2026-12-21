@@ -176,7 +176,8 @@ trustyfile/
 │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
 │   │   ├── provenance.py     # Producer structural fingerprints
-│   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement)
+│   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
+│   │   │                     # invoice_sums)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
 │   │   ├── invoice_sums.py   # Printed sums of an invoice without XML (net + VAT, rate, lines)
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
