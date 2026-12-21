@@ -118,6 +118,7 @@ def test_transfer_is_not_the_net_paid(line):
     ("Virement de 2 964,14 EUR sur votre compte bancaire",),
     ("Virement le 30/10/2026",),                                              # no amount
     ("Virement de 2 000,00 EUR", "Virement de 964,14 EUR"),                   # two accounts
+    ("Virement de 2 000,00 EUR", "Virement de 964,14 EUR sur votre livret"),
     ("Virement de 2 313,14 EUR", "Acompte versé le 15"),                      # an advance explains it
     ("Virement de 2 313,14 EUR", "Solde par chèque"),
     ("Frais de virement international 12,00 EUR",),                           # another meaning
@@ -209,6 +210,24 @@ def test_debits_printed_with_a_minus(tmp_path, total):
     assert _codes(_statement(tmp_path, operations, total=(*TOTAL[:2], total, TOTAL[3]))) == []
 
 
+def test_dash_in_an_empty_column(tmp_path):
+    """It means "nothing": the statement is still read."""
+    operations = [tuple(cell or "-" for cell in row) for row in OPERATIONS]
+    assert _codes(_statement(tmp_path, operations)) == []
+    assert _codes(_statement(tmp_path, operations[1:])) == ["ARITH_BANK_TOTALS_MISMATCH"]
+
+
+@pytest.mark.parametrize("opening, total, closing", [
+    (OPENING, ("", "Total", "836,40", "3 150,00"), CLOSING),
+    (("", "Ancien solde débiteur", "1 500,00", ""), ("", "Total", "2 336,40", "1 650,00"),
+     ("", "Nouveau solde débiteur", "686,40", "")),
+])
+def test_total_that_includes_the_opening_balance(tmp_path, opening, total, closing):
+    assert _codes(_statement(tmp_path, opening=opening, total=total, closing=closing)) == []
+    wrong = tuple("9 313,60" if cell and cell[0].isdigit() else cell for cell in closing)
+    assert _codes(_statement(tmp_path, opening=opening, total=total, closing=wrong)) == ["ARITH_BANK_BALANCE_MISMATCH"]
+
+
 @pytest.mark.parametrize("label", ["Nouveau solde au 31/10/2026", "Nouveau solde débiteur"])
 def test_negative_balance_in_the_credit_column(tmp_path, label):
     opening = ("", "Ancien solde", "", "-1 500,00")
@@ -223,6 +242,8 @@ def test_negative_balance_in_the_credit_column(tmp_path, label):
     {"opening": ("", "Ancien solde débiteur", "", "1 500,00")},    # wrong column for its label
     {"extra": [("12/10/2026", "Frais", "", "", "", "5,00")]},      # between two columns
     {"extra": [("12/10/2026", "Frais", "5,00 (1)", "")]},          # a figure we cannot read
+    {"extra": [("12/10/2026", "Annulation", "", "50,00", "", "-")]},    # "-    50,00": a minus?
+    {"extra": [("12/10/2026", "CB NEW BALANCE PARIS", "89,90", "")]},   # the shop, or the balance?
     {"after_total": [("12/10/2026", "Frais", "5,00", "")]},        # another table
     {"after_total": [("Date", "Libellé", "", "", "Débit", "Crédit")]},
     {"total": None},
