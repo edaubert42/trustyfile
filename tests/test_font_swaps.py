@@ -234,9 +234,19 @@ def _with_forms(forms: dict[int, tuple[str, bytes]], first: str) -> tuple:
     return doc, page
 
 
-@pytest.mark.parametrize("draw", [" /N Do", " /#4e Do", " /Unknown Do"])
+@pytest.mark.parametrize("draw", [" /N Do", " /#4e Do"])
 def test_form_whose_name_is_unusual_is_read(draw):
     doc, page = _with_forms({0: ("", b"BT /helv 9 Tf (9 200,00) Tj ET")}, draw)
+    assert [operation.text for operation in _text_operations(doc, page)] == [b"x", b"9 200,00"]
+
+
+@pytest.mark.parametrize("name", ["N", "Other"])
+def test_nested_form_that_pymupdf_does_not_list_is_read(name):
+    """get_xobjects stops at a form it already met. /N is also a name of the page."""
+    amount = b"BT /helv 9 Tf (9 200,00) Tj ET"
+    doc, page = _with_forms({0: ("/XObject<</Met @0/Mid @1>>", b"/Mid Do"),
+                             1: (f"/XObject<</{name} @2>>", f"/{name} Do".encode()), 2: ("", amount)}, " /N Do")
+    assert name not in [listed for _x, listed, owner, _b in page.get_xobjects() if owner]
     assert [operation.text for operation in _text_operations(doc, page)] == [b"x", b"9 200,00"]
 
 

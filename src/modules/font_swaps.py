@@ -31,7 +31,8 @@ import fitz  # PyMuPDF
 import numpy as np
 
 from src.models import Flag
-from src.modules.acrobat_edit import MAX_PAGES, content_streams, tokenize
+from src.modules.acrobat_edit import (
+    MAX_PAGES, content_streams, name_bytes, resource_names, resources_owner, tokenize)
 from src.modules.digit_shapes import (
     SAME_DRAWING, PageImage, is_a_digit, likeness, reads_as_another,
 )
@@ -112,25 +113,24 @@ def _string_bytes(token: bytes) -> bytes:
     return _ESCAPE.sub(unescape, token[1:-1])
 
 
-def _name(token: bytes) -> bytes:
-    """The name a PDF token stands for: b"/Fm#31" -> b"Fm1"."""
-    return re.sub(rb"#([0-9A-Fa-f]{2})", lambda code: bytes.fromhex(code[1].decode()), token[1:])
-
-
 def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperation]:
     """Every visible text operator of a page, in drawing order: the text of a form
     comes where the page draws it, as many times as it does.
 
-    A font is named by the resources of the stream that uses it, so the same
-    name can be two fonts: get_fonts gives, for each, the form it belongs to
-    (0 for the page). The font and the render mode are part of the state that
-    q saves and Q restores.
+    Fonts and forms are named by the resources of the stream that uses them, so
+    the same name can be two fonts. A form without a name uses the page's. The
+    font and the render mode are part of the state that q saves and Q restores.
     """
-    fonts = {(owner, name.encode()): xref
-             for xref, _e, _t, _b, name, _enc, owner in page.get_fonts(full=True) if xref}
-    forms = {(owner, name.encode()): xref for xref, name, owner, *_ in page.get_xobjects()}
-    images = {image[7].encode() for image in page.get_images(full=True)}
-    all_found = True                        # every form drawn is in `forms`
+    page_owner = resources_owner(doc, page.xref)
+    known: dict = {}
+
+    def find(kind: str, token: bytes, owner: int) -> int | None:
+        name = name_bytes(token[1:])
+        for lister in (owner, page_owner):
+            if lister and name in (names := resource_names(doc, lister, kind, known)):
+                return names[name]
+        return None
+
     page_streams = set(page.get_contents())
     # 0 for the page, or a form -> its operators, and the number of the forms it draws
     drawn: dict[int, list[TextOperation | int]] = defaultdict(list)
@@ -152,24 +152,20 @@ def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperat
             elif word == b"Q" and saved:
                 state = saved.pop()
             elif word == b"Tf" and len(operands) >= 2:
-                name = _name(operands[-2][1])
-                state = (fonts.get((owner, name), fonts.get((0, name))), state[1])
+                state = (find("Font", operands[-2][1], owner), state[1])
             elif word == b"Tr" and operands:
                 state = (state[0], int(operands[-1][1]) if operands[-1][1].isdigit() else 0)
             elif word in _SHOW_OPERATORS and state[0] and state[1] != _INVISIBLE:
                 text = b"".join(_string_bytes(w) for kind, w in operands if kind == "string")
                 drawn[owner].append(TextOperation(state[0], text))
             elif word == b"Do" and operands:
-                name = _name(operands[-1][1])
-                form = forms.get((owner, name), forms.get((0, name)))
-                if form:
+                form = find("XObject", operands[-1][1], owner)
+                if form:                    # an image has no text: drawn[it] is empty
                     drawn[owner].append(form)
-                elif name not in images:
-                    all_found = False
             operands = []
 
     operations: list[TextOperation] = []
-    stack, read, size = [iter(drawn[0])], {0}, 0
+    stack, size = [iter(drawn[0])], 0
     # Bounded: forms drawing forms can multiply, or draw themselves.
     for _ in range(MAX_DRAWN_ITEMS):
         item = next(stack[-1], None)
@@ -180,14 +176,10 @@ def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperat
             stack.pop()
         elif len(stack) < MAX_FORM_DEPTH:
             stack.append(iter(drawn[item]))
-            read.add(item)
         if not stack or size > MAX_DRAWN_BYTES:
             break
     if stack:
         logger.warning("font_swaps: too much text on page %d, the rest is not read", page.number + 1)
-    elif not all_found:                     # a form of unknown name: read those left, once
-        operations += [item for owner in set(drawn) - read for item in drawn[owner]
-                       if isinstance(item, TextOperation)]
     return operations
 
 
