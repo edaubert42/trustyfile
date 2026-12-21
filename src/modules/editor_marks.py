@@ -26,7 +26,9 @@ Two kinds of mark:
 
 Measured on the local corpus, 2026-11-13 (page content streams, first 20
 pages): 0 of 176 legitimate files carry any of these marks; 4 of 32 forged
-files do, 3 of them among the 6 that scored GENUINE once rewritten.
+files do, 3 of them among the 6 that scored GENUINE once rewritten. Form
+XObjects, measured later (issue #126): 0 of 211 legitimate files, 48 forms
+across 20 of them.
 
 What a mark proves: an editor added or changed content on this page after the
 issuer's software wrote it. It does NOT say what the content was before.
@@ -39,8 +41,10 @@ and headings are legitimately laid out that way.
 
 This file only DETECTS. The flags are built in src/modules/structure.py.
 
-Limits: only page content streams are read (a mark inside a form XObject is
-not seen), only the first MAX_PAGES pages, and only the editors listed in
+What is read: the page's content streams and its form XObjects, nested ones
+included (acrobat_edit.content_streams).
+
+Limits: only the first MAX_PAGES pages, and only the editors listed in
 EDITOR_MARKERS, the ones observed on real files. A new editor is one line.
 """
 
@@ -51,7 +55,7 @@ from dataclasses import dataclass, field
 import fitz  # PyMuPDF
 
 from src.modules.acrobat_edit import (
-    MAX_LINES, MAX_PAGES, MAX_STREAM_BYTES, Token, TouchedLine, _vanished_lines, tokenize,
+    MAX_LINES, MAX_PAGES, Token, TouchedLine, _vanished_lines, content_streams, tokenize,
 )
 
 logger = logging.getLogger(__name__)
@@ -280,7 +284,8 @@ def find_editor_marks(file_path: str) -> EditorMarks:
         file_path: Path of the PDF.
 
     Returns:
-        editors: editor name -> number of its markers in the page streams.
+        editors: editor name -> number of its markers in the page streams
+            and form XObjects. A form drawn on several pages counts once.
         lines: the visible lines drawn inside a marked region (at most
             MAX_LINES), each with its page and its box.
         empty_text_operators: number of TJ operators that draw nothing.
@@ -292,16 +297,14 @@ def find_editor_marks(file_path: str) -> EditorMarks:
         A file no editor touched: editors = {}, lines = [], 0.
     """
     found = EditorMarks()
+    counted: set[int] = set()       # streams whose marks are in the counts
     try:
         # `scratch` is a second, in-memory view of the same file. Its streams
         # are overwritten below and it is never saved: the file is untouched.
         with fitz.open(file_path) as doc, fitz.open(file_path) as scratch:
             for page in doc.pages(0, min(doc.page_count, MAX_PAGES)):
                 page_blanked = False
-                for xref in page.get_contents():
-                    stream = doc.xref_stream(xref)
-                    if not stream or len(stream) > MAX_STREAM_BYTES:
-                        continue
+                for xref, stream in content_streams(doc, page):
                     # Cheap tests first: most streams stop here, untokenized.
                     has_marker = any(name in stream for name in EDITOR_MARKERS)
                     has_empty_tj = _EMPTY_TJ_HINT.search(stream) is not None
@@ -309,12 +312,17 @@ def find_editor_marks(file_path: str) -> EditorMarks:
                         continue
 
                     tokens = tokenize(stream)
-                    if has_empty_tj:
+                    # The same form can be drawn on every page: its marks count
+                    # once, its lines are reported on each page.
+                    first_time = xref not in counted
+                    counted.add(xref)
+                    if has_empty_tj and first_time:
                         found.empty_text_operators += count_empty_text_operators(stream, tokens)
                     if has_marker:
                         editors, regions = find_markers(stream, tokens)
-                        for editor, count in editors.items():
-                            found.editors[editor] = found.editors.get(editor, 0) + count
+                        if first_time:
+                            for editor, count in editors.items():
+                                found.editors[editor] = found.editors.get(editor, 0) + count
                         if regions:
                             scratch.update_stream(xref, blank_regions(stream, tokens, regions))
                             page_blanked = True
