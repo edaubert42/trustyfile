@@ -32,7 +32,9 @@ import numpy as np
 
 from src.models import Flag
 from src.modules.acrobat_edit import MAX_PAGES, content_streams, tokenize
-from src.modules.digit_shapes import SAME_DRAWING, PageImage, likeness, reads_as_another
+from src.modules.digit_shapes import (
+    SAME_DRAWING, PageImage, is_a_digit, likeness, reads_as_another,
+)
 from src.modules.font_names import extract_base_font_name, font_family
 
 logger = logging.getLogger(__name__)
@@ -307,9 +309,9 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
     for font, digit, glyphs in declared_twice:
         drawings, shown = {}, {}
         for glyph, boxes in glyphs.items():
-            # The first place where it is really drawn: one can be covered.
+            # The first place where a digit is seen: one can be covered.
             seen = (image.digit(fitz.Rect(box) * page.rotation_matrix) for box in boxes)
-            drawing = next((d for d in seen if d is not None), None)
+            drawing = next((d for d in seen if d is not None and is_a_digit(d)), None)
             if drawing is not None:
                 drawings[glyph] = drawing
                 shown[glyph] = reads_as_another(drawing, digit)

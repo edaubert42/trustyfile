@@ -178,12 +178,14 @@ def test_reads_the_digit_that_is_drawn(name):
             assert reads_as_another(drawing, "1") == digit
 
 
-def test_false_digit_first_covered_then_visible(tmp_path):
-    """A 9 declared as "1", whose first seven places are under a white box."""
+@pytest.mark.parametrize("cover", [(1, 1, 1), (0.8, 0.9, 0.7)])
+def test_false_digit_first_covered_then_visible(tmp_path, cover):
+    """A 9 declared as "1", whose first seven places are covered."""
     path, doc, xref, font = _embedded_pdf(tmp_path, ["9"] * 8 + ["1"])
     _declare(doc, xref, _bfchar({font.has_glyph(57): "1", font.has_glyph(49): "1"}))
     page = doc[0]
-    page.draw_rect((55, 85, 80, 285), color=(1, 1, 1), fill=(1, 1, 1))
+    page.draw_polyline([(55, 85), (64, 85), (60, 185), (64, 285), (55, 285)], color=cover, fill=cover)
+    page.draw_rect((60, 85, 80, 285), color=cover, fill=cover)
     doc.save(tmp_path / "covered.pdf")
     flag, = find_font_swaps(str(tmp_path / "covered.pdf"))
     assert flag.details["hits"][0]["shown"] == "9"
@@ -224,9 +226,10 @@ def test_pale_grey_digit_is_read():
 def test_work_on_one_page_is_bounded():
     page = fitz.open().new_page()
     page.insert_text((50, 100), "7", fontsize=20)
-    image = PageImage(page)
-    assert sum(image.digit(page.rect) is not None for _ in range(50)) < 10     # huge drawings
-    assert image.digit((45, 80, 70, 106)) is None
+    image, big = PageImage(page), (0, 0, 200, 200)
+    assert image.digit(page.rect) is None
+    assert 5 < sum(image.digit(big) is not None for _ in range(200)) < 100
+    assert image.digit((45, 80, 70, 106)) is None           # nothing more is read
 
 
 def test_one_render_however_many_false_digits(tmp_path, monkeypatch):
