@@ -5,6 +5,7 @@ import time
 import fitz
 import pytest
 
+from src.modules import text_operators
 from src.modules.text_operators import MAX_DRAWN_BYTES, page_fonts, resource_names, string_bytes, text_operations
 
 
@@ -58,24 +59,29 @@ def test_a_broken_list_does_not_hide_the_rest_of_the_page(broken):
 
 def test_names_that_are_not_utf8_text():
     amount = b"BT /F\xcb 9 Tf (9 200,00) Tj ET"
-    doc, page = _with_forms({0: ("/Font<</F#CB @1>>", amount), 1: ("", b"")}, " /N Do")
+    doc, page = _with_forms({0: ("/Font<</F#CB @1/G @2>>", amount), 1: ("", b""), 2: ("", b"")}, " /N Do")
     font = page.get_xobjects()[0][0] + 1
     doc.update_object(font, "<</Type/Font/Subtype/TrueType/BaseFont/ABCDEF+#CB#CE#CC#E5>>")
-    assert page_fonts(doc, page)[font][0].startswith("ABCDEF+")
+    doc.update_object(font + 1, "<</Type/Font/Subtype/TrueType/BaseFont/ABCDEF+#BA#DA#CC#E5>>")
+    fonts = page_fonts(doc, page)
+    assert fonts[font][0] == r"ABCDEF+\xcb\xce\xcc\xe5" != fonts[font + 1][0]          # two fonts, not two copies
     assert (font, b"9 200,00") in text_operations(doc, page)
 
 
-def test_a_font_list_shared_by_many_forms_is_walked_once():
-    doc, page = _with_forms({n: ("", b"") for n in range(1_000)}, "")
-    shared, first = doc.get_new_xref(), page.get_xobjects()[0][0]
-    doc.update_object(shared, "<<" + "".join(f"/F{n} {first} 0 R" for n in range(100_000)) + ">>")
-    for n in range(1_000):
-        doc.xref_set_key(first + n, "Resources", f"<</Font {shared} 0 R>>")
-    doc.xref_set_key(first, "Resources", f"<</Font {shared} 0 R/XObject<<"
-                     + "".join(f"/N{n} {first + n} 0 R" for n in range(1, 1_000)) + ">>>>")
-    start = time.monotonic()
+def test_a_font_list_shared_by_many_forms_is_walked_once(monkeypatch):
+    class Shared(dict):
+        walks = 0
+
+        def values(self):
+            Shared.walks += 1
+            return super().values()
+
+    names = Shared({b"F1": 1})
+    monkeypatch.setattr(text_operators, "resource_names", lambda *_: names)
+    doc, page = _with_forms({n: ("", b"") for n in range(5)}, "")
+    monkeypatch.setattr(text_operators, "page_form_xrefs", lambda *_: range(1, 6))
     page_fonts(doc, page)
-    assert time.monotonic() - start < 2
+    assert Shared.walks == 1
 
 
 def test_text_of_a_form_drawn_again_and_again_is_bounded():
