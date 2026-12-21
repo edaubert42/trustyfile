@@ -761,6 +761,25 @@ class TestTwoColumnTotal:
                           extra=[f"{label} : 50,00 EUR"])
         assert _codes(path) == {"ARITH_XML_CONSISTENT"}
 
+    @pytest.mark.parametrize("line", [
+        "Total remise : 50,00 EUR Total TTC : 4 600,00 EUR",
+        "Total HT : 3 000,00 EUR Total TTC : 4 600,00 EUR",
+        "Total remise déduite : 4 600,00 EUR",
+        "Total TTC (TVA 20,00 % incluse) : 4 600,00 EUR",
+    ])
+    def test_forged_total_on_a_line_that_names_another_sum(self, tmp_path, line):
+        path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    @pytest.mark.parametrize("line", [
+        "TVA totale : 600,00 EUR", "Montant total de la TVA : 600,00 EUR",
+        "Total TVA (20,00 %) : 600,00 EUR", "Total 3 000,00 EUR HT",
+    ])
+    def test_vat_and_net_sums_are_not_a_second_total(self, tmp_path, line):
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII,
+                          extra=[line, self.IBAN])
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
     def test_discount_next_to_a_forged_total_does_not_hide_it(self, tmp_path):
         path = _table_pdf(tmp_path, [("Total TTC", "", "", "4 600,00 EUR")], self.CII,
                           extra=["Total remise : 50,00 EUR"])
