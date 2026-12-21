@@ -199,14 +199,15 @@ def _includes_opening(statement: dict) -> bool:
     if statement["opening_side"] == "credit":
         return abs(totals["credit"] - statement["sums"]["credit"] - opening) <= TOLERANCE
     operations = statement["sums"]["debit"]
-    if operations >= 0:
-        return abs(abs(totals["debit"]) - operations + opening) <= TOLERANCE
-    # "-836,40" is a debit of 836,40 for some banks, a reversal for others: only
-    # the closing balance can tell.
-    return closing is not None and any(
-        abs(abs(totals["debit"]) - abs(debits - opening)) <= TOLERANCE
-        and abs(opening + totals["credit"] - debits - closing) <= TOLERANCE
-        for debits in (operations, -operations))
+
+    def fits(debits: Decimal) -> bool:
+        return abs(abs(totals["debit"]) - abs(debits - opening)) <= TOLERANCE
+
+    if fits(abs(operations)):               # "-836,40" is how some banks print a debit
+        return True
+    # Or a sum of reversals: the closing balance, when there is one, must agree.
+    return operations < 0 and fits(operations) and (
+        closing is None or abs(opening + totals["credit"] - operations - closing) <= TOLERANCE)
 
 
 def check_bank_statement(file_path: str) -> list[Flag]:
