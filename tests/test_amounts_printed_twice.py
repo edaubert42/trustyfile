@@ -119,6 +119,7 @@ def test_transfer_is_not_the_net_paid(line):
     ("Virement le 30/10/2026",),                                              # no amount
     ("Virement de 2 000,00 EUR", "Virement de 964,14 EUR"),                   # two accounts
     ("Virement de 2 000,00 EUR", "Virement de 964,14 EUR sur votre livret"),
+    ("Virement de 2 000,00 EUR", "964,14 EUR par virement sur un autre compte"),
     ("Virement de 2 313,14 EUR", "Acompte versé le 15"),                      # an advance explains it
     ("Virement de 2 313,14 EUR", "Solde par chèque"),
     ("Frais de virement international 12,00 EUR",),                           # another meaning
@@ -204,6 +205,13 @@ def test_reversal_line(tmp_path):
     assert _codes(path) == []
 
 
+def test_more_reversals_than_credits(tmp_path):
+    """Credits: 100,00 then -300,00. The total includes the opening balance."""
+    operations = [("02/10/2026", "Remise", "", "100,00"), ("05/10/2026", "Annulation salaire", "", "-300,00")]
+    assert _codes(_statement(tmp_path, operations, total=("", "Total", "", "1 300,00"),
+                             closing=(*CLOSING[:3], "1 300,00"))) == []
+
+
 @pytest.mark.parametrize("total", ["-836,40", "836,40"])
 def test_debits_printed_with_a_minus(tmp_path, total):
     operations = [(date, label, debit and f"-{debit}", credit) for date, label, debit, credit in OPERATIONS]
@@ -221,10 +229,11 @@ def test_dash_in_an_empty_column(tmp_path):
     (OPENING, ("", "Total", "836,40", "3 150,00"), CLOSING),
     (("", "Ancien solde débiteur", "1 500,00", ""), ("", "Total", "2 336,40", "1 650,00"),
      ("", "Nouveau solde débiteur", "686,40", "")),
+    (("", "Ancien solde", "", "-1 500,00"), ("", "Total", "836,40", "150,00"), ("", "Nouveau solde", "", "-686,40")),
 ])
 def test_total_that_includes_the_opening_balance(tmp_path, opening, total, closing):
     assert _codes(_statement(tmp_path, opening=opening, total=total, closing=closing)) == []
-    wrong = tuple("9 313,60" if cell and cell[0].isdigit() else cell for cell in closing)
+    wrong = tuple("9 313,60" if cell.endswith(",40") or cell.endswith(",60") else cell for cell in closing)
     assert _codes(_statement(tmp_path, opening=opening, total=total, closing=wrong)) == ["ARITH_BANK_BALANCE_MISMATCH"]
 
 

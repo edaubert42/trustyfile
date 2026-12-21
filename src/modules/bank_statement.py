@@ -221,10 +221,13 @@ def check_bank_statement(file_path: str) -> list[Flag]:
     # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
     totals, opening = statement["totals"], statement["opening"]
     if opening:
-        # Some totals include the opening balance, printed in the same column.
-        side = "credit" if opening > 0 else "debit"
-        if abs(abs(totals[side]) - abs(opening) - abs(statement["sums"][side])) <= TOLERANCE:
-            totals[side] = statement["sums"][side]
+        # Some totals include the opening balance. In the debit column a sum is
+        # compared without its sign: some banks print every debit with a "-".
+        sums = statement["sums"]
+        if abs(totals["credit"] - (sums["credit"] + opening)) <= TOLERANCE:
+            totals["credit"] = sums["credit"]
+        if abs(abs(totals["debit"]) - abs(abs(sums["debit"]) - opening)) <= TOLERANCE:
+            totals["debit"] = sums["debit"]
     for side, operations in statement["sums"].items():
         # Some banks print every debit with a "-", the total not always.
         gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]
