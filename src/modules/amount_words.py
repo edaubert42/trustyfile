@@ -59,8 +59,11 @@ _CURRENCY = r"(?:€|eur\b|euros?\b)"
 _SUM_THEN_FIGURES = re.compile(rf"{_SUM}\s*\(\s*{_FIGURES}\s*{_CURRENCY}\s*\)")
 _CLOSING_FORMULA = re.compile(
     rf"\barretee?\s+(?:la|le)\s+present[e]?\s+\w+\s+a\s+(?:la\s+somme\s+de\s+)?{_SUM}"
-    # What may be the rest of the sum follows: cents we did not read.
-    rf"(?!\s*,?\s*(?:et\b|\d|{_WORD}\b))")
+    # What may be the rest of the sum follows: cents we did not read. On the same
+    # line, any number or "et" is enough to doubt.
+    rf"(?! ?,? ?(?:et\b|\d|{_WORD}\b))"
+    # The next line is usually something else ("150,00"): there, only cents count.
+    rf"(?!\s*,?\s*(?:et\s+)?(?:\d{{1,2}}|{_NUMBER_WORDS})\s+(?:centimes?|cents?|cts?)\b)")
 _ANY_FIGURES = re.compile(_FIGURES)
 
 
