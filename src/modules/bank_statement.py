@@ -189,6 +189,26 @@ def _read(rows: list[list[tuple]]) -> dict | None:
             "totals": {side: totals.get(side, sums[side]) for side in sums}}
 
 
+def _includes_opening(statement: dict) -> bool:
+    """True when a total also counts the opening balance, printed in its column.
+
+    Example:
+        Overdrawn by 1 500, debits 836,40, "Total 2 336,40" -> True
+    """
+    opening, closing, totals = statement["opening"], statement["closing"], statement["totals"]
+    if statement["opening_side"] == "credit":
+        return abs(totals["credit"] - statement["sums"]["credit"] - opening) <= TOLERANCE
+    operations = statement["sums"]["debit"]
+    if operations >= 0:
+        return abs(abs(totals["debit"]) - operations + opening) <= TOLERANCE
+    # "-836,40" is a debit of 836,40 for some banks, a reversal for others: only
+    # the closing balance can tell.
+    return closing is not None and any(
+        abs(abs(totals["debit"]) - abs(debits - opening)) <= TOLERANCE
+        and abs(opening + totals["credit"] - debits - closing) <= TOLERANCE
+        for debits in (operations, -operations))
+
+
 def check_bank_statement(file_path: str) -> list[Flag]:
     """Flag a bank statement whose amounts do not add up.
 
@@ -220,17 +240,8 @@ def check_bank_statement(file_path: str) -> list[Flag]:
 
     # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
     totals, opening = statement["totals"], statement["opening"]
-    if opening:
-        # Some totals include the opening balance, printed in the same column.
-        side = statement["opening_side"]
-        operations = statement["sums"][side]
-        printed, included = totals[side], {operations + opening}
-        if side == "debit":
-            # "-836,40" is a debit of 836,40 for some banks, a reversal for others.
-            printed = abs(printed)
-            included = {abs(operations - opening)} | ({abs(operations + opening)} if operations < 0 else set())
-        if any(abs(printed - total) <= TOLERANCE for total in included):
-            totals[side] = operations
+    if opening and _includes_opening(statement):
+        totals[statement["opening_side"]] = statement["sums"][statement["opening_side"]]
     for side, operations in statement["sums"].items():
         # Some banks print every debit with a "-", the total not always.
         gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]
