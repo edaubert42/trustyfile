@@ -164,9 +164,10 @@ trustyfile/
 │   │   ├── content.py        # Module B
 │   │   ├── visual.py         # Module C
 │   │   ├── fonts.py          # Module D
-│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks)
+│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
+│   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
@@ -246,6 +247,7 @@ were specified below but never built — see Analysis Modules.
 - Detect hidden annotations or comments
 - Check for JavaScript (suspicious in invoices)
 - Analyze object stream for anomalies
+- Compare what a form field shows with what it stores (`form_fields.py`)
 
 ### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
 - Extract all images from PDF
@@ -465,6 +467,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - [x] Editor marks in the page content stream and its form XObjects, nested
       ones included (`acrobat_edit.py`, `editor_marks.py`) — survive a full
       rewrite of the file
+- [x] Form fields that contradict the page (`form_fields.py`): value or tick
+      stored differently, computed total that is wrong, value over `/MaxLen`
 - [x] Before/after bar on the preview (`src/before_after.py`): the earlier
       revision still in the file, rendered next to the submitted one
 - [x] 2D-Doc from a phone photo (`twod_doc_photo.py`)

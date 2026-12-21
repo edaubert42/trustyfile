@@ -43,6 +43,7 @@ from src.extractors.pdf_extractor import PDFData
 from src.modules.metadata import check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
+from src.modules.form_fields import check_form_fields
 
 logger = logging.getLogger(__name__)
 
@@ -2666,6 +2667,7 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
     all_flags.extend(check_editor_marks(pdf_data.file_path))
     all_flags.extend(check_embedded_files(pdf_data.file_path))
     all_flags.extend(check_acroform(pdf_data.file_path))
+    all_flags.extend(check_form_fields(pdf_data.file_path))
     all_flags.extend(check_object_streams(pdf_data.file_path, has_trusted_signature))
 
     # Check creation vs modification time gap
