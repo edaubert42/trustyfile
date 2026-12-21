@@ -163,17 +163,21 @@ trustyfile/
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B (also calls amount_words)
 │   │   ├── amount_words.py   # Amounts in French words vs figures
-│   │   ├── visual.py         # Module C
+│   │   ├── visual.py         # Module C (also calls payment_qr)
+│   │   ├── payment_qr.py     # Payment QR code (EPC069-12) vs the IBAN and amount on the page
+│   │   ├── iban.py           # IBANs in a text: finding, checking (content, arithmetic, payment_qr)
 │   │   ├── fonts.py          # Module D (also calls font_swaps)
 │   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit,
 │   │   │                     # second copy of the font, value font used nowhere else
 │   │   ├── font_names.py     # Shared helper: subset prefix, font family
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
-│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields)
+│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields,
+│   │   │                     # signature_claim)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
+│   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
@@ -237,12 +241,15 @@ were specified below but never built — see Analysis Modules.
 - Check reference number consistency (INV-XXXX patterns)
 - Detect duplicate/inconsistent amounts
 - Compare an amount in words with its figures (`amount_words.py`)
+- French company (SIRET + VAT of one SIREN) paid only on a foreign IBAN
 
 ### Module C: Visual Analysis (`src/modules/visual.py`) — MVP
 - Detect converter watermarks in text ("converted by", "trial version", "edited with")
 - Detect "SPECIMEN", "COPY", "DRAFT" watermarks
 - Decode QR codes with OpenCV, verify domains match sender; flag URL
   shorteners and phishing TLDs
+- Payment QR code (EPC069-12): its IBAN and amount must be on the page
+  (`payment_qr.py`)
 
 ### Module D: Font Analysis (`src/modules/fonts.py`) — MVP
 - List all fonts used in document
@@ -262,6 +269,8 @@ were specified below but never built — see Analysis Modules.
 - Check for JavaScript (suspicious in invoices)
 - Analyze object stream for anomalies
 - Compare what a form field shows with what it stores (`form_fields.py`)
+- "Signed electronically (eIDAS, PAdES)" on the page, no signature in the file
+  (`signature_claim.py`)
 
 ### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
 - Extract all images from PDF

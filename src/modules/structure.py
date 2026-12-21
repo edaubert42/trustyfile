@@ -44,6 +44,7 @@ from src.modules.metadata import check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
 from src.modules.form_fields import check_form_fields
+from src.modules.signature_claim import check_signature_claim
 
 logger = logging.getLogger(__name__)
 
@@ -2658,6 +2659,8 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
         sig_info = verify_signature(pdf_data.file_path, page_text)
         has_trusted_signature = sig_info["is_trusted"]
         all_flags.extend(check_signature(sig_info))
+        if not sig_info["has_signature"]:
+            all_flags.extend(check_signature_claim(pdf_data.text_by_page))
 
     # Run all structure checks
     all_flags.extend(check_incremental_updates(pdf_data.file_path))

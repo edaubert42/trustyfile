@@ -270,7 +270,7 @@ def test_analyze_clean_einvoice_matching_iban_no_flag(tmp_path):
 
 
 class TestVisibleIbans:
-    """_visible_ibans must never FABRICATE an IBAN out of ordinary prose. The
+    """visible_ibans must never FABRICATE an IBAN out of ordinary prose. The
     original implementation brute-forced every trim length from the regex's
     full greedy capture down to 15 chars against mod-97, accepting the first
     hit -- up to ~20 coincidental-collision attempts per match, which turned
@@ -282,16 +282,16 @@ class TestVisibleIbans:
     def test_visible_ibans_reference_number_prose_is_not_an_iban(self):
         """Regression (2026-07-12 review): the length brute-force fabricated
         'AB123456789012345POURVO' from this text -> false ARITH_IBAN_MISMATCH."""
-        from src.modules.arithmetic import _visible_ibans
+        from src.modules.iban import visible_ibans
         text = ("Facture 2025-0421. Reference AB123456789012345 pour votre "
                 "commande. Merci de votre confiance.")
-        assert _visible_ibans(text) == set()
+        assert visible_ibans(text) == set()
 
     def test_visible_ibans_trailing_prose_truncated_to_canonical_length(self):
         """The greedy regex swallows ' merci'; canonical-length truncation
         recovers the true IBAN (this was the original false negative)."""
-        from src.modules.arithmetic import _visible_ibans
-        assert _visible_ibans("Payez sur IBAN DE89370400440532013000 merci") == \
+        from src.modules.iban import visible_ibans
+        assert visible_ibans("Payez sur IBAN DE89370400440532013000 merci") == \
             {"DE89370400440532013000"}
 
 

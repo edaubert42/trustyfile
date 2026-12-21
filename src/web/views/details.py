@@ -11,8 +11,9 @@ from datetime import date as _d
 from src.i18n import translator
 from src.models import AnalysisResult
 from src.modules.content import (
-    extract_french_vat, extract_iban, extract_rcs, extract_siren, extract_siret,
+    extract_french_vat, extract_rcs, extract_siren, extract_siret,
 )
+from src.modules.iban import extract_iban
 from src.summary import get_flag_sentence
 from src.web.viewmodel import DocumentView
 from src.web.views.common import SECTION_TITLE, SEVERITY_COLORS, esc, tool_label

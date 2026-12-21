@@ -37,7 +37,7 @@ from src.models import Flag, ModuleResult
 from src.modules.invoice_sums import check_invoice_sums
 from src.modules.span_conflict import money_value
 from src.modules.structure import is_einvoice_attachment
-from src.modules.content import IBAN_LENGTHS, validate_iban_checksum
+from src.modules.iban import validate_iban_checksum, visible_ibans
 from src.modules.bank_statement import check_bank_statement
 
 logger = logging.getLogger(__name__)
@@ -418,56 +418,6 @@ def _xml_ibans(xml_bytes: bytes | None) -> set[str]:
     return out
 
 
-# An IBAN in running text: 2 letters + 2 check digits + 11–30 alphanumerics,
-# optionally grouped with single regular (U+0020) or no-break (U+00A0) spaces —
-# the two separators PDF text extraction actually emits. Purpose-built for the
-# cross-check rather than reusing content.extract_iban, which misses IBANs with
-# LETTERS in the national part (e.g. UK, some FR) unless directly labelled
-# "IBAN:" — a gap that would falsely read a legit matching account as absent.
-# The mod-97 check filters the broad match down to genuine IBANs.
-_IBAN_TEXT_RE = re.compile(r"\b([A-Z]{2}\d{2}(?:[  ]?[A-Z0-9]){11,30})\b", re.I)
-
-
-# ISO 13616 registry, shared with content.extract_iban.
-_IBAN_LENGTHS = IBAN_LENGTHS
-
-
-def _visible_ibans(text: str) -> set[str]:
-    """Checksum-valid IBANs found in the visible text, normalized to electronic
-    form. Requiring mod-97 validity keeps the broad regex from admitting random
-    alphanumeric runs; a fraudster's *invalid* replacement IBAN is caught by the
-    standalone IBAN-checksum check, not here.
-
-    The regex's greedy repetition can run past the IBAN's true end into
-    adjoining prose that happens to be alphanumeric under re.I (e.g. a same-line
-    "...013000 merci" reads as "...013000MERCI" once whitespace is stripped, and
-    that no longer checksum-validates). A brute-force retry across every trim
-    length (34 down to 15) used to "fix" this — but that is up to ~20 mod-97
-    attempts per regex match, and coincidental collisions are common enough on
-    ordinary reference numbers / VAT / SIRET strings to fabricate fake IBANs out
-    of plain prose (2026-07-12 review regression: "AB123456789012345 pour votre
-    commande" fabricated a fake "AB123456789012345POURVO"), producing false
-    ARITH_IBAN_MISMATCH flags on legitimate invoices.
-
-    Instead, each candidate is truncated to its OWN country's CANONICAL ISO
-    13616 length (_IBAN_LENGTHS) and checksum-validated EXACTLY ONCE. This
-    still recovers the true IBAN when the regex over-captured trailing prose
-    (truncating to the known-correct length, not searching for whichever
-    length happens to validate), while a country absent from the registry, or
-    a capture shorter than its canonical length, is skipped outright — never
-    treated as an IBAN (fail-safe)."""
-    out: set[str] = set()
-    for m in _IBAN_TEXT_RE.finditer(text or ""):
-        cand = "".join(m.group(1).split()).upper()
-        expected_len = _IBAN_LENGTHS.get(cand[:2])
-        if expected_len is None or len(cand) < expected_len:
-            continue  # unknown country, or too short to be that country's IBAN
-        cand = cand[:expected_len]
-        if validate_iban_checksum(cand):
-            out.add(cand)
-    return out
-
-
 def check_iban(text: str, xml_bytes: bytes | None) -> Flag | None:
     """Check I — the visible payment IBAN(s) must overlap the XML payee IBAN(s).
 
@@ -478,7 +428,7 @@ def check_iban(text: str, xml_bytes: bytes | None) -> Flag | None:
     xml_ibans = _xml_ibans(xml_bytes)
     if not xml_ibans:
         return None
-    visible = _visible_ibans(text)
+    visible = visible_ibans(text)
     if not visible:
         return None
     if not visible.isdisjoint(xml_ibans):
@@ -556,7 +506,7 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         # proves nothing about the visible layer, so it earns nothing.
         if totals is not None and fi is None and fc is None and fib is None:
             cross_matched = visible_grand is not None
-            visible_i = _visible_ibans(text)
+            visible_i = visible_ibans(text)
             xml_i = _xml_ibans(xml_bytes)
             iban_matched = bool(visible_i and xml_i
                                 and not visible_i.isdisjoint(xml_i))

@@ -1,0 +1,155 @@
+"""What a page says about payment and signature, against the rest of the file (issue #131)."""
+
+import pytest
+
+from src.analyzer import TrustyFileAnalyzer
+from src.extractors.pdf_extractor import extract_pdf_data
+from src.modules.content import check_foreign_iban
+from src.modules.payment_qr import Transfer, check_payment_qr, parse_payment_qr
+from src.modules.signature_claim import check_signature_claim, find_signature_claim
+from src.modules.structure import analyze_structure
+from src.modules.visual import analyze_visual
+from tests.test_qr_extraction import _make_pdf_with_qr
+
+IBAN = "FR76 3000 6000 0112 3456 7890 189"
+OTHER = "FR03 3000 4028 3700 0105 4321 944"
+LITHUANIA = "LT68 3250 0001 1101 0010"
+
+
+def _payload(iban=IBAN, amount="EUR1200.00", version="002"):
+    return f"BCD\n{version}\n1\nSCT\nBNPAFRPPXXX\nATELIER NOVALIS SAS\n{iban}\n{amount}\n\nFA-2026-1042"
+
+
+def _codes(flags):
+    return [flag.code for flag in flags]
+
+
+# =============================================================================
+# Payment QR code
+# =============================================================================
+
+@pytest.mark.parametrize("payload", [
+    _payload(version="003"),
+    _payload(iban="FR76 3000 6000 0112 3456 7890 188"),     # wrong check digits
+    _payload(iban="ZZ76 3000 6000 0112 3456 7890 189"),
+    _payload(iban=""),
+    "BCD\n002\n1\nSCT",
+    "bcd\n002\n1\nSCT\n\nNOVALIS\n" + IBAN,
+    "https://pay.example.com",
+    "",
+])
+def test_not_a_payment_code(payload):
+    assert parse_payment_qr(payload) is None
+
+
+@pytest.mark.parametrize("payload, amount", [
+    (_payload(amount=""), None),
+    (_payload(amount="USD12.00"), None),
+    (_payload(amount="EUR12"), "12.00"),
+    (_payload().replace("\n", "\r\n"), "1200.00"),
+])
+def test_amount_of_a_payment_code(payload, amount):
+    transfer = parse_payment_qr(payload)
+    assert transfer.iban == IBAN.replace(" ", "")
+    assert (transfer.amount and str(transfer.amount)) == amount
+
+
+@pytest.mark.parametrize("text, expected", [
+    (f"Total TTC 1 200,00 EUR\nIBAN : {OTHER}", ["VISUAL_QR_EPC_IBAN_MISMATCH"]),
+    (f"Total TTC 4 200,00 EUR\nIBAN : {IBAN}", ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]),
+    (f"Total TTC 1 200,00 EUR\nIBAN : {IBAN}", []),
+    (f"Total TTC 1.200,00 EUR\nIBAN : {OTHER}\nou {IBAN}", []),                 # two accounts
+    ("Total TTC 1 200,00 EUR\nIBAN : FR76 XXXX XXXX XXXX 189", []),             # masked
+    (f"Total TTC 2 000,00 EUR\nReste à payer : 1200 €\nIBAN : {IBAN}", []),     # a deposit was paid
+    (f"Total TTC 2 000,00 EUR\nReste à payer : 1 200€00\nIBAN : {IBAN}", []),
+    ("Scannez pour payer", []),                                                 # the page prints no amount
+    ("FR76\n3000 6000\n0112 3456\n7890 189\n1 200,00 " + OTHER, []),            # cut in table cells
+])
+def test_page_against_the_payment_code(text, expected):
+    assert _codes(check_payment_qr([(0, _payload())], text)) == expected
+
+
+def test_code_that_leaves_the_amount_open():
+    assert check_payment_qr([(0, _payload(amount=""))], f"Total 50,00 EUR {IBAN}") == []
+
+
+def test_real_qr_code_of_an_edited_invoice(tmp_path):
+    """The account was replaced on the page: the document asks for a check."""
+    path = tmp_path / "invoice.pdf"
+    _make_pdf_with_qr(path, _payload(), f"FACTURE FA-2026-1042  Total TTC : 1 200,00 EUR  IBAN : {OTHER}")
+    flag, = [f for f in analyze_visual(extract_pdf_data(str(path))).flags if "EPC" in f.code]
+    assert (flag.code, flag.details["qr_iban"]) == ("VISUAL_QR_EPC_IBAN_MISMATCH", IBAN.replace(" ", ""))
+    assert TrustyFileAnalyzer().analyze(str(path)).band == "REVIEW"
+
+
+# =============================================================================
+# French company paid only abroad
+# =============================================================================
+
+ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautaire : FR03552081317\n"
+
+
+def test_french_company_paid_abroad():
+    flag, = check_foreign_iban(ISSUER + f"TVA de 20 %\nIBAN : {LITHUANIA}")
+    assert flag.code == "CONTENT_FOREIGN_IBAN_FR_ISSUER"
+    assert flag.severity == "medium"
+    assert flag.details["iban"] == LITHUANIA.replace(" ", "")
+
+
+@pytest.mark.parametrize("text", [
+    ISSUER + f"IBAN : {IBAN}",
+    ISSUER + f"IBAN : {IBAN}\nor {LITHUANIA}",
+    ISSUER,
+    f"TVA intracommunautaire : FR03552081317\nIBAN : {LITHUANIA}",              # no SIRET: a buyer
+    f"SIRET : 552 081 317 00018\nIBAN : {LITHUANIA}",
+    ISSUER.replace("FR03552081317", "FR40732829320") + f"IBAN : {LITHUANIA}",   # two companies
+    f"Muster GmbH, USt-IdNr. DE 123 456 789\nKunde: {ISSUER}IBAN : {LITHUANIA}",  # foreign supplier
+])
+def test_foreign_iban_is_silent(text):
+    assert check_foreign_iban(text) == []
+
+
+# =============================================================================
+# Signature claimed, not there
+# =============================================================================
+
+CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES)."
+
+
+@pytest.mark.parametrize("text", [
+    CLAIM,
+    "Document signe electroniquement (signature qualifiee eIDAS / PAdES).",
+    "Contrat signé numériquement.\nCertificat délivré par Autorité de Certification X",
+    "Ce relevé est revêtu d'une signature électronique qualifiée",
+    "This document was digitally signed with a qualified certificate",
+])
+def test_signature_claims(text):
+    assert find_signature_claim(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Signature du client :",
+    "Signé électroniquement par A. Martin le 15/10/2026",
+    "Certificat de travail signé électroniquement par A. Martin",
+    "Le contrat peut être signé électroniquement au moyen d'une signature qualifiée (eIDAS).",
+    "Les parties conviennent que le contrat signé électroniquement (règlement eIDAS) a la même valeur.",
+    "Selon votre devis signé électroniquement (eIDAS) le 12/03",
+    "Le règlement eIDAS définit la signature électronique qualifiée.",
+    "This contract may be electronically signed under eIDAS.",
+])
+def test_rules_and_plain_mentions_are_not_claims(text):
+    assert find_signature_claim(text) is None
+
+
+def test_scan_with_a_stamp_is_silent():
+    assert check_signature_claim([CLAIM, "", "", ""]) == []
+
+
+@pytest.mark.parametrize("signed", [False, True])
+def test_claim_counts_only_without_a_signature(tmp_path, monkeypatch, signed):
+    path = tmp_path / "claim.pdf"
+    _make_pdf_with_qr(path, "x", CLAIM)
+    summary = {"has_signature": signed, "is_trusted": False, "checked": True, "count": 1}
+    monkeypatch.setattr("src.modules.structure.verify_signature", lambda *_: summary)
+    codes = _codes(analyze_structure(extract_pdf_data(str(path))).flags)
+    assert ("STRUCT_CLAIMED_SIG_MISSING" in codes) is not signed

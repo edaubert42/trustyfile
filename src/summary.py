@@ -183,6 +183,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     # identity: invalid SIRET/SIREN/VAT, company mismatch
     "CONTENT_INVALID_SIRET": "identity",
     "CONTENT_INVALID_IBAN": "identity",
+    "CONTENT_FOREIGN_IBAN_FR_ISSUER": "identity",
     "CONTENT_INVALID_NIR": "identity",
     "CONTENT_INVALID_SIREN": "identity",
     "CONTENT_INVALID_VAT": "identity",
@@ -228,6 +229,8 @@ FLAG_THEME_MAP: dict[str, str] = {
     "VISUAL_QR_URL_SHORTENER": "visual",
     "VISUAL_QR_SUSPICIOUS_TLD": "visual",
     "VISUAL_QR_DOMAIN_MISMATCH": "visual",
+    "VISUAL_QR_EPC_IBAN_MISMATCH": "tampering",
+    "VISUAL_QR_EPC_AMOUNT_MISMATCH": "tampering",
     "VISUAL_CONVERTER_WATERMARK": "visual",
 
     # images: screenshots, image-only PDFs, compression issues
@@ -265,6 +268,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_SIGNATURE_NOT_TRUSTED": "signature",
     "STRUCT_SIGNATURE_UNVERIFIABLE": "signature",
     "STRUCT_SIGNATURE_INVALID": "signature",
+    "STRUCT_CLAIMED_SIG_MISSING": "signature",
 
     # other (pipeline-status codes — not a finding about the document itself)
     "EXTRACTION_FAILED": "other",
@@ -903,6 +907,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"according to the EU VIES system."
         if f.details else "A VAT number is invalid according to EU VIES."
     ),
+    "CONTENT_FOREIGN_IBAN_FR_ISSUER": lambda f: (
+        f"A French company asks to be paid only on a foreign account (IBAN "
+        f"{(f.details or {}).get('iban', '')}). Check it with the company, by a number you already have."
+    ),
     "CONTENT_INVALID_IBAN": lambda f: (
         f"The IBAN {f.details['iban']} printed on the document fails its mod-97 "
         "check digits — a typo or a fabricated account number."
@@ -989,6 +997,14 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"({f.details.get('domain', 'unknown')})."
         if f.details else "A QR code points to a suspicious domain."
     ),
+    "VISUAL_QR_EPC_IBAN_MISMATCH": lambda f: (
+        f"The payment QR code pays the account {(f.details or {}).get('qr_iban', '')}, "
+        f"but the page shows {(f.details or {}).get('iban', 'another one')}."
+    ),
+    "VISUAL_QR_EPC_AMOUNT_MISMATCH": lambda f: (
+        f"The payment QR code asks for {(f.details or {}).get('qr_amount', 0):.2f} EUR, "
+        "an amount printed nowhere in the document."
+    ),
     "VISUAL_QR_DOMAIN_MISMATCH": lambda f: (
         f"A QR code points to {f.details.get('qr_domain', 'an unexpected domain')}, "
         f"which doesn't match the expected domain(s)."
@@ -1068,6 +1084,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING": lambda f: (
         "The document was changed after it was signed: its digital signature "
         "no longer covers what the page shows."
+    ),
+    "STRUCT_CLAIMED_SIG_MISSING": lambda f: (
+        "The page says it holds a certified electronic signature, but the file has none "
+        "(a signed document printed again to PDF also loses it)."
     ),
     "STRUCT_SIGNATURE_INVALID": lambda f: (
         "The document's digital signature failed cryptographic verification: "
@@ -1644,6 +1664,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"selon le système EU VIES."
         if f.details else "Un numéro de TVA est invalide selon EU VIES."
     ),
+    "CONTENT_FOREIGN_IBAN_FR_ISSUER": lambda f: (
+        f"Une entreprise française demande à être payée uniquement sur un compte étranger (IBAN "
+        f"{(f.details or {}).get('iban', '')}). Vérifiez auprès d'elle, par un numéro que vous avez déjà."
+    ),
     "CONTENT_INVALID_IBAN": lambda f: (
         f"L'IBAN {f.details['iban']} imprimé sur le document échoue à sa clé de "
         "contrôle (mod 97) — faute de frappe ou numéro de compte inventé."
@@ -1734,6 +1758,14 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"({f.details.get('domain', 'inconnu')})."
         if f.details else "Un QR code pointe vers un domaine suspect."
     ),
+    "VISUAL_QR_EPC_IBAN_MISMATCH": lambda f: (
+        f"Le QR code de paiement crédite le compte {(f.details or {}).get('qr_iban', '')}, "
+        f"mais la page affiche {(f.details or {}).get('iban', 'un autre compte')}."
+    ),
+    "VISUAL_QR_EPC_AMOUNT_MISMATCH": lambda f: (
+        f"Le QR code de paiement demande {(f.details or {}).get('qr_amount', 0):.2f} EUR, "
+        "un montant qui n'est imprimé nulle part dans le document."
+    ),
     "VISUAL_QR_DOMAIN_MISMATCH": lambda f: (
         f"Un QR code pointe vers {f.details.get('qr_domain', 'un domaine inattendu')}, "
         f"qui ne correspond pas aux domaines attendus."
@@ -1816,6 +1848,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING": lambda f: (
         "Le document a été modifié après avoir été signé : sa signature "
         "numérique ne couvre plus ce que la page affiche."
+    ),
+    "STRUCT_CLAIMED_SIG_MISSING": lambda f: (
+        "La page affirme porter une signature électronique certifiée, mais le fichier n'en contient "
+        "aucune (un document signé puis réimprimé en PDF la perd aussi)."
     ),
     "STRUCT_SIGNATURE_INVALID": lambda f: (
         "La signature numérique du document a échoué à la vérification "

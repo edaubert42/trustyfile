@@ -19,7 +19,8 @@ from dataclasses import dataclass
 from typing import Optional
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
-from src.modules.content import extract_siret, extract_french_vat, extract_siren, validate_siren_checksum, extract_iban
+from src.modules.content import extract_siret, extract_french_vat, extract_siren, validate_siren_checksum
+from src.modules.iban import extract_iban
 
 logger = logging.getLogger(__name__)
 
