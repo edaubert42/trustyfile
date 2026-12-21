@@ -866,7 +866,7 @@ class TestTwoColumnTotal:
         "Total TTC 2 600,00 EUR TVA 20 %", "Total 2 600,00 € + VAT", "Total 2 600,00 (ex VAT)",
         "Gesamtbetrag nach 19 % MwSt. : 2 600,00", "Total after all taxes: 2 600,00",
         "Total remise incluse : 2 600,00", "Total avec remise : 2 600,00",
-        "Net amount due : 2,600.00",
+        "Net amount due : 2,600.00", "Escompte : néant Total : 2 600,00",
     ])
     def test_lowered_total_next_to_a_vat_word(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
@@ -883,16 +883,24 @@ class TestTwoColumnTotal:
 
     @pytest.mark.parametrize("cells", [
         ("MwSt.-Gesamtbetrag", "", "", "600,00"), ("VAT amount due", "", "", "600,00"),
+        ("Steuergesamtbetrag", "", "", "600,00"), ("TVA", "", "Montant total", "600,00"),
+        ("TVA : 20 %", "", "Total", "600,00"),
     ])
     def test_vat_sum_named_before_the_anchor_is_not_a_total(self, tmp_path, cells):
         rows = [cells, ("Rechnungsbetrag", "", "", "3 600,00")]
         assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[self.IBAN])) == {
             "ARITH_XML_CONSISTENT"}
 
-    def test_discount_in_the_next_cell_does_not_hide_a_forged_total(self, tmp_path):
-        row = ("Escompte : néant", "", "Total", "4 600,00")
-        path = _table_pdf(tmp_path, [row], self.CII, extra=[self.IBAN])
-        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+    @pytest.mark.parametrize("cells, codes", [
+        (("Escompte : néant", "", "Total", "4 600,00"), {"ARITH_XML_VISIBLE_MISMATCH"}),
+        (("Escompte : néant", "", "Total", "2 600,00"), {"ARITH_XML_VISIBLE_MISMATCH"}),
+        (("Remise", "", "Total", "5 000,00"), set()),
+        (("Remise :", "", "Montant total", "50,00"), set()),
+    ])
+    def test_discount_in_the_cell_before_the_total(self, tmp_path, cells, codes):
+        """A finished statement is not the label of the total, a bare word is."""
+        rows = [cells, ("Rechnungsbetrag", "", "", "3 600,00")]
+        assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[self.IBAN])) == codes
 
     def test_vat_number_on_the_row_of_a_forged_total_does_not_hide_it(self, tmp_path):
         row = ("USt-IdNr. DE123456789", "", "Gesamtbetrag", "4 600,00")
