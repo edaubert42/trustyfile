@@ -24,7 +24,7 @@ import logging
 import re
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from itertools import repeat, takewhile
+from itertools import chain, repeat, takewhile
 from typing import Collection, Iterator, NamedTuple
 
 import fitz  # PyMuPDF
@@ -64,6 +64,9 @@ MAX_VALUE_GAP = 3.0
 MAX_SIZE_DIFFERENCE = 0.5
 LABEL_FAMILY_MIN_SPANS = 5
 VALUE_FAMILY_MAX_SPANS = 2
+
+MAX_DRAWN_ITEMS = 200_000   # text operators and forms followed on one page
+MAX_FORM_DEPTH = 10
 
 _CURRENCY = r"(?:€|EUR|\$|USD|£|GBP|CHF)"
 _AMOUNT = re.compile(rf"[-+]?\d[\d .,'\u00a0\u202f]*[.,]\d{{2}}\s?{_CURRENCY}?"
@@ -109,7 +112,8 @@ def _string_bytes(token: bytes) -> bytes:
 
 
 def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperation]:
-    """Every visible text operator of a page and of the forms it draws, in order.
+    """Every visible text operator of a page, in drawing order: the text of a form
+    comes where the page draws it, as many times as it does.
 
     A font is named by the resources of the stream that uses it, so the same
     name can be two fonts: get_fonts gives, for each, the form it belongs to
@@ -118,8 +122,10 @@ def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperat
     """
     fonts = {(owner, name.encode()): xref
              for xref, _e, _t, _b, name, _enc, owner in page.get_fonts(full=True) if xref}
+    forms = {(owner, name.encode()): xref for xref, name, owner, *_ in page.get_xobjects()}
     page_streams = set(page.get_contents())
-    operations: list[TextOperation] = []
+    # 0 for the page, or a form -> its operators, and the number of the forms it draws
+    drawn: dict[int, list[TextOperation | int]] = defaultdict(list)
     state: tuple[int | None, int] = (None, 0)
     saved: list[tuple[int | None, int]] = []
 
@@ -144,8 +150,29 @@ def _text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperat
                 state = (state[0], int(operands[-1][1]) if operands[-1][1].isdigit() else 0)
             elif word in _SHOW_OPERATORS and state[0] and state[1] != _INVISIBLE:
                 text = b"".join(_string_bytes(w) for kind, w in operands if kind == "string")
-                operations.append(TextOperation(state[0], text))
+                drawn[owner].append(TextOperation(state[0], text))
+            elif word == b"Do" and operands:
+                name = operands[-1][1][1:]
+                form = forms.get((owner, name), forms.get((0, name)))
+                if form:
+                    drawn[owner].append(form)
             operands = []
+
+    operations: list[TextOperation] = []
+    stack = [iter(drawn[0])]
+    # Bounded: forms drawing forms can multiply, or draw themselves.
+    for _ in range(MAX_DRAWN_ITEMS):
+        item = next(stack[-1], None)
+        if isinstance(item, TextOperation):
+            operations.append(item)
+        elif item is not None:
+            if len(stack) < MAX_FORM_DEPTH:
+                stack.append(iter(drawn[item]))
+        else:
+            stack.pop()
+            if not stack:
+                return operations
+    logger.warning("font_swaps: too many text operators on page %d, the rest is not read", page.number + 1)
     return operations
 
 
@@ -275,6 +302,10 @@ def _amount_only(doc: "fitz.Document", font: int, texts: list[bytes],
 # THE THREE CHECKS
 # =============================================================================
 
+# Direction of the text on the page (y goes down) -> turns that put it upright.
+_QUARTER_TURNS = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}
+
+
 def _copy_of_each_character(page: "fitz.Page", spans: list[dict]) -> Iterator[int | None]:
     """The font (object number) that draws each character of `spans`, in order.
 
@@ -282,17 +313,25 @@ def _copy_of_each_character(page: "fitz.Page", spans: list[dict]) -> Iterator[in
     the same drawing number can be a 1 in one and a 9 in the other: the text
     operators, read in the same order, tell which copy each character comes from.
 
-    shortcut: None for the whole page when the two readings do not have as many
-    characters (an encoding we do not read): two copies are then taken for one.
+    Form fields and annotations are drawn after the page: None for them.
+
+    shortcut: None for the whole page when the two readings disagree (an encoding
+    we do not read, a hidden layer): two copies are then taken for one.
     """
     names = Counter(extract_base_font_name(font[3])[0] for font in page.get_fonts(full=True))
-    if max(names.values(), default=0) > 1:
-        doc = page.parent
-        fonts = [operation.font for operation in _text_operations(doc, page)
-                 for _ in _codes(doc, operation.font, operation.text)]
-        if len(fonts) == sum(len(span["chars"]) for span in spans):
-            return iter(fonts)
-        logger.info("font_swaps: copies of one font not told apart on page %d", page.number + 1)
+    if max(names.values(), default=0) < 2:
+        return repeat(None)
+    doc = page.parent
+    drawn = [(operation, _codes(doc, operation.font, operation.text))
+             for operation in _text_operations(doc, page)]
+    fonts = [operation.font for operation, codes in drawn for _ in codes]
+    traced = [span["font"] for span in spans for _ in span["chars"]]
+    annotated = page.first_annot or page.first_widget
+    if (all(codes or not operation.text for operation, codes in drawn)
+            and (len(fonts) == len(traced) or annotated and len(fonts) < len(traced))
+            and len(set(zip(fonts, traced))) == len(set(fonts))):       # one name per copy
+        return chain(fonts, repeat(None))
+    logger.info("font_swaps: copies of one font not told apart on page %d", page.number + 1)
     return repeat(None)
 
 
@@ -315,15 +354,15 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
         # GlyphLessFont is the empty font of a scan's OCR text.
         if "glyphless" in span["font"].lower():
             continue
-        # The direction as displayed, on a /Rotate page too: only upright
-        # characters can be compared.
+        # The direction as displayed. Slanted characters cannot be compared.
         turn = page.rotation_matrix
         direction = fitz.Point(span["dir"]) * fitz.Matrix(turn.a, turn.b, turn.c, turn.d, 0, 0)
-        if direction.x < 0.99:
+        if max(abs(direction.x), abs(direction.y)) < 0.99:
             continue
+        turns = _QUARTER_TURNS[round(direction.x), round(direction.y)]
         for (code, glyph, _origin, bbox), copy in chars:
             if 48 <= code <= 57:                    # "0" to "9"
-                used[span["font"]][chr(code)][copy, glyph].append(bbox)
+                used[span["font"]][chr(code)][copy, glyph].append((bbox, turns))
 
     # Nearly every page stops here: one drawing per digit.
     declared_twice = [(font, digit, glyphs) for font, digits in used.items()
@@ -339,8 +378,8 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
             # The first place where a digit is seen: one can be covered.
             # Seen nowhere, any ink will do: some fonts draw a 1 as a plain bar.
             drawing = None
-            for box in boxes:
-                seen = image.digit(fitz.Rect(box) * page.rotation_matrix)
+            for box, turns in boxes:
+                seen = image.digit(fitz.Rect(box) * page.rotation_matrix, turns)
                 if seen is not None and is_a_digit(seen):
                     drawing = seen
                     break
@@ -355,7 +394,7 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
                     likeness(drawings[glyph], drawings[example]) < SAME_DRAWING
                     for digit_shown, example in examples.items() if digit_shown != other_digit):
                 found.append({"font": font, "read": digit, "shown": other_digit,
-                              "bboxes": glyphs[glyph]})
+                              "bboxes": [box for box, _turns in glyphs[glyph]]})
     return found
 
 
@@ -432,16 +471,19 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
     spans = []
     for block in page.get_text("rawdict")["blocks"]:
         for number, line in enumerate(block.get("lines", [])):
+            # Measured along the text's own direction: a turned page changes nothing.
+            dx, dy = line["dir"]
             for span in line["spans"]:
                 # The first letter: MuPDF may put a space of its own before it.
                 first = next((c for c in span["chars"] if not c["c"].isspace()), None)
                 if first and _place(first["origin"]) in painted:
+                    x, y = first["origin"]
+                    corners = [px * dx + py * dy for px in span["bbox"][::2] for py in span["bbox"][1::2]]
                     spans.append({"text": "".join(c["c"] for c in span["chars"]).strip(),
                                   "font": span["font"], "family": font_family(span["font"]),
                                   "size": span["size"], "bbox": span["bbox"],
-                                  # as displayed, on a /Rotate page too
-                                  "box": fitz.Rect(span["bbox"]) * page.rotation_matrix,
-                                  "baseline": (fitz.Point(first["origin"]) * page.rotation_matrix).y,
+                                  "direction": (round(dx, 2), round(dy, 2)),
+                                  "start": min(corners), "end": max(corners), "baseline": y * dx - x * dy,
                                   "origin": first["origin"], "line": (block["number"], number)})
     typed = _inside_fields(page, [span["origin"] for span in spans])
     spans = [span for span, in_field in zip(spans, typed) if not in_field]
@@ -461,9 +503,10 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
     def follows(label: dict, value: dict) -> bool:
         size = label["size"]
         return (label["line"] != value["line"] and label["family"] != value["family"]
+                and label["direction"] == value["direction"]
                 and abs(label["baseline"] - value["baseline"]) <= BASELINE_TOLERANCE * size
                 and abs(size - value["size"]) <= MAX_SIZE_DIFFERENCE
-                and 0 <= value["box"].x0 - label["box"].x1 <= MAX_VALUE_GAP * size)
+                and 0 <= value["start"] - label["end"] <= MAX_VALUE_GAP * size)
 
     return [{"label": label["text"], "text": value["text"],
              "font": value["font"], "label_font": label["font"], "bboxes": [value["bbox"]]}

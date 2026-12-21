@@ -53,19 +53,21 @@ class PageImage:
             pixmap.h, pixmap.stride)[:, :pixmap.w]
         self._pixels_left = _MAX_PIXELS
 
-    def digit(self, bbox) -> np.ndarray | None:
+    def digit(self, bbox, turns: int = 0) -> np.ndarray | None:
         """The character inside `bbox` (as displayed), cropped to its ink.
+
+        `turns`: quarter turns, counterclockwise, that put the character upright.
 
         Every drawing comes out at the same size and contrast, whatever the font
         size, the text colour or the background: two of them are compared with
         likeness(). None when nothing is drawn there.
         """
-        ink, cut = self._tallest_shape(bbox)
+        ink, cut = self._tallest_shape(bbox, turns)
         if cut:
             # Some fonts lie about their height: the digit sticks out of its box.
             x0, y0, x1, y1 = bbox
-            extra = (y1 - y0) / 2
-            ink, cut = self._tallest_shape((x0, y0 - extra, x1, y1 + extra))
+            dx, dy = ((x1 - x0) / 2, 0) if turns % 2 else (0, (y1 - y0) / 2)
+            ink, cut = self._tallest_shape((x0 - dx, y0 - dy, x1 + dx, y1 + dy), turns)
         if ink is None or cut:
             return None
         small = cv2.resize(ink, _SIZE, interpolation=cv2.INTER_AREA).astype(float).ravel()
@@ -73,7 +75,7 @@ class PageImage:
         norm = np.linalg.norm(small)
         return small / norm if norm else small      # a plain bar is like nothing: 0
 
-    def _tallest_shape(self, bbox) -> tuple[np.ndarray | None, bool]:
+    def _tallest_shape(self, bbox, turns: int) -> tuple[np.ndarray | None, bool]:
         """The ink of the tallest shape in `bbox`, and whether the box cuts it.
 
         The tallest is the digit: an underline or the edge of the next character
@@ -86,6 +88,7 @@ class PageImage:
         self._pixels_left -= max(crop.size, 2_000)
         if self._pixels_left <= 0:
             logger.warning("digit_shapes: too many digits to look at on one page, the rest is not")
+        crop = np.ascontiguousarray(np.rot90(crop, turns))
         background = int(np.median(np.concatenate([crop[0], crop[-1]])))
         ink = cv2.absdiff(crop, background)
         if ink.max() < _MIN_CONTRAST:
