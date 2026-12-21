@@ -32,6 +32,7 @@ shortcut: French only, add a language when documents in it are analysed.
 import re
 import unicodedata
 from decimal import Decimal
+from difflib import get_close_matches
 
 from src.models import Flag
 
@@ -58,12 +59,11 @@ _CURRENCY = r"(?:€|eur\b|euros?\b)"
 
 _SUM_THEN_FIGURES = re.compile(rf"{_SUM}\s*\(\s*{_FIGURES}\s*{_CURRENCY}\s*\)")
 _CLOSING_FORMULA = re.compile(
-    rf"\barretee?\s+(?:la|le)\s+present[e]?\s+\w+\s+a\s+(?:la\s+somme\s+de\s+)?{_SUM}"
-    # What may be the rest of the sum follows: cents we did not read. On the same
-    # line, any number or "et" is enough to doubt.
-    rf"(?! ?,? ?(?:et\b|\d|{_WORD}\b))"
-    # The next line is usually something else ("150,00"): there, only cents count.
-    rf"(?!\s*,?\s*(?:et\s+)?(?:\d{{1,2}}|{_NUMBER_WORDS})\s+(?:centimes?|cents?|cts?)\b)")
+    rf"\barretee?\s+(?:la|le)\s+present[e]?\s+\w+\s+a\s+(?:la\s+somme\s+de\s+)?{_SUM}")
+# What may be the rest of a sum: on the same line any number or "et"; on the next
+# one only a number of cents ("50 cts"), because "150,00" is something else.
+_MORE_ON_THE_LINE = re.compile(rf" ?,? ?(?:et\b|\d|{_WORD}\b)")
+_CENTS_NEXT_LINE = re.compile(rf"\s*,?\s*(?:et\s+)?(?:\d{{1,2}}|{_NUMBER_WORDS})\s*c(?:en)?ts?\b")
 _ANY_FIGURES = re.compile(_FIGURES)
 
 
@@ -129,6 +129,22 @@ def _sum_in_figures(match: re.Match) -> Decimal:
     return Decimal(re.sub(r"\D", "", match["units"]) + "." + (match["decimals"] or "0"))
 
 
+def _may_go_on(after: str) -> bool:
+    """True when what follows a sum may be cents we did not read.
+
+    Example:
+        >>> _may_go_on("\\net 50cts"), _may_go_on("\\net cinquamte cemtimes")
+        (True, True)
+        >>> _may_go_on("\\net payable sous 30 jours"), _may_go_on("\\n150,00")
+        (False, False)
+    """
+    if _MORE_ON_THE_LINE.match(after) or _CENTS_NEXT_LINE.match(after):
+        return True
+    # "centimes" even misread by an OCR, wherever the line break falls.
+    words = re.findall(r"[a-z]+|\d+", after[:80])[:6]
+    return bool(get_close_matches("centimes", words, n=1, cutoff=0.75))
+
+
 def _flag(match: re.Match, words: Decimal, figures: Decimal | None) -> Flag:
     printed = f"the figures say {figures:.2f}" if figures is not None else "no figure in the document matches"
     return Flag(
@@ -168,6 +184,6 @@ def check_amount_in_words(text: str) -> list[Flag]:
     printed = {_sum_in_figures(m) for m in _ANY_FIGURES.finditer(norm)}
     for match in _CLOSING_FORMULA.finditer(norm):
         words = _sum_in_words(match)
-        if words is not None and words not in printed:
+        if words is not None and words not in printed and not _may_go_on(norm[match.end():]):
             return [_flag(match, words, None)]
     return []
