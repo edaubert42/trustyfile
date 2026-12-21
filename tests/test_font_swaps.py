@@ -178,6 +178,33 @@ def test_reads_the_digit_that_is_drawn(name):
             assert reads_as_another(drawing, "1") == digit
 
 
+def test_false_digit_first_covered_then_visible(tmp_path):
+    """A 9 declared as "1", whose first place on the page is under a white box."""
+    path, doc, xref, font = _embedded_pdf(tmp_path, ["9", "9", "1"])
+    _declare(doc, xref, _bfchar({font.has_glyph(57): "1", font.has_glyph(49): "1"}))
+    page = doc[0]
+    page.draw_rect((55, 85, 80, 105), color=(1, 1, 1), fill=(1, 1, 1))
+    doc.save(tmp_path / "covered.pdf")
+    flag, = find_font_swaps(str(tmp_path / "covered.pdf"))
+    assert flag.details["hits"][0]["shown"] == "9"
+
+
+def test_digits_that_cannot_be_looked_at():
+    page = fitz.open().new_page()
+    page.draw_rect((400, 700, 410, 715), fill=(0, 0, 0))
+    image = PageImage(page)
+    assert image.digit((-30, -30, -20, -15)) is None        # above the page
+    assert image.digit((0, 0, 500, 800)) is None            # as big as the page
+
+
+def test_work_on_one_page_is_bounded():
+    page = fitz.open().new_page()
+    page.insert_text((50, 100), "7", fontsize=20)
+    image, box = PageImage(page), (45, 80, 70, 106)
+    looked_at = sum(image.digit(box) is not None for _ in range(2000))
+    assert 100 < looked_at < 1000
+
+
 def test_one_render_however_many_false_digits(tmp_path, monkeypatch):
     """The work on a crafted page does not grow with the number of drawings."""
     _, doc, xref, font = _embedded_pdf(tmp_path, ["0123456789"])
@@ -309,6 +336,16 @@ def test_value_retyped_after_its_label(tmp_path, value):
 ], ids=["same font", "bold", "filled form", "far column", "other line", "big", "words", "no colon"])
 def test_two_column_forms_are_silent(tmp_path, change):
     assert CROSSLINE not in _codes(_form_pdf(tmp_path, **change))
+
+
+def test_values_close_to_their_label_are_counted(tmp_path):
+    """MuPDF puts a space of its own before such a value: one font for all values."""
+    path = _form_pdf(tmp_path, repeat=6, gap=3)
+    doc = fitz.open(path)
+    doc[0].insert_text((60, 700), "Net :", fontsize=10)
+    doc[0].insert_text((110, 700), "7 500,00 EUR", fontname="tiro", fontsize=10)
+    doc.save(tmp_path / "close.pdf")
+    assert _codes(tmp_path / "close.pdf") == []
 
 
 def test_hidden_text_of_a_scan_is_silent(tmp_path):
