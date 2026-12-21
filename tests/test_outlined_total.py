@@ -113,6 +113,10 @@ def test_amount_glued_to_its_label_is_written(tmp_path):
     ("1 200,00 EUR", 60, True),         # further down, it is something else
     ("Dont TVA 20 %", 14, True),        # another line, the total is still missing
     ("Acompte 30 %", 14, True),
+    ("1 200,00 EUR TTC *", 14, False),
+    ("1 200 EUR", 14, False),
+    ("21.12.2026", 14, True),
+    ("20,00 % de TVA", 14, True),
 ])
 def test_amount_written_under_its_label(tmp_path, text, below, flagged):
     def draw(page):
@@ -125,6 +129,14 @@ def test_wide_amount_under_its_label_with_a_second_line(tmp_path):
     def draw(page):
         page.insert_text((352, 414), "123 456 789,00 euros", fontsize=11)
         page.insert_text((352, 424), "Dont TVA 20 %", fontsize=8)
+        _draw_number()(page)
+    assert _flags(_invoice(tmp_path, draw=draw)) == []
+
+
+def test_text_of_another_column_does_not_hide_the_amount(tmp_path):
+    def draw(page):
+        page.insert_text((60, 408), "Conditions de paiement", fontsize=9)
+        page.insert_text((352, 415), "1 200,00 EUR", fontsize=10)
         _draw_number()(page)
     assert _flags(_invoice(tmp_path, draw=draw)) == []
 

@@ -30,9 +30,12 @@ _TOTAL_LABEL_RE = re.compile(
     r"\b(?:total\s+ttc|montant\s+ttc|total\s+[àa]\s+payer|net\s+[àa]\s+payer"
     r"|amount\s+due|total\s+due|grand\s+total|gesamtbetrag|bruttobetrag)\b", re.I)
 
-# An amount alone on its line, with or without its currency.
+# A cell that starts with an amount, whatever follows it: "1 200,00 EUR TTC *",
+# "1 200 EUR", "1200". Not a rate ("20,00 %") nor a date ("21.12.2026").
+_CURRENCY = r"(?:[€$£]|(?:EUR|USD|GBP|CHF|euros?)\b)"
 _AMOUNT_RE = re.compile(
-    r"(?:[€$£]|EUR|USD|GBP|CHF)?\s*-?\d[\d\s.,']*(?:[€$£]|EUR|USD|GBP|CHF|euros?)?", re.I)
+    rf"(?!\d{{1,2}}[./-]\d{{1,2}}[./-]\d){_CURRENCY}?\s*-?\d[\d\s.,']*?"
+    rf"(?:[.,]\d{{2}}(?!\s*[%\d])|(?<=\d)\s*{_CURRENCY}|(?<=\d)$)", re.I)
 
 # Size of a drawn digit, relative to the height of the label's text box (a text
 # box is about 1.4 times the font size, a digit about 0.7 times). The upper
@@ -177,19 +180,27 @@ def _is_alone(label: fitz.Rect, painted_spans: list[dict], matrix: fitz.Matrix) 
 
 
 def _has_amount_under(label: fitz.Rect, chars: list[tuple]) -> bool:
-    """True when the first line under the label has an amount alone in its column.
+    """True when the first text under the label, in its column, is an amount.
 
     `chars` are (middle y, x0, x1, character), in any order.
     """
-    first = min((char[0] for char in chars), default=0)
-    columns: list[list] = []                        # [x0, x1, text]
-    for x0, x1, char in sorted(c[1:] for c in chars if c[0] - first < label.height / 2):
-        if not columns or x0 - columns[-1][1] > label.height:
-            columns.append([x0, x1, ""])
-        columns[-1][1] = x1
-        columns[-1][2] += char
-    return any(x0 <= label.x1 and x1 >= label.x0 and _AMOUNT_RE.fullmatch(text.strip())
-               for x0, x1, text in columns)
+    rows: list[list[tuple]] = []
+    for char in sorted(chars):
+        if not rows or char[0] - rows[-1][0][0] > label.height / 2:
+            rows.append([])
+        rows[-1].append(char)
+    for row in rows:                    # another column may have a line just above
+        cells: list[list] = []                      # [x0, x1, text]
+        for _, x0, x1, char in sorted(row, key=lambda c: c[1]):
+            if not cells or x0 - cells[-1][1] > label.height:
+                cells.append([x0, x1, ""])
+            cells[-1][1] = x1
+            cells[-1][2] += char
+        under = [text.strip() for x0, x1, text in cells
+                 if x0 <= label.x1 and x1 >= label.x0 and text.strip()]
+        if under:
+            return any(_AMOUNT_RE.match(text) for text in under)
+    return False
 
 
 def _drawn_number(label: fitz.Rect, drawings: list[dict],
