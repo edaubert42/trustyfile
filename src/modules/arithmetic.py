@@ -31,17 +31,13 @@ import fitz
 from defusedxml.ElementTree import fromstring as _xml_fromstring
 
 from src.models import Flag, ModuleResult
-# DRY: the visual-row reader proven in the payslip module, the FR/anglo money
-# parser proven in the overlay module, the e-invoice-attachment recogniser
-# proven in the structure module, and the local mod-97 IBAN validator proven in
-# the content module.
+# DRY: the e-invoice-attachment recogniser proven in the structure module, and
+# the local mod-97 IBAN validator proven in the content module.
 from src.modules.invoice_sums import check_invoice_sums
-from src.modules.overlay import CURRENCY_WORDS
-from src.modules.payslip import visual_lines
-from src.modules.span_conflict import money_value
 from src.modules.structure import is_einvoice_attachment
 from src.modules.iban import validate_iban_checksum, visible_ibans
 from src.modules.bank_statement import check_bank_statement
+from src.modules.visible_total import read_visible_total
 
 logger = logging.getLogger(__name__)
 
@@ -49,313 +45,6 @@ logger = logging.getLogger(__name__)
 # identity should hold to the cent with ±1–2c for per-line-vs-total VAT rounding.
 # A single calibrated constant; widened only if a LEGIT invoice needs it.
 TOLERANCE = 0.02
-
-# --- Grand-total anchors (lower-cased; matched as substrings of a text line) ----
-# We deliberately do NOT re-derive the totals-block identity (HT + VAT = TTC) from
-# the visible text: that check false-positives on legitimate invoices carrying a
-# document-level charge (shipping/handling) or deduction (prepaid deposit,
-# "net a payer") between the subtotal and the total, because the visible
-# "subtotal/net" is the pre-charge goods total, not the taxable base. Only the
-# XML carries the true post-charge TaxBasisTotalAmount, so the internal identity
-# is checked THERE (charge-robust). Here we extract just the prominent visible
-# total, used ONLY for the XML cross-check (set membership, which tolerates the
-# deposit case). See the design spec's "Deferred" note (VAT-rate consistency is
-# the charge-immune way to revive a visible-text check later).
-_GRAND_ANCHORS = (
-    "total ttc", "montant ttc", "total \u00e0 payer", "total a payer", "net \u00e0 payer",
-    "net a payer", "amount due", "grand total", "gesamtbetrag", "bruttobetrag",
-    "total", "montant total",
-)
-
-# A line that carries one of these NET/subtotal markers is NOT the grand total,
-# even if it also contains the greedy bare "total" anchor ("Total HT",
-# "Sous-total", "Nettobetrag"). Disqualifying them keeps the grand-total
-# extraction from collapsing to "ambiguous" on every invoice that shows a
-# subtotal line alongside the total.
-_NOT_GRAND_MARKERS = (
-    "total ht", "montant ht", "sous-total", "sous total", "subtotal",
-    "net amount", "nettobetrag", "zwischensumme",
-    # German document-level charge / allowance sums ("Gesamtbetrag der
-    # Zuschläge"): they start with the grand-total word but are not the total.
-    "zuschläge", "abschläge",
-)
-
-
-def _label_re(label: str) -> re.Pattern:
-    """Pattern finding `label` whatever the space between its words.
-
-    Some generators space words so widely that a visual row reads
-    "Gesamtbetrag   der   Zuschläge": a plain substring test would miss it.
-
-    Example:
-        >>> bool(_label_re("total ttc").search("TOTAL   TTC   120,00"))
-        True
-    """
-    return re.compile(r"\s+".join(re.escape(w) for w in label.split()), re.I)
-
-
-_GRAND_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS)
-# The two anchors that say nothing about WHICH total. They are trusted only
-# when the label says no more than that: "Total remise" (the
-# discounts) and "TVA totale" (the VAT sum) are not the grand total.
-_BARE_ANCHORS = ("total", "montant total")
-_BARE_RES = tuple(_label_re(a) for a in _BARE_ANCHORS)
-_SPECIFIC_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS if a not in _BARE_ANCHORS)
-# Words a bare anchor may carry and still name the grand total ("Total général
-# TTC", "Total de la facture"). Any other word means another total.
-_TAX_INCLUDED_WORDS = frozenset({
-    "ttc", "with", "incl", "inc", "inkl", "including", "included",
-    "compris", "comprise", "comprises", "inclus", "incluse", "incluses",
-})
-# These name another sum (the VAT, the net) unless the label also says "tax
-# included": "Total net TTC" is the grand total, "Total net" is not.
-_TAX_OR_NET_WORDS = frozenset({"tax", "taxes", "vat", "tva", "mwst", "net"})
-_TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | {
-    "en", "de", "la", "général", "general", "amount", "facture", "invoice",
-    "toutes", "due", "dû", "à", "a", "régler", "regler", "payable",
-}
-# "T.T.C." is "TTC", not three one-letter words.
-_DOTTED_TTC_RE = re.compile(r"\bT\.\s?T\.\s?C\b", re.I)
-_NOT_GRAND_RES = tuple(_label_re(m) for m in _NOT_GRAND_MARKERS)
-# Sums the bare "total" anchor also matches, each with the words that turn it
-# back into the grand total: "Total TVA" / "Total TVA comprise", "Total remise" /
-# "Total remise déduite". Read as a second total, they would make every invoice
-# that prints them ambiguous, forged ones included.
-_OTHER_SUMS = (
-    (frozenset({"tva", "vat", "mwst", "tax", "taxes", "ht"}), _TAX_INCLUDED_WORDS),
-    (frozenset({"remise", "remises", "rabais", "ristourne", "ristournes", "escompte",
-                "escomptes", "discount", "discounts"}),
-     frozenset({"déduit", "déduite", "déduites", "après", "after", "less"})),
-)
-# Written after an amount, these qualify it: "Total 3 000,00 EUR HT". Any other
-# word is the next label.
-_AFTER_AMOUNT_WORDS = CURRENCY_WORDS | {"ht", "ttc"}
-
-# A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
-# anchored shape as overlay._AMOUNT_RE (rejects date fragments via the trailing
-# lookahead), tolerant of NBSP/narrow-NBSP thousands separators. A rate
-# ("TVA 20,00 %") is not an amount.
-_LINE_AMOUNT_RE = re.compile("(?<!\\d)\\d[\\d\\s.,]*[.,]\\d{2}(?![.,]?\\d|\\s*%)")
-
-
-# What payslip.visual_lines puts between two columns of the same visual row.
-_COLUMN_GAP = "   "
-# A minus sign glued to the amount: "-120,00", "-€120.00" (hyphen, true minus,
-# en dash). A detached one ("Total TTC - 120,00") is a separator, not a sign.
-_MINUS_BEFORE_RE = re.compile("[-\u2212\u2013][\u20ac$\u00a3]?$")
-# Same, written after the amount as some German software does: "120,00-".
-_MINUS_AFTER_RE = re.compile("[-\u2212\u2013](?!\\s?\\d)")
-
-
-def _signed_amount(cell: str) -> float | None:
-    """First amount of one table cell, with its minus sign, or None.
-
-    Example:
-        >>> _signed_amount("-233,47 €"), _signed_amount("8,79-")
-        (-233.47, -8.79)
-    """
-    m = _LINE_AMOUNT_RE.search(cell)
-    value = money_value(m.group(0)) if m else None
-    if value is None:
-        return None
-    negative = (_MINUS_BEFORE_RE.search(cell[:m.start()])
-                or _MINUS_AFTER_RE.match(cell, m.end()))
-    return round(-value if negative else value, 2)
-
-
-def _amount_after_label(remainder: str) -> float | None:
-    """The one amount belonging to a label, given the rest of its row, or None.
-
-    A visual row can run through several table columns, so the row is read cell
-    by cell and dropped (None) whenever the amount could be something else.
-
-    Examples:
-        >>> _amount_after_label(" :   3 600,00 EUR")
-        3600.0
-        >>> _amount_after_label("   3 600,00   dont TVA   600,00")  # next label: stop
-        3600.0
-        >>> _amount_after_label("   100,00   20,00   120,00") is None  # net, VAT, gross
-        True
-        >>> _amount_after_label("   3   600,00") is None  # 3 600,00, or 3 items?
-        True
-    """
-    cells = remainder.split(_COLUMN_GAP)
-    values = set()
-    for i, cell in enumerate(cells):
-        words = re.findall(r"[^\W\d_]+", cell)
-        # The first cell is the end of the label itself ("Total TTC en euros").
-        if i > 0 and any(w.casefold() not in CURRENCY_WORDS for w in words):
-            break  # another column's label: what follows belongs to it
-        value = _signed_amount(cell)
-        if value is None:
-            continue
-        if (i > 0 and re.match(r"\d{3}(?!\d)", cell)
-                and re.search(r"(?<!\d)\d{1,3}$", cells[i - 1])):
-            return None  # maybe one number cut at its thousands separator
-        values.add(value)
-    return values.pop() if len(values) == 1 else None
-
-
-def _is_plain_total_label(row: str) -> bool:
-    """True when a table row's label can be trusted to name the grand total.
-
-    Examples:
-        >>> _is_plain_total_label("Total   3 600,00 EUR")
-        True
-        >>> _is_plain_total_label("Total général T.T.C.   3 600,00")
-        True
-        >>> _is_plain_total_label("Total remise TTC   50,00")
-        False
-        >>> _is_plain_total_label("TVA totale   600,00")
-        False
-    """
-    row = _DOTTED_TTC_RE.sub("TTC", row)
-    if _names_amount_to_pay(row):
-        return True
-    for match in (a.search(row) for a in _BARE_RES):
-        if not match:
-            continue
-        # Only the anchor's own table cell is its label.
-        before = row[:match.start()].split(_COLUMN_GAP)[-1]
-        after = row[match.end():].split(_COLUMN_GAP)[0]
-        words = {w.casefold() for w in re.findall(r"[^\W\d_]+", f"{before} {after}")}
-        if not words <= _TOTAL_LABEL_WORDS:
-            continue  # "Total remise", "TVA totale": another total
-        if words & _TAX_OR_NET_WORDS and not words & _TAX_INCLUDED_WORDS:
-            continue  # "Total facture TVA", "Total net"
-        return True
-    return False
-
-
-def _label_segments(row: str) -> list[str]:
-    """Cut a line into one piece per label and its amount.
-
-    One line can carry several totals side by side. Read as a whole, only one
-    of them would count, and a net total or a discount would hide the grand
-    total. A new piece starts at the first word after an amount.
-
-    Examples:
-        >>> _label_segments("Total HT : 3 000,00   Total TTC : 3 600,00")
-        ['Total HT : 3 000,00', 'Total TTC : 3 600,00']
-        >>> _label_segments("Gesamtbetrag   der   Abschläge   12,00 EUR")
-        ['Gesamtbetrag   der   Abschläge   12,00 EUR']
-    """
-    amount_ends = [m.end() for m in _LINE_AMOUNT_RE.finditer(row)]
-    pieces, start, read = [], 0, 0         # `read`: amounts already in a piece
-    for word in re.finditer(r"[^\W\d_]+", row):
-        if word.group().casefold() in _AFTER_AMOUNT_WORDS:
-            continue
-        if read < len(amount_ends) and amount_ends[read] <= word.start():
-            pieces.append(row[start:word.start()].strip())
-            start = word.start()
-            while read < len(amount_ends) and amount_ends[read] <= start:
-                read += 1
-    return [*pieces, row[start:].strip()]
-
-
-def _names_amount_to_pay(row: str) -> bool:
-    """True when the label says WHICH total it is: "Total TTC", "Net à payer"."""
-    return any(a.search(_DOTTED_TTC_RE.sub("TTC", row)) for a in _SPECIFIC_RES)
-
-
-def _names_another_sum(piece: str) -> bool:
-    """True for the label of a net, VAT, discount or allowance sum.
-
-    Examples:
-        >>> _names_another_sum("Montant total de la TVA : 600,00")
-        True
-        >>> _names_another_sum("Total TVA comprise : 3 600,00")
-        False
-        >>> _names_another_sum("Total remise déduite : 3 600,00")
-        False
-    """
-    if any(m.search(piece) for m in _NOT_GRAND_RES):
-        return True
-    if _names_amount_to_pay(piece):
-        return False
-    words = {w.casefold() for w in re.findall(r"[^\W\d_]+", _DOTTED_TTC_RE.sub("TTC", piece))}
-    return any(words & names and not words & exceptions for names, exceptions in _OTHER_SUMS)
-
-
-def _grand_total_candidates(text: str, accepts=None) -> set:
-    """Distinct amounts carrying a grand-total label (the value sits to the right
-    of its label). `accepts` = a stricter test the label must also pass
-    (_is_plain_total_label, _names_amount_to_pay)."""
-    out = set()
-    for piece in (p for line in (text or "").splitlines() for p in _label_segments(line)):
-        ends = [m.end() for m in (a.search(piece) for a in _GRAND_RES) if m]
-        if not ends or _names_another_sum(piece) or (accepts and not accepts(piece)):
-            continue
-        value = _amount_after_label(piece[max(ends):])
-        if value is not None:
-            out.add(value)
-    return out
-
-
-def find_visible_grand_total(text: str):
-    """The unambiguous visible grand total (TTC / amount due), or None.
-
-    None when no grand-total label is found OR when grand-labeled lines disagree
-    (ambiguous) -- in both cases the XML cross-check must stay silent rather than
-    guess. Used only to feed the cross-check.
-
-    Examples:
-        >>> find_visible_grand_total("Total HT 100,00\\nTVA 20,00\\nTotal TTC 120,00")
-        120.0
-    """
-    cands = _grand_total_candidates(text)
-    return next(iter(cands)) if len(cands) == 1 else None
-
-
-def read_visible_total(file_path: str, text: str,
-                       totals: dict | None = None) -> tuple[float | None, bool]:
-    """The visible grand total to compare with the XML, and whether to doubt it.
-
-    Invoices often print "TOTAL TTC :" and its value in two table columns.
-    PyMuPDF's plain text puts each cell on its own line, so the label has no
-    amount next to it; the visual rows put the two back together. Both readings
-    are used: the plain text also reads files whose rows cannot be rebuilt
-    (rotated pages, for instance).
-
-    A page can print several totals, one of them forged, or one of them an
-    honest section sum. Against the XML (`totals`), three outcomes:
-
-      every total agrees          -> (total, False): confirmed
-      the only total disagrees    -> (total, False): contradicted
-      some agree, some do not     -> (None, True): doubt, nothing is concluded
-
-    In a doubt, one case is still a contradiction: the plain text shows a label
-    that can only be the amount to pay ("Total TTC"), and it disagrees.
-
-    Returns:
-        (total, doubt). `total` is None when nothing was read or in a doubt.
-        `doubt` = the page contradicts itself: no other match, the IBAN's for
-        instance, may then count in the document's favour.
-
-    Example:
-        Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
-        baseline -> (3600.0, False), where the plain text alone reads nothing.
-    """
-    def contradicts(value: float) -> bool:
-        return cross_check(value, totals) is not None
-
-    rows = "\n".join(visual_lines(file_path) or [])
-    inline = _grand_total_candidates(text)
-    every = inline | _grand_total_candidates(rows)
-    # The totals to trust: those whose label names the grand total, else any
-    # inline one ("Total commande : 120,00").
-    named = (_grand_total_candidates(text, _is_plain_total_label)
-             | _grand_total_candidates(rows, _is_plain_total_label)) or inline
-
-    wrong = {value for value in every if contradicts(value)}
-    if not wrong:
-        return next(iter(named), None), False
-    if wrong == every and len(named) == 1:
-        return next(iter(named)), False
-    to_pay = _grand_total_candidates(text, _names_amount_to_pay)
-    if len(to_pay) == 1 and inline <= wrong:
-        return next(iter(to_pay)), False
-    return None, True
 
 
 # =============================================================================
@@ -474,8 +163,9 @@ def _extract_einvoice_xml(file_path: str) -> bytes | None:
 
 def xml_totals(xml_bytes: bytes | None) -> dict | None:
     """Parse the document-level monetary summation into
-    {basis, tax, grand, due, totals, credit_note} (floats; `totals` = the
-    membership set for the cross-check; `credit_note` = bool). None if the XML is
+    {basis, tax, grand, due, totals, sums, credit_note} (floats; `totals` = the
+    membership set for the cross-check; `sums` = every amount of the block, the
+    VAT and the discounts included; `credit_note` = bool). None if the XML is
     malformed or has no summation block.
 
     Understands both EN 16931 syntaxes: CII (Factur-X/ZUGFeRD/XRechnung) and
@@ -514,12 +204,24 @@ def xml_totals(xml_bytes: bytes | None) -> dict | None:
     # Membership set for the cross-check: every legitimate "total" a document
     # might display prominently (grand, amount-due, net basis).
     out["totals"] = {round(out[k], 2) for k in ("grand", "due", "basis") if k in out}
+    out["sums"] = _child_amounts(summation)
     out["credit_note"] = _is_credit_note(root)
     return out
 
 
+def _child_amounts(block) -> set[float]:
+    """Every amount directly inside an XML block, unreadable ones skipped."""
+    amounts = set()
+    for child in block:
+        try:
+            amounts.add(round(float((child.text or "").strip()), 2))
+        except ValueError:
+            pass
+    return amounts
+
+
 def _ubl_totals(root) -> dict | None:
-    """UBL LegalMonetaryTotal → the same {basis, tax, grand, due, totals,
+    """UBL LegalMonetaryTotal → the same {basis, tax, grand, due, totals, sums,
     credit_note} dict the CII path produces, so every downstream check works
     unchanged.
 
@@ -583,6 +285,7 @@ def _ubl_totals(root) -> dict | None:
         return None  # without a grand total there is nothing to check
     out.setdefault("due", out["grand"])
     out["totals"] = {round(out[k], 2) for k in ("grand", "due", "basis") if k in out}
+    out["sums"] = _child_amounts(lmt) | distinct_amounts
     out["credit_note"] = _is_credit_note(root)
     return out
 
@@ -764,10 +467,11 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
             checked_anything = True
             # The prominent visible grand total feeds this cross-check only, so
             # the page is not read again for files without an e-invoice XML
-            # (the visible-text identity check was removed, see _GRAND_ANCHORS).
+            # (the visible-text identity check was removed, see visible_total.py).
             try:
                 visible_grand, doubt = read_visible_total(
-                    pdf_data.file_path, text, totals)
+                    pdf_data.file_path, text,
+                    lambda value: cross_check(value, totals) is not None, totals["sums"])
             except Exception as exc:
                 logger.warning("arithmetic: visible-total extraction failed: %s", exc)
                 confidence = min(confidence, 0.5)
