@@ -137,6 +137,9 @@ FLAG_THEME_MAP: dict[str, str] = {
     "ARITH_XML_INTERNAL_INCONSISTENT": "tampering",
     "ARITH_XML_VISIBLE_MISMATCH": "tampering",
     "ARITH_IBAN_MISMATCH": "tampering",
+    "ARITH_VISIBLE_TOTALS_MISMATCH": "tampering",
+    "ARITH_VISIBLE_VAT_RATE_MISMATCH": "tampering",
+    "ARITH_VISIBLE_LINES_MISMATCH": "tampering",
     "ARITH_XML_CONSISTENT": "tampering",       # genuine-direction; bullets skip it
 
     # tampering: payslip figures that contradict each other
@@ -688,6 +691,19 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"after it was issued, which erases the traces an edit leaves."
     ),
     "PROVENANCE_WRITER_UNVERIFIED": _writer_unverified_en,
+    "ARITH_VISIBLE_TOTALS_MISMATCH": lambda f: (
+        f"The invoice does not add up: {f.details['net']:,.2f} before tax plus "
+        f"{f.details['vat']:,.2f} of VAT gives {f.details['expected']:,.2f}, but the total "
+        f"shown is {f.details['gross']:,.2f}."
+    ),
+    "ARITH_VISIBLE_VAT_RATE_MISMATCH": lambda f: (
+        f"The VAT is wrong: {f.details['rate']:g}% of {f.details['net']:,.2f} is "
+        f"{f.details['expected']:,.2f}, but the invoice shows {f.details['vat']:,.2f}."
+    ),
+    "ARITH_VISIBLE_LINES_MISMATCH": lambda f: (
+        f"The lines of the invoice add up to {f.details['lines']:,.2f}, but the total before "
+        f"tax shown is {f.details['net']:,.2f}."
+    ),
     "ARITH_IBAN_MISMATCH": lambda f: (
         f"The bank account shown on the page (IBAN "
         f"{', '.join(f.details.get('visible_ibans', []))}) does not match the "
@@ -1415,6 +1431,19 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"que laisse une retouche."
     ),
     "PROVENANCE_WRITER_UNVERIFIED": _writer_unverified_fr,
+    "ARITH_VISIBLE_TOTALS_MISMATCH": lambda f: (
+        f"La facture ne tombe pas juste : {_eur_fr(f.details['net'])} hors taxes plus "
+        f"{_eur_fr(f.details['vat'])} de TVA donne {_eur_fr(f.details['expected'])}, mais le "
+        f"total affiché est {_eur_fr(f.details['gross'])}."
+    ),
+    "ARITH_VISIBLE_VAT_RATE_MISMATCH": lambda f: (
+        f"La TVA est fausse : {str(f.details['rate']).removesuffix('.0').replace('.', ',')} % de {_eur_fr(f.details['net'])} donne "
+        f"{_eur_fr(f.details['expected'])}, mais la facture affiche {_eur_fr(f.details['vat'])}."
+    ),
+    "ARITH_VISIBLE_LINES_MISMATCH": lambda f: (
+        f"Les lignes de la facture font {_eur_fr(f.details['lines'])} au total, mais le total "
+        f"hors taxes affiché est {_eur_fr(f.details['net'])}."
+    ),
     "ARITH_IBAN_MISMATCH": lambda f: (
         f"Le compte bancaire indiqué sur la page (IBAN "
         f"{', '.join(f.details.get('visible_ibans', []))}) ne correspond pas au "
