@@ -56,6 +56,28 @@ def test_a_broken_list_does_not_hide_the_rest_of_the_page(broken):
     assert [name for name, _kind in page_fonts(doc, page).values()] == ["Helvetica"]
 
 
+def test_names_that_are_not_utf8_text():
+    amount = b"BT /F\xcb 9 Tf (9 200,00) Tj ET"
+    doc, page = _with_forms({0: ("/Font<</F#CB @1>>", amount), 1: ("", b"")}, " /N Do")
+    font = page.get_xobjects()[0][0] + 1
+    doc.update_object(font, "<</Type/Font/Subtype/TrueType/BaseFont/ABCDEF+#CB#CE#CC#E5>>")
+    assert page_fonts(doc, page)[font][0].startswith("ABCDEF+")
+    assert (font, b"9 200,00") in text_operations(doc, page)
+
+
+def test_a_font_list_shared_by_many_forms_is_walked_once():
+    doc, page = _with_forms({n: ("", b"") for n in range(1_000)}, "")
+    shared, first = doc.get_new_xref(), page.get_xobjects()[0][0]
+    doc.update_object(shared, "<<" + "".join(f"/F{n} {first} 0 R" for n in range(100_000)) + ">>")
+    for n in range(1_000):
+        doc.xref_set_key(first + n, "Resources", f"<</Font {shared} 0 R>>")
+    doc.xref_set_key(first, "Resources", f"<</Font {shared} 0 R/XObject<<"
+                     + "".join(f"/N{n} {first + n} 0 R" for n in range(1, 1_000)) + ">>>>")
+    start = time.monotonic()
+    page_fonts(doc, page)
+    assert time.monotonic() - start < 2
+
+
 def test_text_of_a_form_drawn_again_and_again_is_bounded():
     text = b"BT /helv 9 Tf (" + b"1" * 100_000 + b") Tj ET"
     doc, page = _with_forms({0: ("/XObject<</N @0>>", (text + b" /N Do ") * 3)}, " /N Do" * 50)
