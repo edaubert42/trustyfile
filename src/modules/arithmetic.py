@@ -103,8 +103,8 @@ def _label_re(label: str) -> re.Pattern:
 
 
 _GRAND_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS)
-# The two anchors that say nothing about WHICH total. On a rebuilt table row
-# they count only when the label says no more than that: "Total remise" (the
+# The two anchors that say nothing about WHICH total. They are trusted only
+# when the label says no more than that: "Total remise" (the
 # discounts) and "TVA totale" (the VAT sum) are not the grand total.
 _BARE_ANCHORS = ("total", "montant total")
 _BARE_RES = tuple(_label_re(a) for a in _BARE_ANCHORS)
@@ -246,16 +246,16 @@ def _label_segments(row: str) -> list[str]:
     return [_COLUMN_GAP.join(cells) for cells in pieces]
 
 
-def _grand_total_candidates(text: str, table: bool = False) -> set:
+def _grand_total_candidates(text: str, strict: bool = False) -> set:
     """Distinct amounts on lines carrying a grand-total label (the value sits to
-    the right of its label on an invoice row). `table` = the lines are pieces of
-    rebuilt table rows, where a bare "total" must be the whole label."""
+    the right of its label on an invoice row). `strict` = the label must name
+    the grand total and nothing else (see _is_plain_total_label)."""
     out = set()
     for raw in (text or "").splitlines():
         if any(m.search(raw) for m in _NOT_GRAND_RES):
             continue  # a net, VAT or allowance line, never the grand total
         ends = [m.end() for m in (a.search(raw) for a in _GRAND_RES) if m]
-        if not ends or (table and not _is_plain_total_label(raw)):
+        if not ends or (strict and not _is_plain_total_label(raw)):
             continue
         value = _amount_after_label(raw[max(ends):])
         if value is not None:
@@ -288,23 +288,34 @@ def read_visible_grand_total(file_path: str, text: str,
     text still counts: it reads files whose rows cannot be rebuilt (rotated
     pages, for instance) and labels the rows reject.
 
-    When the two readings show different totals, one of them may be the forged
-    one. The plain text may then contradict the XML (`totals`), as it always
-    could, but nothing may confirm it.
+    Only a label that names the grand total counts ("Total TTC", "Total"). When
+    there is none, a looser plain-text line does ("Total commande : 120,00").
+
+    One of several totals may be the forged one, so a doubt never confirms the
+    XML (`totals`):
+      - two grand totals disagree: the plain-text one may contradict the XML;
+      - a looser line contradicts the XML: it may be a forged total or an
+        honest discount ("Total remise : 50,00"), so nothing is concluded.
 
     Example:
         Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
         baseline -> 3600.0, where the plain text alone gives None.
     """
+    def contradicts(value: float) -> bool:
+        return cross_check(value, totals) is not None
+
     pieces = [piece for row in visual_lines(file_path) or [] for piece in _label_segments(row)]
-    plain = _grand_total_candidates(text)
-    candidates = _grand_total_candidates("\n".join(pieces), table=True) | plain
-    if len(candidates) == 1:
-        return next(iter(candidates))
-    if len(plain) == 1:
-        value = next(iter(plain))
-        if cross_check(value, totals) is not None:
-            return value
+    plain = _grand_total_candidates(text, strict=True)
+    found = _grand_total_candidates("\n".join(pieces), strict=True) | plain
+    if not found:
+        return find_visible_grand_total(text)
+
+    if len(found) == 1:
+        value = next(iter(found))
+        doubt = any(contradicts(other) for other in _grand_total_candidates(text) - found)
+        return value if contradicts(value) or not doubt else None
+    if len(plain) == 1 and contradicts(value := next(iter(plain))):
+        return value
     return None
 
 
