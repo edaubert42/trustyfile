@@ -56,6 +56,11 @@ def test_allowances_on_top_of_the_gross_are_honest(line):
     assert _flags(line, net="2 450,00", paid="2 267,14") == []
 
 
+@pytest.mark.parametrize("line", ["Versement mobilité   60,00", "Versement transport   60,00"])
+def test_employer_transport_tax_hides_nothing(line):
+    assert _flags(line, net="3 400,00", paid="3 217,14") == ["PAYSLIP_NET_EXCEEDS_GROSS"]
+
+
 def test_month_above_the_year_so_far():
     assert _flags("Cumul annuel net imposable   2 012,35") == ["PAYSLIP_TAXABLE_EXCEEDS_CUMUL"]
 
