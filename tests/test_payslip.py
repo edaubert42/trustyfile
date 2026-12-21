@@ -115,7 +115,8 @@ def test_edited_net_paid_is_flagged():
 
 
 def test_edited_net_before_tax_is_flagged():
-    assert _codes(before_tax="Net à payer avant impôt sur le revenu   3 000,00") == ["PAYSLIP_NET_MISMATCH"]
+    assert _codes(before_tax="Net à payer avant impôt sur le revenu   3 000,00") == [
+        "PAYSLIP_NET_MISMATCH", "PAYSLIP_GROSS_CONTRIB_MISMATCH"]
 
 
 def test_edited_withholding_amount_is_flagged_on_the_rate_not_twice():

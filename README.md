@@ -83,7 +83,7 @@ flowchart LR
 | arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); bank statements: operations vs totals vs balances |
 | forensics | Error-level analysis (ELA) of page renders |
 | identity | MRZ check digits on ID documents (conditional) |
-| payslip | Net paid = net before tax − withholding tax, tax = base × rate, bank transfer = net paid, payment date vs pay period (conditional: payslips) |
+| payslip | Net paid = net before tax − withholding tax, tax = base × rate, bank transfer = net paid, net vs gross and contributions, month vs year so far, payment date vs pay period (conditional: payslips) |
 | twod_doc | French 2D-Doc barcodes vs visible text, ECDSA signature checked offline against bundled certificates (needs libdmtx) |
 
 **Also:**
