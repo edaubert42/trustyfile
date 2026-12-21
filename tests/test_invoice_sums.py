@@ -59,6 +59,8 @@ def test_other_layouts_are_read(net, vat, gross):
     {"between": ["Éco-participation   2,00 EUR"], "gross": "Total TTC   1 202,00 EUR"},
     {"between": ["Shipping   15.00"], "gross": "Total TTC   1 215,00 EUR"},
     {"between": ["Frais de port   15 €"], "gross": "Total TTC   1 215,00 EUR"},
+    {"between": ["Frais de port   12,5 €"], "gross": "Total TTC   1 212,50 EUR"},
+    {"between": ["Frais de port   15.- CHF"], "gross": "Total TTC   1 215,00 EUR"},
     {"between": ["Frais de port   €15"], "gross": "Total TTC   1 215,00 EUR"},
     {"between": ["Éco-participation   2"], "gross": "Total TTC   1 202,00 EUR"},
     {"between": ["Rabais commercial 10 %"], "vat": "TVA 20 %   180,00", "gross": "Total TTC   1 080,00"},
@@ -130,6 +132,7 @@ def test_header_numbers_do_not_hide_a_forged_net(row):
 
 
 @pytest.mark.parametrize("row", [
+    "Port   12,5 €", "Port   15.- CHF", "Port   CHF 15.-", "Remise   −200", "Vis   10   1,250 €   12,500 €",
     "Remise   -200", "Forfait   2000   20 %", "Forfait   2000 HT", "Forfait   2000,-", "Forfait   62,5",
     "Pompe réf. ABC   2000", "Forfait n° 3   2000", "Forfait client   2000", "Prestation octobre   2000", "Remise   2000",
 ])
