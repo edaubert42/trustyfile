@@ -140,6 +140,9 @@ FLAG_THEME_MAP: dict[str, str] = {
     "PAYSLIP_NET_MISMATCH": "tampering",
     "PAYSLIP_PAS_RATE_MISMATCH": "tampering",
     "PAYSLIP_TRANSFER_MISMATCH": "tampering",
+    "PAYSLIP_NET_EXCEEDS_GROSS": "tampering",
+    "PAYSLIP_GROSS_CONTRIB_MISMATCH": "tampering",
+    "PAYSLIP_TAXABLE_EXCEEDS_CUMUL": "tampering",
     "ARITH_BANK_TOTALS_MISMATCH": "tampering",
     "ARITH_BANK_BALANCE_MISMATCH": "tampering",
     "CONTENT_AMOUNT_WORDS_MISMATCH": "tampering",
@@ -698,6 +701,19 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"The amount written in words ({f.details['words']:,.2f}) is not the one "
         + (f"in figures next to it ({f.details['figures']:,.2f})."
            if f.details['figures'] is not None else "in figures: no figure in the document matches it.")
+    ),
+    "PAYSLIP_NET_EXCEEDS_GROSS": lambda f: (
+        f"The net before tax ({f.details['net_before_tax']:,.2f}) is higher than the gross "
+        f"pay ({f.details['gross']:,.2f})."
+    ),
+    "PAYSLIP_GROSS_CONTRIB_MISMATCH": lambda f: (
+        f"Gross pay ({f.details['gross']:,.2f}) minus contributions "
+        f"({f.details['contributions']:,.2f}) gives {f.details['expected']:,.2f}, but the net "
+        f"before tax shown is {f.details['net_before_tax']:,.2f}."
+    ),
+    "PAYSLIP_TAXABLE_EXCEEDS_CUMUL": lambda f: (
+        f"The taxable net of the month ({f.details['taxable_net']:,.2f}) is higher than the "
+        f"total since January ({f.details['taxable_cumul']:,.2f})."
     ),
     "PAYSLIP_TRANSFER_MISMATCH": lambda f: (
         f"The payslip announces a bank transfer of {f.details['transfer']:,.2f}, but the net "
@@ -1394,6 +1410,19 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"Le montant écrit en lettres ({_eur_fr(f.details['words'])}) n'est pas celui "
         + (f"écrit en chiffres à côté ({_eur_fr(f.details['figures'])})."
            if f.details['figures'] is not None else "écrit en chiffres : aucun montant du document n'y correspond.")
+    ),
+    "PAYSLIP_NET_EXCEEDS_GROSS": lambda f: (
+        f"Le net avant impôt ({_eur_fr(f.details['net_before_tax'])}) dépasse le salaire "
+        f"brut ({_eur_fr(f.details['gross'])})."
+    ),
+    "PAYSLIP_GROSS_CONTRIB_MISMATCH": lambda f: (
+        f"Le salaire brut ({_eur_fr(f.details['gross'])}) moins les cotisations "
+        f"({_eur_fr(f.details['contributions'])}) donne {_eur_fr(f.details['expected'])}, mais "
+        f"le net avant impôt affiché est {_eur_fr(f.details['net_before_tax'])}."
+    ),
+    "PAYSLIP_TAXABLE_EXCEEDS_CUMUL": lambda f: (
+        f"Le net imposable du mois ({_eur_fr(f.details['taxable_net'])}) dépasse le cumul "
+        f"depuis janvier ({_eur_fr(f.details['taxable_cumul'])})."
     ),
     "PAYSLIP_TRANSFER_MISMATCH": lambda f: (
         f"Le bulletin annonce un virement de {_eur_fr(f.details['transfer'])}, mais le net "

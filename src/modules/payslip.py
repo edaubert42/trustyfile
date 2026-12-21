@@ -7,7 +7,7 @@ which French law fixes since the 2019 withholding-tax reform (prélèvement à
 la source, "PAS"). A forger who edits the net pay to look richer rarely
 redoes every dependent figure.
 
-Four checks, each run ONLY when every number it needs is read without
+Seven checks, each run ONLY when every number it needs is read without
 ambiguity (one value per label, on the label's own line). Anything unclear
 is skipped, never guessed: a skipped check is silence, a wrong guess would be
 a false positive on an honest applicant, the worst outcome for this tool.
@@ -16,6 +16,12 @@ a false positive on an honest applicant, the worst outcome for this tool.
   PAYSLIP_PAS_RATE_MISMATCH   PAS amount  !=  PAS base x PAS rate
   PAYSLIP_TRANSFER_MISMATCH   bank transfer  !=  net paid
   PAYSLIP_PAID_BEFORE_PERIOD  payment date  <  first day of the pay period
+  PAYSLIP_NET_EXCEEDS_GROSS   net before tax  >  gross pay
+  PAYSLIP_GROSS_CONTRIB_MISMATCH  net before tax  !=  gross - contributions
+  PAYSLIP_TAXABLE_EXCEEDS_CUMUL   taxable net of the month  >  of the year so far
+
+The last three catch a forger who raises "net before tax" and "net paid" by the
+same sum: the withholding tax still adds up, the top of the payslip does not.
 
 Example (the identity behind PAYSLIP_NET_MISMATCH):
     Net à payer avant impôt sur le revenu   2 400,00
@@ -63,6 +69,22 @@ _NET_PAID_LABELS = ("net paye", "net a payer")
 # The PAS base is, by law, the taxable net ("net imposable" / "net fiscal").
 _TAXABLE_NET_LABELS = ("net imposable", "net fiscal")
 
+# A year-to-date line is read apart: "Cumul annuel net imposable".
+_YEAR_TO_DATE_WORDS = ("cumul", "annuel")
+_TAXABLE_CUMUL_LABELS = (
+    "cumul annuel net imposable", "cumul annuel du net imposable", "cumul net imposable",
+    "cumul du net imposable", "cumul imposable", "net imposable cumule", "net imposable annuel",
+    "cumul annuel net fiscal", "cumul net fiscal",
+)
+_GROSS_LABELS = ("salaire brut", "remuneration brute", "total brut", "brut mensuel")
+_CONTRIBUTION_LABELS = (
+    "total des cotisations salariales", "total cotisations salariales",
+    "total des cotisations et contributions salariales",
+    "total des retenues salariales", "total retenues salariales",
+)
+# A net this much above the gross cannot come from a rounding or a small line.
+_NET_OVER_GROSS = 1.05
+
 # Lines between "net before tax" and "net paid" that legitimately change the
 # identity: an advance already paid this month, a garnishment, a loan
 # repayment... When the payslip mentions one, the net check is skipped: the
@@ -72,6 +94,17 @@ _ADJUSTMENT_WORDS = (
     "regularisation", "retenue sur net", "titres-restaurant", "titre restaurant",
     "tickets restaurant", "ticket restaurant",
 )
+
+# Money paid on top of the gross, or an earlier month corrected: the net may then
+# honestly exceed gross - contributions. Searched anywhere on the payslip.
+_CORRECTION_WORDS = ("regularisation", "rappel")
+_ADDITION_WORDS = _CORRECTION_WORDS + (
+    "frais", "transport", "indemnit", "prime", "rembours", "avantage", "deplacement",
+    "panier", "non soumis", "interessement", "participation", "ijss", "subrogation",
+    "activite partielle", "teletravail",
+)
+# Contributions counted apart, which the printed total may or may not include.
+_CONTRIBUTION_DETAILS = ("csg", "crds", "mutuelle", "prevoyance", "exoneration")
 
 # "Virement de 2 313,14 EUR sur votre compte bancaire": words allowed around the
 # amount of the transfer line, on top of _FILLER_WORDS.
@@ -183,13 +216,13 @@ def _remainders(lines: list[str], labels: tuple[str, ...], exclude: tuple[str, .
     return found
 
 
-def _single_value(remainders: list[str]) -> float | None:
+def _single_value(remainders: list[str], extra: frozenset[str] = frozenset()) -> float | None:
     """The one amount these label lines agree on, else None (ambiguous).
 
     Each line must carry exactly ONE amount after its label (a second one
     may be a yearly cumulative column, and we cannot tell which is which)
     and nothing but filler words. Several lines are fine if they all print
-    the same value (summary box + table).
+    the same value (summary box + table). extra: see _only_filler_words.
 
     Example:
         >>> _single_value([" 2 232,00", " en euros 2 232,00"])
@@ -200,12 +233,17 @@ def _single_value(remainders: list[str]) -> float | None:
     values = set()
     for remainder in remainders:
         amounts = line_amounts(remainder)
-        if len(amounts) != 1 or not _only_filler_words(remainder):
+        if len(amounts) != 1 or not _only_filler_words(remainder, extra):
             return None
         values.add(abs(amounts[0]))
     if len(values) != 1:
         return None
     return values.pop()
+
+
+def _taxable_net(lines: list[str]) -> float | None:
+    """The taxable net of the month, year-to-date lines left aside."""
+    return _single_value(_remainders(lines, _TAXABLE_NET_LABELS, exclude=_YEAR_TO_DATE_WORDS))
 
 
 def read_pas_line(lines: list[str]) -> dict | None:
@@ -241,7 +279,7 @@ def read_pas_line(lines: list[str]) -> dict | None:
     if len(amounts) != 2 or len(rates) != 1:
         return None
 
-    taxable_net = _single_value(_remainders(lines, _TAXABLE_NET_LABELS))
+    taxable_net = _taxable_net(lines)
     if taxable_net is None:
         return None
     first, second = amounts
@@ -338,6 +376,74 @@ def check_transfer(lines: list[str], full_text_norm: str) -> Flag | None:
         message=(f"The payslip announces a bank transfer of {transfer:.2f} "
                  f"for a net pay of {net_paid:.2f}."),
         details={"transfer": transfer, "net_paid": net_paid},
+    )
+
+
+def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
+    """The net before tax against the gross pay. At most one flag: both compare
+    the same figures.
+
+    PAYSLIP_NET_EXCEEDS_GROSS: the net is above the gross. Skipped when the
+    payslip mentions money paid on top of it (expenses, bonus, benefits...).
+    PAYSLIP_GROSS_CONTRIB_MISMATCH: gross - contributions is not the net. Also
+    skipped when contributions are detailed apart (CSG, health cover...).
+
+    Example:
+        gross 3 200,00, contributions 704,00, net before tax 3 496,00
+        -> Flag(critical, PAYSLIP_NET_EXCEEDS_GROSS)
+    """
+    if any(word in full_text_norm for word in _ADDITION_WORDS):
+        return None
+    before_tax = _single_value(_remainders(lines, _BEFORE_TAX_LABELS))
+    # "Salaire brut de base" leaves out the overtime: not the gross pay.
+    gross = _single_value(
+        _remainders(lines, _GROSS_LABELS, exclude=_YEAR_TO_DATE_WORDS + ("base", "horaire", "imposable")),
+        extra=frozenset({"mensuel", "total"}))
+    if before_tax is None or not gross:
+        return None
+    if before_tax > gross * _NET_OVER_GROSS:
+        return Flag(
+            severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
+            code="PAYSLIP_NET_EXCEEDS_GROSS",
+            message=f"Net before tax ({before_tax:.2f}) is above the gross pay ({gross:.2f}).",
+            details={"net_before_tax": before_tax, "gross": gross},
+        )
+
+    contributions = _single_value(_remainders(lines, _CONTRIBUTION_LABELS))
+    if contributions is None or any(
+            word in full_text_norm for word in _ADJUSTMENT_WORDS + _CONTRIBUTION_DETAILS):
+        return None
+    expected = round(gross - contributions, 2)
+    if abs(expected - before_tax) <= TOLERANCE:
+        return None
+    return Flag(
+        severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
+        code="PAYSLIP_GROSS_CONTRIB_MISMATCH",
+        message=(f"Gross pay ({gross:.2f}) minus the employee's contributions "
+                 f"({contributions:.2f}) is {expected:.2f}, not the net before tax "
+                 f"shown ({before_tax:.2f})."),
+        details={"gross": gross, "contributions": contributions,
+                 "net_before_tax": before_tax, "expected": expected},
+    )
+
+
+def check_taxable_cumul(lines: list[str], full_text_norm: str) -> Flag | None:
+    """PAYSLIP_TAXABLE_EXCEEDS_CUMUL: one month cannot exceed the year so far.
+
+    Skipped when an earlier month is corrected on this payslip.
+    """
+    if any(word in full_text_norm for word in _CORRECTION_WORDS):
+        return None
+    month = _taxable_net(lines)
+    year = _single_value(_remainders(lines, _TAXABLE_CUMUL_LABELS, exclude=("precedent", "anterieur")))
+    if not month or not year or month <= year + TOLERANCE:
+        return None
+    return Flag(
+        severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
+        code="PAYSLIP_TAXABLE_EXCEEDS_CUMUL",
+        message=(f"The taxable net of the month ({month:.2f}) is above the total of the "
+                 f"year so far ({year:.2f})."),
+        details={"taxable_net": month, "taxable_cumul": year},
     )
 
 
@@ -445,6 +551,8 @@ def analyze_payslip(pdf_data) -> ModuleResult:
         for check in (lambda: check_net(lines, full_text_norm, pas),
                       lambda: check_pas_rate(pas),
                       lambda: check_transfer(lines, full_text_norm),
+                      lambda: check_gross(lines, full_text_norm),
+                      lambda: check_taxable_cumul(lines, full_text_norm),
                       lambda: check_paid_before_period(full_text_norm)):
             flag = check()
             if flag is not None:
