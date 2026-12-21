@@ -63,7 +63,8 @@ _CLOSING_FORMULA = re.compile(
 # What may be the rest of a sum: on the same line any number or "et"; on the next
 # one only a number of cents ("50 cts"), because "150,00" is something else.
 _MORE_ON_THE_LINE = re.compile(rf" ?,? ?(?:et\b|\d|{_WORD}\b)")
-_CENTS_NEXT_LINE = re.compile(rf"\s*,?\s*(?:et\s+)?(?:\d{{1,2}}|{_NUMBER_WORDS})\s*c(?:en)?ts?\b")
+_CENTS_NEXT_LINE = re.compile(rf"\s*,?\s*(?:et\s+)?(?:[\do]{{1,2}}|{_NUMBER_WORDS})\s*c(?:en)?ts?\b")
+_AMOUNT_NEXT_LINE = re.compile(r"\s*\d[\d .]*[.,]\d{2}\b")
 _ANY_FIGURES = re.compile(_FIGURES)
 
 
@@ -140,17 +141,32 @@ def _may_go_on(after: str) -> bool:
     """
     if _MORE_ON_THE_LINE.match(after) or _CENTS_NEXT_LINE.match(after):
         return True
+    if _AMOUNT_NEXT_LINE.match(after):
+        return False
     # The same misread by an OCR: "el 5O cemtimes". Every word up to "centimes"
-    # must look like a number: "Montants arrondis au centime" is something else.
-    after_a_number = False
-    for word in re.findall(r"\w+", after[:80].replace("rn", "m"))[:6]:
-        if word in ("ct", "cts") or get_close_matches(word, ("centimes", "centime"), cutoff=0.81):
-            return after_a_number
-        if re.search(r"\d", word) or get_close_matches(word, _VALUES, cutoff=0.6):
-            after_a_number = True
-        elif not get_close_matches(word, ("et",), cutoff=0.5):
+    # may be a number: "Montants arrondis au centime" is something else.
+    for position, word in enumerate(re.findall(r"\w+", after[:80].replace("rn", "m"))[:6]):
+        if get_close_matches(word, ("centimes", "centime"), cutoff=0.81):
+            return position > 0
+        if not _may_be_a_number(word):
             return False
     return False
+
+
+def _may_be_a_number(word: str) -> bool:
+    """True for a number, an "et", or what an OCR makes of them.
+
+    Example:
+        >>> [_may_be_a_number(word) for word in ("50", "5o", "cinquamte", "dlx", "so", "ct")]
+        [True, True, True, True, True, True]
+        >>> [_may_be_a_number(word) for word in ("montant", "arrondis", "au", "en")]
+        [False, False, False, False]
+    """
+    if re.search(r"\d", word):
+        return True
+    if len(word) <= 2:
+        return word not in ("au", "en", "le", "la", "du", "de")
+    return bool(get_close_matches(word, _VALUES, cutoff=0.6 if len(word) == 3 else 0.75))
 
 
 def _flag(match: re.Match, words: Decimal, figures: Decimal | None) -> Flag:
