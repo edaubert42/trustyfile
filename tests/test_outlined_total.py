@@ -119,15 +119,53 @@ def _comb_boxes(stroke=None, fill=None, radius=None):
     return draw
 
 
+def _comb_frames(page):
+    """Rounded boxes whose border is itself a filled shape: outside, then hole."""
+    shape = page.new_shape()
+    for i in range(4):
+        for inset in (0, 0.5):
+            shape.draw_rect(fitz.Rect(460 + 8 * i + inset, 392 + inset,
+                                      466 + 8 * i - inset, 400 - inset), radius=0.2)
+    shape.finish(color=None, fill=(0, 0, 0), even_odd=True)
+    shape.commit()
+
+
 @pytest.mark.parametrize("draw", [
     _comb_boxes(stroke=(0, 0, 0)),
     _comb_boxes(stroke=(0, 0, 0), radius=0.2),
     _comb_boxes(stroke=(0, 0, 0), fill=(1, 1, 1)),
     _comb_boxes(fill=(1, 1, 1)),
     _comb_boxes(fill=(0.9, 0.9, 0.9)),
-], ids=["stroked", "stroked rounded", "white with border", "white", "grey"])
+    _comb_boxes(fill=(0.9, 0.9, 0.9), radius=0.2),
+    _comb_boxes(stroke=(0, 0, 0), fill=(1, 1, 1), radius=0.2),
+    _comb_boxes(fill=(0.9, 0.9, 0.9), radius=0.5),
+    _comb_frames,
+], ids=["stroked", "stroked rounded", "white with border", "white", "grey",
+        "grey rounded", "white rounded with border", "grey pill", "rounded frame"])
 def test_blank_comb_boxes_are_silent(tmp_path, draw):
     assert _flags(_invoice(tmp_path, draw=draw)) == []
+
+
+def _same_digit(corners):
+    """The same digit four times; `corners` are fractions of its width and height."""
+    def draw(page):
+        shape = page.new_shape()
+        for i in range(4):
+            points = [fitz.Point(460 + 6 * i + 4 * x, 392.5 + 7.5 * y) for x, y in corners]
+            shape.draw_polyline(points + points[:1])
+        shape.finish(fill=(0, 0, 0), color=None)
+        shape.commit()
+    return draw
+
+
+@pytest.mark.parametrize("draw", [
+    _draw_number("0000"),
+    _same_digit([(0.5, 0), (1, 0), (1, 1), (0.6, 1), (0.6, 0.3), (0, 0.3), (0, 0.2)]),
+    _same_digit([(0, 0), (1, 0), (1, 0.15), (0.5, 1), (0.25, 1), (0.7, 0.15), (0, 0.15)]),
+], ids=["zeros", "ones", "sevens"])
+def test_same_sized_digits_are_not_blank_boxes(tmp_path, draw):
+    """A drawn "0,00" or "777" is a row of equal shapes too, but not of boxes."""
+    assert len(_flags(_invoice(tmp_path, draw=draw))) == 1
 
 
 @pytest.mark.parametrize("rotation", [90, 180, 270])

@@ -18,7 +18,9 @@ module must not import overlay back).
 """
 import re
 
+import cv2
 import fitz
+import numpy as np
 
 from src.models import Flag
 
@@ -39,40 +41,64 @@ GLYPH_MIN_WIDTH, GLYPH_MAX_WIDTH = 0.06, 0.95
 GLYPH_MAX_GAP = 0.8
 # "9,00" is the shortest amount: three digits (the comma is too small to count).
 MIN_GLYPHS = 3
+# Share of its convex hull a solid box fills, and share of its bounding box a
+# frame fills (measured on the curves' control points: an oval 0 fills 0.90).
+SOLID_MIN_FILL, FRAME_MIN_FILL = 0.97, 0.97
 
 
-def _subpaths(drawing: dict) -> list[fitz.Rect]:
-    """Bounding box of each separate outline in one drawing.
+def _subpaths(drawing: dict, matrix: fitz.Matrix) -> list[list[fitz.Point]]:
+    """Points of each separate outline in one drawing, turned by `matrix`.
 
     PyMuPDF returns everything painted by one fill operator as ONE drawing, so
     a whole outlined number is a single item list. A new outline starts where
     a segment does not continue the previous one.
 
     Example:
-        items of "10" outlined -> 3 boxes: the 1, the 0's outside, its inside
+        items of "10" outlined -> 3 outlines: the 1, the 0's outside, its inside
     """
-    boxes: list[fitz.Rect] = []
-    points: list[fitz.Point] = []
-
-    def close() -> None:
-        if points:
-            xs, ys = [p.x for p in points], [p.y for p in points]
-            boxes.append(fitz.Rect(min(xs), min(ys), max(xs), max(ys)))
-            points.clear()
-
+    outlines: list[list[fitz.Point]] = []
+    open_outline = False  # True while the next segment may continue the last one
     for item in drawing.get("items", []):
-        if item[0] == "re":
-            close()
-            boxes.append(fitz.Rect(item[1]))
-        elif item[0] == "qu":
-            close()
-            boxes.append(fitz.Rect(item[1].rect))
+        if item[0] in ("re", "qu"):
+            quad = item[1].quad if item[0] == "re" else item[1]
+            outlines.append([quad.ul, quad.ur, quad.lr, quad.ll])
+            open_outline = False
         else:  # "l" (line) and "c" (curve): (kind, start point, ..., end point)
-            if points and abs(points[-1] - item[1]) > 0.01:
-                close()
-            points.extend(item[1:])
-    close()
-    return boxes
+            if not open_outline or abs(outlines[-1][-1] - item[1]) > 0.01:
+                outlines.append([])
+            outlines[-1].extend(item[1:])
+            open_outline = True
+    return [[point * matrix for point in points] for points in outlines]
+
+
+def _bounds(points: list[fitz.Point]) -> fitz.Rect:
+    """Bounding box of an outline."""
+    xs, ys = [p.x for p in points], [p.y for p in points]
+    return fitz.Rect(min(xs), min(ys), max(xs), max(ys))
+
+
+def _is_box_shape(points: list[fitz.Point], has_hole: bool) -> bool:
+    """True when an outline is a box (square or rounded corners), not a digit.
+
+    Two facts tell them apart:
+    - a digit without a hole (1, 2, 3, 5, 7) has a notch, so it fills clearly
+      less than its convex hull. A solid box fills all of it. (A 1 drawn as a
+      bare bar does too: _is_blank_boxes needs the whole run to be boxes);
+    - a 0 is convex too, but it has a hole and round corners. A box with a hole
+      (a border painted as a filled frame) reaches into its four corners.
+
+    Example:
+        rounded grey box, no hole   -> True
+        rounded frame with its hole -> True
+        outside of a 0, with a hole -> False
+        a 7                         -> False
+    """
+    contour = np.array([(p.x, p.y) for p in points], dtype=np.float32)
+    area = cv2.contourArea(contour)
+    if has_hole:
+        bounds = _bounds(points)
+        return area >= FRAME_MIN_FILL * bounds.width * bounds.height
+    return area >= SOLID_MIN_FILL * cv2.contourArea(cv2.convexHull(contour))
 
 
 def _label_box(row: dict) -> fitz.Rect | None:
@@ -95,14 +121,16 @@ def _label_box(row: dict) -> fitz.Rect | None:
     return box
 
 
-def _is_blank_boxes(run: list[fitz.Rect], rectangles: set[tuple]) -> bool:
-    """True when a run is only same-sized plain rectangles: a form to fill in.
+def _is_blank_boxes(run: list[fitz.Rect], box_shapes: set[tuple]) -> bool:
+    """True when a run is only same-sized empty boxes: a form to fill in.
+
+    `box_shapes` holds the bounds of the outlines _is_box_shape accepted.
 
     Example:
         four white boxes of 6 x 8 pt -> True
         a "1" bar followed by two ovals -> False
     """
-    return (all(tuple(box) in rectangles for box in run)
+    return (all(tuple(box) in box_shapes for box in run)
             and max(b.width for b in run) - min(b.width for b in run) < 0.5
             and max(b.height for b in run) - min(b.height for b in run) < 0.5)
 
@@ -129,20 +157,25 @@ def _drawn_number(label: fitz.Rect, drawings: list[dict],
     `matrix` is the page's rotation matrix; `label` is already in that space.
     """
     height = label.height
-    shapes, rectangles = [], set()
+    shapes, box_shapes = [], set()
     for drawing in drawings:
         # Skip the page-wide paths early: only filled shapes on this row matter.
         extent = drawing["rect"] * matrix
         if drawing.get("fill") is None or extent.y1 < label.y0 or extent.y0 > label.y1:
             continue
-        rectangles |= {
-            tuple(fitz.Rect(item[1] if item[0] == "re" else item[1].rect) * matrix)
-            for item in drawing["items"] if item[0] in ("re", "qu")}
-        for box in (subpath * matrix for subpath in _subpaths(drawing)):
-            if (box.x0 >= label.x1 and label.y0 <= (box.y0 + box.y1) / 2 <= label.y1
-                    and GLYPH_MIN_HEIGHT * height <= box.height <= GLYPH_MAX_HEIGHT * height
+        # Only the outlines on this row, right of the label, are compared below.
+        outlines = [(box, points) for points in _subpaths(drawing, matrix)
+                    if (box := _bounds(points)).x0 >= label.x1
+                    and label.y0 <= (box.y0 + box.y1) / 2 <= label.y1]
+        edges = np.array([tuple(box) for box, _ in outlines]).reshape(-1, 4)
+        for box, points in outlines:
+            if (GLYPH_MIN_HEIGHT * height <= box.height <= GLYPH_MAX_HEIGHT * height
                     and GLYPH_MIN_WIDTH * height <= box.width <= GLYPH_MAX_WIDTH * height):
                 shapes.append(box)
+                # A hole is an outline of the same drawing strictly inside this one.
+                inside = ((edges[:, :2] > tuple(box.tl)) & (edges[:, 2:] < tuple(box.br))).all(axis=1)
+                if _is_box_shape(points, bool(inside.any())):
+                    box_shapes.add(tuple(box))
 
     runs: list[list[fitz.Rect]] = []
     for box in sorted(shapes, key=lambda b: b.x0):
@@ -156,7 +189,7 @@ def _drawn_number(label: fitz.Rect, drawings: list[dict],
             runs[-1].append(fitz.Rect(box))
 
     for run in runs:
-        if len(run) >= MIN_GLYPHS and not _is_blank_boxes(run, rectangles):
+        if len(run) >= MIN_GLYPHS and not _is_blank_boxes(run, box_shapes):
             return fitz.Rect(run[0]) | run[-1]
     return None
 
