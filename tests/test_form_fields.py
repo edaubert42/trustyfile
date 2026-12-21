@@ -4,6 +4,7 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
+from src.modules.acrobat_edit import MAX_PAGES
 from src.modules.form_fields import check_form_fields, numbers, same_value
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
@@ -31,7 +32,7 @@ def _form(tmp_path, change=None, salary="16000", total="18400", **total_options)
     text, box = fitz.PDF_WIDGET_TYPE_TEXT, fitz.PDF_WIDGET_TYPE_CHECKBOX
     _widget(page, text, "salary", (260, 100, 460, 118), salary)
     _widget(page, text, "benefits", (260, 130, 460, 148), "2400")
-    _widget(page, text, "total", (260, 160, 460, 178), total, script_calc=SUM, **total_options)
+    _widget(page, text, "total", (260, 160, 460, 178), total, **{"script_calc": SUM, **total_options})
     _widget(page, box, "yes", (60, 200, 72, 212), False)
     _widget(page, box, "no", (140, 200, 152, 212), True)
     path = tmp_path / "form.pdf"
@@ -115,6 +116,60 @@ def test_total_with_an_ambiguous_field_is_not_checked(tmp_path):
     assert _codes(_form(tmp_path, change)) == []
 
 
+@pytest.mark.parametrize("script", [
+    SUM + " event.value = event.value * 1.2;",
+    "var rate = 2; " + SUM,
+])
+def test_total_with_a_script_doing_more_is_not_checked(tmp_path, script):
+    assert _codes(_form(tmp_path, total="99999", script_calc=script)) == []
+
+
+@pytest.mark.parametrize("listed", [
+    'new Array ("salary (net)", "benefits [2]")',
+    '["salary (net)", "benefits [2]"]',
+    '"salary (net), benefits [2]"',
+])
+def test_total_reads_names_with_brackets(tmp_path, listed):
+    script = f'AFSimple_Calculate("SUM", {listed});'
+
+    def rename(doc, xrefs):
+        doc.xref_set_key(xrefs["salary"], "T", fitz.get_pdf_str("salary (net)"))
+        doc.xref_set_key(xrefs["benefits"], "T", fitz.get_pdf_str("benefits [2]"))
+    assert _codes(_form(tmp_path, rename, script_calc=script)) == []
+    assert _codes(_form(tmp_path, rename, total="99999", script_calc=script)) == [
+        "STRUCT_FORM_TOTAL_MISMATCH"]
+
+
+def _group(tmp_path, total, hidden=False, extra_pages=0):
+    """A total of the group "line": "line.0" on page 1, "line.1" on the last page."""
+    doc = fitz.open()
+    for _ in range(1 + extra_pages):
+        doc.new_page()
+    text = fitz.PDF_WIDGET_TYPE_TEXT
+    _widget(doc[0], text, "line.0", (260, 100, 460, 118), "100")
+    _widget(doc[-1], text, "line.1", (260, 130, 460, 148), "20")
+    _widget(doc[0], text, "total", (260, 160, 460, 178), total,
+            script_calc='AFSimple_Calculate("SUM", new Array ("line"));')
+    if hidden:
+        page = doc[-1]
+        member, = [w.xref for w in page.widgets() if w.field_name == "line.1"]
+        doc.xref_set_key(member, "F", "2")
+    path = tmp_path / "group.pdf"
+    doc.save(path)
+    doc.close()
+    return str(path)
+
+
+def test_hidden_member_of_a_group_counts_in_the_total(tmp_path):
+    assert _codes(_group(tmp_path, "120", hidden=True)) == []
+    assert _codes(_group(tmp_path, "999", hidden=True)) == ["STRUCT_FORM_TOTAL_MISMATCH"]
+
+
+def test_group_is_not_summed_when_pages_are_not_read(tmp_path):
+    assert _codes(_group(tmp_path, "120")) == []
+    assert _codes(_group(tmp_path, "120", extra_pages=MAX_PAGES)) == []
+
+
 def test_value_longer_than_the_field_accepts(tmp_path):
     flag, = check_form_fields(_form(tmp_path, _set("benefits", "MaxLen", "3")))
     assert flag.code == "STRUCT_FORM_VALUE_TOO_LONG"
@@ -158,6 +213,10 @@ def test_overlapping_fields_are_skipped(tmp_path):
 @pytest.mark.parametrize("stored, shown, formatted, same", [
     ("6000", "16000", False, False),                 # one contains the other: still two amounts
     ("6000", "16 000,00 €", True, False),            # a format does not excuse another amount
+    ("-1234.5", "1 234,50 €", True, True),           # negative shown in red, no minus sign
+    ("-1234.5", "1 234,50 €", False, False),
+    ("1234.5", "-1 234,50 €", True, False),
+    ("-600", "1 600", True, False),
     ("Romain Girard", "Thomas Girard", False, False),
     ("1234.5", "1 234,50 €", True, True),
     ("1234.567", "1,235", True, True),               # rounded display
