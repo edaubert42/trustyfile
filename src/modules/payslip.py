@@ -323,7 +323,7 @@ def check_transfer(lines: list[str], full_text_norm: str) -> Flag | None:
     """
     if any(word in full_text_norm for word in _ADJUSTMENT_WORDS + _OTHER_PAYMENT_WORDS):
         return None
-    transfers = [r for r in _remainders(lines, _TRANSFER_LABELS) if line_amounts(r)]
+    transfers = _remainders([line for line in lines if line_amounts(line)], _TRANSFER_LABELS)
     net_paid = _single_value(_remainders(lines, _NET_PAID_LABELS, exclude=("avant", "virement")))
     # A second line, even one we do not understand, may be the rest of the pay.
     if (net_paid is None or len(transfers) != 1 or len(line_amounts(transfers[0])) != 1
