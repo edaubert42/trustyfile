@@ -798,7 +798,7 @@ class TestTwoColumnTotal:
         "Total : 4 600,00 TTC (3 000,00 HT, 600,00 TVA)",
         "Gesamtbetrag 4 600,00 EUR MwSt. 19 % : 600,00 EUR",
         "Gesamtbetrag 4 600,00 EUR (MwSt. enthalten)",
-        # A VAT sum is never above every sum of the XML: whatever the label, a total.
+        # No tax takes half of an invoice: whatever the label, a total.
         "Total TVA et port compris 4 600,00 EUR",
         "Total moins remise : 4 600,00 EUR",
         "Gesamtbetrag samt MwSt. : 4 600,00 EUR",
@@ -862,7 +862,9 @@ class TestTwoColumnTotal:
     @pytest.mark.parametrize("line", [
         "Gesamtbetrag 2 600,00 EUR (MwSt. 19 %)", "Gesamtbetrag 2 600,00 EUR (19 % MwSt.)",
         "Gesamtbetrag nach Steuern : 2 600,00", "Total after tax: 2 600,00",
-        "Total TTC 2 600,00 EUR TVA 20 %",
+        "Total TTC 2 600,00 EUR TVA 20 %", "Total 2 600,00 € + VAT", "Total 2 600,00 (ex VAT)",
+        "Gesamtbetrag nach 19 % MwSt. : 2 600,00", "Total after all taxes: 2 600,00",
+        "Total remise incluse : 2 600,00", "Total avec remise : 2 600,00",
     ])
     def test_lowered_total_next_to_a_vat_word(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
@@ -873,7 +875,7 @@ class TestTwoColumnTotal:
         "Total brut avant remise : 8 600,00",
     ])
     def test_discount_above_the_total_is_not_a_forged_total(self, tmp_path, line):
-        """8 600 less 5 000: only a VAT sum is always below the grand total."""
+        """8 600 less 5 000: a discount has no upper bound, unlike a tax."""
         rows = [("Net TTC", "", "", "3 600,00")]          # an honest total no anchor reads
         assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[line, self.IBAN])) == set()
 
@@ -932,8 +934,12 @@ def test_grand_total_line_reading(line, expected):
     ("Total 20,00 euros de TVA", "other", {20.0}),
     ("Gesamtbetrag der Umsatzsteuer nach Steuersatz : 20,00", "other", {20.0}),
     ("Gesamtbetrag nach MwSt.-Satz : 20,00", "other", {20.0}),
+    ("Total 20,00 EUR TVA 20 %", "other", {20.0}),
+    ("Total taxes et contributions : 45,00", "other", {45.0}),      # an energy bill
     ("Gesamtbetrag nach Steuern : 120,00", "to pay", {120.0}),
-    ("Total après taxes : 120,00", "total", {120.0}),
+    ("Total après taxes : 120,00", "unknown", {120.0}),
+    ("Total remises TTC : 20,00", "other", {20.0}),
+    ("Total remises, TVA incluse : 20,00", "other", {20.0}),
     ("Total Umsatzsteuer   20,00", "other", {20.0}),
     ("Gesamtbetrag einschließlich MwSt.   120,00", "to pay", {120.0}),
     ("Gesamtbetrag der Rechnung mit MwSt.   120,00", "to pay", {120.0}),
@@ -946,7 +952,7 @@ def test_grand_total_line_reading(line, expected):
     ("Total H.T. : 100,00", None, set()),       # net totals are left out
 ])
 def test_kind_of_a_total_line(line, kind, values):
-    assert {(r.kind, r.value) for r in read_totals(line)} == {(kind, value) for value in values}
+    assert {(r.kind, r.value) for r in read_totals(line, largest_sum=120.0)} == {(kind, value) for value in values}
 
 
 def test_very_long_line_is_read():
