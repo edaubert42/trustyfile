@@ -130,8 +130,8 @@ def _column_amounts(cells: list[tuple], header: dict) -> dict[str, Decimal]:
     return found
 
 
-def _balance(cells: list[tuple], header: dict) -> Decimal:
-    """A balance with its sign: negative in the debit column or if printed "-"."""
+def _balance(cells: list[tuple], header: dict) -> tuple[Decimal, str]:
+    """A balance and its column. Negative in the debit one or if printed "-"."""
     columns = _column_amounts(cells, header)
     if len(columns) != 1:
         raise _Unclear("a balance without one amount")
@@ -139,7 +139,7 @@ def _balance(cells: list[tuple], header: dict) -> Decimal:
     words = " ".join(text for text, *_ in cells)
     if "debiteur" in words and side == "credit" and amount >= 0:
         raise _Unclear("a debit balance in the credit column")
-    return -abs(amount) if side == "debit" else amount
+    return (-abs(amount) if side == "debit" else amount), side
 
 
 def _read(rows: list[list[tuple]]) -> dict | None:
@@ -150,7 +150,7 @@ def _read(rows: list[list[tuple]]) -> dict | None:
     Raises:
         _Unclear: The statement cannot be read for sure.
     """
-    header, opening, closing, totals = None, None, None, None
+    header, opening, opening_side, closing, totals = None, None, None, None, None
     sums = {"debit": Decimal(0), "credit": Decimal(0)}
     for cells in rows:
         found = _header(cells)
@@ -166,11 +166,11 @@ def _read(rows: list[list[tuple]]) -> dict | None:
         if _OPENING.search(text):
             if opening is not None:
                 raise _Unclear("two accounts")
-            opening = _balance(cells, header)
+            opening, opening_side = _balance(cells, header)
         elif _CLOSING.search(text):
             if closing is not None:
                 raise _Unclear("two accounts")
-            closing = _balance(cells, header)
+            closing, _side = _balance(cells, header)
         elif not amounts:
             continue
         elif _DATED.match(text):
@@ -184,7 +184,7 @@ def _read(rows: list[list[tuple]]) -> dict | None:
             raise _Unclear("an amount that is neither an operation nor the total")
     if not header or not totals or not any(sums.values()):
         return None
-    return {"opening": opening, "closing": closing, "sums": sums,
+    return {"opening": opening, "opening_side": opening_side, "closing": closing, "sums": sums,
             # A side without a printed total has nothing to be compared with.
             "totals": {side: totals.get(side, sums[side]) for side in sums}}
 
@@ -221,13 +221,16 @@ def check_bank_statement(file_path: str) -> list[Flag]:
     # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
     totals, opening = statement["totals"], statement["opening"]
     if opening:
-        # Some totals include the opening balance. In the debit column a sum is
-        # compared without its sign: some banks print every debit with a "-".
-        sums = statement["sums"]
-        if abs(totals["credit"] - (sums["credit"] + opening)) <= TOLERANCE:
-            totals["credit"] = sums["credit"]
-        if abs(abs(totals["debit"]) - abs(abs(sums["debit"]) - opening)) <= TOLERANCE:
-            totals["debit"] = sums["debit"]
+        # Some totals include the opening balance, printed in the same column.
+        side = statement["opening_side"]
+        operations = statement["sums"][side]
+        printed, included = totals[side], {operations + opening}
+        if side == "debit":
+            # "-836,40" is a debit of 836,40 for some banks, a reversal for others.
+            printed = abs(printed)
+            included = {abs(operations - opening)} | ({abs(operations + opening)} if operations < 0 else set())
+        if any(abs(printed - total) <= TOLERANCE for total in included):
+            totals[side] = operations
     for side, operations in statement["sums"].items():
         # Some banks print every debit with a "-", the total not always.
         gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]

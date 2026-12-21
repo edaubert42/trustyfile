@@ -212,6 +212,21 @@ def test_more_reversals_than_credits(tmp_path):
                              closing=(*CLOSING[:3], "1 300,00"))) == []
 
 
+def test_more_reversals_than_debits(tmp_path):
+    """Overdrawn by 1 500, debits 100,00 then -300,00: the account owes 1 300."""
+    operations = [("02/10/2026", "Loyer", "100,00", ""), ("05/10/2026", "Annulation loyer", "-300,00", "")]
+    assert _codes(_statement(tmp_path, operations, opening=("", "Ancien solde débiteur", "1 500,00", ""),
+                             total=("", "Total", "1 300,00", ""),
+                             closing=("", "Nouveau solde débiteur", "1 300,00", ""))) == []
+
+
+def test_opening_balance_only_counts_in_its_own_column(tmp_path):
+    """Debits raised from 500 to 1 000, the total left behind. 1 500 - 1 000 = 500 is a coincidence."""
+    path = _statement(tmp_path, [("02/10/2026", "Loyer", "1 000,00", "")], total=("", "Total", "500,00", ""),
+                      closing=(*CLOSING[:3], "500,00"))
+    assert _codes(path) == ["ARITH_BANK_TOTALS_MISMATCH"]
+
+
 @pytest.mark.parametrize("total", ["-836,40", "836,40"])
 def test_debits_printed_with_a_minus(tmp_path, total):
     operations = [(date, label, debit and f"-{debit}", credit) for date, label, debit, credit in OPERATIONS]
