@@ -56,7 +56,7 @@ from src.report import (
 )
 from src.site import chrome
 from src.site.content import SITE
-from src.site.render import head_inner, landing_head_args
+from src.site.page import head_inner, landing_head_args
 from src.summary import generate_rich_summary
 from src.web.views.twod_doc import photo_result_html, twod_pdf_panel_html
 from src.web.documents import (

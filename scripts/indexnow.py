@@ -43,7 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.site.content import SITE  # noqa: E402
-from src.site.render import sitemap_entries  # noqa: E402
+from src.site.hub import sitemap_entries  # noqa: E402
 
 # Must match public/<KEY>.txt and the Caddyfile route that serves it.
 KEY = "6c2a8b428c23f3f77b0dc6a5a4229379"

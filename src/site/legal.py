@@ -1,6 +1,6 @@
 """The legal notice and the privacy page, FR and EN, as plain data.
 
-Rendered by src/site/render.py (render_legal) into public/legal/, served by
+Rendered by src/site/legal_page.py (render_legal) into public/legal/, served by
 Caddy at the paths in chrome.LEGAL_PATHS. The publisher is a private
 individual using the anonymity LCEN art. 1-1 II allows: the host's details
 and a contact address, the identity being known to the host.

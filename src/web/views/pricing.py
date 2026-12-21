@@ -4,7 +4,7 @@ The grid was decided on 2026-12-09 and revised on 2026-12-10: the pack is
 shown with VAT (individuals buy it), the subscriptions without (businesses).
 Nothing is sold yet: no billing, no accounts, and the free tier's daily limit
 is not enforced. The page shows the prices and sends anyone who needs more
-(or an API key) to the contact address. Like the guides (src/site/content.py),
+(or an API key) to the contact address. Like the guides (src/site/guides),
 the copy lives here as data per language rather than as translation keys.
 """
 

@@ -1,0 +1,277 @@
+"""The modified pdf guide, French and English."""
+
+from src.site.content import Guide, Section
+
+FR = Guide(
+    slug="savoir-si-un-pdf-a-ete-modifie",
+    audience="method",
+    modified="2026-12-14",
+    counterpart="how-to-tell-if-a-pdf-was-modified",
+    title="Comment savoir si un PDF a été modifié : les traces à lire",
+    description=(
+        "Révisions, dates, logiciel, objets fantômes : les "
+        "traces qu'un PDF retouché garde dans le fichier, comment les lire "
+        "vous-même et les vérifier gratuitement."
+    ),
+    heading="Comment savoir si un PDF a été modifié",
+    intro=(
+        "Un PDF n'est pas une image figée : c'est un format documenté, qui "
+        "conserve beaucoup plus d'informations sur son propre passé que ce "
+        "que la page affiche. Voici ce qu'il garde, et ce qu'on peut en "
+        "déduire."
+    ),
+    key_points=[
+        (
+            "Un PDF garde la trace de ses enregistrements successifs : chaque mise "
+            "à jour incrémentale ajoute une révision au fichier, et l'état "
+            "précédent reste lisible."
+        ),
+        (
+            "Un élément supprimé dans un éditeur PDF peut rester dans le fichier "
+            "sous forme d'objet orphelin."
+        ),
+        (
+            "Les métadonnées Info et XMP divergent souvent quand un outil a "
+            "retouché le fichier, mais elles s'éditent librement et ne prouvent "
+            "rien à elles seules."
+        ),
+        (
+            "Un PDF modifié n'est pas forcément frauduleux : compression, signature "
+            "ou fusion le modifient aussi. C'est la convergence de plusieurs "
+            "indices sur une même zone qui compte."
+        ),
+    ],
+    sections=[
+        Section(
+            heading="Les révisions incrémentales",
+            paragraphs=[
+                "Quand un logiciel enregistre une modification, il peut "
+                "réécrire tout le fichier, ou bien ajouter les objets "
+                "modifiés à la fin en laissant intact ce qui précède. Le "
+                "second mode — <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">la mise à jour incrémentale</a> — est le mode par "
+                "défaut de plusieurs éditeurs, et c'est une aubaine pour "
+                "l'analyse : chaque révision est un instantané conservé.",
+                "Un fichier à trois révisions a donc été enregistré trois "
+                "fois. On peut le tronquer à la fin de la première pour "
+                "obtenir l'état d'origine, puis comparer.",
+            ],
+            bullets=[
+                "Une révision unique : le fichier n'a été écrit qu'une fois.",
+                "Plusieurs révisions <strong>avec</strong> signature "
+                "électronique : normal, la signature en ajoute une.",
+                "Plusieurs révisions <strong>sans</strong> signature sur un "
+                "document censé sortir d'une chaîne automatisée : anormal.",
+            ],
+        ),
+        Section(
+            heading="Les objets fantômes",
+            paragraphs=[
+                "Supprimer un élément dans un éditeur PDF le retire de "
+                "l'affichage, pas nécessairement du fichier. L'objet devient "
+                "orphelin : plus référencé, toujours présent. Retrouver dans "
+                "les octets un ancien montant, une ancienne adresse ou un "
+                "logo qui n'apparaît plus est un indice fort.",
+            ],
+        ),
+        Section(
+            heading="Les deux jeux de métadonnées",
+            paragraphs=[
+                "Un PDF peut porter ses métadonnées à deux endroits : le "
+                "dictionnaire <em>Info</em>, historique, et un flux "
+                "<em>XMP</em> en XML. Beaucoup d'outils mettent à jour l'un "
+                "et oublient l'autre.",
+                "Une divergence entre les deux — dates différentes, "
+                "producteurs différents — révèle un traitement par un outil "
+                "qui n'a pas nettoyé derrière lui. XMP conserve parfois un "
+                "<em>DocumentID</em> et un historique de versions plus "
+                "bavards que le champ Producer.",
+            ],
+        ),
+        Section(
+            heading="Ce que les métadonnées ne prouvent pas",
+            paragraphs=[
+                "Les champs de métadonnées sont du texte libre : n'importe "
+                "qui peut écrire le producteur de son choix. Un fraudeur "
+                "averti remet la bonne valeur après modification.",
+                "C'est pourquoi les indices <em>structurels</em> comptent "
+                "davantage : l'ordre des objets, le style de compression, la "
+                "façon dont la table de références croisées est écrite. Ces "
+                "détails-là sont produits par le code de la bibliothèque qui "
+                "a écrit le fichier, et un fraudeur ne les reproduit pas en "
+                "changeant une chaîne de caractères. Un fichier qui annonce "
+                "un producteur mais dont la structure correspond à un autre "
+                "est un cas intéressant.",
+            ],
+        ),
+        Section(
+            heading="Une modification n'est pas une fraude",
+            paragraphs=[
+                "Il faut le dire clairement : la plupart des PDF modifiés le "
+                "sont pour des raisons parfaitement banales — compression "
+                "avant envoi, ajout d'une signature, fusion de plusieurs "
+                "documents, aplatissement d'un formulaire, passage par un "
+                "outil d'archivage.",
+                "Détecter une modification ne fait donc que déplacer la "
+                "question : <em>qu'est-ce qui</em> a été modifié, et est-ce "
+                "que cela porte sur une donnée qui compte ? C'est la "
+                "conjonction de plusieurs signaux sur la même zone du "
+                "document qui fait un dossier, pas un signal isolé.",
+            ],
+        ),
+    ],
+    faq=[
+        (
+            "Comment voir si un PDF a été modifié ?",
+            "Comptez ses révisions incrémentales, comparez les dates de "
+            "création et de modification, confrontez les métadonnées Info et "
+            "XMP, et cherchez les objets orphelins. TrustyFile le fait "
+            "automatiquement et montre ce qui a changé entre les révisions.",
+        ),
+        (
+            "Peut-on retrouver la version d'origine d'un PDF modifié ?",
+            "Quand la modification a été enregistrée en mise à jour "
+            "incrémentale, oui : en tronquant le fichier à la fin de la "
+            "première révision, on obtient son état d'origine.",
+        ),
+        (
+            "Une signature électronique rend-elle un PDF suspect ?",
+            "Non. Une signature ajoute légitimement une révision. Ce sont "
+            "plusieurs révisions sans signature, sur un document censé sortir "
+            "d'une chaîne automatisée, qui méritent l'attention.",
+        ),
+    ],
+)
+
+EN = Guide(
+    slug="how-to-tell-if-a-pdf-was-modified",
+    audience="method",
+    modified="2026-12-14",
+    counterpart="savoir-si-un-pdf-a-ete-modifie",
+    title="How to Tell If a PDF Has Been Edited (Free Check)",
+    description=(
+        "Incremental revisions, dates, software, ghost objects: the traces "
+        "an edited PDF keeps inside the file, how to read them yourself, "
+        "and how to check one for free."
+    ),
+    heading="How to tell whether a PDF has been modified",
+    intro=(
+        "A PDF is not a flat image: it is a documented format that retains "
+        "far more about its own history than the visible page suggests. "
+        "Here is what it keeps, and what can be inferred from it."
+    ),
+    key_points=[
+        (
+            "A PDF keeps a record of its successive saves: every incremental update "
+            "adds a revision to the file, and the previous state stays readable."
+        ),
+        (
+            "An element deleted in a PDF editor can remain in the file as an "
+            "orphaned object."
+        ),
+        (
+            "The Info and XMP metadata often disagree when a tool has edited the "
+            "file, but both are freely editable and prove nothing on their own."
+        ),
+        (
+            "A modified PDF is not necessarily fraudulent: compression, signing or "
+            "merging also modify it. What counts is several clues converging on the "
+            "same area."
+        ),
+    ],
+    sections=[
+        Section(
+            heading="Incremental revisions",
+            paragraphs=[
+                "When software saves a change it can rewrite the whole file, "
+                "or append the changed objects to the end and leave "
+                "everything before untouched. The second mode — the "
+                "<a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">incremental update</a> — is the default in several editors, and "
+                "it is a gift for analysis: every revision is a preserved "
+                "snapshot.",
+                "A file with three revisions was saved three times. Truncate "
+                "it at the end of the first to recover the original state, "
+                "then compare.",
+            ],
+            bullets=[
+                "A single revision: the file was written once.",
+                "Several revisions <strong>with</strong> an electronic "
+                "signature: normal, signing adds one.",
+                "Several revisions <strong>without</strong> a signature on a "
+                "document supposedly produced by an automated pipeline: not "
+                "normal.",
+            ],
+        ),
+        Section(
+            heading="Ghost objects",
+            paragraphs=[
+                "Deleting an element in a PDF editor removes it from the "
+                "display, not necessarily from the file. The object becomes "
+                "orphaned: no longer referenced, still present. Finding an "
+                "old amount, an old address or a logo that no longer appears "
+                "is strong evidence.",
+            ],
+        ),
+        Section(
+            heading="The two sets of metadata",
+            paragraphs=[
+                "A PDF can carry metadata in two places: the legacy "
+                "<em>Info</em> dictionary, and an <em>XMP</em> stream in "
+                "XML. Many tools update one and forget the other.",
+                "A divergence between them — different dates, different "
+                "producers — reveals processing by a tool that did not clean "
+                "up after itself. XMP sometimes keeps a <em>DocumentID</em> "
+                "and a version history more talkative than the Producer "
+                "field.",
+            ],
+        ),
+        Section(
+            heading="What metadata does not prove",
+            paragraphs=[
+                "Metadata fields are free text: anyone can write whatever "
+                "producer they like. A well-informed forger restores the "
+                "expected value after editing.",
+                "This is why <em>structural</em> evidence matters more: "
+                "object ordering, compression style, how the cross-reference "
+                "table is written. Those details are emitted by the library "
+                "that wrote the file, and a forger does not reproduce them "
+                "by editing a string. A file announcing one producer while "
+                "its structure matches another is an interesting case.",
+            ],
+        ),
+        Section(
+            heading="Modified is not the same as fraudulent",
+            paragraphs=[
+                "This deserves saying plainly: most modified PDFs were "
+                "modified for entirely mundane reasons — compression before "
+                "sending, adding a signature, merging documents, flattening "
+                "a form, passing through an archiving tool.",
+                "Detecting a modification therefore only moves the question "
+                "along: <em>what</em> was modified, and does it touch data "
+                "that matters? Several signals converging on the same region "
+                "of the document make a case; one signal on its own does "
+                "not.",
+            ],
+        ),
+    ],
+    faq=[
+        (
+            "How do I check if a PDF has been modified?",
+            "Count its incremental revisions, compare the creation and "
+            "modification dates, check the Info metadata against the XMP "
+            "metadata, and look for orphaned objects. TrustyFile does this "
+            "automatically and shows what changed between revisions.",
+        ),
+        (
+            "Can the original version of a modified PDF be recovered?",
+            "When the change was saved as an incremental update, yes: "
+            "truncating the file at the end of the first revision gives back "
+            "its original state.",
+        ),
+        (
+            "Does a digital signature make a PDF suspicious?",
+            "No. A signature legitimately adds a revision. Several revisions "
+            "without a signature, on a document supposed to come out of an "
+            "automated system, are what deserve attention.",
+        ),
+    ],
+)
