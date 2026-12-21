@@ -165,7 +165,8 @@ a much larger effort with its own FP surface, out of scope.
   corpus-proven zero-FP.
 - Full per-line taxability parsing — the only FP-safe route to visible-text
   arithmetic (see above); large, not attempted.
-- **Position-aware visible-total extraction.** v1 uses same-row label→amount
+- **Position-aware visible-total extraction.** *Shipped 2026-12 (issue #122):
+  `read_visible_grand_total` rebuilds the visual rows. Kept for context:* v1 used same-row label→amount
   parsing, which only catches totals printed inline (`Gesamtbetrag: 571,04 €`);
   table-laid-out totals (label and amount in separate columns that `get_text`
   linearises apart) are not extracted — a coverage limit, never a false positive
