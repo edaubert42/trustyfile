@@ -17,6 +17,7 @@ How it works:
 """
 
 import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 import datefinder
@@ -275,6 +276,7 @@ DATE_CONTEXT_KEYWORDS = {
         "date facture",
         "date de facture",
         "date de la facture",
+        "date de facturation",
         "date d'émission",
         "date de vente",
         "facture du",
@@ -415,9 +417,49 @@ DATE_CONTEXT_KEYWORDS = {
 }
 
 
+# Short keywords matched as whole words: without accents, "né le" would
+# otherwise be found inside "en ligne le".
+_WHOLE_WORD_KEYWORDS = frozenset({"du", "ne le", "nee le"})
+
+
+def _fold_accents(text: str) -> str:
+    """Lowercase and strip accents: "Échéance" -> "echeance".
+
+    "dû" (owed) is dropped first: folded, it would read as the "du" of a
+    "du ... au ..." service period.
+    """
+    text = unicodedata.normalize("NFC", text.lower())
+    text = re.sub(r"\bdû\b", " ", text)
+    return "".join(ch for ch in unicodedata.normalize("NFKD", text)
+                   if not unicodedata.combining(ch))
+
+
+def _longest_keyword_type(folded: str) -> str | None:
+    """Date type of the longest keyword found in an accent-folded text."""
+    all_matches = []
+
+    for date_type, keywords in DATE_CONTEXT_KEYWORDS.items():
+        for keyword in keywords:
+            key = _fold_accents(keyword)
+            if key in _WHOLE_WORD_KEYWORDS:
+                found = re.search(rf"\b{key}\b", folded) is not None
+            else:
+                found = key in folded
+            if found:
+                all_matches.append((len(key), date_type))
+
+    if not all_matches:
+        return None
+    # Longest first; on a tie, the order of DATE_CONTEXT_KEYWORDS decides
+    return max(all_matches, key=lambda m: m[0])[1]
+
+
 def identify_date_type(context: str) -> str | None:
     """
     Try to identify what a date represents based on surrounding text.
+
+    The date's own line (the last one of the context) is read first, the
+    line above only when it names nothing. Accents are ignored.
 
     We check longer phrases first to avoid false matches.
     For example, "date de la commande" should match "order" not "invoice"
@@ -439,30 +481,15 @@ def identify_date_type(context: str) -> str | None:
         >>> identify_date_type("Paris, le 06/01/2024")
         "document"
     """
-    context_lower = context.lower()
-
     # Special case: City + ", le" pattern → establishment date
     # Matches: "Paris, le", "À Lyon, le", "Fait à Marseille, le"
     # A capitalized word (city) followed by ", le" right before the date
     if re.search(r"[A-ZÀ-Ü][a-zà-ÿ]+,\s*le\s*$", context.rstrip()):
         return "document"
 
-    # Sort keywords by length (longest first) to match specific phrases before generic ones
-    # This prevents "date" from matching before "date de commande"
-    all_matches = []
-
-    for date_type, keywords in DATE_CONTEXT_KEYWORDS.items():
-        for keyword in keywords:
-            if keyword in context_lower:
-                # Store: (keyword length, date_type, keyword)
-                all_matches.append((len(keyword), date_type, keyword))
-
-    if all_matches:
-        # Sort by keyword length descending, pick the longest match
-        all_matches.sort(key=lambda x: x[0], reverse=True)
-        return all_matches[0][1]
-
-    return None
+    last_line = context.rstrip().split("\n")[-1]
+    return (_longest_keyword_type(_fold_accents(last_line))
+            or _longest_keyword_type(_fold_accents(context)))
 
 
 def _has_own_date_label(text: str, source_text: str) -> bool:
@@ -767,12 +794,14 @@ def check_date_logic(dates: list[ExtractedDate]) -> list[Flag]:
 
     # Check: Due date vs Invoice date
     # Due date should not be before invoice date
+    # One flag per document: several early due dates are one contradiction,
+    # and each extra critical flag would add weight.
     if invoice_dates and due_dates:
         invoice_date = invoice_dates[0].date
         for dd in due_dates:
             if dd.date < invoice_date - timedelta(days=1):
                 flags.append(Flag(
-                    severity="high",
+                    severity="critical",  # SOFT: alone it means REVIEW
                     code="CONTENT_ANACHRONISM_DUE",
                     message=f"Due date ({dd.date.strftime('%Y-%m-%d')}) is before invoice date ({invoice_date.strftime('%Y-%m-%d')})",
                     details={
@@ -780,6 +809,7 @@ def check_date_logic(dates: list[ExtractedDate]) -> list[Flag]:
                         "due_date": dd.date.isoformat(),
                     }
                 ))
+                break
 
     # Check: Order date vs Invoice date
     # Order should be before or same as invoice
@@ -2183,6 +2213,8 @@ def check_legal_mentions(text: str) -> list[Flag]:
     _party_roles = ("fournisseur", "vendeur", "émetteur", "emetteur", "prestataire",
                     "client", "acheteur", "destinataire", "preneur")
     if vats and (sirets or sirens):
+        # A footer repeated on every page is one contradiction, flagged once
+        seen_pairs = set()
         for line in text.splitlines():
             line_vat_sirens = {
                 vat[4:] for vat, is_valid, _ in extract_french_vat(line) if is_valid
@@ -2197,9 +2229,11 @@ def check_legal_mentions(text: str) -> list[Flag]:
             } | {
                 siren for siren, is_valid, _ in extract_siren(line) if is_valid
             }
-            if line_doc_sirens and not line_vat_sirens & line_doc_sirens:
+            pair = (frozenset(line_vat_sirens), frozenset(line_doc_sirens))
+            if line_doc_sirens and not line_vat_sirens & line_doc_sirens and pair not in seen_pairs:
+                seen_pairs.add(pair)
                 flags.append(Flag(
-                    severity="high",  # SOFT: pairing is a layout heuristic, not arithmetic
+                    severity="critical",  # SOFT: pairing is a layout heuristic, not arithmetic
                     code="CONTENT_SIREN_VAT_MISMATCH",
                     message="SIREN in VAT number doesn't match the SIRET/SIREN printed on the same line",
                     details={

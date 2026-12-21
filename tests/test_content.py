@@ -1071,7 +1071,7 @@ class TestCheckLegalMentions:
         flags = check_legal_mentions(text)
         mismatch = [f for f in flags if f.code == "CONTENT_SIREN_VAT_MISMATCH"]
         assert len(mismatch) == 1
-        assert mismatch[0].severity == "high"  # SOFT — no longer a hard cap
+        assert mismatch[0].severity == "critical"  # SOFT — no hard cap
 
     def test_siren_vat_two_party_invoice_not_flagged(self):
         """Verified audit FP: seller SIRET + buyer VAT on separate lines is a
