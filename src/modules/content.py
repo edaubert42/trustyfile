@@ -2233,7 +2233,8 @@ _BUYER_LABEL = re.compile(
     r"|(?:bill(?:ed)?|invoiced?|sold|ship)[ \t]+to|(?:billing|invoice|shipping|delivery)[ \t]+address"
     r"|adresse[ \t]+de[ \t]+(?:facturation|livraison)|kunde|rechnungsempf[äa]nger|rechnung[ \t]+an"
     r"|rechnungsadresse|lieferadresse)\b"
-    r"(?![ \t:-]*(?:(?:n[°ºo]|num[ée]ro|r[ée]f\w*|id|code|number)[ \t.:#]*)?[\w./-]*\d[\w./-]*[ \t]*$)",
+    r"(?![ \t:-]*(?:(?:n[°ºo]|num[ée]ro|r[ée]f(?:[ée]rence)?|id|code|number)[ \t.:#]*(?:$|[\w./-]*\d)"
+    r"|[\w./-]*\d[\w./-]*[ \t]*$))",
     re.IGNORECASE | re.MULTILINE)
 # How far under "Client :" its address and its company numbers can go.
 _BUYER_BLOCK = 250
