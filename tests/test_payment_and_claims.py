@@ -83,10 +83,28 @@ def test_page_against_the_payment_code(text, expected):
     ("2026 200,00", True), ("15/10/2026 200,00", True), ("15.10.2026 200,00", True),
     ("15/10/26 200,00", True), ("15.10.26 200,00", True), ("12:30 200,00", True), ("2,50 200,00", True),
     ("..........200,00", True), ("200 TTC", True), ("€200.", True), ("200 net", True), ("200,50", False),
+    ("4\u2009200,00", False), ("200,-", True), ("....200.", True), ("200.\u2013", True), ("1\u2009234\u2009200,00", False),
 ])
 def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
     flags = check_payment_qr([(0, _payload(amount="EUR200.00"))], f"Total TTC {total} EUR\nIBAN : {IBAN}")
     assert (not flags) is printed
+
+
+@pytest.mark.parametrize("amount, page", [
+    ("20", "TVA 20 % : 700,00\nTotal TTC 4 200,00"),
+    ("15", "Le 15/10/2026\nTotal TTC 4 200,00"),
+    ("2026", "Le 15/10/2026\nTotal TTC 4 200,00"),
+    ("30", "Payable sous 30 jours\nTotal TTC 4 200,00"),
+])
+def test_a_rate_or_a_date_is_not_the_amount(amount, page):
+    flags = check_payment_qr([(0, _payload(amount=f"EUR{amount}.00"))], f"{page} EUR\nIBAN : {IBAN}")
+    assert _codes(flags) == ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]
+
+
+def test_thin_spaces_and_copies_of_the_code():
+    codes = [(0, _payload()), (1, _payload())]
+    assert check_payment_qr(codes, f"Total TTC 1\u2009200,00 EUR\nIBAN : {IBAN}") == []
+    assert _codes(check_payment_qr(codes, f"Total TTC 1 200,00 EUR\nIBAN : {OTHER}")) == ["VISUAL_QR_EPC_IBAN_MISMATCH"]
 
 
 def test_code_that_leaves_the_amount_open():
@@ -109,9 +127,13 @@ def test_real_qr_code_of_an_edited_invoice(tmp_path):
 ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautaire : FR03552081317\n"
 
 
-@pytest.mark.parametrize("above", ["", "Service client : 01 23 45 67 89\n", "N° client : C-1042\n", "Client : 1042\n"])
-def test_french_company_paid_abroad(above):
-    flag, = check_foreign_iban(above + ISSUER + f"TVA de 20 %\nIBAN : {LITHUANIA}")
+@pytest.mark.parametrize("above", [
+    "", "Service client : 01 23 45 67 89\n", "N° client : C-1042\n", "Client : 1042\n", "Client n° 1042\n",
+    "Client : C-1042\n",
+])
+@pytest.mark.parametrize("vat", ["TVA de 20 %\n", "TVA incluse, "])
+def test_french_company_paid_abroad(above, vat):
+    flag, = check_foreign_iban(above + ISSUER + f"{vat}IBAN : {LITHUANIA}")
     assert flag.code == "CONTENT_FOREIGN_IBAN_FR_ISSUER"
     assert flag.severity == "medium"
     assert flag.details["iban"] == LITHUANIA.replace(" ", "")
@@ -120,6 +142,8 @@ def test_french_company_paid_abroad(above):
 @pytest.mark.parametrize("text", [
     ISSUER + f"IBAN : {IBAN}",
     ISSUER + f"IBAN : {IBAN}\nor {LITHUANIA}",
+    ISSUER + f"IBAN : {LITHUANIA} ou {IBAN}",
+    ISSUER + f"{LITHUANIA} {IBAN}",
     ISSUER,
     f"TVA intracommunautaire : FR03552081317\nIBAN : {LITHUANIA}",              # no SIRET: a buyer
     f"SIRET : 552 081 317 00018\nIBAN : {LITHUANIA}",
@@ -129,6 +153,8 @@ def test_french_company_paid_abroad(above):
     f"Muster AG, CHE-123.456.789 MWST\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Acme Inc, New York\nBill to:\n{ISSUER}IBAN : {LITHUANIA}",
+    f"Acme Inc, New York\nBilling address\n{ISSUER}IBAN : {LITHUANIA}",
+    f"Acme Inc, New York\nClient : Novalis\n{ISSUER}IBAN : {LITHUANIA}",
 ])
 def test_foreign_iban_is_silent(text):
     assert check_foreign_iban(text) == []
@@ -152,6 +178,8 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Signé électroniquement par E\N{COMBINING ACUTE ACCENT}. Martin (signature qualifiée eIDAS)",
     "Votre facture\nSigné électroniquement par Jean\nDupont (signature qualifiée\nEIDAS)",
     "This document was digitally signed with a qualified certificate",
+    "Document signé électroniquement (signature qualifiée eIDAS)\nMerci de votre confiance",
+    "Facture signée électroniquement, certificat délivré par X\nConditions acceptées par le client",
 ])
 def test_signature_claims(text):
     assert find_signature_claim(text)
@@ -170,6 +198,7 @@ def test_signature_claims(text):
     "Signé électroniquement par É. Martin. Une signature qualifiée est possible sur demande.",
     "Signé électroniquement par A. Martin\nLe règlement eIDAS définit la signature qualifiée",
     "Le contrat peut être\nsigné électroniquement (eIDAS)",
+    "Document signé électroniquement\nMerci de votre confiance, signature qualifiée sur demande",
 ])
 def test_rules_and_plain_mentions_are_not_claims(text):
     assert find_signature_claim(text) is None

@@ -2226,11 +2226,15 @@ _FOREIGN_ISSUER = re.compile(
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
     r"[ .]?[A-Z]?\d{2}[\d. ]{4}"
     r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|(?:\+|\b00)(?:41|423|44|47)[ (]")
-# At the start of its line: "Service client" and "N° client" name nobody.
+# At the start of its line: "Service client" and "N° client" name nobody, nor does a
+# customer number ("Client n° 1042", "Client : C-1042").
 _BUYER_LABEL = re.compile(
     r"^[ \t]*(?:client|customer|buyer|acheteur|destinataire|factur[ée]e?[ \t]+[àa]|adress[ée]e?[ \t]+[àa]"
-    r"|(?:bill(?:ed)?|invoiced?|sold|ship)[ \t]+to|kunde|rechnungsempf[äa]nger|rechnung[ \t]+an)\b"
-    r"(?!\s*:?\s*\d)", re.IGNORECASE | re.MULTILINE)
+    r"|(?:bill(?:ed)?|invoiced?|sold|ship)[ \t]+to|(?:billing|invoice|shipping|delivery)[ \t]+address"
+    r"|adresse[ \t]+de[ \t]+(?:facturation|livraison)|kunde|rechnungsempf[äa]nger|rechnung[ \t]+an"
+    r"|rechnungsadresse|lieferadresse)\b"
+    r"(?![ \t:]*(?:(?:n[°ºo]|num[ée]ro|r[ée]f|id|code|number)(?![a-zà-ÿ])|[\w./-]*\d[\w./-]*[ \t]*$))",
+    re.IGNORECASE | re.MULTILINE)
 # How far under "Client :" its address and its company numbers can go.
 _BUYER_BLOCK = 250
 
@@ -2265,7 +2269,11 @@ def check_foreign_iban(text: str) -> list[Flag]:
     """
     ibans = visible_ibans(text)
     abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
-    if not abroad or len(abroad) < len(ibans) or _FOREIGN_ISSUER.search(text):
+    if not abroad or len(abroad) < len(ibans):
+        return []
+    # "TVA incluse, IBAN : LT68 3250..." is no Lithuanian VAT number.
+    accounts = "|".join(r"\s?".join(iban) for iban in ibans)
+    if _FOREIGN_ISSUER.search(re.sub(accounts, "", text, flags=re.I)):
         return []
     sirens = {siret[:9] for siret, valid, _ in extract_siret(text)
               if valid and not _is_the_buyers(siret, text)}
