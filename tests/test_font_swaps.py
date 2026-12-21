@@ -7,8 +7,8 @@ import pytest
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.digit_shapes import digit_drawing, reads_as_another
 from src.modules.font_swaps import (
-    MAIN_FONT_MIN_OPERATIONS, MAX_CMAP_BYTES, _string_bytes, _text_operations,
-    find_font_swaps, parse_to_unicode,
+    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES, _string_bytes,
+    _text_operations, find_font_swaps, parse_to_unicode,
 )
 from src.modules.fonts import analyze_fonts
 from src.scoring import create_analysis_result
@@ -214,6 +214,33 @@ def test_amount_in_a_second_copy_of_the_font(tmp_path):
     assert _band(path) != "LOW"
 
 
+def test_earlier_small_copies_do_not_hide_the_amount(tmp_path):
+    """60 more copies of the font, two letters each, drawn before the amount."""
+    doc = fitz.open(_two_copies_pdf(tmp_path))
+    page = doc[0]
+    main = page.get_fonts()[0][0]
+    owner, path = page.xref, ""         # where the page's list of fonts is written
+    for key in ("Resources", "Font"):
+        kind, value = doc.xref_get_key(owner, path + key)
+        owner, path = (int(value.split()[0]), "") if kind == "xref" else (owner, f"{path}{key}/")
+    drawn = b""
+    for i in range(60):
+        copy = doc.get_new_xref()
+        doc.update_object(copy, doc.xref_object(main))
+        doc.xref_set_key(copy, "ToUnicode", "null")
+        _declare(doc, copy, "1 beginbfrange <0000> <FFFF> <0000> endbfrange")
+        doc.xref_set_key(owner, f"{path}D{i}", f"{copy} 0 R")
+        drawn += b"BT /D%d 9 Tf 1 0 0 1 60 %d Tm <00410042> Tj ET " % (i, 20 + 5 * i)
+    first = page.get_contents()[0]
+    doc.update_stream(first, drawn + doc.xref_stream(first))
+    path = tmp_path / "decoys.pdf"
+    doc.save(path)
+
+    assert len(fitz.open(path)[0].get_fonts()) == 62
+    flag, = [f for f in find_font_swaps(str(path)) if f.code == SUBSET]
+    assert [hit["text"] for hit in flag.details["hits"]] == ["9 450,00 EUR"]
+
+
 @pytest.mark.parametrize("change", [
     {"patch": "Merci de votre confiance"},                      # not an amount
     {"main_lines": MAIN_FONT_MIN_OPERATIONS - 1},               # no main font
@@ -279,9 +306,18 @@ def test_string_bytes():
 
 def test_parse_to_unicode_skips_ligatures_and_bounds_ranges():
     table = parse_to_unicode(b"beginbfchar <01> <00660069> <02> <0031> endbfchar "
-                             b"beginbfrange <0000> <FFFFFFFF> <0041> endbfrange")
+                             b"beginbfrange <0000> <FFFFFFFF> <0041> endbfrange",
+                             {2, 3, 0xFFFF})
     assert table[2] == "C"          # the last declaration wins, as in readers
-    assert len(table) <= 0x10000
+    assert table == {2: "C", 3: "D"}        # FFFF would be past the last character
+    assert parse_to_unicode(b"beginbfchar <01> <00660069> endbfchar", {1}) == {}
+
+
+def test_parse_to_unicode_reads_past_large_ranges():
+    """Ranges that cover every code do not hide the declarations after them."""
+    cmap = (b"beginbfrange " + b"<0000> <FFFF> <0041> " * 50 + b"endbfrange "
+            b"beginbfrange <0003> <0004> [<0031> <0032>] endbfrange")
+    assert parse_to_unicode(cmap, {3, 4}) == {3: "1", 4: "2"}
 
 
 @pytest.mark.parametrize("cmap", [
@@ -294,7 +330,7 @@ def test_parse_to_unicode_work_is_bounded(cmap):
     """A crafted table of at most MAX_CMAP_BYTES cannot hang the analysis."""
     assert len(cmap) <= MAX_CMAP_BYTES
     start = time.process_time()
-    parse_to_unicode(cmap)
+    parse_to_unicode(cmap, range(MAX_AMOUNT_CODES))
     assert time.process_time() - start < 5
 
 
