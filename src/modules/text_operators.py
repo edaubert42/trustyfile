@@ -76,14 +76,18 @@ def _read_names(doc: "fitz.Document", owner: int, kind: str,
     if place not in known:
         if not place[1]:
             value = doc.xref_object(place[0], compressed=True)
-        known[place] = {name_bytes(name.encode()): int(xref)
+        known[place] = {name_bytes(name): int(xref)
                         for name, xref in _NAMED_REFERENCE.findall(value)}
     return known[place]
 
 
-def name_bytes(name: bytes) -> bytes:
-    """What a name written in a PDF stands for, without its slash: b"Fm#31" -> b"Fm1"."""
-    return re.sub(rb"#([0-9A-Fa-f]{2})", lambda code: bytes.fromhex(code[1].decode()), name)
+def name_bytes(name: str) -> bytes:
+    """What a name written in a PDF stands for, without its slash: "Fm#31" -> b"Fm1".
+
+    A name can hold any byte, not only UTF-8 text.
+    """
+    return re.sub(rb"#([0-9A-Fa-f]{2})", lambda code: bytes.fromhex(code[1].decode()),
+                  name.encode("utf-8", "surrogateescape"))
 
 
 _ESCAPES = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
@@ -119,12 +123,15 @@ def page_fonts(doc: "fitz.Document", page: "fitz.Page") -> dict[int, tuple[str, 
         {12: ("ABCDEF+Arial", "Type0")}
     """
     known: dict = {}
+    owners = (resources_owner(doc, page.xref), *page_form_xrefs(doc, page))
+    lists = [resource_names(doc, owner, "Font", known) for owner in owners if owner]
     fonts = {}
-    for owner in (resources_owner(doc, page.xref), *page_form_xrefs(doc, page)):
-        for xref in resource_names(doc, owner, "Font", known).values() if owner else ():
+    for names in {id(names): names for names in lists}.values():        # a shared list, once
+        for xref in names.values():
             if xref not in fonts and 0 < xref < doc.xref_length():
-                fonts[xref] = tuple(name_bytes(doc.xref_get_key(xref, key)[1].encode()).decode("utf-8", "replace").lstrip("/")
-                                    for key in ("BaseFont", "Subtype"))
+                fonts[xref] = tuple(
+                    name_bytes(doc.xref_get_key(xref, key)[1].lstrip("/")).decode("utf-8", "replace")
+                    for key in ("BaseFont", "Subtype"))
     return fonts
 
 
@@ -140,7 +147,7 @@ def text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperati
     known: dict = {}
 
     def find(kind: str, token: bytes, owner: int) -> int | None:
-        name = name_bytes(token[1:])
+        name = name_bytes(token[1:].decode("utf-8", "surrogateescape"))
         for lister in (owner, page_owner):
             if lister and name in (names := resource_names(doc, lister, kind, known)):
                 return names[name]
