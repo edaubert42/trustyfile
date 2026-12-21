@@ -12,14 +12,20 @@ under ~1900 passes, easy to read as "all green".
   Only the `corpus` job of CI, which has the corpus, sets it.
 - TRUSTYFILE_SHARD=<index>/<count> keeps one part of the tests (0/3, 1/3, 2/3
   together are the whole suite): CI runs the corpus gates on several runners.
+
+Work on an upload runs in this process during the tests, not in a child
+(see `work_in_this_process`).
 """
 
 from __future__ import annotations
 
 import os
+import pickle
 from pathlib import Path
 
 import pytest
+
+from src.web import limited
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 REQUIRE_ENV = "TRUSTYFILE_REQUIRE_CORPUS"
@@ -75,3 +81,18 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
         f"Green here does not clear a detection change. Rerun with the corpus and {REQUIRE_ENV}=1.",
         red=True,
     )
+
+
+@pytest.fixture(autouse=True)
+def work_in_this_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Replace the child process of src/web/limited.py by a plain call.
+
+    A child imports the code afresh, so it would not see what a test patches
+    (no network, a crashing module). The answer is still pickled, as on its
+    way back from a child. tests/test_limited.py uses the real children.
+    """
+    def run(work, limit_s, *args, **kwargs):
+        return pickle.loads(pickle.dumps(work(*args, **kwargs)))
+
+    monkeypatch.setattr(limited, "run", run)

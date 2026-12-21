@@ -135,6 +135,10 @@ trustyfile/
 │   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
 │   │   │                     # StoredBatch, StoredPhoto) and how it is produced
+│   │   ├── limited.py        # Everything that opens an upload runs in a child process
+│   │   │                     # (fork server), killed over its time or memory limit: Python
+│   │   │                     # cannot interrupt a MuPDF call. Tests call the work
+│   │   │                     # directly (tests/conftest.py), except test_limited
 │   │   ├── store.py          # In-memory TTL store behind /r/<token> (15 min,
 │   │   │                     # capped in count and bytes, nothing on disk)
 │   │   ├── templates/        # Jinja: base, landing, results, batch, message, pricing

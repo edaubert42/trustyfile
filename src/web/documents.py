@@ -19,18 +19,22 @@ Example:
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 
 from src.analyzer import TrustyFileAnalyzer
-from src.batch import BatchItem, analyse_document
+from src.batch import FAILED, TOO_COMPLEX, BatchItem, analyse_document
 from src.before_after import RecoveredVersion, find_recovered_version
 from src.models import AnalysisResult
 from src.pipeline import temporary_pdf
 from src.preview import collect_evidence_boxes, collect_numbered_boxes, render_pdf_page
 from src.summary import AnalysisSummary, generate_rich_summary
+from src.web import limited
 from src.web.viewmodel import DocumentView, build_document_view
 from src.web.virustotal import check_virustotal
+
+logger = logging.getLogger(__name__)
 
 # Same zoom as the Streamlit page used: sharp on a 436 px wide preview.
 PREVIEW_ZOOM = 2.0
@@ -154,21 +158,39 @@ def analyse_item(name: str, data: bytes, lang: str, document_type: str | None = 
 
     Returns:
         A BatchItem. `item.ok` is False when the file was refused (too large,
-        not a PDF, too many pages, a photo) or the analysis failed, and
-        `item.problem` says which.
+        not a PDF, too many pages, a photo), the analysis failed or it was
+        stopped over a limit, and `item.problem` says which.
     """
     # Imported here: twod_doc needs libdmtx, which may be missing on a
     # developer machine. The page then simply shows no 2D-Doc panel.
     from src.modules.twod_doc import PYLIBDMTX_AVAILABLE, scan_pdf_for_2d_doc
 
-    return analyse_document(
-        name,
-        data,
-        lang=lang,
-        analyzer_factory=make_analyzer,
-        document_type=document_type,
-        scan_2d_doc=scan_pdf_for_2d_doc if PYLIBDMTX_AVAILABLE else None,
-    )
+    try:
+        return limited.run(
+            analyse_document,
+            limited.ANALYSIS_LIMIT_S,
+            name,
+            data,
+            lang=lang,
+            analyzer_factory=make_analyzer,
+            document_type=document_type,
+            scan_2d_doc=scan_pdf_for_2d_doc if PYLIBDMTX_AVAILABLE else None,
+        )
+    except limited.Stopped as exc:
+        logger.warning("Analysis stopped: %s (%d bytes)", exc, len(data))
+        problem = TOO_COMPLEX
+    except Exception:
+        logger.exception("Analysis process failed (%d bytes)", len(data))
+        problem = FAILED
+    return BatchItem(name=name, size_bytes=len(data), pages=0, problem=problem)
+
+
+def _read_view(data: bytes, result: AnalysisResult, name: str) -> tuple[DocumentView, RecoveredVersion | None]:
+    """What the results page reads in the PDF again (runs in a child process)."""
+    # The view model reads the PDF by path, like the analyzer.
+    with temporary_pdf(data) as path:
+        view = build_document_view(path, result, name, virustotal_lookup=virustotal_lookup)
+    return view, find_recovered_version(data)
 
 
 def to_document(name: str, data: bytes, item: BatchItem, lang: str, demo: bool = False) -> StoredDocument:
@@ -186,10 +208,11 @@ def to_document(name: str, data: bytes, item: BatchItem, lang: str, demo: bool =
         A StoredDocument with its view computed (text extraction, revision
         history, earlier version for the slider, VirusTotal lookup: done
         once, here).
+
+    Raises:
+        limited.Stopped: reading the document passed a limit.
     """
-    # The view model reads the PDF by path, like the analyzer.
-    with temporary_pdf(data) as path:
-        view = build_document_view(path, item.result, name, virustotal_lookup=virustotal_lookup)
+    view, recovered = limited.run(_read_view, limited.DISPLAY_LIMIT_S, data, item.result, name)
     return StoredDocument(
         name=name,
         data=data,
@@ -200,7 +223,7 @@ def to_document(name: str, data: bytes, item: BatchItem, lang: str, demo: bool =
         view=view,
         summaries={lang: item.summary},
         demo=demo,
-        recovered=find_recovered_version(data),
+        recovered=recovered,
     )
 
 
@@ -221,6 +244,12 @@ def _highlights(document: StoredDocument, page_index: int) -> tuple[list, list]:
     return boxes, numbered
 
 
+def _render(data: bytes, page_index: int, boxes: list, numbered: list) -> bytes:
+    """One page as PNG, its regions drawn on it (runs in a child process)."""
+    with temporary_pdf(data) as path:
+        return render_pdf_page(path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered)
+
+
 def page_png(document: StoredDocument, page_index: int) -> bytes:
     """
     One preview page as PNG, with the tamper regions highlighted.
@@ -233,11 +262,9 @@ def page_png(document: StoredDocument, page_index: int) -> bytes:
         page_index: 0-based; the caller checks it against `view.page_count`.
     """
     if page_index not in document.pages:
-        boxes, numbered = _highlights(document, page_index)
-        with temporary_pdf(document.data) as path:
-            document.pages[page_index] = render_pdf_page(
-                path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered,
-            )
+        document.pages[page_index] = limited.run(
+            _render, limited.DISPLAY_LIMIT_S, document.data, page_index, *_highlights(document, page_index),
+        )
     return document.pages[page_index]
 
 
@@ -254,9 +281,8 @@ def original_png(document: StoredDocument, page_index: int) -> bytes:
         page_index: 0-based; the caller checks it is in `recovered.pages`.
     """
     if page_index not in document.version_pages:
-        boxes, numbered = _highlights(document, page_index)
-        with temporary_pdf(document.data[:document.recovered.end]) as path:
-            document.version_pages[page_index] = render_pdf_page(
-                path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered,
-            )
+        document.version_pages[page_index] = limited.run(
+            _render, limited.DISPLAY_LIMIT_S, document.data[:document.recovered.end], page_index,
+            *_highlights(document, page_index),
+        )
     return document.version_pages[page_index]

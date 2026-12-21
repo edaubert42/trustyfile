@@ -29,6 +29,7 @@ import hashlib
 import logging
 import re
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
@@ -41,7 +42,8 @@ from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
 from src.web import api as json_api
-from src.batch import BatchItem
+from src.web import limited
+from src.batch import TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
 from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, parse_accept_language, translator
@@ -108,7 +110,15 @@ PUBLIC_FILES = {
     "/logo.png": "logo.png",
 }
 
-app = FastAPI(title="TrustyFile", docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI):
+    """Get the analysis processes ready while the site starts."""
+    limited.warm_up()
+    yield
+
+
+app = FastAPI(title="TrustyFile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 store = TTLStore()
 
 _templates = Environment(
@@ -378,6 +388,11 @@ def _scan_photo(data: bytes) -> str:
     return store.put(StoredPhoto(result, level, message_key))
 
 
+def _too_complex(lang: str) -> tuple[str, str, int]:
+    """The error card of a document stopped over its time or memory limit."""
+    return "too_complex_title", translator(lang)("too_complex_message"), 422
+
+
 def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type: str | None) -> tuple[str, object]:
     """
     Handle one uploaded file. Runs in the threadpool (CPU bound).
@@ -400,9 +415,14 @@ def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type:
         return "error", ("not_a_pdf_title", t("batch_problem_not_a_pdf"), 415)
     if item.problem == TOO_MANY_PAGES:
         return "error", ("too_many_pages_title", t("too_many_pages_message").format(count=item.pages), 422)
+    if item.problem == TOO_COMPLEX:
+        return "error", _too_complex(lang)
     if not item.ok:
         return "error", ("render_error_title", t("render_error_message"), 500)
-    document = to_document(name, data, item, lang)
+    try:
+        document = to_document(name, data, item, lang)
+    except limited.Stopped:
+        return "error", _too_complex(lang)
     return "redirect", store.put(document, size=len(data))
 
 
@@ -777,7 +797,10 @@ def batch_open(request: Request, token: str, index: int) -> Response:
     if file.document_token is None or store.get(file.document_token) is None:
         # Built on first opening: the view model reads the PDF once more
         # (text, revision history), which nine unopened rows never need.
-        document = to_document(file.name, file.data, file.item, file.summary_lang)
+        try:
+            document = to_document(file.name, file.data, file.item, file.summary_lang)
+        except limited.Stopped:
+            return _error_page(lang, *_too_complex(lang))
         # size=0: the bytes are already counted with the batch entry.
         file.document_token = store.put(document, size=0)
     return RedirectResponse(_url(f"/r/{file.document_token}", lang=lang, **{"from": token}), status_code=303)

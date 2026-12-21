@@ -42,8 +42,10 @@ logger = logging.getLogger(__name__)
 # from the table prints exactly as one analysed on its own.
 ANALYSED_AT_FORMAT = "%Y-%m-%d %H:%M"
 
-# Problem token for an analysis that raised, alongside the intake ones.
+# Problem tokens alongside the intake ones: the analysis raised, or was
+# stopped over its time or memory limit (src/web/limited.py).
 FAILED = "failed"
+TOO_COMPLEX = "too_complex"
 
 
 @dataclass
@@ -57,7 +59,7 @@ class BatchItem:
         size_bytes: Its size, for the row and the batch report.
         pages: Page count when it could be read, else 0.
         problem: None when analysed; otherwise an intake token
-            (too_large / not_a_pdf / too_many_pages) or FAILED.
+            (too_large / not_a_pdf / too_many_pages), FAILED or TOO_COMPLEX.
         result, summary, twod_doc: The analysis outputs (analysed items only).
         twod_doc_signatures: Signature status of each 2D-Doc, same order.
         analysed_at: Display timestamp, ANALYSED_AT_FORMAT.
