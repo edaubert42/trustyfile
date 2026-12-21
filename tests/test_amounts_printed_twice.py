@@ -82,6 +82,10 @@ def test_words_that_disagree(text, figures):
     "Arrêtée la présente facture à cent vingt euros\net cinquante centmes. 120,50",
     "Arrêtée la présente facture à cent vingt euros\net vingt-cinq oentimes. 120,25",
     "Arrêtée la présente facture à cent vingt euros\n50 cent1mes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros\net 5O centimes. 120,50",             # the letter O
+    "Arrêtée la présente facture à cent vingt euros\nel cinquante centimes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros\net dlx centimes. 120,10",
+    "Arrêtée la présente facture à cent vingt euros\net 5O cts. 120,50",
 ])
 def test_words_that_agree_or_are_unclear(text):
     assert check_amount_in_words(text) == []

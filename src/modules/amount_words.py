@@ -140,17 +140,11 @@ def _may_go_on(after: str) -> bool:
     """
     if _MORE_ON_THE_LINE.match(after) or _CENTS_NEXT_LINE.match(after):
         return True
-    # The same misread by an OCR: "et cinquamte cemtimes". A number must come
-    # first: alone, "cantine" and "centres" look like "centimes" too.
-    after_a_number = False
-    for word in re.findall(r"\w+", after[:80].replace("rn", "m"))[:6]:
-        if get_close_matches(word, ("centimes", "centime"), cutoff=0.81):
-            return after_a_number
-        if word != "et":
-            if not (word.isdigit() or get_close_matches(word, _VALUES, cutoff=0.75)):
-                return False
-            after_a_number = True
-    return False
+    # The same misread by an OCR, number included: "et 5O cemtimes". The cutoff
+    # leaves out "centres" (0.80), "sentiments" (0.78), "cantine" (0.71).
+    words = re.findall(r"\w+", after[:80].replace("rn", "m"))[:6]
+    return any(word in ("ct", "cts") or get_close_matches(word, ("centimes", "centime"), cutoff=0.81)
+               for word in words)
 
 
 def _flag(match: re.Match, words: Decimal, figures: Decimal | None) -> Flag:
