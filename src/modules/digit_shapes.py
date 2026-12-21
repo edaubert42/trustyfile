@@ -24,16 +24,18 @@ logger = logging.getLogger(__name__)
 # An 11 pt digit is then about 45 pixels high.
 _RENDER_DPI = 400
 _SIZE = (16, 24)                # width, height every drawing is brought to
-_MIN_INK = 100                  # contrast with the background, out of 255
-# A crafted page can declare thousands of drawings, each as big as the page. An
-# honest one is asked for a few: the digits a font draws in two ways.
-_MAX_CROPS = 500
-_MAX_POINTS = 150               # height or width of the biggest digit looked at
+_MIN_CONTRAST = 20              # with the background, out of 255: less is not visible
+# A crafted page can declare thousands of drawings, each as big as the page: the
+# work is bounded by the pixels looked at. A normal digit has about 2,000.
+_MAX_PIXELS = 50_000_000
 # Two cuts of one digit (aligned or proportional figures) score above this,
 # two different digits of a text font below it.
 SAME_DRAWING = 0.85
 # How much more a drawing must look like another digit than like its own.
 MISREAD_MARGIN = 0.1
+# Below this it is no digit at all: a logo drawn with a font scored 0.30. A digit
+# of an ordinary text font scores 0.7, one of a fancy font can fall under 0.5.
+_MIN_LIKENESS = 0.5
 
 _REFERENCE_FONTS = ("helv", "hebo", "tiro", "tibo", "cour", "cobo")
 _DIGITS = "0123456789"
@@ -48,7 +50,7 @@ class PageImage:
                                  colorspace=fitz.csGRAY, annots=False)
         self._gray = np.frombuffer(pixmap.samples, np.uint8).reshape(
             pixmap.h, pixmap.stride)[:, :pixmap.w]
-        self._crops_left = _MAX_CROPS
+        self._pixels_left = _MAX_PIXELS
 
     def digit(self, bbox) -> np.ndarray | None:
         """The character inside `bbox` (as displayed), cropped to its ink.
@@ -57,29 +59,42 @@ class PageImage:
         size, the text colour or the background: two of them are compared with
         likeness(). None when nothing is drawn there.
         """
-        if self._crops_left == 0:
+        ink, cut = self._tallest_shape(bbox)
+        if cut:
+            # Some fonts lie about their height: the digit sticks out of its box.
+            x0, y0, x1, y1 = bbox
+            extra = (y1 - y0) / 2
+            ink, cut = self._tallest_shape((x0, y0 - extra, x1, y1 + extra))
+        if ink is None or cut:
             return None
-        self._crops_left -= 1
-        if self._crops_left == 0:
-            logger.warning("digit_shapes: %d digits looked at on one page, the rest is not", _MAX_CROPS)
-        x0, y0, x1, y1 = (max(round(v * self._zoom), 0) for v in bbox)  # none left of the page
-        crop = self._gray[y0:y1, x0:x1]
-        if not crop.size or max(crop.shape) > _MAX_POINTS * self._zoom:
-            return None
-        background = int(np.median(np.concatenate([crop[0], crop[-1]])))
-        ink = cv2.absdiff(crop, background)
-        # The tallest shape is the digit: an underline or the edge of the next
-        # character can also be inside the box.
-        count, _labels, stats, _centers = cv2.connectedComponentsWithStats(
-            (ink > _MIN_INK).astype(np.uint8))
-        if count < 2:                               # 0 is the background
-            return None
-        x, y, width, height, _area = max(stats[1:], key=lambda s: s[cv2.CC_STAT_HEIGHT])
-        small = cv2.resize(ink[y:y + height, x:x + width], _SIZE,
-                           interpolation=cv2.INTER_AREA).astype(float).ravel()
+        small = cv2.resize(ink, _SIZE, interpolation=cv2.INTER_AREA).astype(float).ravel()
         small -= small.mean()
         norm = np.linalg.norm(small)
         return small / norm if norm else None       # a plain block has no shape
+
+    def _tallest_shape(self, bbox) -> tuple[np.ndarray | None, bool]:
+        """The ink of the tallest shape in `bbox`, and whether the box cuts it.
+
+        The tallest is the digit: an underline or the edge of the next character
+        can also be inside the box.
+        """
+        x0, y0, x1, y1 = (max(round(v * self._zoom), 0) for v in bbox)  # none left of the page
+        crop = self._gray[y0:y1, x0:x1]
+        if not crop.size or self._pixels_left <= 0:
+            return None, False
+        self._pixels_left -= max(crop.size, 2_000)
+        if self._pixels_left <= 0:
+            logger.warning("digit_shapes: too many digits to look at on one page, the rest is not")
+        background = int(np.median(np.concatenate([crop[0], crop[-1]])))
+        ink = cv2.absdiff(crop, background)
+        if ink.max() < _MIN_CONTRAST:
+            return None, False
+        count, _labels, stats, _centers = cv2.connectedComponentsWithStats(
+            (ink > 0.4 * ink.max()).astype(np.uint8))
+        if count < 2:                               # 0 is the background
+            return None, False
+        x, y, width, height, _area = max(stats[1:], key=lambda s: s[cv2.CC_STAT_HEIGHT])
+        return ink[y:y + height, x:x + width], y == 0 or y + height == len(crop)
 
 
 def likeness(first: np.ndarray, second: np.ndarray) -> float:
@@ -110,4 +125,6 @@ def reads_as_another(drawing: np.ndarray, digit: str) -> str | None:
     """
     scores = (_reference_digits() @ drawing).reshape(len(_REFERENCE_FONTS), 10).max(axis=0)
     best = int(scores.argmax())
-    return str(best) if scores[best] - scores[int(digit)] >= MISREAD_MARGIN else None
+    if scores[best] < _MIN_LIKENESS or scores[best] - scores[int(digit)] < MISREAD_MARGIN:
+        return None
+    return str(best)

@@ -179,11 +179,11 @@ def test_reads_the_digit_that_is_drawn(name):
 
 
 def test_false_digit_first_covered_then_visible(tmp_path):
-    """A 9 declared as "1", whose first place on the page is under a white box."""
-    path, doc, xref, font = _embedded_pdf(tmp_path, ["9", "9", "1"])
+    """A 9 declared as "1", whose first seven places are under a white box."""
+    path, doc, xref, font = _embedded_pdf(tmp_path, ["9"] * 8 + ["1"])
     _declare(doc, xref, _bfchar({font.has_glyph(57): "1", font.has_glyph(49): "1"}))
     page = doc[0]
-    page.draw_rect((55, 85, 80, 105), color=(1, 1, 1), fill=(1, 1, 1))
+    page.draw_rect((55, 85, 80, 285), color=(1, 1, 1), fill=(1, 1, 1))
     doc.save(tmp_path / "covered.pdf")
     flag, = find_font_swaps(str(tmp_path / "covered.pdf"))
     assert flag.details["hits"][0]["shown"] == "9"
@@ -194,15 +194,39 @@ def test_digits_that_cannot_be_looked_at():
     page.draw_rect((400, 700, 410, 715), fill=(0, 0, 0))
     image = PageImage(page)
     assert image.digit((-30, -30, -20, -15)) is None        # above the page
-    assert image.digit((0, 0, 500, 800)) is None            # as big as the page
+    assert image.digit((100, 100, 110, 115)) is None        # nothing there
+
+
+def test_logo_is_not_a_digit():
+    """Some logos are letters of a private font: a banner declared as "1"."""
+    page = fitz.open().new_page()
+    page.draw_polyline([(50, 50), (64, 50), (64, 60), (50, 60), (53, 55), (50, 50)],
+                       color=None, fill=(0.4, 0.7, 0.1))
+    drawing = PageImage(page).digit((48, 48, 66, 62))
+    assert drawing is not None and reads_as_another(drawing, "1") is None
+
+
+@pytest.mark.parametrize("digit", "0123456789")
+def test_digit_that_sticks_out_of_its_box(digit):
+    """A font can lie about its height: the lower half of an 8 looks like a 0."""
+    page = fitz.open().new_page()
+    page.insert_text((50, 100), digit, fontsize=20)
+    drawing = PageImage(page).digit((49, 93, 62, 110))      # the top of the digit is above
+    assert drawing is not None and reads_as_another(drawing, digit) is None
+
+
+def test_pale_grey_digit_is_read():
+    page = fitz.open().new_page()
+    page.insert_text((50, 100), "9", fontsize=20, color=(0.8, 0.8, 0.8))
+    assert reads_as_another(PageImage(page).digit((45, 80, 70, 106)), "1") == "9"
 
 
 def test_work_on_one_page_is_bounded():
     page = fitz.open().new_page()
     page.insert_text((50, 100), "7", fontsize=20)
-    image, box = PageImage(page), (45, 80, 70, 106)
-    looked_at = sum(image.digit(box) is not None for _ in range(2000))
-    assert 100 < looked_at < 1000
+    image = PageImage(page)
+    assert sum(image.digit(page.rect) is not None for _ in range(50)) < 10     # huge drawings
+    assert image.digit((45, 80, 70, 106)) is None
 
 
 def test_one_render_however_many_false_digits(tmp_path, monkeypatch):
