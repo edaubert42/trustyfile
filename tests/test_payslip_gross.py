@@ -33,6 +33,29 @@ def test_both_nets_raised_above_the_gross():
     assert _flags(net="3 400,00", paid="3 217,14") == ["PAYSLIP_NET_EXCEEDS_GROSS"]
 
 
+@pytest.mark.parametrize("net", ["3 000,00", "3 400,00"])
+def test_one_wrong_net_before_tax_counts_once(net):
+    assert _flags(net=net) == ["PAYSLIP_NET_MISMATCH"]
+
+
+@pytest.mark.parametrize("line", [
+    "Titres restaurant   60,00",
+    "Tickets-restaurant   60,00",
+    "Chèques déjeuner   60,00",
+])
+def test_meal_vouchers_taken_from_the_net_are_honest(line):
+    assert _flags(line, paid="2 157,14") == []
+
+
+@pytest.mark.parametrize("line", [
+    "Forfait mobilités durables   50,00",
+    "Forfait vélo   50,00",
+    "Allocation forfaitaire   50,00",
+])
+def test_allowances_on_top_of_the_gross_are_honest(line):
+    assert _flags(line, net="2 450,00", paid="2 267,14") == []
+
+
 def test_month_above_the_year_so_far():
     assert _flags("Cumul annuel net imposable   2 012,35") == ["PAYSLIP_TAXABLE_EXCEEDS_CUMUL"]
 
