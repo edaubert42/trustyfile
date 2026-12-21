@@ -221,10 +221,35 @@ def _is_plain_total_label(row: str) -> bool:
     return False
 
 
+def _label_segments(row: str) -> list[str]:
+    """Cut a rebuilt table row into one piece per label and its amount.
+
+    One baseline can carry several totals side by side. Read as a whole, only
+    one of them would count, and a net total would hide the grand total.
+
+    A new piece starts at a cell with a word once the current piece has its
+    amount, so a label spaced as widely as columns stays in one piece.
+
+    Examples:
+        >>> _label_segments("Total HT : 3 000,00   Total TTC : 3 600,00")
+        ['Total HT : 3 000,00', 'Total TTC : 3 600,00']
+        >>> _label_segments("Gesamtbetrag   der   Abschläge   12,00 EUR")
+        ['Gesamtbetrag   der   Abschläge   12,00 EUR']
+    """
+    pieces: list[list[str]] = [[]]
+    for cell in row.split(_COLUMN_GAP):
+        words = re.findall(r"[^\W\d_]+", cell)
+        is_label = any(w.casefold() not in CURRENCY_WORDS for w in words)
+        if is_label and any(_LINE_AMOUNT_RE.search(c) for c in pieces[-1]):
+            pieces.append([])
+        pieces[-1].append(cell)
+    return [_COLUMN_GAP.join(cells) for cells in pieces]
+
+
 def _grand_total_candidates(text: str, table: bool = False) -> set:
     """Distinct amounts on lines carrying a grand-total label (the value sits to
-    the right of its label on an invoice row). `table` = the lines are rebuilt
-    table rows, where a bare "total" must be the whole label."""
+    the right of its label on an invoice row). `table` = the lines are pieces of
+    rebuilt table rows, where a bare "total" must be the whole label."""
     out = set()
     for raw in (text or "").splitlines():
         if any(m.search(raw) for m in _NOT_GRAND_RES):
@@ -255,29 +280,32 @@ def find_visible_grand_total(text: str):
 
 def read_visible_grand_total(file_path: str, text: str,
                              totals: dict | None = None) -> float | None:
-    """The visible grand total, read as a table first, then as plain text.
+    """The visible grand total, from the table rows and the plain text together.
 
     Invoices often print "TOTAL TTC :" and its value in two table columns.
     PyMuPDF's plain text puts each cell on its own line, so the label has no
     amount next to it; the visual rows put the two back together. The plain
-    text stays as the fallback for files whose rows cannot be rebuilt or show
-    no total (rotated pages, for instance).
+    text still counts: it reads files whose rows cannot be rebuilt (rotated
+    pages, for instance) and labels the rows reject.
 
-    When the rows show different totals, the plain text only sees some of them:
-    its value may contradict the XML (`totals`), never confirm it.
+    When the two readings show different totals, one of them may be the forged
+    one. The plain text may then contradict the XML (`totals`), as it always
+    could, but nothing may confirm it.
 
     Example:
         Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
         baseline -> 3600.0, where the plain text alone gives None.
     """
-    rows = visual_lines(file_path) or []
-    candidates = _grand_total_candidates("\n".join(rows), table=True)
+    pieces = [piece for row in visual_lines(file_path) or [] for piece in _label_segments(row)]
+    plain = _grand_total_candidates(text)
+    candidates = _grand_total_candidates("\n".join(pieces), table=True) | plain
     if len(candidates) == 1:
         return next(iter(candidates))
-    plain = find_visible_grand_total(text)
-    if candidates and cross_check(plain, totals) is None:
-        return None
-    return plain
+    if len(plain) == 1:
+        value = next(iter(plain))
+        if cross_check(value, totals) is not None:
+            return value
+    return None
 
 
 # =============================================================================
@@ -313,7 +341,11 @@ _CII_ROOT = "CrossIndustryInvoice"
 # apart (UNTDID 1001: 380 = invoice, 381 = credit note). The header element is
 # HeaderExchangedDocument in ZUGFeRD 1.0, ExchangedDocument since.
 _CII_HEADERS = ("ExchangedDocument", "HeaderExchangedDocument")
-_CREDIT_NOTE_CODE = "381"
+# Every UNTDID 1001 code that names a credit note: self-billed (261), factored
+# (396, 502), consolidated (262)... print their totals negative like a 381.
+_CREDIT_NOTE_CODES = frozenset({
+    "81", "83", "261", "262", "296", "308", "381", "396", "420", "458", "502", "503", "532",
+})
 
 
 def _xml_root(xml_bytes: bytes | None):
@@ -343,10 +375,10 @@ def _is_credit_note(root) -> bool:
         return True
     # UBL also allows a credit note under the Invoice root.
     if any(_local(child.tag) == "InvoiceTypeCode"
-           and (child.text or "").strip() == _CREDIT_NOTE_CODE for child in root):
+           and (child.text or "").strip() in _CREDIT_NOTE_CODES for child in root):
         return True
     return any(
-        _local(child.tag) == "TypeCode" and (child.text or "").strip() == _CREDIT_NOTE_CODE
+        _local(child.tag) == "TypeCode" and (child.text or "").strip() in _CREDIT_NOTE_CODES
         for header in root.iter() if _local(header.tag) in _CII_HEADERS
         for child in header
     )

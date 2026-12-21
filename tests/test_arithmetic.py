@@ -713,6 +713,26 @@ class TestTwoColumnTotal:
                           extra=["Total TTC : 4 600,00 EUR"])
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
 
+    def test_net_total_on_the_same_row_does_not_hide_a_forged_total(self, tmp_path):
+        """`Total HT` and the forged `Total TTC` share a baseline; the untouched
+        `Net a payer` sits in two columns below."""
+        rows = [("Total HT : 3 000,00", "Total TTC : 4 600,00", "", ""),
+                ("Net a payer", "", "", "3 600,00 EUR")]
+        assert _codes(_table_pdf(tmp_path, rows, self.CII)) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    def test_net_and_grand_total_in_four_cells_of_one_row(self, tmp_path):
+        forged = [("Total HT", "3 000,00", "Total TTC", "4 600,00")]
+        assert _codes(_table_pdf(tmp_path, forged, self.CII)) == {"ARITH_XML_VISIBLE_MISMATCH"}
+        genuine = [("Total HT", "3 000,00", "Total TTC", "3 600,00")]
+        assert _codes(_table_pdf(tmp_path, genuine, self.CII)) == {"ARITH_XML_CONSISTENT"}
+
+    @pytest.mark.parametrize("row", [
+        ("Total TTC : 4 600,00", "", "Net a payer : 3 600,00", ""),
+        ("Total TTC", "4 600,00", "Net a payer", "3 600,00"),
+    ], ids=["label and value together", "one cell each"])
+    def test_two_totals_on_one_row_are_never_verified(self, tmp_path, row):
+        assert _codes(_table_pdf(tmp_path, [row], self.CII)) == set()
+
     def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
         assert read_visible_grand_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == 120.0
 
@@ -737,6 +757,11 @@ class TestCreditNotes:
     @pytest.mark.parametrize("header", ["ExchangedDocument", "HeaderExchangedDocument"])
     def test_cii_381_negative_page_matches_positive_xml(self, tmp_path, header):
         xml = _cii_xml("100.00", "20.00", "120.00", type_code="381", header=header)
+        assert _codes(_table_pdf(tmp_path, self.ROW, xml)) == {"ARITH_XML_CONSISTENT"}
+
+    @pytest.mark.parametrize("code", ["261", "396", "502"])  # self-billed, factored
+    def test_other_credit_note_codes(self, tmp_path, code):
+        xml = _cii_xml("100.00", "20.00", "120.00", type_code=code)
         assert _codes(_table_pdf(tmp_path, self.ROW, xml)) == {"ARITH_XML_CONSISTENT"}
 
     def test_ubl_creditnote_negative_page_matches_positive_xml(self, tmp_path):
