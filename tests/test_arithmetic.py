@@ -678,16 +678,29 @@ class TestTwoColumnTotal:
     def test_unclear_row_stays_silent(self, tmp_path, row):
         assert _codes(_table_pdf(tmp_path, [row], self.CII)) == set()
 
-    @pytest.mark.parametrize("label", ["Total remise", "TVA totale"])
+    @pytest.mark.parametrize("label", [
+        "Total remise", "TVA totale", "Total remise TTC", "Total remises T.T.C.",
+        "Total (HT)", "Total H.T.", "Total net", "Total facture TVA", "Total (TVA)",
+    ])
     def test_other_total_is_not_the_grand_total(self, tmp_path, label):
         """The real total has a label we do not know: stay silent."""
         rows = [(label, "", "", "50,00 EUR"), ("Net TTC", "", "", "3 600,00 EUR")]
         assert _codes(_table_pdf(tmp_path, rows, self.CII)) == set()
 
-    @pytest.mark.parametrize("label", ["Total", "Total en EUR", "Total incl. VAT"])
-    def test_bare_total_label_is_still_read(self, tmp_path, label):
-        path = _table_pdf(tmp_path, [(label, "", "", "4 600,00 EUR")], self.CII)
+    @pytest.mark.parametrize("label", [
+        "Total", "Total en EUR", "Total incl. VAT", "Total inkl. MwSt.",
+        "Total (TTC)", "Total T.T.C.", "Total T.T.C", "TOTAL GÉNÉRAL TTC",
+        "Total général T.T.C.", "Total EUR TTC", "Total facture TTC",
+        "Total de la facture", "Total net TTC", "Total toutes taxes comprises",
+        "Montant total (TTC)", "Total à régler", "Total due", "Invoice total",
+    ])
+    def test_grand_total_label_is_read(self, tmp_path, label):
+        row = (label, "", "", "4 600,00 EUR")
+        path = _table_pdf(tmp_path, [row], self.CII)
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+        # Next to an untouched inline total, the forged one is never verified.
+        path = _table_pdf(tmp_path, [row], self.CII, extra=["Net a payer : 3 600,00 EUR"])
+        assert _codes(path) == set()
 
     def test_two_different_totals_are_never_verified(self, tmp_path):
         """A forged two-column total next to an untouched inline one."""
