@@ -36,7 +36,7 @@ _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
 _LEADING_GROUPS = re.compile(r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:[ .,'’]\d{3})* $")
 
 
-_MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|march|mar|avril|avr|april|apr|mai|may"
+_MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|march|mar|avril|avr|april|apr|mai|may(?! [a-z])"
           r"|juin|june?|juillet|juil|july?|ao[ûu]t|august|aug|septembre|september|sept?|octobre|october|oct"
           r"|novembre|november|nov|d[ée]cembre|d[ée]c|december|dec)\b\.?")
 _DAY = r"\b(?:0?[1-9]|[12]\d|3[01])"
@@ -93,31 +93,33 @@ def _is_printed(amount: Decimal, text: str) -> bool:
         True
     """
     text = re.sub(r"[^\S\n]", " ", text)         # no-break, thin... spaces
-    text = _NOT_MONEY.sub(";", text)
     units, cents = f"{amount:,.2f}".split(".")
     # Only a group of three digits can go on with a number started on its left.
     may_continue = len(units.split(",")[0]) == 3
     units = "[ .,'’]?".join(units.split(","))
-    ways = [rf"{units} ?[.,€] ?{cents}(?!\d)"]
-    if cents == "00":
-        ways.append(rf"{units}[.,] ?[-–—]")                                 # "1200,-"
-        whole = rf"{units}(?![.,-]?\d|[ .,'’]\d{{3}}(?!\d))"
-        if amount >= 100:
-            ways.append(whole)
-        else:                   # a small number can be a quantity: something must say it is money
-            if re.search(_MONEY_LABEL + whole, text, re.I):
-                return True
-            ways += [
-                rf"{whole} ?(?:€|EUR\b|euros?\b|TTC\b|HT\b|net\b)",
-                rf"(?:(?<=€)|(?<=€ )|(?<=EUR )){whole}",
-                rf"(?:^|(?<=[:=.])|(?<=[:=.] )){whole}(?=[ .]*$)",          # alone in its table cell
-            ]
-    for found in re.finditer(rf"(?<!\d)(?<!\d[/.,:'’-])(?:{'|'.join(ways)})", text, re.M | re.I):
-        before = text[max(0, found.start() - 20):found.start()]
-        # Not the end of a longer number: "200,00" is not printed in "4 200,00".
-        if not (may_continue and _LEADING_GROUPS.search(before)):
-            return True
-    return False
+
+    def found(ways: list[str], where: str) -> bool:
+        """One of `ways`, not as the end of a longer number ("200,00" in "4 200,00")."""
+        return any(
+            not (may_continue and _LEADING_GROUPS.search(where[max(0, match.start() - 20):match.start()]))
+            for match in re.finditer(rf"(?<!\d)(?<!\d[/.,:'’-])(?:{'|'.join(ways)})", where, re.M | re.I))
+
+    if found([rf"{units} ?[.,€] ?{cents}(?!\d)"], text):
+        return True
+    if cents != "00":
+        return False
+    # Without cents: "1200,-", then a number next to a currency.
+    whole = rf"{units}(?![a-z]|[.,-]?\d|[ .,'’]\d{{3}}(?!\d))"
+    if found([rf"{units}[.,] ?[-–—]", rf"{whole} ?(?:€|EUR\b|euros?\b)",
+              rf"(?:(?<=€)|(?<=€ )|(?<=EUR )){whole}"], text):
+        return True
+    # Then a number alone, which must not be part of a date, a rate or a delay.
+    text = _NOT_MONEY.sub(";", text)
+    if amount >= 100:
+        return found([whole], text)
+    # A small number can be a quantity: something must say it is money.
+    return bool(re.search(_MONEY_LABEL + whole, text, re.I)) or found(
+        [rf"{whole} ?(?:TTC|HT|net)\b", rf"(?:^|(?<=[:=.])|(?<=[:=.] )){whole}(?=[ .]*$)"], text)
 
 
 def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
