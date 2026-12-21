@@ -310,8 +310,14 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
         drawings, shown = {}, {}
         for glyph, boxes in glyphs.items():
             # The first place where a digit is seen: one can be covered.
-            seen = (image.digit(fitz.Rect(box) * page.rotation_matrix) for box in boxes)
-            drawing = next((d for d in seen if d is not None and is_a_digit(d)), None)
+            # Seen nowhere, any ink will do: some fonts draw a 1 as a plain bar.
+            drawing = None
+            for box in boxes:
+                seen = image.digit(fitz.Rect(box) * page.rotation_matrix)
+                if seen is not None and is_a_digit(seen):
+                    drawing = seen
+                    break
+                drawing = seen if drawing is None else drawing
             if drawing is not None:
                 drawings[glyph] = drawing
                 shown[glyph] = reads_as_another(drawing, digit)

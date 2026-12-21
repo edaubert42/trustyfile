@@ -191,6 +191,15 @@ def test_false_digit_first_covered_then_visible(tmp_path, cover):
     assert flag.details["hits"][0]["shown"] == "9"
 
 
+def test_false_nine_next_to_a_one_drawn_as_a_bar(tmp_path):
+    """Some fonts draw 1 as a plain bar, which looks like no digit: here "|"."""
+    path, doc, xref, font = _embedded_pdf(tmp_path, ["9", "|"])
+    _declare(doc, xref, _bfchar({font.has_glyph(57): "1", font.has_glyph(ord("|")): "1"}))
+    doc.save(tmp_path / "bar.pdf")
+    flag, = find_font_swaps(str(tmp_path / "bar.pdf"))
+    assert [hit["shown"] for hit in flag.details["hits"]] == ["9"]
+
+
 def test_digits_that_cannot_be_looked_at():
     page = fitz.open().new_page()
     page.draw_rect((400, 700, 410, 715), fill=(0, 0, 0))
