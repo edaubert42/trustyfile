@@ -44,6 +44,8 @@ MIN_GLYPHS = 3
 # Share of its convex hull a solid box fills, and share of its bounding box a
 # frame fills (measured on the curves' control points: an oval 0 fills 0.90).
 SOLID_MIN_FILL, FRAME_MIN_FILL = 0.97, 0.97
+# Darkest channel of a colour one can write on (0 is black, 1 is white).
+LIGHT_FILL = 0.5
 
 
 def _subpaths(drawing: dict, matrix: fitz.Matrix) -> list[list[fitz.Point]]:
@@ -77,8 +79,11 @@ def _bounds(points: list[fitz.Point]) -> fitz.Rect:
     return fitz.Rect(min(xs), min(ys), max(xs), max(ys))
 
 
-def _is_box_shape(points: list[fitz.Point], has_hole: bool) -> bool:
-    """True when an outline is a box (square or rounded corners), not a digit.
+def _is_box_shape(points: list[fitz.Point], has_hole: bool, is_light: bool) -> bool:
+    """True when an outline is a box to write in (square or rounded corners).
+
+    A solid box is only one when its colour is light (`is_light`): nobody can
+    write in a black block.
 
     Two facts tell them apart:
     - a digit without a hole (1, 2, 3, 5, 7) has a notch, so it fills clearly
@@ -88,7 +93,8 @@ def _is_box_shape(points: list[fitz.Point], has_hole: bool) -> bool:
       (a border painted as a filled frame) reaches into its four corners.
 
     Example:
-        rounded grey box, no hole   -> True
+        rounded pale box, no hole   -> True
+        black block, no hole        -> False
         rounded frame with its hole -> True
         outside of a 0, with a hole -> False
         a 7                         -> False
@@ -98,21 +104,24 @@ def _is_box_shape(points: list[fitz.Point], has_hole: bool) -> bool:
     if has_hole:
         bounds = _bounds(points)
         return area >= FRAME_MIN_FILL * bounds.width * bounds.height
-    return area >= SOLID_MIN_FILL * cv2.contourArea(cv2.convexHull(contour))
+    return is_light and area >= SOLID_MIN_FILL * cv2.contourArea(cv2.convexHull(contour))
 
 
 def _label_box(row: dict) -> fitz.Rect | None:
     """Box of the grand-total label on this visual row, None when it has none.
 
-    Example:
-        row "Net   à   payer   :" -> box from the N to the last r
+    None too when the amount is glued to the label, in the same word.
+
+    Examples:
+        row "Net   à   payer   :"  -> box from the N to the last r
+        row "Total   TTC:1200,00"  -> None
     """
     words, text, spans = row["words"], "", []
     for w in words:
         spans.append((len(text), w))  # where each word starts in `text`
         text += w[4] + " "
     match = _TOTAL_LABEL_RE.search(text)
-    if match is None:
+    if match is None or re.match(r"\S*\d", text[match.end():]):
         return None
     box = fitz.Rect()
     for start, w in spans:
@@ -135,16 +144,26 @@ def _is_blank_boxes(run: list[fitz.Rect], box_shapes: set[tuple]) -> bool:
             and max(b.height for b in run) - min(b.height for b in run) < 0.5)
 
 
-def _has_digit_after(label: fitz.Rect, painted_spans: list[dict],
-                     matrix: fitz.Matrix) -> bool:
-    """True when a painted digit sits right of the label, on the same row."""
+def _is_alone(label: fitz.Rect, painted_spans: list[dict], matrix: fitz.Matrix) -> bool:
+    """True when the page shows the label, and no written digit next to it.
+
+    Next to it: right of the label on the same row, or just under it, where
+    some invoices print the amount. A label nobody sees (the hidden text layer
+    of a scan, or of a page drawn as shapes from end to end) is not a label.
+    """
+    shown = False
     for span in painted_spans:
         for char in span.get("chars", []):
-            x0, y0, _x1, y1 = fitz.Rect(char[3]) * matrix
-            if (x0 >= label.x1 and label.y0 <= (y0 + y1) / 2 <= label.y1
-                    and chr(char[0]).isdigit()):
-                return True
-    return False
+            x0, y0, x1, y1 = fitz.Rect(char[3]) * matrix
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            on_row = label.y0 <= y <= label.y1
+            shown = shown or (on_row and label.x0 <= x <= label.x1)
+            if chr(char[0]).isdigit() and (
+                    (on_row and x0 >= label.x1)
+                    or (label.y1 < y <= label.y1 + 1.5 * label.height
+                        and label.x0 - label.height <= x <= label.x1 + label.height)):
+                return False
+    return shown
 
 
 def _drawn_number(label: fitz.Rect, drawings: list[dict],
@@ -174,7 +193,7 @@ def _drawn_number(label: fitz.Rect, drawings: list[dict],
                 shapes.append(box)
                 # A hole is an outline of the same drawing strictly inside this one.
                 inside = ((edges[:, :2] > tuple(box.tl)) & (edges[:, 2:] < tuple(box.br))).all(axis=1)
-                if _is_box_shape(points, bool(inside.any())):
+                if _is_box_shape(points, bool(inside.any()), min(drawing["fill"]) >= LIGHT_FILL):
                     box_shapes.add(tuple(box))
 
     runs: list[list[fitz.Rect]] = []
@@ -214,7 +233,7 @@ def find_outlined_totals(page, rows: list[dict], painted_spans: list[dict],
     """
     matrix = page.rotation_matrix
     labels = [box for row in rows if (box := _label_box(row)) is not None
-              and not _has_digit_after(box, painted_spans, matrix)]
+              and _is_alone(box, painted_spans, matrix)]
     if not labels:
         return []  # nearly every page: the drawings are not even read
 

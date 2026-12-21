@@ -104,6 +104,32 @@ def test_honest_total_row_is_silent(tmp_path, value, draw):
     assert _flags(_invoice(tmp_path, value=value, draw=draw)) == []
 
 
+def test_amount_glued_to_its_label_is_written(tmp_path):
+    assert _flags(_invoice(tmp_path, "TOTAL TTC:1200,00", draw=_draw_number())) == []
+
+
+@pytest.mark.parametrize("below, flagged", [(14, False), (60, True)])
+def test_amount_written_under_its_label(tmp_path, below, flagged):
+    """The shapes on the label's row are then a logo. Further down the page, a
+    number is something else and the total is still missing."""
+    def draw(page):
+        page.insert_text((352, 400 + below), "1 200,00 EUR", fontsize=10)
+        _draw_number()(page)
+    assert bool(_flags(_invoice(tmp_path, draw=draw))) is flagged
+
+
+def test_hidden_text_layer_of_a_drawn_page_is_silent(tmp_path):
+    """Every word is a shape, the text layer is there for search only."""
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_text((350, 400), "TOTAL TTC :", fontsize=10, render_mode=3)
+    page.insert_text((460, 400), "1 200,00", fontsize=10, render_mode=3)
+    _draw_number()(page)
+    path = tmp_path / "drawn.pdf"
+    doc.save(path)
+    assert _flags(str(path)) == []
+
+
 def test_shapes_next_to_another_label_are_silent(tmp_path):
     assert _flags(_invoice(tmp_path, "Total", draw=_draw_number())) == []
 
@@ -165,6 +191,17 @@ def _same_digit(corners):
 ], ids=["zeros", "ones", "sevens"])
 def test_same_sized_digits_are_not_blank_boxes(tmp_path, draw):
     """A drawn "0,00" or "777" is a row of equal shapes too, but not of boxes."""
+    assert len(_flags(_invoice(tmp_path, draw=draw))) == 1
+
+
+def test_black_blocks_are_not_blank_boxes(tmp_path):
+    """Nobody can write in them: they stand for the digits."""
+    def draw(page):
+        shape = page.new_shape()
+        for i in range(8):
+            shape.draw_rect(fitz.Rect(460 + 7.5 * i, 391, 465 + 7.5 * i, 401))
+        shape.finish(fill=(0, 0, 0), color=None)
+        shape.commit()
     assert len(_flags(_invoice(tmp_path, draw=draw))) == 1
 
 
