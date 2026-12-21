@@ -65,7 +65,9 @@ _DELIMITERS = b"()<>[]{}/%"
 # End of an inline image: the operator EI standing alone.
 _INLINE_IMAGE_END = re.compile(rb"\sEI(?=\s|$)")
 # A reference to another object of the file, "12 0 R": group 1 is its number.
-_REFERENCE = re.compile(r"(\d+)\s+\d+\s+R\b")
+# The file controls the text searched: (?<!\d) lets a match start only at the
+# first digit of a run, so a very long run is read once, not once per digit.
+_REFERENCE = re.compile(r"(?<!\d)(\d{1,10})\s+\d+\s+R\b")
 
 
 class Token(NamedTuple):

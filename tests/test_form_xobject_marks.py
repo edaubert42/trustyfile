@@ -5,6 +5,8 @@ name ("/Fm0 Do"). Editors often wrap the text they add or rewrite in one, so
 the marks must be found there too, at any nesting level.
 """
 
+import time
+
 import fitz
 import pytest
 
@@ -201,6 +203,24 @@ def test_long_list_shared_by_every_form_is_read_once(tmp_path, monkeypatch):
 
     assert find_acrobat_text_edits(path).marker_count == 1
     assert sorted(checked) == sorted(forms)     # one look per form, not 51
+
+
+def test_long_digit_run_in_a_list_does_not_hang_the_scan(tmp_path):
+    """The list is file-controlled: searching it must stay linear."""
+    pdf = _Pdf()
+    form = pdf.form(_ACROBAT)
+    pdf.draw_on_page(form)
+    listing = pdf.doc.get_new_xref()
+    digits = "1" * 200_000      # quadratic search: minutes; linear: milliseconds
+    pdf.doc.update_object(listing, f"<</J({digits})/Fm0 {form} 0 R>>")
+    pdf.doc.xref_set_key(pdf.doc[0].xref, "Resources/XObject", f"{listing} 0 R")
+    path = pdf.save(tmp_path)
+
+    with fitz.open(path) as doc:
+        assert digits in doc.xref_object(listing, compressed=True)
+        start = time.perf_counter()
+        assert page_form_xrefs(doc, doc[0]) == [form]
+        assert time.perf_counter() - start < 5
 
 
 def test_nesting_is_followed_down_to_the_limit_only(tmp_path):
