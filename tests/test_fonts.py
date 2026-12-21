@@ -137,11 +137,11 @@ class TestCheckFontDiversity:
         assert flags[0].code == "FONTS_HIGH_DIVERSITY"
 
     def test_eleven_fonts_high_flag(self):
-        """11 font families → high flag."""
+        """11 font families → critical flag."""
         fonts = [make_font(f"Font{i}") for i in range(11)]
         flags = check_font_diversity(fonts)
         assert len(flags) == 1
-        assert flags[0].severity == "high"
+        assert flags[0].severity == "critical"
         assert flags[0].code == "FONTS_EXCESSIVE_DIVERSITY"
 
     def test_bold_italic_same_family(self):

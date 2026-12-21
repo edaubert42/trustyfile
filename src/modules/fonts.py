@@ -219,7 +219,7 @@ def check_font_diversity(fonts: list[FontInfo]) -> list[Flag]:
     # false positives on real invoices.
     if num_families > 10:
         flags.append(Flag(
-            severity="high",
+            severity="critical",  # SOFT: alone it means REVIEW
             code="FONTS_EXCESSIVE_DIVERSITY",
             message=f"Document uses {num_families} different font families (suspicious for an invoice)",
             details={

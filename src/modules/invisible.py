@@ -227,7 +227,7 @@ def analyze_invisible(pdf_data) -> ModuleResult:
         elif producer_is_ocr:
             code, severity = "INVISIBLE_TEXT_VALUE_CONFLICT", "medium"
         else:
-            code, severity = "INVISIBLE_TEXT_VALUE_CONFLICT", "high"
+            code, severity = "INVISIBLE_TEXT_VALUE_CONFLICT", "critical"  # SOFT
         flags.append(Flag(
             severity=severity,
             code=code,
