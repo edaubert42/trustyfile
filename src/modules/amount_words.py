@@ -32,7 +32,6 @@ shortcut: French only, add a language when documents in it are analysed.
 import re
 import unicodedata
 from decimal import Decimal
-from difflib import get_close_matches
 
 from src.models import Flag
 
@@ -140,9 +139,19 @@ def _may_go_on(after: str) -> bool:
     """
     if _MORE_ON_THE_LINE.match(after) or _CENTS_NEXT_LINE.match(after):
         return True
-    # "centimes" even misread by an OCR, wherever the line break falls.
-    words = re.findall(r"[a-z]+|\d+", after[:80])[:6]
-    return bool(get_close_matches("centimes", words, n=1, cutoff=0.75))
+    words = re.findall(r"[a-z]+|\d+", after[:80].replace("rn", "m"))[:6]
+    return any(_is_misread_centimes(word) for word in words)
+
+
+def _is_misread_centimes(word: str) -> bool:
+    """True for "centimes" with at most two letters misread by an OCR.
+
+    Example:
+        >>> [_is_misread_centimes(word) for word in ("cemtimes", "oentime", "centres", "sentiments")]
+        [True, True, False, False]
+    """
+    return any(len(word) == len(name) and sum(a != b for a, b in zip(word, name)) <= 2
+               for name in ("centimes", "centime"))
 
 
 def _flag(match: re.Match, words: Decimal, figures: Decimal | None) -> Flag:
