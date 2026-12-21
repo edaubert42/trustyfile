@@ -421,6 +421,10 @@ DATE_CONTEXT_KEYWORDS = {
 # otherwise be found inside "en ligne le".
 _WHOLE_WORD_KEYWORDS = frozenset({"du", "ne le", "nee le"})
 
+# Turns of phrase that say little about a date ("Facture n° 12 du ..."):
+# an explicit label on the line above wins over them.
+_GENERIC_KEYWORDS = frozenset({"du", ", le"})
+
 
 def _fold_accents(text: str) -> str:
     """Lowercase and strip accents: "Échéance" -> "echeance".
@@ -434,13 +438,18 @@ def _fold_accents(text: str) -> str:
                    if not unicodedata.combining(ch))
 
 
-def _longest_keyword_type(folded: str) -> str | None:
-    """Date type of the longest keyword found in an accent-folded text."""
+def _longest_keyword_type(folded: str, ignore: frozenset = frozenset()) -> str | None:
+    """Date type of the longest keyword found in an accent-folded text.
+
+    Keywords listed in ``ignore`` are not looked for.
+    """
     all_matches = []
 
     for date_type, keywords in DATE_CONTEXT_KEYWORDS.items():
         for keyword in keywords:
             key = _fold_accents(keyword)
+            if key in ignore:
+                continue
             if key in _WHOLE_WORD_KEYWORDS:
                 found = re.search(rf"\b{key}\b", folded) is not None
             else:
@@ -459,7 +468,9 @@ def identify_date_type(context: str) -> str | None:
     Try to identify what a date represents based on surrounding text.
 
     The date's own line (the last one of the context) is read first, the
-    line above only when it names nothing. Accents are ignored.
+    line above only when it names nothing. A generic "du" / ", le" gives way
+    to an explicit label above, unless that line carries its own date (its
+    label is then taken). Accents are ignored.
 
     We check longer phrases first to avoid false matches.
     For example, "date de la commande" should match "order" not "invoice"
@@ -487,8 +498,19 @@ def identify_date_type(context: str) -> str | None:
     if re.search(r"[A-ZÀ-Ü][a-zà-ÿ]+,\s*le\s*$", context.rstrip()):
         return "document"
 
-    last_line = context.rstrip().split("\n")[-1]
-    return (_longest_keyword_type(_fold_accents(last_line))
+    above, _, last_line = context.rstrip().rpartition("\n")
+    own_line = _fold_accents(last_line)
+
+    explicit = _longest_keyword_type(own_line, ignore=_GENERIC_KEYWORDS)
+    if explicit:
+        return explicit
+    if not (find_numeric_dates(above) or find_french_dates(above)):
+        label_above = _longest_keyword_type(_fold_accents(above),
+                                            ignore=_GENERIC_KEYWORDS)
+        if label_above:
+            return label_above
+
+    return (_longest_keyword_type(own_line)
             or _longest_keyword_type(_fold_accents(context)))
 
 

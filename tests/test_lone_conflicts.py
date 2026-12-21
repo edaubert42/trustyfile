@@ -92,6 +92,12 @@ def test_scientific_document_with_many_fonts_stays_genuine():
     ("Date de facture\nMontant dû : 15/03/2024", "invoice"),
     ("Date de facture\nProduit 15/03/2024", "invoice"),
     ("Date de facture\nPayé en ligne le 15/03/2024", "invoice"),
+    # a generic "du" / ", le" does not override the label above
+    ("Date de facture\nFacture n° 12 du 15/03/2024", "invoice"),
+    ("Date d'échéance\n(à régler), le 15/03/2024", "due"),
+    # ... unless that label already has its own date, or there is none
+    ("Date de facture : 01/03/2024\nPrestation du 15/02/2024", "service"),
+    ("Prestation réalisée\ndu 15/02/2024", "service"),
 ])
 def test_identify_date_type_accents_and_line_order(context, expected):
     assert identify_date_type(context) == expected
