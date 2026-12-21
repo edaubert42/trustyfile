@@ -791,6 +791,13 @@ class TestTwoColumnTotal:
         "Total 4 600,00 EUR TVA comprise",
         "Total TTC 4 600,00 TVA 20 % 600,00",
         "Total TTC 4 600,00 TVA à 20 % 600,00",
+        "Total TTC 4 600,00 € TVA 20 % : 600,00 €",
+        "Total TTC 4 600,00 € TVA (20 %) 600,00 €",
+        "Total 4 600,00 TTC 600,00 TVA",
+        "Total 4 600,00 € TTC / 3 000,00 € HT",
+        "Total : 4 600,00 TTC (3 000,00 HT, 600,00 TVA)",
+        "Gesamtbetrag 4 600,00 EUR MwSt. 19 % : 600,00 EUR",
+        "Gesamtbetrag 4 600,00 EUR (MwSt. enthalten)",
     ])
     def test_forged_total_on_a_line_that_names_another_sum(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
@@ -895,6 +902,11 @@ def test_grand_total_line_reading(line, expected):
     ("Total T.V.A. : 20,00", "other", {20.0}),
     ("Gesamtbetrag der Umsatzsteuer   20,00", "other", {20.0}),
     ("Gesamtbetrag der gesetzlichen MwSt.   20,00", "other", {20.0}),
+    ("Gesamtbetrag der enthaltenen MwSt.   20,00", "other", {20.0}),
+    ("Gesamtbetrag 19 % MwSt.   20,00", "other", {20.0}),
+    ("Gesamtbetrag   20,00 MwSt.", "other", {20.0}),
+    ("Total Umsatzsteuer   20,00", "other", {20.0}),
+    ("Gesamtbetrag einschließlich MwSt.   120,00", "to pay", {120.0}),
     ("Gesamtbetrag der Rechnung mit MwSt.   120,00", "to pay", {120.0}),
     ("Sous-total TTC : 50,00", None, set()),    # one per section, unknown to the XML
     # HT and TVA written after their amounts: 90,00 is a net sum, not the total.
