@@ -76,7 +76,7 @@ flowchart LR
 | visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs |
 | fonts | Font diversity, subset mixing, mid-line changes |
 | images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
-| structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files |
+| structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page |
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string |
@@ -255,6 +255,7 @@ trustyfile/
 │   │   ├── fonts.py
 │   │   ├── images.py
 │   │   ├── structure.py
+│   │   ├── form_fields.py    # form fields that contradict the page
 │   │   ├── overlay.py        # cover-and-retype / cross-revision detector
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── provenance.py     # producer structural fingerprints

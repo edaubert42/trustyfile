@@ -118,6 +118,10 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_ACROBAT_TEXT_EDIT": "tampering",
     "STRUCT_EDITOR_MARKER": "tampering",
     "STRUCT_EMPTY_TEXT_OPERATOR": "tampering",
+    "STRUCT_FORM_VALUE_MISMATCH": "tampering",
+    "STRUCT_FORM_BOX_MISMATCH": "tampering",
+    "STRUCT_FORM_TOTAL_MISMATCH": "tampering",
+    "STRUCT_FORM_VALUE_TOO_LONG": "tampering",
 
     # tampering: invisible text that conflicts with or is injected beside the
     # visible page content (an extraction-vs-display mismatch)
@@ -356,6 +360,15 @@ def _revisions_sentence(edit_count: object, lang: str) -> str:
     return f"{count} saved in the file: the PDF was edited and saved again after its creation."
 
 
+def _first(flag: Flag) -> dict:
+    """The first place a flag points at: the sentence quotes one example.
+
+    Example:
+        details {"instances": [{"name": "total", ...}, ...]} -> {"name": "total", ...}
+    """
+    return flag.details["instances"][0]
+
+
 SENTENCE_TEMPLATES: dict[str, callable] = {
     # --- origin ---
     "META_AI_GENERATED": lambda f: (
@@ -451,6 +464,22 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "STRUCT_EMPTY_TEXT_OPERATOR": lambda f: (
         "Text was deleted from this document with a PDF editor: the instruction "
         "that drew it is still in the page, emptied."
+    ),
+    "STRUCT_FORM_VALUE_MISMATCH": lambda f: (
+        f"The form field \"{_first(f)['name']}\" shows \"{_first(f)['shown']}\" on the page, "
+        f"but the file stores \"{_first(f)['stored']}\"."
+    ),
+    "STRUCT_FORM_BOX_MISMATCH": lambda f: (
+        f"The box \"{_first(f)['name']}\" is ticked on the page, but the file stores it "
+        f"as not ticked."
+    ),
+    "STRUCT_FORM_TOTAL_MISMATCH": lambda f: (
+        f"The form computes the field \"{_first(f)['name']}\" itself: its fields add up to "
+        f"{_first(f)['stored']}, but it holds {_first(f)['shown']}."
+    ),
+    "STRUCT_FORM_VALUE_TOO_LONG": lambda f: (
+        f"The form field \"{_first(f)['name']}\" holds \"{_first(f)['shown']}\", longer than "
+        f"the {_first(f)['stored']} characters it accepts: it was not typed in the form."
     ),
     "OVERLAY_DUPLICATED_TEXT": lambda f: (
         "A line of text was pasted a second time on top of itself."
@@ -1102,6 +1131,23 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "STRUCT_EMPTY_TEXT_OPERATOR": lambda f: (
         "Du texte a été supprimé de ce document avec un éditeur PDF : "
         "l'instruction qui le dessinait est encore dans la page, vidée."
+    ),
+    "STRUCT_FORM_VALUE_MISMATCH": lambda f: (
+        f"Le champ « {_first(f)['name']} » du formulaire affiche « {_first(f)['shown']} », "
+        f"mais le fichier enregistre « {_first(f)['stored']} »."
+    ),
+    "STRUCT_FORM_BOX_MISMATCH": lambda f: (
+        f"La case « {_first(f)['name']} » est cochée sur la page, mais le fichier "
+        f"l'enregistre comme non cochée."
+    ),
+    "STRUCT_FORM_TOTAL_MISMATCH": lambda f: (
+        f"Le formulaire calcule lui-même le champ « {_first(f)['name']} » : ses champs font "
+        f"{_first(f)['stored']}, mais il contient {_first(f)['shown']}."
+    ),
+    "STRUCT_FORM_VALUE_TOO_LONG": lambda f: (
+        f"Le champ « {_first(f)['name']} » du formulaire contient « {_first(f)['shown']} », plus "
+        f"long que les {_first(f)['stored']} caractères qu'il accepte : la valeur n'a pas été "
+        f"saisie dans le formulaire."
     ),
     "OVERLAY_DUPLICATED_TEXT": lambda f: (
         "Une ligne de texte a été collée une seconde fois par-dessus elle-même."
