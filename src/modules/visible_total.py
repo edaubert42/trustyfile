@@ -74,6 +74,7 @@ _TAX_INCLUDED_WORDS = frozenset({
     "ttc", "with", "avec", "incl", "inc", "inkl", "including", "included",
     "compris", "comprise", "comprises", "inclus", "incluse", "incluses",
     "mit", "inklusive", "enthält", "enthalten", "einschliesslich", "einschl", "brutto",   # casefold: ß is ss
+    "nach", "after", "après",
 })
 _VAT_WORDS = frozenset({
     "tva", "vat", "tax", "taxes",
@@ -117,6 +118,9 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 _COLON_RE = re.compile(r"\.?\s*[:=]")
+# The end of a line that writes the VAT after its amount: "600,00 EUR TVA".
+_VAT_AFTER_AMOUNT_RE = re.compile(
+    _ONE_AMOUNT_RE.pattern + r"\s*(?:€|(?:eur|euros?)\b)?\s*[^\W\d_]+[\s.)]*$", re.I)
 # The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
 # its currency, and up to the next word.
 _NEXT_AMOUNT_RE = re.compile(
@@ -171,7 +175,7 @@ def _label_words(line: str) -> tuple[set[int], set[int]]:
         "[Total] 12,50 h 3 000,00"                    a unit
     """
     labels, qualifiers = set(), set()
-    last = True                                         # the last word of the line
+    vat_at_the_end = bool(_VAT_AFTER_AMOUNT_RE.search(line))    # only the last word asks
     for word in reversed(list(_WORD_RE.finditer(line))):
         name = word.group().casefold()
         if name in CURRENCY_WORDS or name in _LONG_UNITS:
@@ -183,12 +187,12 @@ def _label_words(line: str) -> tuple[set[int], set[int]]:
         elif own := _NEXT_AMOUNT_RE.match(line, word.end()):
             is_label = own.end() not in qualifiers
         else:
-            is_label = name in _VAT_NAMES and not last  # "TVA comprise", "TVA à 20 %"
+            is_label = name in _VAT_NAMES and not vat_at_the_end    # "TVA comprise"
         if is_label:
             labels.add(word.start())
         elif name in _TAX_QUALIFIERS | _VAT_NAMES:
             qualifiers.add(word.start())
-        last = False
+        vat_at_the_end = False
     return labels, qualifiers
 
 
@@ -345,13 +349,17 @@ def _all_amounts(piece: str) -> set[float]:
     return amounts
 
 
-def read_totals(text: str) -> set[Reading]:
+def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
     """Every amount written on a "total" line, with its kind.
 
     No amount of such a line disappears: the ones that belong to no total are
     of kind "other". Only net totals and subtotals (_NOT_GRAND_MARKERS) are left
     out: invoices print one per section, and the XML need not know them. A net
     label that also says "TTC" holds the grand total too: it is kept.
+
+    `largest_sum` is the largest sum the invoice can hold, when it is known. A
+    VAT sum or a discount is a part of it: a larger amount is a total, whatever
+    words its label uses.
 
     Example:
         >>> sorted(read_totals("Total TTC : 120,00 dont TVA : 20,00"))
@@ -368,7 +376,7 @@ def read_totals(text: str) -> set[Reading]:
                     continue
                 kind, value = "other", None
             else:
-                kind, value = _read_piece(piece)
+                kind, value = _read_piece(piece, largest_sum)
             left = _all_amounts(piece)
             if kind != "other":
                 found.add(Reading(kind, value))
@@ -377,16 +385,18 @@ def read_totals(text: str) -> set[Reading]:
     return found
 
 
-def _read_piece(piece: str) -> tuple[str, float | None]:
+def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     """Kind and amount of one label with its amount; "other" when not clear."""
     ends = [m.end() for m in (anchor.search(piece) for anchor in _GRAND_RES) if m]
     value = _amount_after_label(piece[max(ends):]) if ends else None
     if value is None:
         return "other", None
+    is_part = abs(value) <= largest_sum
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
         german = _GERMAN_LABEL_RE.search(piece)
-        return ("other" if german and _names_other_sum(german.group()) else "to pay"), value
-    if _names_other_sum(piece):
+        is_vat = is_part and german and _names_other_sum(german.group())
+        return ("other" if is_vat else "to pay"), value
+    if is_part and _names_other_sum(piece):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
 
@@ -434,8 +444,9 @@ def read_visible_total(file_path: str, text: str, contradicts: Callable[[float],
         baseline -> (3600.0, False), where the plain text alone reads nothing.
     """
     rows = visual_lines(file_path)
-    inline = read_totals(text)
-    every = inline | read_totals("\n".join(rows or []))
+    largest = max(map(abs, known_sums), default=math.inf)
+    inline = read_totals(text, largest)
+    every = inline | read_totals("\n".join(rows or []), largest)
     totals = _values(every, "to pay", "total", "unknown")
     # The totals to trust: those whose label names the grand total, else any
     # inline one ("Total commande : 120,00").
