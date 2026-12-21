@@ -223,7 +223,7 @@ def test_more_reversals_than_debits(tmp_path):
 @pytest.mark.parametrize("debit, total, closing, codes", [
     ("-500,00", "2 000,00", "2 000,00", []),
     ("-500,00", "2 000,00", None, []),
-    ("-500,00", "2 000,00", "1 800,00", ["ARITH_BANK_BALANCE_MISMATCH"]),       # the closing balance was edited
+    ("-500,00", "2 000,00", "1 000,00", ["ARITH_BANK_BALANCE_MISMATCH"]),       # the closing balance was edited
     ("-1 000,00", "500,00", "2 500,00", ["ARITH_BANK_TOTALS_MISMATCH"]),        # the debit was
 ])
 def test_debits_with_a_minus_and_the_opening_balance_in_the_total(tmp_path, debit, total, closing, codes):
