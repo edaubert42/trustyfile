@@ -88,6 +88,10 @@ _VAT_TOTAL_RE = re.compile(
     r"\btotal\s+(?:tva|vat|tax(?:es)?)\b(?!\s*\(?(?:inc|compris))"
     r"|\b(?:vat|tax)\s+total\b", re.I)
 
+# Nor is the sum of the discounts ("Total remise : 50,00").
+_DISCOUNT_TOTAL_RE = re.compile(
+    r"\btotal\s+(?:des\s+)?(?:remises?|rabais|ristournes?|escomptes?|discounts?)\b", re.I)
+
 
 def _label_re(label: str) -> re.Pattern:
     """Pattern finding `label` whatever the space between its words.
@@ -124,7 +128,7 @@ _TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | 
 }
 # "T.T.C." is "TTC", not three one-letter words.
 _DOTTED_TTC_RE = re.compile(r"\bT\.\s?T\.\s?C\b", re.I)
-_NOT_GRAND_RES = (*(_label_re(m) for m in _NOT_GRAND_MARKERS), _VAT_TOTAL_RE)
+_NOT_GRAND_RES = (*(_label_re(m) for m in _NOT_GRAND_MARKERS), _VAT_TOTAL_RE, _DISCOUNT_TOTAL_RE)
 
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
 # anchored shape as overlay._AMOUNT_RE (rejects date fragments via the trailing
@@ -204,7 +208,7 @@ def _is_plain_total_label(row: str) -> bool:
         False
     """
     row = _DOTTED_TTC_RE.sub("TTC", row)
-    if any(a.search(row) for a in _SPECIFIC_RES):
+    if _names_amount_to_pay(row):
         return True
     for match in (a.search(row) for a in _BARE_RES):
         if not match:
@@ -246,16 +250,21 @@ def _label_segments(row: str) -> list[str]:
     return [_COLUMN_GAP.join(cells) for cells in pieces]
 
 
-def _grand_total_candidates(text: str, strict: bool = False) -> set:
+def _names_amount_to_pay(row: str) -> bool:
+    """True when the label says WHICH total it is: "Total TTC", "Net à payer"."""
+    return any(a.search(_DOTTED_TTC_RE.sub("TTC", row)) for a in _SPECIFIC_RES)
+
+
+def _grand_total_candidates(text: str, accepts=None) -> set:
     """Distinct amounts on lines carrying a grand-total label (the value sits to
-    the right of its label on an invoice row). `strict` = the label must name
-    the grand total and nothing else (see _is_plain_total_label)."""
+    the right of its label on an invoice row). `accepts` = a stricter test the
+    line must also pass (_is_plain_total_label, _names_amount_to_pay)."""
     out = set()
     for raw in (text or "").splitlines():
         if any(m.search(raw) for m in _NOT_GRAND_RES):
             continue  # a net, VAT or allowance line, never the grand total
         ends = [m.end() for m in (a.search(raw) for a in _GRAND_RES) if m]
-        if not ends or (strict and not _is_plain_total_label(raw)):
+        if not ends or (accepts and not accepts(raw)):
             continue
         value = _amount_after_label(raw[max(ends):])
         if value is not None:
@@ -278,45 +287,56 @@ def find_visible_grand_total(text: str):
     return next(iter(cands)) if len(cands) == 1 else None
 
 
-def read_visible_grand_total(file_path: str, text: str,
-                             totals: dict | None = None) -> float | None:
-    """The visible grand total, from the table rows and the plain text together.
+def read_visible_total(file_path: str, text: str,
+                       totals: dict | None = None) -> tuple[float | None, bool]:
+    """The visible grand total to compare with the XML, and whether to doubt it.
 
     Invoices often print "TOTAL TTC :" and its value in two table columns.
     PyMuPDF's plain text puts each cell on its own line, so the label has no
-    amount next to it; the visual rows put the two back together. The plain
-    text still counts: it reads files whose rows cannot be rebuilt (rotated
-    pages, for instance) and labels the rows reject.
+    amount next to it; the visual rows put the two back together. Both readings
+    are used: the plain text also reads files whose rows cannot be rebuilt
+    (rotated pages, for instance).
 
-    Only a label that names the grand total counts ("Total TTC", "Total"). When
-    there is none, a looser plain-text line does ("Total commande : 120,00").
+    A page can print several totals, one of them forged, or one of them an
+    honest section sum. Against the XML (`totals`), three outcomes:
 
-    One of several totals may be the forged one, so a doubt never confirms the
-    XML (`totals`):
-      - two grand totals disagree: the plain-text one may contradict the XML;
-      - a looser line contradicts the XML: it may be a forged total or an
-        honest discount ("Total remise : 50,00"), so nothing is concluded.
+      every total agrees          -> (total, False): confirmed
+      the only total disagrees    -> (total, False): contradicted
+      some agree, some do not     -> (None, True): doubt, nothing is concluded
+
+    In a doubt, one case is still a contradiction: the plain text shows a label
+    that can only be the amount to pay ("Total TTC"), and it disagrees.
+
+    Returns:
+        (total, doubt). `total` is None when nothing was read or in a doubt.
+        `doubt` = the page contradicts itself: no other match, the IBAN's for
+        instance, may then count in the document's favour.
 
     Example:
         Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
-        baseline -> 3600.0, where the plain text alone gives None.
+        baseline -> (3600.0, False), where the plain text alone reads nothing.
     """
     def contradicts(value: float) -> bool:
         return cross_check(value, totals) is not None
 
-    pieces = [piece for row in visual_lines(file_path) or [] for piece in _label_segments(row)]
-    plain = _grand_total_candidates(text, strict=True)
-    found = _grand_total_candidates("\n".join(pieces), strict=True) | plain
-    if not found:
-        return find_visible_grand_total(text)
+    rows = "\n".join(piece for row in visual_lines(file_path) or []
+                     for piece in _label_segments(row))
+    inline = _grand_total_candidates(text)
+    every = inline | _grand_total_candidates(rows)
+    # The totals to trust: those whose label names the grand total, else any
+    # inline one ("Total commande : 120,00").
+    named = (_grand_total_candidates(text, _is_plain_total_label)
+             | _grand_total_candidates(rows, _is_plain_total_label)) or inline
 
-    if len(found) == 1:
-        value = next(iter(found))
-        doubt = any(contradicts(other) for other in _grand_total_candidates(text) - found)
-        return value if contradicts(value) or not doubt else None
-    if len(plain) == 1 and contradicts(value := next(iter(plain))):
-        return value
-    return None
+    wrong = {value for value in every if contradicts(value)}
+    if not wrong:
+        return next(iter(named), None), False
+    if wrong == every and len(named) == 1:
+        return next(iter(named)), False
+    to_pay = _grand_total_candidates(text, _names_amount_to_pay)
+    if len(to_pay) == 1 and inline <= wrong:
+        return next(iter(to_pay)), False
+    return None, True
 
 
 # =============================================================================
@@ -770,13 +790,14 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         xml_present = bool(xml_bytes)
         totals = xml_totals(xml_bytes)
         fi = fc = visible_grand = None
+        doubt = False
         if totals is not None:
             checked_anything = True
             # The prominent visible grand total feeds this cross-check only, so
             # the page is not read again for files without an e-invoice XML
             # (the visible-text identity check was removed, see _GRAND_ANCHORS).
             try:
-                visible_grand = read_visible_grand_total(
+                visible_grand, doubt = read_visible_total(
                     pdf_data.file_path, text, totals)
             except Exception as exc:
                 logger.warning("arithmetic: visible-total extraction failed: %s", exc)
@@ -794,11 +815,12 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
 
         # Positive signal (GENUINE direction in the evidence ledger): the
         # machine-readable XML agrees with what the human sees. Requires
-        # (a) an internally consistent XML, (b) no failed check, and
+        # (a) an internally consistent XML, (b) no failed check and no doubt
+        # about the visible total, and
         # (c) at least ONE successful CROSS-LAYER match — visible total in
         # the XML totals set, or visible IBAN ∩ XML payee IBAN. XML alone
         # proves nothing about the visible layer, so it earns nothing.
-        if totals is not None and fi is None and fc is None and fib is None:
+        if totals is not None and not doubt and fi is None and fc is None and fib is None:
             cross_matched = visible_grand is not None
             visible_i = _visible_ibans(text)
             xml_i = _xml_ibans(xml_bytes)

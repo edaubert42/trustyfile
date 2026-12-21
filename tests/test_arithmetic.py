@@ -12,7 +12,7 @@ import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import (
-    analyze_arithmetic, find_visible_grand_total, read_visible_grand_total,
+    analyze_arithmetic, find_visible_grand_total, read_visible_total,
     xml_totals, internal_check, cross_check, check_iban, _xml_ibans, TOLERANCE,
 )
 
@@ -641,7 +641,7 @@ class TestTwoColumnTotal:
         text = extract_pdf_data(path).text_by_page[0]
         assert "TOTAL TTC :\n3 600,00 EUR" in text
         assert find_visible_grand_total(text) is None
-        assert read_visible_grand_total(path, text) == 3600.0
+        assert read_visible_total(path, text) == (3600.0, False)
 
     @pytest.mark.parametrize("xml, name", [(CII, "factur-x.xml"), (UBL, "invoice.xml")],
                              ids=["cii", "ubl"])
@@ -733,12 +733,33 @@ class TestTwoColumnTotal:
     def test_two_totals_on_one_row_are_never_verified(self, tmp_path, row):
         assert _codes(_table_pdf(tmp_path, [row], self.CII)) == set()
 
-    @pytest.mark.parametrize("line", ["Total remise : 50,00 EUR", "Total commande : 4 600,00 EUR"])
-    def test_unidentified_total_next_to_the_right_one_is_silent(self, tmp_path, line):
-        """An honest discount and a forged order total look the same: the first
-        must not raise a false alarm, the second must not be verified."""
-        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII, extra=[line])
-        assert _codes(path) == set()
+    IBAN = f"IBAN : {IBAN_A}"
+
+    @pytest.mark.parametrize("rows, lines", [
+        ([("Total TTC", "", "", "3 600,00 EUR")], ["Total commande : 4 600,00 EUR"]),
+        ([("Total TTC", "", "", "3 600,00 EUR"), ("Total commande", "", "", "4 600,00 EUR")], []),
+        ([("Total TTC", "", "", "4 600,00 EUR")], ["Net a payer : 3 600,00 EUR"]),
+        ([], ["Total : 1 200,00 EUR", "Total de votre facture : 3 600,00 EUR"]),
+        ([("Total TTC", "", "", "3 600,00 EUR")], ["Total : 1 200,00 EUR"]),
+    ], ids=["inline order total", "order total in columns", "two named totals",
+            "section sum first", "inline section sum"])
+    def test_totals_that_disagree_conclude_nothing(self, tmp_path, rows, lines):
+        """One may be forged, one may be an honest section sum. No alarm, and no
+        bonus either, although the IBAN matches."""
+        assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[*lines, self.IBAN])) == set()
+
+    def test_deposit_invoice_is_verified(self, tmp_path):
+        """Two totals, both in the XML: the grand total and what is left to pay."""
+        xml = self.CII.replace(b"<ram:DuePayableAmount>3600.00", b"<ram:DuePayableAmount>2600.00")
+        assert xml != self.CII
+        rows = [("Total TTC", "", "", "3 600,00 EUR"), ("Net a payer", "", "", "2 600,00 EUR")]
+        assert _codes(_table_pdf(tmp_path, rows, xml)) == {"ARITH_XML_CONSISTENT"}
+
+    @pytest.mark.parametrize("label", ["Total remise", "Total des remises", "Total discount"])
+    def test_discount_line_is_not_a_total(self, tmp_path, label):
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII,
+                          extra=[f"{label} : 50,00 EUR"])
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
 
     def test_discount_next_to_a_forged_total_does_not_hide_it(self, tmp_path):
         path = _table_pdf(tmp_path, [("Total TTC", "", "", "4 600,00 EUR")], self.CII,
@@ -750,7 +771,7 @@ class TestTwoColumnTotal:
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
 
     def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
-        assert read_visible_grand_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == 120.0
+        assert read_visible_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == (120.0, False)
 
 
 @pytest.mark.parametrize("line, expected", [
