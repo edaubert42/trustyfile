@@ -71,7 +71,7 @@ class PageImage:
         small = cv2.resize(ink, _SIZE, interpolation=cv2.INTER_AREA).astype(float).ravel()
         small -= small.mean()
         norm = np.linalg.norm(small)
-        return small / norm if norm else None       # a plain block has no shape
+        return small / norm if norm else small      # a plain bar is like nothing: 0
 
     def _tallest_shape(self, bbox) -> tuple[np.ndarray | None, bool]:
         """The ink of the tallest shape in `bbox`, and whether the box cuts it.
