@@ -74,7 +74,6 @@ _TAX_INCLUDED_WORDS = frozenset({
     "ttc", "with", "avec", "incl", "inc", "inkl", "including", "included",
     "compris", "comprise", "comprises", "inclus", "incluse", "incluses",
     "mit", "inklusive", "enthält", "enthalten", "einschliesslich", "einschl", "brutto",   # casefold: ß is ss
-    "nach", "after", "après",
 })
 _VAT_WORDS = frozenset({
     "tva", "vat", "tax", "taxes",
@@ -106,6 +105,10 @@ _GERMAN_LABEL_RE = re.compile("gesamtbetrag.*", re.I)
 
 # "T.T.C." is "TTC", not three one-letter words. Same for "H.T." and "T.V.A.".
 _DOTTED_RE = re.compile(r"\b(?:T\.\s?T\.\s?C|H\.\s?T|T\.\s?V\.\s?A)\b\.?", re.I)
+# "Total after tax" is the total: the two words are dropped. Not in "Umsatzsteuer
+# nach Steuersatz" or "nach MwSt.-Satz", a VAT sum by rate.
+_AFTER_TAX_RE = re.compile(
+    rf"\b(?:nach|after|après)\s+(?:{'|'.join(sorted(_VAT_WORDS))})\b(?!\.?-)", re.I)
 _WORD_RE = re.compile(r"[^\W\d_]+")
 # Written after an amount, these qualify it ("Total 3 000,00 EUR HT"); written
 # before one, they are its label ("HT : 3 000,00").
@@ -120,9 +123,9 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 _COLON_RE = re.compile(r"\.?\s*[:=]")
-# The end of a line that writes the VAT after its amount: "600,00 EUR TVA".
-_VAT_AFTER_AMOUNT_RE = re.compile(
-    _ONE_AMOUNT_RE.pattern + r"\s*(?:€|(?:eur|euros?)\b)?\s*[^\W\d_]+[\s.)]*$", re.I)
+# The end of a line, with no VAT rate: in "600,00 EUR TVA" the amount is the VAT,
+# in "3 600,00 EUR (TVA 20 %)" it is not.
+_AMOUNT_WITHOUT_RATE_RE = re.compile(_ONE_AMOUNT_RE.pattern + r"[^\d%]*$")
 # The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
 # its currency, and up to the next word.
 _NEXT_AMOUNT_RE = re.compile(
@@ -177,7 +180,7 @@ def _label_words(line: str) -> tuple[set[int], set[int]]:
         "[Total] 12,50 h 3 000,00"                    a unit
     """
     labels, qualifiers = set(), set()
-    vat_at_the_end = bool(_VAT_AFTER_AMOUNT_RE.search(line))    # only the last word asks
+    vat_at_the_end = bool(_AMOUNT_WITHOUT_RATE_RE.search(line))    # only the last word asks
     for word in reversed(list(_WORD_RE.finditer(line))):
         name = word.group().casefold()
         if name in CURRENCY_WORDS or name in _LONG_UNITS:
@@ -372,6 +375,7 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
     found = set()
     for line in (text or "").splitlines():
         line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group()), line)
+        line = _AFTER_TAX_RE.sub("", line)
         if not any(anchor.search(line) for anchor in _GRAND_RES):
             continue
         for piece in _label_pieces(line):
