@@ -733,6 +733,22 @@ class TestTwoColumnTotal:
     def test_two_totals_on_one_row_are_never_verified(self, tmp_path, row):
         assert _codes(_table_pdf(tmp_path, [row], self.CII)) == set()
 
+    @pytest.mark.parametrize("line", ["Total remise : 50,00 EUR", "Total commande : 4 600,00 EUR"])
+    def test_unidentified_total_next_to_the_right_one_is_silent(self, tmp_path, line):
+        """An honest discount and a forged order total look the same: the first
+        must not raise a false alarm, the second must not be verified."""
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII, extra=[line])
+        assert _codes(path) == set()
+
+    def test_discount_next_to_a_forged_total_does_not_hide_it(self, tmp_path):
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "4 600,00 EUR")], self.CII,
+                          extra=["Total remise : 50,00 EUR"])
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    def test_unidentified_total_alone_is_read(self, tmp_path):
+        path = _table_pdf(tmp_path, [], self.CII, extra=["Total commande : 4 600,00 EUR"])
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
     def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
         assert read_visible_grand_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == 120.0
 
