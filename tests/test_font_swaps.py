@@ -1,4 +1,5 @@
 """Values replaced through the fonts themselves (issue #128)."""
+import re
 import struct
 import time
 
@@ -8,7 +9,7 @@ import pytest
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.digit_shapes import PageImage, reads_as_another
 from src.modules.font_swaps import (
-    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES, _string_bytes,
+    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES, MAX_DRAWN_BYTES, _string_bytes,
     _text_operations, find_font_swaps, parse_to_unicode,
 )
 from src.modules.fonts import analyze_fonts
@@ -216,20 +217,39 @@ def test_same_drawing_number_in_two_copies_of_a_font(tmp_path, wrap, forged):
     assert [(hit["read"], hit["shown"]) for hit in hits] == ([("1", "9")] if forged else [])
 
 
-def test_forms_that_multiply_are_bounded():
-    """Ten forms, each drawing the next one ten times: 10^10 texts."""
+def _with_forms(forms: dict[int, tuple[str, bytes]], first: str) -> tuple:
+    """A page that draws /N. forms: number -> (its own form list, its content)."""
     doc = fitz.open()
     page = doc.new_page()
-    forms = [doc.get_new_xref() for _ in range(10)]
-    for form, below in zip(forms, [*forms[1:], None]):
-        resources = f"/Resources<</XObject<</N {below} 0 R>>>>" if below else ""
-        doc.update_object(form, f"<</Type/XObject/Subtype/Form/BBox[0 0 9 9]{resources}>>")
-        doc.update_stream(form, b"/N Do " * 10 if below else b"q Q")
     page.insert_text((60, 100), "x")
+    xrefs = {number: doc.get_new_xref() for number in forms}
+    for number, (listed, content) in forms.items():
+        listed = re.sub(r"@(\d+)", lambda m: f"{xrefs[int(m[1])]} 0 R", listed)
+        doc.update_object(xrefs[number], f"<</Type/XObject/Subtype/Form/BBox[0 0 9 9]/Resources<<{listed}>>>>")
+        doc.update_stream(xrefs[number], content)
     resources = int(doc.xref_get_key(page.xref, "Resources")[1].split()[0])
-    doc.xref_set_key(resources, "XObject", f"<</N {forms[0]} 0 R>>")
+    doc.xref_set_key(resources, "XObject", f"<</N {xrefs[0]} 0 R>>")
     contents = page.get_contents()[0]
-    doc.update_stream(contents, doc.xref_stream(contents) + b" /N Do")
+    doc.update_stream(contents, doc.xref_stream(contents) + first.encode())
+    return doc, page
+
+
+@pytest.mark.parametrize("draw", [" /N Do", " /#4e Do", " /Unknown Do"])
+def test_form_whose_name_is_unusual_is_read(draw):
+    doc, page = _with_forms({0: ("", b"BT /helv 9 Tf (9 200,00) Tj ET")}, draw)
+    assert [operation.text for operation in _text_operations(doc, page)] == [b"x", b"9 200,00"]
+
+
+def test_text_of_a_form_drawn_again_and_again_is_bounded():
+    text = b"BT /helv 9 Tf (" + b"1" * 100_000 + b") Tj ET"
+    doc, page = _with_forms({0: ("/XObject<</N @0>>", (text + b" /N Do ") * 3)}, " /N Do" * 50)
+    assert sum(len(operation.text) for operation in _text_operations(doc, page)) < MAX_DRAWN_BYTES + 200_000
+
+
+def test_forms_that_multiply_are_bounded():
+    """Ten forms, each drawing the next one ten times: 10^10 texts."""
+    forms = {n: (f"/XObject<</N @{n + 1}>>", b"/N Do " * 10) for n in range(9)}
+    doc, page = _with_forms({**forms, 9: ("", b"q Q")}, " /N Do")
     start = time.monotonic()
     assert len(_text_operations(doc, page)) == 1
     assert time.monotonic() - start < 5
