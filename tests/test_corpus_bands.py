@@ -15,12 +15,14 @@ If a fix legitimately changes a document's band, the change must be argued in
 the commit that updates this file — never silently loosened.
 """
 
+import copy
 import glob
 import logging
 import os
 
 import pytest
 
+import src.analyzer as analyzer_module
 from src.analyzer import TrustyFileAnalyzer
 
 # Local legit documents at the top of samples/legitimate/, plus downloaded
@@ -166,6 +168,32 @@ def test_tampered_corpus_doc_never_genuine(pdf_path):
     )
 
 
+def _run_each_step_once(monkeypatch) -> None:
+    """Make repeated analyses of ONE document reuse the steps they share.
+
+    A step (extraction, a detection module) called again with the same
+    arguments returns its first result. A step that depends on the declared
+    type gets a different argument, so it runs again: analyze_twod_doc receives
+    identity=True for one declared type and False for the others.
+    """
+    results: dict = {}
+
+    def once(name, step):
+        def run(*args, **kwargs):
+            # id(): PDFData is not hashable. The cached extraction keeps it alive.
+            key = (name, *map(id, args), *sorted(kwargs.items()))
+            if key not in results:
+                results[key] = step(*args, **kwargs)
+            result = results[key]
+            # A copy: a run that edited its flags would change the next verdict.
+            return copy.deepcopy(result) if name.startswith("analyze_") else result
+        return run
+
+    shared = [name for name in vars(analyzer_module) if name.startswith("analyze_")]
+    for name in [*shared, "extract_pdf_data", "detect_document_type", "is_likely_identity_doc"]:
+        monkeypatch.setattr(analyzer_module, name, once(name, getattr(analyzer_module, name)))
+
+
 # Bands from strictest to most lenient, for the declared-type gate below.
 _BAND_RANK = {"SUSPICIOUS": 0, "UNVERIFIABLE": 1, "REVIEW": 2, "GENUINE": 3}
 
@@ -173,11 +201,12 @@ _BAND_RANK = {"SUSPICIOUS": 0, "UNVERIFIABLE": 1, "REVIEW": 2, "GENUINE": 3}
 @pytest.mark.skipif(not TAMPER_CORPUS, reason="tamper corpus not present (gitignored)")
 @pytest.mark.parametrize("pdf_path", TAMPER_CORPUS,
                          ids=[os.path.basename(p) for p in TAMPER_CORPUS])
-def test_declared_type_never_softens_a_forgery(pdf_path):
+def test_declared_type_never_softens_a_forgery(pdf_path, monkeypatch):
     """Whatever type a forger picks on the upload form, the verdict is at
     least as strict as with the automatic detection."""
     from src.document_type import DECLARABLE_TYPES
 
+    _run_each_step_once(monkeypatch)
     analyzer = TrustyFileAnalyzer(enable_external=False)
     detected = analyzer.analyze(pdf_path).band
     softer = {}

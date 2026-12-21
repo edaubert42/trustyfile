@@ -134,10 +134,17 @@ jobs:
   # A pull request that only touches the site (pages, guides, static files,
   # docs) skips the gates and reports success, so this required check never
   # blocks it. Pushes to main and manual runs always run them.
-  corpus:
-    name: corpus
+  #
+  # The tests are split over several runners (tests/conftest.py). To change how
+  # many, edit the `part` list: the split follows its length.
+  corpus-part:
+    name: corpus part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    strategy:
+      matrix:
+        part: [1, 2, 3]
 
     steps:
       - uses: actions/checkout@v4
@@ -217,6 +224,7 @@ jobs:
           docker run --rm \
             -v "$RUNNER_TEMP/corpus/samples:/app/samples:ro" \
             -e TRUSTYFILE_REQUIRE_CORPUS=1 \
+            -e TRUSTYFILE_SHARD=${{ strategy.job-index }}/${{ strategy.job-total }} \
             trustyfile:test python -m pytest tests/ -q --no-header -p no:cacheprovider -n auto --dist worksteal \
             > "$RUNNER_TEMP/pytest.log" 2>&1
           status=$?
@@ -233,3 +241,15 @@ jobs:
       - name: Remove the decrypted corpus
         if: always()
         run: rm -rf "$RUNNER_TEMP/corpus" .corpus-encrypted
+
+  # The check `main` requires: green only if every part is. always(), because
+  # GitHub counts a skipped required check as passed.
+  corpus:
+    name: corpus
+    needs: corpus-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.corpus-part.result }}" = success

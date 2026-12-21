@@ -472,7 +472,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - The zero-FP corpus gates parametrize over `samples/`, which is gitignored.
   The `image` CI job cannot run them (~1900 tests, not ~2450); the separate
   required `corpus` job decrypts the private `trustyfile-corpus` repository
-  and runs them, printing only the counts line (the logs are public). A PR
+  and runs them, printing only the counts line (the logs are public). It is
+  split over 3 runners (`corpus part N`, `TRUSTYFILE_SHARD` in
+  `tests/conftest.py`); `corpus` is green only if all three are. A PR
   that only touches the site, docs or translations skips them.
 - `src/scoring.py` still carries an in-place mutation flagged as a smell from
   the pre-ledger engine.
