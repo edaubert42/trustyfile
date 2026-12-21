@@ -22,17 +22,16 @@ All are soft evidence: REVIEW alone. Called by fonts.analyze_fonts.
 import hashlib
 import logging
 import re
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from itertools import combinations, takewhile
+from itertools import takewhile
 from typing import Collection, Iterator, NamedTuple
 
 import fitz  # PyMuPDF
 
 from src.models import Flag
 from src.modules.acrobat_edit import MAX_PAGES, content_streams, tokenize
-from src.modules.digit_shapes import (
-    SAME_DRAWING, digit_drawing, likeness, reads_as_another,
-)
+from src.modules.digit_shapes import SAME_DRAWING, PageImage, likeness, reads_as_another
 from src.modules.font_names import extract_base_font_name, font_family
 
 logger = logging.getLogger(__name__)
@@ -54,10 +53,6 @@ MAX_TOTAL_CMAP_BYTES = 20_000_000
 # An amount is written with ten digits, a few separators and a currency: a
 # string that needs more different codes is not one, its table is not read.
 MAX_AMOUNT_CODES = 64
-
-# A digit rarely has more than two cuts in one font. Bounds the drawings
-# compared on a file made to have thousands.
-MAX_CUTS = 4
 
 # Cross-line value: a label and its value share a baseline, a size and a small
 # gap (fractions of the font size; the size difference is in points).
@@ -237,6 +232,8 @@ class ToUnicodeTables:
                 logger.warning("font_swaps: /ToUnicode budget spent, font %d not read", font)
                 return {}
             cmap = self._doc.xref_stream(xref) or b""
+            if len(cmap) > MAX_CMAP_BYTES:
+                logger.warning("font_swaps: /ToUnicode of font %d too long, not read", font)
             self._bytes_left -= min(len(cmap), MAX_CMAP_BYTES)
             self._known[xref, codes] = (
                 parse_to_unicode(cmap, codes) if len(cmap) <= MAX_CMAP_BYTES else {})
@@ -298,21 +295,31 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
             if 48 <= code <= 57:                    # "0" to "9"
                 used[span["font"]][chr(code)][glyph].append(bbox)
 
+    # Nearly every page stops here: one drawing per digit.
+    declared_twice = [(font, digit, glyphs) for font, digits in used.items()
+                      for digit, glyphs in digits.items() if len(glyphs) > 1]
+    if not declared_twice:
+        return []
+
+    image = PageImage(page)
     found = []
-    for font, digits in used.items():
-        for digit, glyphs in digits.items():
-            if len(glyphs) < 2:
-                continue                            # nearly every digit stops here
-            drawings = {glyph: drawing for glyph, boxes in list(glyphs.items())[:MAX_CUTS]
-                        if (drawing := digit_drawing(
-                            page, fitz.Rect(boxes[0]) * page.rotation_matrix)) is not None}
-            unlike = {glyph for a, b in combinations(drawings, 2)
-                      if likeness(drawings[a], drawings[b]) < SAME_DRAWING for glyph in (a, b)}
-            for glyph in sorted(unlike):
-                shown = reads_as_another(drawings[glyph], digit)
-                if shown is not None:
-                    found.append({"font": font, "read": digit, "shown": shown,
-                                  "bboxes": glyphs[glyph]})
+    for font, digit, glyphs in declared_twice:
+        drawings, shown = {}, {}
+        for glyph, boxes in glyphs.items():
+            # The first place where it is really drawn: one can be covered.
+            seen = (image.digit(fitz.Rect(box) * page.rotation_matrix) for box in boxes)
+            drawing = next((d for d in seen if d is not None), None)
+            if drawing is not None:
+                drawings[glyph] = drawing
+                shown[glyph] = reads_as_another(drawing, digit)
+        # One drawing for each digit shown is enough to compare with.
+        examples = {digit_shown: glyph for glyph, digit_shown in shown.items()}
+        for glyph, other_digit in shown.items():
+            if other_digit is not None and any(
+                    likeness(drawings[glyph], drawings[example]) < SAME_DRAWING
+                    for digit_shown, example in examples.items() if digit_shown != other_digit):
+                found.append({"font": font, "read": digit, "shown": other_digit,
+                              "bboxes": glyphs[glyph]})
     return found
 
 
@@ -362,17 +369,27 @@ def _font_program(doc: "fitz.Document", font: int) -> bytes:
     return hashlib.sha256(content).digest() if content else b""
 
 
+def _place(origin) -> tuple[float, float]:
+    """Where a character starts, rounded so that two readings agree."""
+    return round(origin[0], 1), round(origin[1], 1)
+
+
 def check_crossline_value(page: "fitz.Page") -> list[dict]:
     """Values after a "Label :" written in a font the page hardly uses.
 
     Only spans of different lines: inside one line, check_midline_font_changes
-    already looks.
+    already looks. The hidden text of a scan and the values typed in form fields
+    are left out: both honestly come in a font of their own.
     """
+    painted = {_place(char[2]) for trace in page.get_texttrace()
+               if trace["type"] != _INVISIBLE for char in trace["chars"]}
+    fields = [widget.rect for widget in page.widgets()]
     spans = []
     for block in page.get_text("dict")["blocks"]:
         for number, line in enumerate(block.get("lines", [])):
             for span in line["spans"]:
-                if span["text"].strip():
+                if (span["text"].strip() and _place(span["origin"]) in painted
+                        and not any(fitz.Point(span["origin"]) in field for field in fields)):
                     spans.append({**span, "text": span["text"].strip(),
                                   "line": (block["number"], number),
                                   "family": font_family(span["font"])})
@@ -381,6 +398,13 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
               and uses[s["family"]] >= LABEL_FAMILY_MIN_SPANS]
     values = [s for s in spans if s["family"] != "_cidfont"
               and uses[s["family"]] <= VALUE_FAMILY_MAX_SPANS and _VALUE.fullmatch(s["text"])]
+
+    labels.sort(key=lambda label: label["origin"][1])
+    baselines = [label["origin"][1] for label in labels]
+
+    def on_baseline(value: dict) -> list[dict]:
+        y, reach = value["origin"][1], BASELINE_TOLERANCE * (value["size"] + MAX_SIZE_DIFFERENCE)
+        return labels[bisect_left(baselines, y - reach):bisect_right(baselines, y + reach)]
 
     def follows(label: dict, value: dict) -> bool:
         size = label["size"]
@@ -391,7 +415,7 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
 
     return [{"label": label["text"], "text": value["text"],
              "font": value["font"], "label_font": label["font"], "bboxes": [value["bbox"]]}
-            for value in values for label in labels if follows(label, value)]
+            for value in values for label in on_baseline(value) if follows(label, value)]
 
 
 # =============================================================================

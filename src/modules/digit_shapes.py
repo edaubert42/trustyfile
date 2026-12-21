@@ -3,8 +3,8 @@ Which digit does a drawing look like?
 
 A PDF font tells software which character each drawing stands for, and that
 declaration can be false. This module looks at the drawing itself: it renders
-one digit of the page and compares it with the ten digits of the standard
-fonts. Used by font_swaps.py.
+the page once, cuts a digit out of it and compares it with the ten digits of
+the standard fonts. Used by font_swaps.py.
 
 Measured on ~1,480 installed fonts: a digit reads as another one by
 MISREAD_MARGIN in about 1% of the cases, nearly always a "1" (with or without
@@ -16,7 +16,10 @@ import cv2
 import fitz  # PyMuPDF
 import numpy as np
 
-_RENDER_PIXELS = 100            # longest side of the rendered character
+from src.render_safety import safe_zoom
+
+# An 11 pt digit is then about 45 pixels high.
+_RENDER_DPI = 400
 _SIZE = (16, 24)                # width, height every drawing is brought to
 _MIN_INK = 100                  # contrast with the background, out of 255
 # Two cuts of one digit (aligned or proportional figures) score above this,
@@ -29,52 +32,60 @@ _REFERENCE_FONTS = ("helv", "hebo", "tiro", "tibo", "cour", "cobo")
 _DIGITS = "0123456789"
 
 
-def digit_drawing(page: "fitz.Page", bbox) -> np.ndarray | None:
-    """The character inside `bbox` (as displayed), cropped to its ink.
+class PageImage:
+    """A page rendered once, however many of its digits are looked at."""
 
-    Every drawing comes out at the same size, whatever the font size, the text
-    colour or the background. None when nothing is drawn there.
-    """
-    box = fitz.Rect(bbox)
-    if box.is_empty or box.is_infinite:
-        return None
-    zoom = _RENDER_PIXELS / max(box.width, box.height)
-    pixmap = page.get_pixmap(clip=box, matrix=fitz.Matrix(zoom, zoom),
-                             colorspace=fitz.csGRAY, annots=False)
-    if not pixmap.w or not pixmap.h:
-        return None
-    gray = np.frombuffer(pixmap.samples, np.uint8).reshape(pixmap.h, pixmap.stride)[:, :pixmap.w]
-    background = int(np.median(np.concatenate([gray[0], gray[-1]])))
-    ink = cv2.absdiff(gray, background)
-    # The tallest shape is the digit: an underline or the edge of the next
-    # character can also be inside the box.
-    count, _labels, stats, _centers = cv2.connectedComponentsWithStats(
-        (ink > _MIN_INK).astype(np.uint8))
-    if count < 2:                                # 0 is the background
-        return None
-    x, y, width, height, _area = max(stats[1:], key=lambda s: s[cv2.CC_STAT_HEIGHT])
-    return cv2.resize(ink[y:y + height, x:x + width], _SIZE, interpolation=cv2.INTER_AREA)
+    def __init__(self, page: "fitz.Page") -> None:
+        self._zoom = safe_zoom(page, _RENDER_DPI)
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(self._zoom, self._zoom),
+                                 colorspace=fitz.csGRAY, annots=False)
+        self._gray = np.frombuffer(pixmap.samples, np.uint8).reshape(
+            pixmap.h, pixmap.stride)[:, :pixmap.w]
+
+    def digit(self, bbox) -> np.ndarray | None:
+        """The character inside `bbox` (as displayed), cropped to its ink.
+
+        Every drawing comes out at the same size and contrast, whatever the font
+        size, the text colour or the background: two of them are compared with
+        likeness(). None when nothing is drawn there.
+        """
+        x0, y0, x1, y1 = (round(v * self._zoom) for v in bbox)
+        crop = self._gray[max(y0, 0):y1, max(x0, 0):x1]
+        if not crop.size:
+            return None
+        background = int(np.median(np.concatenate([crop[0], crop[-1]])))
+        ink = cv2.absdiff(crop, background)
+        # The tallest shape is the digit: an underline or the edge of the next
+        # character can also be inside the box.
+        count, _labels, stats, _centers = cv2.connectedComponentsWithStats(
+            (ink > _MIN_INK).astype(np.uint8))
+        if count < 2:                               # 0 is the background
+            return None
+        x, y, width, height, _area = max(stats[1:], key=lambda s: s[cv2.CC_STAT_HEIGHT])
+        small = cv2.resize(ink[y:y + height, x:x + width], _SIZE,
+                           interpolation=cv2.INTER_AREA).astype(float).ravel()
+        small -= small.mean()
+        norm = np.linalg.norm(small)
+        return small / norm if norm else None       # a plain block has no shape
 
 
 def likeness(first: np.ndarray, second: np.ndarray) -> float:
     """1.0 for the same drawing, around 0 for unrelated ones."""
-    a, b = (d.astype(float) - d.mean() for d in (first, second))
-    norm = float(np.sqrt((a * a).sum() * (b * b).sum()))
-    return float((a * b).sum()) / norm if norm else 0.0
+    return float(first @ second)
 
 
 @lru_cache(maxsize=1)
-def _reference_digits() -> dict[str, list[np.ndarray]]:
-    """The ten digits as the PDF standard fonts draw them."""
-    references: dict[str, list[np.ndarray]] = {digit: [] for digit in _DIGITS}
+def _reference_digits() -> np.ndarray:
+    """The ten digits as the PDF standard fonts draw them, one per row."""
+    rows = []
     with fitz.open() as doc:
         for name in _REFERENCE_FONTS:
             page = doc.new_page()
             for i, digit in enumerate(_DIGITS):
-                x = 50 + 40 * i
-                page.insert_text((x, 100), digit, fontname=name, fontsize=20)
-                references[digit].append(digit_drawing(page, (x - 5, 80, x + 20, 106)))
-    return references
+                page.insert_text((50 + 40 * i, 100), digit, fontname=name, fontsize=20)
+            image = PageImage(page)
+            rows += [image.digit((45 + 40 * i, 80, 70 + 40 * i, 106)) for i in range(10)]
+    return np.array(rows)
 
 
 def reads_as_another(drawing: np.ndarray, digit: str) -> str | None:
@@ -84,7 +95,6 @@ def reads_as_another(drawing: np.ndarray, digit: str) -> str | None:
         the drawing of a 9 declared as "1" -> "9"
         the drawing of a 1 declared as "1" -> None
     """
-    scores = {other: max(likeness(drawing, reference) for reference in references)
-              for other, references in _reference_digits().items()}
-    best = max(scores, key=scores.get)
-    return best if scores[best] - scores[digit] >= MISREAD_MARGIN else None
+    scores = (_reference_digits() @ drawing).reshape(len(_REFERENCE_FONTS), 10).max(axis=0)
+    best = int(scores.argmax())
+    return str(best) if scores[best] - scores[int(digit)] >= MISREAD_MARGIN else None
