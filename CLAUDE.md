@@ -161,7 +161,8 @@ trustyfile/
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
 │   ├── modules/              # 15 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
-│   │   ├── content.py        # Module B
+│   │   ├── content.py        # Module B (also calls amount_words)
+│   │   ├── amount_words.py   # Amounts in French words vs figures
 │   │   ├── visual.py         # Module C
 │   │   ├── fonts.py          # Module D
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields)
@@ -175,7 +176,8 @@ trustyfile/
 │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
 │   │   ├── provenance.py     # Producer structural fingerprints
-│   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)
+│   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement)
+│   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes
@@ -227,6 +229,7 @@ were specified below but never built — see Analysis Modules.
 - Detect anachronisms (service date > invoice date)
 - Check reference number consistency (INV-XXXX patterns)
 - Detect duplicate/inconsistent amounts
+- Compare an amount in words with its figures (`amount_words.py`)
 
 ### Module C: Visual Analysis (`src/modules/visual.py`) — MVP
 - Detect converter watermarks in text ("converted by", "trial version", "edited with")
@@ -474,6 +477,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       revision still in the file, rendered next to the submitted one
 - [x] 2D-Doc from a phone photo (`twod_doc_photo.py`)
 - [x] The uploader may declare the document type instead of the classifier
+- [x] The same amount printed twice must agree: words vs figures
+      (`amount_words.py`), transfer vs net pay (`payslip.py`), operations vs
+      totals vs balances (`bank_statement.py`)
 
 **Site** (2026-12)
 - [x] Redesign: Geist, dark/light tokens, shared header/footer (`src/site/chrome.py`)
