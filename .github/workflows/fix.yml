@@ -1,6 +1,6 @@
 # Fixer agent: when the reviewer (review.yml) posts `Verdict: changes needed` on a feat/ or fix/
 # PR of this repository, Claude fixes the findings and pushes, which starts a new review.
-# 1st time Sonnet fixes, 2nd time the PR becomes `hard` and Opus fixes (the reviewer too),
+# 1st time Sonnet fixes, 2nd time the PR becomes `difficulty: hard` and Opus fixes (the reviewer too),
 # 3rd time the agents stop and hand over to the owner.
 name: fix
 
@@ -58,7 +58,8 @@ jobs:
 
       - name: Second failed review, escalate to hard
         if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count == 2
-        run: gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=hard"
+        run: |
+          gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=difficulty: hard"
 
       - if: steps.pr.outputs.go == 'true' && steps.pr.outputs.count < 3
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
