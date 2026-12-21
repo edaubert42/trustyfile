@@ -114,6 +114,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "OVERLAY_IMAGE_OVER_TEXT": "tampering",
     "OVERLAY_DUPLICATED_TEXT": "tampering",
     "OVERLAY_FREEHAND_DRAWING": "tampering",
+    "OVERLAY_VECTOR_OUTLINED_TOTAL": "tampering",
     "STRUCT_MARKUP_ANNOTATIONS": "tampering",
     "STRUCT_ACROBAT_TEXT_EDIT": "tampering",
     "STRUCT_EDITOR_MARKER": "tampering",
@@ -596,6 +597,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"\"{f.details.get('new_value', '')}\"."
         if f.details and f.details.get('old_value') is not None
         else "Text was rewritten between two saved revisions of this document."
+    ),
+    "OVERLAY_VECTOR_OUTLINED_TOTAL": lambda f: (
+        "The total to pay is drawn as shapes, not written: no text stands behind "
+        "its digits, unlike the rest of the page."
     ),
     "OVERLAY_IMAGE_OVER_VALUE": lambda f: (
         f"An image is placed over a still-present value "
@@ -1266,6 +1271,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"« {f.details.get('new_value', '')} »."
         if f.details and f.details.get('old_value') is not None
         else "Un texte a été réécrit entre deux versions enregistrées de ce document."
+    ),
+    "OVERLAY_VECTOR_OUTLINED_TOTAL": lambda f: (
+        "Le total à payer est dessiné, pas écrit : aucun texte ne se trouve derrière "
+        "ses chiffres, contrairement au reste de la page."
     ),
     "OVERLAY_IMAGE_OVER_VALUE": lambda f: (
         f"Une image est placée sur une valeur toujours présente "

@@ -14,6 +14,7 @@ import struct
 import fitz
 
 from src.models import Flag, ModuleResult
+from src.modules.outlined_total import find_outlined_totals
 from src.modules.structure import find_eof_positions
 from src.modules.span_conflict import (
     HORIZONTAL_TOL_DEG, SIZE_MATCH_FRAC, is_interactive_editor,
@@ -1418,6 +1419,12 @@ def _analyze_page(page, page_angle: float, page_num: int, corroboration: dict) -
     except Exception as exc:
         logger.warning("overlay: image-over-text signal failed on page %d: %s",
                        page_num, exc)
+
+    try:
+        flags.extend(find_outlined_totals(page, visual_rows(page.get_text("words")),
+                                          spans, page_num))
+    except Exception as exc:
+        logger.warning("overlay: outlined-total signal failed on page %d: %s", page_num, exc)
 
     for signal in (_signal_shadow_duplicate_text, _signal_freehand_stroke):
         try:
