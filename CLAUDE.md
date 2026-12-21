@@ -456,8 +456,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       (`scoring.outweighed_codes`). `STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING`
       is proof of modification. Not checked offline: revocation; signing
       time is the one the signer claims.
-- [x] Editor marks in the page content stream (`acrobat_edit.py`,
-      `editor_marks.py`) — survive a full rewrite of the file
+- [x] Editor marks in the page content stream and its form XObjects, nested
+      ones included (`acrobat_edit.py`, `editor_marks.py`) — survive a full
+      rewrite of the file
 - [x] Before/after bar on the preview (`src/before_after.py`): the earlier
       revision still in the file, rendered next to the submitted one
 - [x] 2D-Doc from a phone photo (`twod_doc_photo.py`)

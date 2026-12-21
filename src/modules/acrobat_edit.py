@@ -19,8 +19,13 @@ So both neighbours are reported as "touched", never one exact word.
 
 This file only DETECTS. It emits no flag and has no effect on the score.
 
-Limits: only page content streams are read (a marker inside a form XObject
-is not seen), and only the first MAX_PAGES pages.
+What is read: the page's own content streams and the form XObjects the page
+can draw, nested ones included (see content_streams). A form XObject is a
+small drawing stored apart from the page and painted by name ("/Fm0 Do");
+editors and stamping tools often put the text they add or rewrite in one.
+
+Limits: only the first MAX_PAGES pages, and forms nested at most
+MAX_FORM_DEPTH deep. Annotation appearances are not read.
 
 Background on content streams, for the reader:
     A page's content stream is a small program. Text is drawn between the
@@ -35,6 +40,7 @@ Background on content streams, for the reader:
 import logging
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
@@ -48,6 +54,9 @@ MARKER_NAME = b"/TouchUp_TextEdit"
 MAX_PAGES = 20
 # A content stream larger than this is not scanned (hostile or huge input).
 MAX_STREAM_BYTES = 5_000_000
+# Form XObjects nest (a form can draw another form). A form drawn by the page
+# itself is at depth 1; anything deeper than this is not followed.
+MAX_FORM_DEPTH = 16
 # Touched lines reported per document: enough to show, bounded for display.
 MAX_LINES = 12
 
@@ -55,6 +64,8 @@ _WHITESPACE = b" \t\r\n\x0c\x00"
 _DELIMITERS = b"()<>[]{}/%"
 # End of an inline image: the operator EI standing alone.
 _INLINE_IMAGE_END = re.compile(rb"\sEI(?=\s|$)")
+# A reference to another object of the file, "12 0 R": group 1 is its number.
+_REFERENCE = re.compile(r"(\d+)\s+\d+\s+R\b")
 
 
 class Token(NamedTuple):
@@ -81,6 +92,150 @@ class AcrobatTextEdits:
     """What find_acrobat_text_edits found in a document."""
     marker_count: int = 0
     lines: list[TouchedLine] = field(default_factory=list)
+
+
+# =============================================================================
+# STEP 0 - the streams that draw a page: its own, then its form XObjects
+# =============================================================================
+
+def _resources_owner(doc: "fitz.Document", page_xref: int) -> int | None:
+    """Object holding the page's /Resources: the page, or one of its parents.
+
+    Pages hang in a tree, and a page without /Resources uses the ones of the
+    closest parent that has some. `seen` stops a malformed tree that loops.
+    """
+    seen: set[int] = set()
+    xref = page_xref
+    while xref not in seen:
+        seen.add(xref)
+        if doc.xref_get_key(xref, "Resources")[0] != "null":
+            return xref
+        kind, parent = doc.xref_get_key(xref, "Parent")
+        if kind != "xref":
+            return None                     # top of the tree, nothing found
+        xref = int(parent.split()[0])       # "7 0 R" -> 7
+    return None
+
+
+def _listed_forms(doc: "fitz.Document", owner: int,
+                  visited: set[tuple[str, int]]) -> list[int]:
+    """Form XObjects listed in the /Resources of one object and not met before.
+
+    /Resources /XObject maps names to references: "<</Fm0 12 0 R/Im0 13 0 R>>".
+    It lists images as well: only the entries of /Subtype /Form are returned.
+
+    /Resources and its /XObject dictionary can each be an object of their own,
+    shared by many forms. A shared one is read once: thousands of forms
+    pointing at the same long list would otherwise cost its length each time.
+
+    Args:
+        doc: The open document.
+        owner: Object number of a page or of a form.
+        visited: (role, object number) pairs already handled, updated here.
+            The role is kept because a malformed file can use one object both
+            as a form and as a dictionary.
+
+    Example:
+        With 12 a form and 13 an image, the dictionary above gives [12];
+        a second call with the same `visited` gives [].
+    """
+    key = "Resources/XObject"
+    kind, value = doc.xref_get_key(owner, "Resources")
+    if kind == "xref":                      # /Resources is its own object
+        owner = int(value.split()[0])
+        if ("resources", owner) in visited:
+            return []
+        visited.add(("resources", owner))
+        key = "XObject"
+
+    kind, value = doc.xref_get_key(owner, key)
+    if kind == "xref":                      # the list is its own object
+        listing = int(value.split()[0])
+        if ("list", listing) in visited:
+            return []
+        visited.add(("list", listing))
+        value = doc.xref_object(listing, compressed=True)
+    elif kind != "dict":
+        return []
+
+    forms: list[int] = []
+    for number in _REFERENCE.findall(value):
+        xref = int(number)
+        if ("entry", xref) in visited:
+            continue
+        visited.add(("entry", xref))
+        # A broken file can point outside its own object table.
+        if 0 < xref < doc.xref_length() and doc.xref_is_xobject(xref):
+            forms.append(xref)
+    return forms
+
+
+def page_form_xrefs(doc: "fitz.Document", page: "fitz.Page") -> list[int]:
+    """Every form XObject a page can draw, nested ones included, each once.
+
+    The walk goes level by level: the forms the page lists, then the forms
+    those list, and so on. Two guards, because the file may be hostile:
+    `visited` (a form that lists itself, or two that list each other, is
+    read once) and MAX_FORM_DEPTH.
+
+    Why not PyMuPDF's page.get_xobjects(): it stops reading a list at the
+    first form it already met, so the forms after it would be missed.
+
+    Never raises: a form that cannot be read is skipped, so one broken form
+    does not hide what the rest of the document holds.
+
+    Example:
+        A page drawing form 12, itself drawing form 15 -> [12, 15].
+    """
+    visited: set[tuple[str, int]] = set()
+    found: list[int] = []
+    try:
+        owner = _resources_owner(doc, page.xref)
+    except Exception as exc:
+        logger.debug("page %s: resources not readable: %s", page.number, exc)
+        return found
+
+    level = [] if owner is None else [owner]
+    for _ in range(MAX_FORM_DEPTH):
+        next_level: list[int] = []
+        for parent in level:
+            try:
+                next_level += _listed_forms(doc, parent, visited)
+            except Exception as exc:
+                logger.debug("object %s: forms not readable: %s", parent, exc)
+        if not next_level:
+            break
+        found += next_level
+        level = next_level
+    return found
+
+
+def content_streams(doc: "fitz.Document", page: "fitz.Page") -> Iterator[tuple[int, bytes]]:
+    """Yield (xref, decompressed bytes) of each stream that draws a page.
+
+    The page's own content streams come first, then its form XObjects. Empty
+    streams and those above MAX_STREAM_BYTES are left out.
+
+    Example:
+        A page whose stream (object 5) draws form 12 ->
+        (5, b"q /Fm0 Do Q"), then (12, b"BT (Total) Tj ET").
+    """
+    page_xrefs = page.get_contents()
+    for xref in page_xrefs:
+        stream = doc.xref_stream(xref)
+        if stream and len(stream) <= MAX_STREAM_BYTES:
+            yield xref, stream
+
+    for xref in page_form_xrefs(doc, page):
+        if xref in page_xrefs:
+            continue                        # malformed: already read as the page
+        try:
+            stream = doc.xref_stream(xref)
+        except Exception as exc:
+            logger.debug("form %s: stream not readable: %s", xref, exc)
+            continue
+        if stream and len(stream) <= MAX_STREAM_BYTES:
+            yield xref, stream
 
 
 # =============================================================================
@@ -324,7 +479,8 @@ def find_acrobat_text_edits(file_path: str) -> AcrobatTextEdits:
         file_path: Path of the PDF.
 
     Returns:
-        marker_count: number of /TouchUp_TextEdit markers in the page streams.
+        marker_count: number of /TouchUp_TextEdit markers in the page streams
+            and form XObjects. A form drawn on several pages counts once.
         lines: the visible lines sitting in a text block next to a marker
             (at most MAX_LINES), each with its page and its box.
 
@@ -336,22 +492,24 @@ def find_acrobat_text_edits(file_path: str) -> AcrobatTextEdits:
         A file Acrobat never edited: marker_count = 0, lines = [].
     """
     found = AcrobatTextEdits()
+    counted: set[int] = set()       # streams whose markers are in the count
     try:
         # `scratch` is a second, in-memory view of the same file. Its streams
         # are overwritten below and it is never saved: the file is untouched.
         with fitz.open(file_path) as doc, fitz.open(file_path) as scratch:
             for page in doc.pages(0, min(doc.page_count, MAX_PAGES)):
                 page_blanked = False
-                for xref in page.get_contents():
-                    stream = doc.xref_stream(xref)
-                    if not stream or len(stream) > MAX_STREAM_BYTES:
-                        continue
+                for xref, stream in content_streams(doc, page):
                     if MARKER_NAME not in stream:
                         continue        # cheap test first: most pages stop here
 
                     tokens = tokenize(stream)
                     blocks, markers = text_blocks_and_markers(stream, tokens)
-                    found.marker_count += len(markers)
+                    # The same form can be drawn on every page: its markers
+                    # count once, its lines are reported on each page.
+                    if xref not in counted:
+                        counted.add(xref)
+                        found.marker_count += len(markers)
 
                     neighbours = blocks_next_to_markers(blocks, markers)
                     if neighbours:
