@@ -7,6 +7,7 @@ one sum for another is either a false alarm or a forgery confirmed. The rule is
 to never guess: every amount found on a "total" line gets a kind (see Reading),
 and an amount that cannot be explained prevents any confirmation.
 """
+import math
 import re
 from collections.abc import Callable
 from typing import NamedTuple
@@ -90,17 +91,28 @@ _OTHER_SUMS = (
      frozenset({"déduit", "déduite", "déduites", "après", "after", "less", "net", "nette"})),
 )
 
+# "Gesamtbetrag" is an amount to pay and also the start of "Gesamtbetrag der
+# Umsatzsteuer", the VAT sum.
+_GERMAN_VAT_SUM = (
+    (frozenset({"umsatzsteuer", "mehrwertsteuer", "steuer", "steuern", "ust", "mwst"}),
+     _TAX_INCLUDED_WORDS | {"inklusive", "einschließlich", "einschl", "brutto"}),
+)
+
 # "T.T.C." is "TTC", not three one-letter words. Same for "H.T." and "T.V.A.".
 _DOTTED_RE = re.compile(r"\b(?:T\.\s?T\.\s?C|H\.\s?T|T\.\s?V\.\s?A)\b\.?", re.I)
 _WORD_RE = re.compile(r"[^\W\d_]+")
 # Written after an amount, these qualify it ("Total 3 000,00 EUR HT"); written
 # before one, they are its label ("HT : 3 000,00").
 _TAX_QUALIFIERS = frozenset({"ht", "ttc"})
+_VAT_NAMES = frozenset({"tva", "vat"})
 # Short words that start a label. Any other word of three letters or less after
 # an amount is a unit or a preposition ("12,50 h", "120,00 le 15/10").
-_SHORT_LABELS = _TAX_QUALIFIERS | {"tva", "vat", "tax", "net", "ust"}
+_SHORT_LABELS = frozenset({"tax", "net", "ust"})
 _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 
+# One amount and no more, in a run of amounts separated by single spaces.
+_ONE_AMOUNT_RE = re.compile(
+    "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
 # anchored shape as overlay._AMOUNT_RE (rejects date fragments via the trailing
 # lookahead), tolerant of NBSP/narrow-NBSP thousands separators. A rate
@@ -140,19 +152,21 @@ def _starts_label(line: str, word: re.Match) -> bool:
         "Total : 120,00 EUR [dont] TVA 20,00"         -> True
         "Total : 120,00 EUR ([HT] : 100,00)"          -> True
         "Total 100,00 EUR [HT]"                       -> False, it qualifies 100,00
-        "Total 100,00 [HT] 120,00 TTC"                -> False, same
+        "Total 100,00 [HT] 20,00 [TVA] 120,00 TTC"    -> False, same
         "Total 12,50 [h] 3 000,00"                    -> False, a unit
     """
     name = word.group().casefold()
     if name in CURRENCY_WORDS or name in _LONG_UNITS:
         return False
-    if name in _TAX_QUALIFIERS:
+    if name in _TAX_QUALIFIERS | _VAT_NAMES:
         rest = line[word.end():]
         if re.match(r"\s*[:=]", rest):
             return True
         words = _WORD_RE.findall(rest)
-        return (bool(re.match(r"\s*[-\u2212\u2013\u20ac$\u00a3]?\s*\d", rest))
-                and not (words and words[-1].casefold() in _TAX_QUALIFIERS))
+        if words and words[-1].casefold() in _TAX_QUALIFIERS:
+            return False                    # this line writes them after amounts
+        return name in _VAT_NAMES or bool(
+            re.match(r"\s*[-\u2212\u2013\u20ac$\u00a3]?\s*\d", rest))
     return len(name) > 3 or name in _SHORT_LABELS
 
 
@@ -271,8 +285,8 @@ def _is_plain_total_label(piece: str) -> bool:
     return False
 
 
-def _names_other_sum(piece: str) -> bool:
-    """True for the label of a VAT, net or discount sum.
+def _names_other_sum(piece: str, sums=_OTHER_SUMS + _GERMAN_VAT_SUM) -> bool:
+    """True for the label of a VAT, net or discount sum, among `sums`.
 
     Examples:
         >>> _names_other_sum("Montant total de la TVA : 600,00")
@@ -283,42 +297,64 @@ def _names_other_sum(piece: str) -> bool:
         False
     """
     words = _words(piece)
-    return any(words & names and not words & exceptions for names, exceptions in _OTHER_SUMS)
+    return any(words & names and not words & exceptions for names, exceptions in sums)
 
 
 def _all_amounts(piece: str) -> set[float]:
-    """Every amount of a piece, for a line whose total is not clear."""
-    values = (money_value(m.group()) for cell in piece.split(_COLUMN_GAP)
-              for m in _LINE_AMOUNT_RE.finditer(cell))
-    return {round(value, 2) for value in values if value is not None}
+    """Every amount of a piece, for a piece whose total is not clear.
+
+    Never empty when the piece holds an amount: one that cannot be read is
+    given as NaN, which equals nothing.
+
+    Example:
+        >>> sorted(_all_amounts("Total TTC 3 000,00 600,00 3 600,00"))
+        [600.0, 3000.0, 3600.0]
+    """
+    amounts = set()
+    for run in _LINE_AMOUNT_RE.findall(piece):       # may be several, spaced alike
+        found = [money_value(m) for m in _ONE_AMOUNT_RE.findall(run)]
+        amounts |= {math.nan if value is None else round(value, 2) for value in found or [None]}
+    return amounts
 
 
 def read_totals(text: str) -> set[Reading]:
     """Every amount written on a "total" line, with its kind.
 
-    Net totals and subtotals (_NOT_GRAND_MARKERS) are left out: invoices print
-    them next to the grand total, and the XML need not know them.
+    No amount of such a line disappears: the ones that belong to no total are
+    of kind "other". Only net totals and subtotals (_NOT_GRAND_MARKERS) are left
+    out: invoices print one per section, and the XML need not know them.
 
     Example:
-        >>> sorted(read_totals("Total TVA : 20,00\\nTotal TTC : 120,00"))
+        >>> sorted(read_totals("Total TTC : 120,00 dont TVA : 20,00"))
         [Reading(kind='other', value=20.0), Reading(kind='to pay', value=120.0)]
     """
     found = set()
     for line in (text or "").splitlines():
+        if not any(anchor.search(line) for anchor in _GRAND_RES):
+            continue
         line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group()), line)
         for piece in _label_pieces(line):
-            ends = [m.end() for m in (a.search(piece) for a in _GRAND_RES) if m]
-            if not ends or any(m.search(piece) for m in _NOT_GRAND_RES):
+            if any(marker.search(piece) for marker in _NOT_GRAND_RES):
                 continue
-            value = _amount_after_label(piece[max(ends):])
-            to_pay = any(a.search(piece) for a in _SPECIFIC_RES)
-            if value is None or (not to_pay and _names_other_sum(piece)):
-                found |= {Reading("other", amount) for amount in _all_amounts(piece)}
-            elif to_pay:
-                found.add(Reading("to pay", value))
+            kind, value = _read_piece(piece)
+            if kind == "other":
+                found |= {Reading(kind, amount) for amount in _all_amounts(piece)}
             else:
-                found.add(Reading("total" if _is_plain_total_label(piece) else "unknown", value))
+                found.add(Reading(kind, value))
     return found
+
+
+def _read_piece(piece: str) -> tuple[str, float | None]:
+    """Kind and amount of one label with its amount; "other" when not clear."""
+    ends = [m.end() for m in (anchor.search(piece) for anchor in _GRAND_RES) if m]
+    value = _amount_after_label(piece[max(ends):]) if ends else None
+    if value is None:
+        return "other", None
+    if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
+        return ("other" if _names_other_sum(piece, _GERMAN_VAT_SUM) else "to pay"), value
+    if _names_other_sum(piece):
+        return "other", value
+    return ("total" if _is_plain_total_label(piece) else "unknown"), value
 
 
 # =============================================================================
@@ -327,17 +363,6 @@ def read_totals(text: str) -> set[Reading]:
 
 def _values(readings: set[Reading], *kinds: str) -> set[float]:
     return {reading.value for reading in readings if reading.kind in kinds}
-
-
-def find_visible_grand_total(text: str) -> float | None:
-    """The only grand total of a plain text, or None when there is none or several.
-
-    Examples:
-        >>> find_visible_grand_total("Total HT 100,00\\nTVA 20,00\\nTotal TTC 120,00")
-        120.0
-    """
-    values = _values(read_totals(text), "to pay", "total", "unknown")
-    return next(iter(values)) if len(values) == 1 else None
 
 
 def read_visible_total(file_path: str, text: str, contradicts: Callable[[float], bool],
@@ -367,15 +392,16 @@ def read_visible_total(file_path: str, text: str, contradicts: Callable[[float],
 
     Returns:
         (total, doubt). `total` is None when nothing was read or in a doubt.
-        `doubt` = something on the page is not explained: no other match, the
-        IBAN's for instance, may then count in the document's favour.
+        `doubt` = something on the page is not explained or could not be read: no
+        match, not even the IBAN's, may then count in the document's favour.
 
     Example:
         Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
         baseline -> (3600.0, False), where the plain text alone reads nothing.
     """
+    rows = visual_lines(file_path)
     inline = read_totals(text)
-    every = inline | read_totals("\n".join(visual_lines(file_path) or []))
+    every = inline | read_totals("\n".join(rows or []))
     totals = _values(every, "to pay", "total", "unknown")
     # The totals to trust: those whose label names the grand total, else any
     # inline one ("Total commande : 120,00").
@@ -386,7 +412,9 @@ def read_visible_total(file_path: str, text: str, contradicts: Callable[[float],
         unexplained = any(
             contradicts(value) and not any(abs(value - abs(known)) < 0.005 for known in known_sums)
             for value in _values(every, "other"))
-        return (None, True) if unexplained else (next(iter(named), None), False)
+        if unexplained:
+            return None, True
+        return next(iter(named), None), rows is None    # rows not read: not verified
     if wrong == totals and len(named) == 1:
         return next(iter(named)), False
     to_pay = _values(inline, "to pay")

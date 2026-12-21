@@ -524,6 +524,7 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
                     lambda value: cross_check(value, totals) is not None, totals["sums"])
             except Exception as exc:
                 logger.warning("arithmetic: visible-total extraction failed: %s", exc)
+                doubt = True  # a total nobody read is not a verified one
                 confidence = min(confidence, 0.5)
             fi = internal_check(totals)
             if fi is not None:
