@@ -97,6 +97,7 @@ def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
     ("1200", "Amount due 1200 may be paid"), ("1200", "Total 1200 main d'œuvre"), ("1200", "Total 1200 / mois"),
     ("50", "Total 50 main d'œuvre"),
     ("1200", "Total 1200EUR"), ("50", "Total : 50EUR"), ("1200", "1200TTC"), ("50", "Reste 50€"),
+    ("62.50", "Total 62,5 €"), ("2000", "Loyer mars 2000 TTC"), ("15", "€15 October 2026"),
     ("59.90", "Abonnement 59€90 mois"), ("850.12", "Total 850€12 mars 2026"), ("2000", "Loyer mars 2000,-"),
     ("20", "Amount due 20 may incur late fees"), ("20", "€20 may incur late fees"), ("20", "AMOUNT DUE 20 MAY BE PAID"),
     ("20", "Amount due 20 may be paid"), ("2000", "Loyer mars 2000,00 EUR"), ("2000", "Loyer mars 2000 EUR"),
@@ -187,7 +188,9 @@ def test_french_company_paid_abroad(above, vat):
     f"TVA intracommunautaire : FR03552081317\nIBAN : {LITHUANIA}",              # no SIRET: a buyer
     f"SIRET : 552 081 317 00018\nIBAN : {LITHUANIA}",
     ISSUER.replace("FR03552081317", "FR40732829320") + f"IBAN : {LITHUANIA}",   # two companies
+    f"{ISSUER}IBAN\n{IBAN.replace(' ', chr(10))}\nou {LITHUANIA}",                # a French account too, in cells
     # foreign suppliers, the French numbers are the buyer's
+    f"Muster GmbH\nVAT number\nDE123456789\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster GmbH, USt-IdNr. DE 123 456 789\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster AG, CHE-123.456.789 MWST\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
@@ -227,6 +230,9 @@ def test_signature_claims(text):
 
 
 @pytest.mark.parametrize("text", [
+    "Les documents signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",
+    "Tout document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un écrit.",
+    "Electronically signed documents under eIDAS have the same legal effect.",
     "Signature du client :",
     "Signé électroniquement par A. Martin le 15/10/2026",
     "Certificat de travail signé électroniquement par A. Martin",
