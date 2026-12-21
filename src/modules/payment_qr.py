@@ -31,6 +31,10 @@ from src.modules.iban import IBAN_LENGTHS, validate_iban_checksum, visible_ibans
 
 _AMOUNT_FIELD = re.compile(r"EUR(\d{1,9})(?:\.(\d{1,2}))?")
 _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
+# The left part of a longer number, "4 " or "1 234 ". Not a year ("2026 "), nor the
+# end of a date, a time or another amount ("15/10/26 ", "12:30 ", "2,50 ").
+_LEADING_GROUPS = re.compile(
+    r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:(?:[^\S\n]|[.,'’])\d{3})*[^\S\n]$")     # [^\S\n]: a space, any kind
 
 
 class Transfer(NamedTuple):
@@ -67,14 +71,22 @@ def _is_printed(amount: Decimal, text: str) -> bool:
         (True, True)
         >>> _is_printed(Decimal("200.00"), "Total TTC 4 200,00 €")
         False
+        >>> _is_printed(Decimal("150.00"), "15/10/2026 150,00 €")
+        True
     """
     units, cents = f"{amount:,.2f}".split(".")
+    # Only a group of three digits can go on with a number started on its left.
+    may_continue = len(units.split(",")[0]) == 3
     units = r"[ \u00a0\u202f.,'’]?".join(units.split(","))
     ways = [rf"{units}\s?[.,€]\s?{cents}(?!\d)"]
     if cents == "00":           # "1 200 €", or alone in its table cell
         ways.append(rf"{units}(?=\s*(?:€|EUR|euros?\b)|[ ]*$)")
-    # Not the end of a longer number: "200,00" is not printed in "4 200,00".
-    return bool(re.search(rf"(?<![\d.,'’])(?<!\d[ \u00a0\u202f])(?:{'|'.join(ways)})", text, re.M | re.I))
+    for found in re.finditer(rf"(?<![\d.,'’])(?:{'|'.join(ways)})", text, re.M | re.I):
+        before = text[max(0, found.start() - 20):found.start()]
+        # Not the end of a longer number: "200,00" is not printed in "4 200,00".
+        if not (may_continue and _LEADING_GROUPS.search(before)):
+            return True
+    return False
 
 
 def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
