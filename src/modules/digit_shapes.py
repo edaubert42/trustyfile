@@ -28,6 +28,7 @@ _MIN_CONTRAST = 20              # with the background, out of 255: less is not v
 # A crafted page can declare thousands of drawings, each as big as the page: the
 # work is bounded by the pixels looked at. A normal digit has about 2,000.
 _MAX_PIXELS = 50_000_000
+_MAX_CROP = 2_000_000           # a digit about 9 cm high: a bigger one is not read
 # Two cuts of one digit (aligned or proportional figures) score above this,
 # two different digits of a text font below it.
 SAME_DRAWING = 0.85
@@ -80,7 +81,7 @@ class PageImage:
         """
         x0, y0, x1, y1 = (max(round(v * self._zoom), 0) for v in bbox)  # none left of the page
         crop = self._gray[y0:y1, x0:x1]
-        if not crop.size or self._pixels_left <= 0:
+        if not crop.size or crop.size > _MAX_CROP or self._pixels_left <= 0:
             return None, False
         self._pixels_left -= max(crop.size, 2_000)
         if self._pixels_left <= 0:
@@ -116,6 +117,16 @@ def _reference_digits() -> np.ndarray:
     return np.array(rows)
 
 
+def _scores(drawing: np.ndarray) -> np.ndarray:
+    """How much the drawing looks like each of the ten digits."""
+    return (_reference_digits() @ drawing).reshape(len(_REFERENCE_FONTS), 10).max(axis=0)
+
+
+def is_a_digit(drawing: np.ndarray) -> bool:
+    """False for a logo, a banner, a digit half covered by something."""
+    return bool(_scores(drawing).max() >= _MIN_LIKENESS)
+
+
 def reads_as_another(drawing: np.ndarray, digit: str) -> str | None:
     """The digit the drawing shows when it is clearly not `digit`, else None.
 
@@ -123,8 +134,8 @@ def reads_as_another(drawing: np.ndarray, digit: str) -> str | None:
         the drawing of a 9 declared as "1" -> "9"
         the drawing of a 1 declared as "1" -> None
     """
-    scores = (_reference_digits() @ drawing).reshape(len(_REFERENCE_FONTS), 10).max(axis=0)
+    scores = _scores(drawing)
     best = int(scores.argmax())
-    if scores[best] < _MIN_LIKENESS or scores[best] - scores[int(digit)] < MISREAD_MARGIN:
+    if not is_a_digit(drawing) or scores[best] - scores[int(digit)] < MISREAD_MARGIN:
         return None
     return str(best)
