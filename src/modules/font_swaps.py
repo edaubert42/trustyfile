@@ -23,8 +23,8 @@ import hashlib
 import logging
 import re
 from collections import Counter, defaultdict
-from itertools import combinations, islice, takewhile
-from typing import Iterator, NamedTuple
+from itertools import combinations, takewhile
+from typing import Collection, Iterator, NamedTuple
 
 import fitz  # PyMuPDF
 
@@ -47,10 +47,13 @@ MAIN_FONT_MIN_OPERATIONS = 5
 PATCH_MAX_OPERATIONS = 2
 # Longest table read. A full Chinese font declares ~30,000 characters.
 MAX_CMAP_BYTES = 2_000_000
-# Bounds the work on a crafted file: codes expanded from one table (there are
-# 65,536 two-byte codes), and tables read in one document.
-MAX_CMAP_ENTRIES = 100_000
-MAX_TABLES = 20
+# Bounds the work on a crafted file. It is counted in bytes and not in tables:
+# small copies of a font must not use up the budget before the copy that
+# matters (a usual table is a few kilobytes at most).
+MAX_TOTAL_CMAP_BYTES = 20_000_000
+# An amount is written with ten digits, a few separators and a currency: a
+# string that needs more different codes is not one, its table is not read.
+MAX_AMOUNT_CODES = 64
 
 # A digit rarely has more than two cuts in one font. Bounds the drawings
 # compared on a file made to have thousands.
@@ -163,11 +166,10 @@ def _hex(text: bytes) -> int:
     return int(digits or b"0", 16) if len(digits) <= 8 else 1 << 32
 
 
-def _cmap_entries(cmap: bytes) -> Iterator[tuple[int, int]]:
-    """(code, target) pairs of the table, produced one at a time.
+def _cmap_ranges(cmap: bytes) -> Iterator[tuple[int, int, int]]:
+    """(first code, last code, target of the first) for each line of the table.
 
-    A range is a few bytes that stand for thousands of codes, so the caller
-    must be able to stop before the end.
+    Ranges are not expanded: a few bytes can stand for 65,536 codes.
     """
     # What precedes each "endbf" holds at most one section.
     for chunk in cmap.split(b"endbf")[:-1]:
@@ -178,52 +180,67 @@ def _cmap_entries(cmap: bytes) -> Iterator[tuple[int, int]]:
         if start.group(1) == b"char":
             for (code, _), (target, _) in zip(tokens, tokens):     # two by two
                 if code is not None and target is not None:
-                    yield _hex(code), _hex(target)
+                    yield _hex(code), _hex(code), _hex(target)
             continue
         for (first, _), (last, _), (target, bracket) in zip(tokens, tokens, tokens):
             if first is None or last is None:
                 continue
-            low = _hex(first)
-            codes = range(low, min(_hex(last), low + 0xFFFF) + 1)
+            low, high = _hex(first), _hex(last)
             if bracket:                             # one target per code, listed
                 items = takewhile(lambda token: token[1] != b"]", tokens)
                 listed = [_hex(item) for item, _ in items if item is not None]
-                yield from zip(codes, listed)
+                for code, item in enumerate(listed, start=low):
+                    if code <= high:
+                        yield code, code, item
             elif target is not None:                # targets follow each other
-                base = _hex(target)
-                for code in codes:
-                    yield code, base + code - low
+                yield low, high, _hex(target)
 
 
-def parse_to_unicode(cmap: bytes) -> dict[int, str]:
-    """The table's entries that stand for one character: {code: character}.
+def parse_to_unicode(cmap: bytes, codes: Collection[int]) -> dict[int, str]:
+    """What the table says of these codes: {code: character}.
 
-    Entries for several characters (the ligature "fi") are left out: they are
-    never a digit. Reading stops after MAX_CMAP_ENTRIES codes.
+    Only the codes asked for are looked up, so the work depends on the length
+    of the table, never on how many codes its ranges cover. Codes that stand
+    for several characters (the ligature "fi") are left out: they are never a
+    digit. When a code is declared twice, the last one wins, as in readers.
 
     Example:
         >>> parse_to_unicode(b"beginbfrange <03> <04> <0031> endbfrange "
-        ...                  b"beginbfchar <09> <0031> endbfchar")
-        {3: '1', 4: '2', 9: '1'}
+        ...                  b"beginbfchar <09> <0031> endbfchar", [4, 9])
+        {4: '2', 9: '1'}
     """
-    return {code: chr(target)
-            for code, target in islice(_cmap_entries(cmap), MAX_CMAP_ENTRIES)
-            if 0 < target <= 0xFFFF}
+    table: dict[int, str] = {}
+    for low, high, target in _cmap_ranges(cmap):
+        for code in codes:
+            if low <= code <= high and 0 < target + code - low <= 0xFFFF:
+                table[code] = chr(target + code - low)
+    return table
 
 
-def _to_unicode(doc: "fitz.Document", font: int,
-                tables: dict[int, dict[int, str]]) -> dict[int, str]:
-    """The font's table, read once per document; {} past MAX_TABLES tables."""
-    kind, value = doc.xref_get_key(font, "ToUnicode")
-    if kind != "xref":
-        return {}
-    xref = int(value.split()[0])
-    if xref not in tables:
-        if len(tables) >= MAX_TABLES:
+class ToUnicodeTables:
+    """The document's /ToUnicode tables, read within one budget of bytes."""
+
+    def __init__(self, doc: "fitz.Document") -> None:
+        self._doc = doc
+        self._bytes_left = MAX_TOTAL_CMAP_BYTES
+        # A font used on every page often asks the same question again.
+        self._known: dict[tuple[int, frozenset[int]], dict[int, str]] = {}
+
+    def characters(self, font: int, codes: frozenset[int]) -> dict[int, str]:
+        """{code: character} for these codes of the font, {} without a table."""
+        kind, value = self._doc.xref_get_key(font, "ToUnicode")
+        if kind != "xref":
             return {}
-        cmap = doc.xref_stream(xref) or b""
-        tables[xref] = parse_to_unicode(cmap) if len(cmap) <= MAX_CMAP_BYTES else {}
-    return tables[xref]
+        xref = int(value.split()[0])
+        if (xref, codes) not in self._known:
+            if self._bytes_left <= 0:
+                logger.warning("font_swaps: /ToUnicode budget spent, font %d not read", font)
+                return {}
+            cmap = self._doc.xref_stream(xref) or b""
+            self._bytes_left -= min(len(cmap), MAX_CMAP_BYTES)
+            self._known[xref, codes] = (
+                parse_to_unicode(cmap, codes) if len(cmap) <= MAX_CMAP_BYTES else {})
+        return self._known[xref, codes]
 
 
 def _codes(doc: "fitz.Document", font: int, text: bytes) -> list[int]:
@@ -240,11 +257,14 @@ def _codes(doc: "fitz.Document", font: int, text: bytes) -> list[int]:
 
 
 def _amount_only(doc: "fitz.Document", font: int, texts: list[bytes],
-                 tables: dict[int, dict[int, str]]) -> str | None:
+                 tables: ToUnicodeTables) -> str | None:
     """The amount these strings write, None when they write anything else."""
-    table = _to_unicode(doc, font, tables)
-    parts = ["".join(table.get(code, "?") for code in _codes(doc, font, text)).strip()
-             for text in texts]
+    strings = [_codes(doc, font, text) for text in texts]
+    used = frozenset(code for string in strings for code in string)
+    if len(used) > MAX_AMOUNT_CODES:
+        return None
+    table = tables.characters(font, used)
+    parts = ["".join(table.get(code, "?") for code in string).strip() for string in strings]
     whole = " ".join(parts)
     if _AMOUNT.fullmatch(whole) or all(_AMOUNT.fullmatch(part) for part in parts):
         return whole
@@ -297,7 +317,7 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
 
 
 def check_micro_subset(doc: "fitz.Document", page: "fitz.Page",
-                       tables: dict[int, dict[int, str]]) -> list[dict]:
+                       tables: ToUnicodeTables) -> list[dict]:
     """Fonts embedded twice, whose second copy only writes an amount."""
     copies: dict[str, list[int]] = defaultdict(list)
     composite = set()
@@ -400,7 +420,7 @@ def find_font_swaps(pdf_path: str) -> list[Flag]:
         logger.warning("font_swaps: cannot open the file: %s", exc)
         return []
 
-    tables: dict[int, dict[int, str]] = {}      # /ToUnicode tables already read
+    tables = ToUnicodeTables(doc)
     checks = {
         "FONTS_TOUNICODE_DIGIT_COLLISION": check_digit_collision,
         "FONTS_DUPLICATE_MICRO_SUBSET": lambda page: check_micro_subset(doc, page, tables),
