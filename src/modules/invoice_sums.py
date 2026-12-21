@@ -48,6 +48,9 @@ _MONEY = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)[.,]\d{2}(?![\d.,]*\d)"
 _LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:{_CURRENCY} ?)?(?P<amount>{_MONEY})\s*{_CURRENCY}?$")
 _ANY_MONEY = re.compile(rf"(?<![\d.,]){_MONEY}(?!\s*%)")
 _PERCENT = re.compile(r"\(?\d+(?:[.,]\d+)?\s*%\)?")
+# An amount printed without cents: "15 €", "€15", or a column of digits alone.
+_WHOLE_MONEY = re.compile(rf"(?<![\d.,])\d+\s*{_CURRENCY}(?![a-z])|(?:[€$£]|\b(?:eur|usd|gbp|chf))\s*\d+(?![.,]?\d)")
+_WHOLE_CELL = re.compile(r"\d{1,3}(?: \d{3})+|\d+")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
@@ -146,6 +149,24 @@ def _is_table_line(cells: list[str]) -> bool:
     return abs(quantity * price - amount) <= TOLERANCE
 
 
+def _unread_money(text: str, rates: tuple[float, ...]) -> bool:
+    """True when a row without a cent amount may still add or remove money.
+
+    A discount given as a percentage alone, or an amount without cents. Legal
+    notices ("capital de 10 000 €") are not one.
+
+    Example:
+        >>> [_unread_money(t, ()) for t in ("frais de port   15 €", "capital de 10 000 €", "le 15/10/2026")]
+        [True, False, False]
+    """
+    if _NOTICE.search(text):
+        return False
+    if rates and _CHARGE.search(text):
+        return True
+    cells = text.split(_COLUMN_GAP)
+    return bool(_WHOLE_MONEY.search(text) or len(cells) > 1 and _WHOLE_CELL.fullmatch(cells[-1].strip()))
+
+
 def read_row(row: str) -> Row:
     """Read one visual row.
 
@@ -161,7 +182,7 @@ def read_row(row: str) -> Row:
     rates = tuple(line_percents(text))
     money = _ANY_MONEY.findall(text)
     if not money:
-        return Row("", 0.0, rates, text)
+        return Row("other" if _unread_money(text, rates) else "", 0.0, rates, text)
     text = re.sub(rf"\s*{_PERCENT.pattern}$", "", text)      # a column with the VAT rate
     last = _LAST_AMOUNT.search(text)
     amount = money_value(last["amount"]) if last else None
@@ -254,6 +275,10 @@ def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | Non
     first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
     lines = [i for i, row in enumerate(rows) if row.kind == "line"]
     if not lines or lines[-1] > first_net:
+        return None
+    # "Remise 10 %": how much it takes off is not printed, wherever it stands.
+    if any(row.rates and _CHARGE.search(row.text) and not _ANY_MONEY.search(row.text)
+           and not _NOTICE.search(row.text) for row in rows):
         return None
     for i, row in enumerate(rows[:first_net]):
         # "Forfait   50": an amount without cents, inside the table.

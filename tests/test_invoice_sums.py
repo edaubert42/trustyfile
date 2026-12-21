@@ -56,6 +56,9 @@ def test_other_layouts_are_read(net, vat, gross):
     {"between": ["Éco-participation   2,00 EUR"], "gross": "Total TTC   1 202,00 EUR"},
     {"between": ["Shipping   15.00"], "gross": "Total TTC   1 215,00 EUR"},
     {"after": ["Acompte versé   -300,00", "Net à payer   900,00"]},
+    {"between": ["Frais de port   15 €"], "gross": "Total TTC   1 215,00 EUR"},             # no cents
+    {"between": ["Frais de port   15"], "gross": "Total TTC   1 215,00 EUR"},
+    {"between": ["Remise 10 %"], "gross": "Total TTC   1 080,00 EUR"},                     # no amount
     {"after": ["Net à payer   900,00"]},                    # a deposit that is not printed
     {"gross": "Net à payer TTC   900,00"},
     {"vat": "Acompte versé : 300,00 EUR", "gross": "Net à payer   700,00 EUR"},
@@ -92,6 +95,32 @@ BIG = {"net": "Total HT   3 000,00", "vat": "TVA 20 %   600,00", "gross": "Total
 ])
 def test_lines_that_are_not_the_whole_net_are_silent(items):
     assert _code(items=items, **BIG) is None
+
+
+@pytest.mark.parametrize("row", ["Forfait installation   2000", "Forfait installation   2 000 €"])
+def test_item_without_cents_above_the_lines_is_not_left_out(row):
+    assert _code(items=[row, *ITEMS], **BIG) is None
+
+
+@pytest.mark.parametrize("where", ["before", "after"])
+def test_percentage_discount_silences_the_lines(where):
+    change = {"net": "Total HT   900,00", "vat": "TVA 20 %   180,00", "gross": "Total TTC   1 080,00"}
+    assert _code(**change) == LINES
+    rows = [*HEAD, *ITEMS, *change.values()]
+    rows.insert(len(HEAD) if where == "before" else len(rows), "Remise 10 %")
+    assert check_rows(rows) is None
+
+
+def test_whole_amount_of_a_legal_notice_changes_nothing():
+    assert _code("SAS au capital de 10 000 €", **BIG) == LINES
+
+
+def test_invoice_with_xml_is_left_to_the_xml_checks(tmp_path):
+    path = _pdf(tmp_path, "Total TTC :   4 200,00 EUR")
+    with fitz.open(path) as doc:
+        doc.embfile_add("factur-x.xml", b"<CrossIndustryInvoice/>")
+        doc.saveIncr()
+    assert analyze_arithmetic(extract_pdf_data(path)).flags == []
 
 
 @pytest.mark.parametrize("item", [
