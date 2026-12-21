@@ -74,7 +74,7 @@ flowchart LR
 | metadata | Producer/Creator fingerprints, date sanity, repair marks |
 | content | Dates, references, French company ids, IBAN checksums, anachronisms |
 | visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs |
-| fonts | Font diversity, subset mixing, mid-line changes |
+| fonts | Font diversity, subset mixing, mid-line changes, digits drawn as one and declared as another, amounts retyped with their own copy of the font |
 | images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
 | structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page |
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
@@ -253,7 +253,8 @@ trustyfile/
 │   │   ├── metadata.py
 │   │   ├── content.py
 │   │   ├── visual.py
-│   │   ├── fonts.py
+│   │   ├── fonts.py          # calls font_swaps.py (values replaced through the fonts)
+│   │   ├── font_swaps.py, font_names.py, digit_shapes.py
 │   │   ├── images.py
 │   │   ├── structure.py
 │   │   ├── form_fields.py    # form fields that contradict the page

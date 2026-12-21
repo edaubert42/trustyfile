@@ -1,0 +1,301 @@
+"""Values replaced through the fonts themselves (issue #128)."""
+import fitz
+import pytest
+
+from src.extractors.pdf_extractor import extract_pdf_data
+from src.modules.digit_shapes import digit_drawing, reads_as_another
+from src.modules.font_swaps import (
+    MAIN_FONT_MIN_OPERATIONS, _string_bytes, _text_operations, find_font_swaps,
+    parse_to_unicode,
+)
+from src.modules.fonts import analyze_fonts
+from src.scoring import create_analysis_result
+
+COLLISION = "FONTS_TOUNICODE_DIGIT_COLLISION"
+SUBSET = "FONTS_DUPLICATE_MICRO_SUBSET"
+CROSSLINE = "FONTS_CROSSLINE_RARE_VALUE_FAMILY"
+
+
+def _codes(path) -> list[str]:
+    return [flag.code for flag in find_font_swaps(str(path))]
+
+
+def _band(path) -> str:
+    """Verdict of the document with the font module alone."""
+    result = analyze_fonts(extract_pdf_data(str(path)))
+    return create_analysis_result(str(path), [result]).risk_level
+
+
+# =============================================================================
+# A digit declared as another one
+# =============================================================================
+
+BODY = ["Facture 2026-1042 du 15/10/2026", "Conseil : 1 000,00 EUR", "Total TTC : 9 200,00 EUR"]
+
+
+def _embedded_pdf(tmp_path, lines=BODY, rotate=0, fontname="F0", render_mode=0):
+    """One embedded font whose codes are glyph numbers.
+
+    Returns the path, the open document and the font's object number."""
+    doc = fitz.open()
+    page = doc.new_page()
+    font = fitz.Font("helv")
+    page.insert_font(fontname=fontname, fontbuffer=font.buffer)
+    for i, line in enumerate(lines):
+        page.insert_text((60, 100 + 30 * i), line, fontname=fontname, fontsize=11,
+                         render_mode=render_mode)
+    page.set_rotation(rotate)
+    path = tmp_path / "doc.pdf"
+    doc.save(path)
+    doc = fitz.open(path)
+    xref = doc[0].get_fonts()[0][0]
+    return path, doc, xref, font
+
+
+def _declare(doc, xref, entries: str) -> None:
+    """Replace the font's /ToUnicode table."""
+    cmap = ("/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
+            "/CMapName /X def /CMapType 2 def "
+            "1 begincodespacerange <0000> <FFFF> endcodespacerange "
+            f"{entries} endcmap end end").encode()
+    kind, value = doc.xref_get_key(xref, "ToUnicode")
+    if kind != "xref":
+        stream = doc.get_new_xref()
+        doc.update_object(stream, "<<>>")
+        doc.xref_set_key(xref, "ToUnicode", f"{stream} 0 R")
+    else:
+        stream = int(value.split()[0])
+    doc.update_stream(stream, cmap)
+
+
+def _table(font, swaps=()) -> dict[int, str]:
+    """{glyph number: character}, with the characters of `swaps` declared wrong."""
+    swaps = dict(swaps)
+    return {font.has_glyph(ord(c)): swaps.get(c, c) for c in sorted(set("".join(BODY)))}
+
+
+def _bfchar(table) -> str:
+    rows = " ".join(f"<{glyph:04X}> <{ord(char):04X}>" for glyph, char in table.items())
+    return f"{len(table)} beginbfchar {rows} endbfchar"
+
+
+def _bfrange(table) -> str:
+    """One range per character: sequential for some, the array form for others."""
+    rows = " ".join(
+        f"<{glyph:04X}> <{glyph:04X}> " + (f"<{ord(char):04X}>" if i % 2 else f"[<{ord(char):04X}>]")
+        for i, (glyph, char) in enumerate(table.items()))
+    return f"{len(table)} beginbfrange {rows} endbfrange"
+
+
+@pytest.mark.parametrize("write", [_bfchar, _bfrange])
+@pytest.mark.parametrize("rotate", [0, 180])
+def test_nine_declared_as_one(tmp_path, write, rotate):
+    """The page shows 9 200,00, software reads 1 200,00."""
+    _, doc, xref, font = _embedded_pdf(tmp_path)
+    if rotate:      # a scan-like page: content upside down, turned back by /Rotate
+        page = doc[0]
+        page.clean_contents()
+        stream = doc.xref_stream(page.get_contents()[0])
+        w, h = page.rect.width, page.rect.height
+        doc.update_stream(page.get_contents()[0], b"q -1 0 0 -1 %f %f cm " % (w, h) + stream + b" Q")
+        page.set_rotation(180)
+    _declare(doc, xref, write(_table(font, {"9": "1"})))
+    path = tmp_path / "swapped.pdf"
+    doc.save(path)
+
+    assert "1 200,00 EUR" in fitz.open(path)[0].get_text()
+    flag, = find_font_swaps(str(path))
+    assert (flag.code, flag.severity) == (COLLISION, "critical")
+    assert flag.details["hits"][0]["read"] == "1"
+    assert flag.details["hits"][0]["shown"] == "9"
+    assert len(flag.details["instances"]) == 1      # the only 9 of the page
+    assert _band(path) != "LOW"
+
+
+def test_true_table_is_silent(tmp_path):
+    _, doc, xref, font = _embedded_pdf(tmp_path)
+    _declare(doc, xref, _bfchar(_table(font)))
+    doc.save(tmp_path / "honest.pdf")
+    assert _codes(tmp_path / "honest.pdf") == []
+
+
+def test_unused_code_is_silent(tmp_path):
+    """The table declares two glyphs as "1", the page only draws one of them."""
+    _, doc, xref, font = _embedded_pdf(tmp_path, [line.replace("9", "2") for line in BODY])
+    _declare(doc, xref, _bfchar(_table(font, {"9": "1"})))
+    doc.save(tmp_path / "unused.pdf")
+    assert _codes(tmp_path / "unused.pdf") == []
+
+
+def test_hidden_ocr_text_is_silent(tmp_path):
+    """A scan's text layer draws nothing: its declared digits cannot contradict."""
+    _, doc, xref, font = _embedded_pdf(tmp_path, render_mode=3)
+    _declare(doc, xref, _bfchar(_table(font, {"9": "1"})))
+    doc.save(tmp_path / "ocr.pdf")
+    assert _codes(tmp_path / "ocr.pdf") == []
+
+
+def test_glyphless_font_is_silent(tmp_path):
+    """Tesseract's empty font, drawn visibly by some tools."""
+    _, doc, xref, font = _embedded_pdf(tmp_path)
+    _declare(doc, xref, _bfchar(_table(font, {"9": "1"})))
+    descendant = int(doc.xref_get_key(xref, "DescendantFonts")[1].strip("[]").split()[0])
+    descriptor = int(doc.xref_get_key(descendant, "FontDescriptor")[1].split()[0])
+    for obj, key in ((xref, "BaseFont"), (descendant, "BaseFont"), (descriptor, "FontName")):
+        doc.xref_set_key(obj, key, "/GlyphLessFont")
+    doc.save(tmp_path / "glyphless.pdf")
+    assert _codes(tmp_path / "glyphless.pdf") == []
+
+
+def test_two_copies_of_one_font_are_silent(tmp_path):
+    """Two fonts drawing the same digit under other numbers: no other digit shown."""
+    doc = fitz.open()
+    page = doc.new_page()
+    for i, name in enumerate(("helv", "tiro", "cour")):
+        page.insert_text((60, 100 + 30 * i), "0123456789", fontname=name)
+    doc.save(tmp_path / "three.pdf")
+    assert _codes(tmp_path / "three.pdf") == []
+
+
+@pytest.mark.parametrize("name", ["helv", "hebo", "tiro", "tibo", "cour", "cjk"])
+def test_reads_the_digit_that_is_drawn(name):
+    doc = fitz.open()
+    page = doc.new_page()
+    font = fitz.Font(name)
+    writer = fitz.TextWriter(page.rect)
+    for i, digit in enumerate("0123456789"):
+        writer.append((50 + 40 * i, 100), digit, font=font, fontsize=11)
+    writer.write_text(page, color=(1, 1, 1) if name == "hebo" else (0, 0, 0))
+    if name == "hebo":      # white on a dark band, like many total cells
+        page.draw_rect((40, 80, 480, 110), fill=(0, 0, 0.4), overlay=False)
+    for i, digit in enumerate("0123456789"):
+        drawing = digit_drawing(page, (48 + 40 * i, 88, 62 + 40 * i, 103))
+        assert reads_as_another(drawing, digit) is None
+        if digit not in "17":       # the two closest drawings
+            assert reads_as_another(drawing, "1") == digit
+
+
+# =============================================================================
+# A second copy of the font, for one amount
+# =============================================================================
+
+def _two_copies_pdf(tmp_path, patch="9 450,00 EUR", main_lines=8, other_font=None,
+                    same_program=False):
+    """`main_lines` lines in a subset font, then `patch` in a second subset of it."""
+    font = fitz.Font("helv")
+
+    def one(lines, y):
+        doc = fitz.open()
+        page = doc.new_page()
+        page.insert_font(fontname="F0", fontbuffer=font.buffer)
+        for i, line in enumerate(lines):
+            page.insert_text((60, y + 20 * i), line, fontname="F0", fontsize=11)
+        if not same_program:
+            doc.subset_fonts(fallback=False)
+        return fitz.open("pdf", doc.tobytes(garbage=3))
+
+    doc = one([f"Ligne {i} de la facture : 120,00 EUR" for i in range(main_lines)], 100)
+    doc[0].show_pdf_page(doc[0].rect, one([patch], 400), 0)
+    path = tmp_path / "copies.pdf"
+    doc.save(path)
+    return path
+
+
+def test_amount_in_a_second_copy_of_the_font(tmp_path):
+    path = _two_copies_pdf(tmp_path)
+    fonts = fitz.open(path)[0].get_fonts(full=True)
+    assert len(fonts) == 2, fonts
+    flag, = [f for f in find_font_swaps(str(path)) if f.code == SUBSET]
+    assert flag.severity == "critical"
+    assert flag.details["hits"][0]["text"] == "9 450,00 EUR"
+    assert flag.details["instances"][0]["page"] == 0
+    assert _band(path) != "LOW"
+
+
+@pytest.mark.parametrize("change", [
+    {"patch": "Merci de votre confiance"},                      # not an amount
+    {"main_lines": MAIN_FONT_MIN_OPERATIONS - 1},               # no main font
+    {"same_program": True},                                     # one font file, listed twice
+], ids=["words", "no main font", "same font file"])
+def test_honest_second_copy_is_silent(tmp_path, change):
+    assert SUBSET not in _codes(_two_copies_pdf(tmp_path, **change))
+
+
+# =============================================================================
+# A value in another font than its label
+# =============================================================================
+
+def _form_pdf(tmp_path, value_font="tiro", value="7 500,00 EUR", gap=20, dy=0.0, size=10,
+              repeat=1, label="Montant certifie :"):
+    """A page in Helvetica whose last label is followed by a value apart."""
+    doc = fitz.open()
+    page = doc.new_page()
+    for i in range(6):
+        page.insert_text((60, 100 + 20 * i), f"Reference {i} : {i}00,00 EUR", fontsize=10)
+    x = 60 + fitz.get_text_length(label, fontsize=10) + gap
+    for i in range(repeat):
+        y = 300 + 40 * i
+        page.insert_text((60, y), label, fontsize=10)
+        page.insert_text((x, y + dy), value, fontname=value_font, fontsize=size)
+    path = tmp_path / "form.pdf"
+    doc.save(path)
+    return path
+
+
+@pytest.mark.parametrize("value", ["7 500,00 EUR", "15/10/2026", "4512"])
+def test_value_retyped_after_its_label(tmp_path, value):
+    path = _form_pdf(tmp_path, value=value)
+    flag, = [f for f in find_font_swaps(str(path)) if f.code == CROSSLINE]
+    assert flag.severity == "critical"
+    assert flag.details["hits"][0]["text"] == value
+    assert _band(path) != "LOW"
+
+
+@pytest.mark.parametrize("change", [
+    {"value_font": "helv"},                 # same font
+    {"value_font": "hebo"},                 # same family, bold
+    {"value_font": "cour", "repeat": 3},    # a form filled in with its own font
+    {"gap": 200},                           # another column
+    {"dy": 6},                              # another line
+    {"size": 14},                           # a display size, not a retype
+    {"value": "voir annexe"},               # not a value
+    {"label": "Montant certifie"},          # not a label
+], ids=["same font", "bold", "filled form", "far column", "other line", "big", "words", "no colon"])
+def test_two_column_forms_are_silent(tmp_path, change):
+    assert CROSSLINE not in _codes(_form_pdf(tmp_path, **change))
+
+
+# =============================================================================
+# Reading helpers
+# =============================================================================
+
+def test_string_bytes():
+    assert _string_bytes(rb"(a\)\051\\)") == b"a))\\"
+    assert _string_bytes(b"(a\\\nb)") == b"ab"
+    assert _string_bytes(b"<00 41 4>") == b"\x00\x41\x40"
+
+
+def test_parse_to_unicode_skips_ligatures_and_bounds_ranges():
+    table = parse_to_unicode(b"beginbfchar <01> <00660069> <02> <0031> endbfchar "
+                             b"beginbfrange <0000> <FFFFFFFF> <0041> endbfrange")
+    assert table[2] == "C"          # the last declaration wins, as in readers
+    assert len(table) <= 0x10000
+
+
+def test_font_is_restored_by_the_q_operator(tmp_path):
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((60, 60), "x", fontname="helv")
+    page.insert_text((60, 90), "y", fontname="tiro")
+    doc.update_stream(page.get_contents()[0],
+                      b"BT /helv 9 Tf (a) Tj q /tiro 9 Tf (b) Tj Q (c) Tj 3 Tr (hidden) Tj ET")
+    page.set_contents(page.get_contents()[0])
+    names = {xref: name for xref, _e, _t, _b, name, *_ in page.get_fonts()}
+    assert [(names[o.font], o.text) for o in _text_operations(doc, page)] == [
+        ("helv", b"a"), ("tiro", b"b"), ("helv", b"c")]
+
+
+def test_unreadable_file_is_silent(tmp_path):
+    path = tmp_path / "broken.pdf"
+    path.write_bytes(b"not a pdf")
+    assert find_font_swaps(str(path)) == []

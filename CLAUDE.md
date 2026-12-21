@@ -163,7 +163,11 @@ trustyfile/
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B
 │   │   ├── visual.py         # Module C
-│   │   ├── fonts.py          # Module D
+│   │   ├── fonts.py          # Module D (also calls font_swaps)
+│   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit,
+│   │   │                     # second copy of the font, value font used nowhere else
+│   │   ├── font_names.py     # Shared helper: subset prefix, font family
+│   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
@@ -239,6 +243,9 @@ were specified below but never built — see Analysis Modules.
 - Flag excessive font diversity (> 5 different fonts for an invoice)
 - Detect system fonts in supposedly professional documents (Arial, Calibri, Times New Roman)
 - Detect font changes mid-line or mid-word (sign of text editing)
+- Detect values replaced through the fonts (`font_swaps.py`, soft): a digit drawn as a
+  9 and declared as a 1 in `/ToUnicode`, an amount written with its own copy of the
+  page's font, a value after "Label :" in a family used nowhere else
 - Flag missing/embedded font mismatches
 
 ### Module E: PDF Structure Analysis (`src/modules/structure.py`) — Post-MVP

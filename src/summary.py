@@ -100,6 +100,9 @@ FLAG_THEME_MAP: dict[str, str] = {
     "FONTS_MIXED_SUBSETS": "tampering",
     "FONTS_MIDLINE_CHANGE": "tampering",
     "FONTS_MIDWORD_CHANGE": "tampering",
+    "FONTS_TOUNICODE_DIGIT_COLLISION": "tampering",
+    "FONTS_DUPLICATE_MICRO_SUBSET": "tampering",
+    "FONTS_CROSSLINE_RARE_VALUE_FAMILY": "tampering",
     "IMAGES_PASTE_NOISE_ANOMALY": "tampering",
 
     # tampering: opaque-box cover-and-retype / edit-trace overlays (Phase 2)
@@ -540,6 +543,24 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "FONTS_MIDWORD_CHANGE": lambda f: (
         "Part of a word is written in a different font, as if those characters "
         "had been retyped over the original."
+    ),
+    "FONTS_TOUNICODE_DIGIT_COLLISION": lambda f: (
+        f"The page shows a {f.details['hits'][0]['shown']}, but the file says it is a "
+        f"{f.details['hits'][0]['read']}: what you see is not what software reads."
+        if f.details and f.details.get('hits')
+        else "Some digits on the page are not the ones software reads in the file."
+    ),
+    "FONTS_DUPLICATE_MICRO_SUBSET": lambda f: (
+        f"\"{f.details['hits'][0]['text']}\" is written with its own copy of the font, "
+        f"as if this amount had been retyped."
+        if f.details and f.details.get('hits')
+        else "An amount is written with its own copy of the font, as if it had been retyped."
+    ),
+    "FONTS_CROSSLINE_RARE_VALUE_FAMILY": lambda f: (
+        f"\"{f.details['hits'][0]['text']}\" is not in the same font as its label "
+        f"\"{f.details['hits'][0]['label']}\", as if the value had been retyped."
+        if f.details and f.details.get('hits')
+        else "A value is not in the same font as its label, as if it had been retyped."
     ),
     "IMAGES_PASTE_NOISE_ANOMALY": lambda f: (
         "A region of the document shows abnormal noise patterns consistent "
@@ -1213,6 +1234,24 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "FONTS_MIDWORD_CHANGE": lambda f: (
         "Une partie d'un mot est écrite dans une autre police, comme si ces "
         "caractères avaient été retapés par-dessus l'original."
+    ),
+    "FONTS_TOUNICODE_DIGIT_COLLISION": lambda f: (
+        f"La page montre un {f.details['hits'][0]['shown']}, mais le fichier déclare un "
+        f"{f.details['hits'][0]['read']} : ce que vous voyez n'est pas ce que lisent les logiciels."
+        if f.details and f.details.get('hits')
+        else "Certains chiffres de la page ne sont pas ceux que les logiciels lisent dans le fichier."
+    ),
+    "FONTS_DUPLICATE_MICRO_SUBSET": lambda f: (
+        f"« {f.details['hits'][0]['text']} » est écrit avec sa propre copie de la police, "
+        f"comme si ce montant avait été retapé."
+        if f.details and f.details.get('hits')
+        else "Un montant est écrit avec sa propre copie de la police, comme s'il avait été retapé."
+    ),
+    "FONTS_CROSSLINE_RARE_VALUE_FAMILY": lambda f: (
+        f"« {f.details['hits'][0]['text']} » n'est pas dans la même police que son libellé "
+        f"« {f.details['hits'][0]['label']} », comme si la valeur avait été retapée."
+        if f.details and f.details.get('hits')
+        else "Une valeur n'est pas dans la même police que son libellé, comme si elle avait été retapée."
     ),
     "IMAGES_PASTE_NOISE_ANOMALY": lambda f: (
         "Une zone du document présente des patterns de bruit anormaux "
