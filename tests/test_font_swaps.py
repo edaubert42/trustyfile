@@ -5,7 +5,7 @@ import fitz
 import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.digit_shapes import digit_drawing, reads_as_another
+from src.modules.digit_shapes import PageImage, reads_as_another
 from src.modules.font_swaps import (
     MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES, _string_bytes,
     _text_operations, find_font_swaps, parse_to_unicode,
@@ -170,11 +170,28 @@ def test_reads_the_digit_that_is_drawn(name):
     writer.write_text(page, color=(1, 1, 1) if name == "hebo" else (0, 0, 0))
     if name == "hebo":      # white on a dark band, like many total cells
         page.draw_rect((40, 80, 480, 110), fill=(0, 0, 0.4), overlay=False)
+    image = PageImage(page)
     for i, digit in enumerate("0123456789"):
-        drawing = digit_drawing(page, (48 + 40 * i, 88, 62 + 40 * i, 103))
+        drawing = image.digit((48 + 40 * i, 88, 62 + 40 * i, 103))
         assert reads_as_another(drawing, digit) is None
         if digit not in "17":       # the two closest drawings
             assert reads_as_another(drawing, "1") == digit
+
+
+def test_one_render_however_many_false_digits(tmp_path, monkeypatch):
+    """The work on a crafted page does not grow with the number of drawings."""
+    _, doc, xref, font = _embedded_pdf(tmp_path, ["0123456789"])
+    _declare(doc, xref, f"1 beginbfrange <{font.has_glyph(48):04X}> <{font.has_glyph(57):04X}> "
+                        f"[{'<0031> ' * 10}] endbfrange")
+    doc.save(tmp_path / "ones.pdf")
+    renders = []
+    real = fitz.Page.get_pixmap
+    monkeypatch.setattr(fitz.Page, "get_pixmap",
+                        lambda self, *a, **k: renders.append(self.parent.name) or real(self, *a, **k))
+    flag, = find_font_swaps(str(tmp_path / "ones.pdf"))
+    assert {hit["shown"] for hit in flag.details["hits"]} <= set("023456789")
+    assert len(flag.details["instances"]) == 9      # past the fourth drawing too
+    assert len([name for name in renders if name]) == 1
 
 
 # =============================================================================
@@ -292,6 +309,35 @@ def test_value_retyped_after_its_label(tmp_path, value):
 ], ids=["same font", "bold", "filled form", "far column", "other line", "big", "words", "no colon"])
 def test_two_column_forms_are_silent(tmp_path, change):
     assert CROSSLINE not in _codes(_form_pdf(tmp_path, **change))
+
+
+def test_hidden_text_of_a_scan_is_silent(tmp_path):
+    """A searchable scan: the OCR text has fonts of its own, nobody sees them."""
+    doc = fitz.open()
+    page = doc.new_page()
+    for i in range(6):
+        page.insert_text((60, 100 + 20 * i), f"Reference {i} :", render_mode=3)
+    page.insert_text((135, 100), "7 500,00", fontname="tiro", render_mode=3)
+    doc.save(tmp_path / "scan.pdf")
+    assert _codes(tmp_path / "scan.pdf") == []
+
+
+def test_filled_form_field_is_silent(tmp_path):
+    """One field typed in the form's own font, next to its printed label."""
+    path = _form_pdf(tmp_path, repeat=0)
+    doc = fitz.open(path)
+    page = doc[0]
+    page.insert_text((60, 300), "Montant certifie :", fontsize=10)
+    field = fitz.Widget()
+    field.field_type, field.field_name = fitz.PDF_WIDGET_TYPE_TEXT, "montant"
+    field.rect, field.field_value = fitz.Rect(150, 290, 260, 304), "7 500,00"
+    field.text_font, field.text_fontsize = "TiRo", 10
+    page.add_widget(field)
+    doc.save(tmp_path / "filled.pdf")
+    spans = [span for block in fitz.open(tmp_path / "filled.pdf")[0].get_text("dict")["blocks"]
+             for line in block["lines"] for span in line["spans"]]
+    assert ("7 500,00", "Times-Roman") in {(s["text"], s["font"]) for s in spans}
+    assert _codes(tmp_path / "filled.pdf") == []
 
 
 # =============================================================================
