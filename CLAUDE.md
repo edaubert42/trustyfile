@@ -172,6 +172,7 @@ trustyfile/
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
 │   │   ├── overlay.py        # Cover-and-retype / cross-revision
+│   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
 │   │   ├── provenance.py     # Producer structural fingerprints
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)
