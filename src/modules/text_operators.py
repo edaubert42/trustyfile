@@ -130,7 +130,7 @@ def page_fonts(doc: "fitz.Document", page: "fitz.Page") -> dict[int, tuple[str, 
         for xref in names.values():
             if xref not in fonts and 0 < xref < doc.xref_length():
                 fonts[xref] = tuple(
-                    name_bytes(doc.xref_get_key(xref, key)[1].lstrip("/")).decode("utf-8", "replace")
+                    name_bytes(doc.xref_get_key(xref, key)[1].lstrip("/")).decode("utf-8", "backslashreplace")
                     for key in ("BaseFont", "Subtype"))
     return fonts
 
