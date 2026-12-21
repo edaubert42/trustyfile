@@ -61,7 +61,13 @@ _PASSWORD = 1 << 13         # text field drawn as ****
 # AFSimple_Calculate("SUM", new Array("a", "b")): the call Acrobat writes when
 # the author picks "Value is the sum of the following fields". Also seen with
 # ["a", "b"] and with one string "a, b".
-_SUM_SCRIPT = re.compile(r'AFSimple_Calculate\s*\(\s*"SUM"\s*,\s*(?:new\s+Array\s*)?[(\[]?([^)\]]*)')
+# The call must be the WHOLE script: a line after it may change the total (add a
+# tax, round). Names are read as quoted strings, so they may hold ")" or "]".
+_STRINGS = r'"[^"\\]*"(?:\s*,\s*"[^"\\]*")*'
+_SUM_SCRIPT = re.compile(
+    r'\s*AFSimple_Calculate\s*\(\s*"SUM"\s*,\s*'
+    rf'(?:new\s+Array\s*\(\s*({_STRINGS})\s*\)|\[\s*({_STRINGS})\s*\]|({_STRINGS}))'
+    r'\s*\)[\s;]*')
 _QUOTED = re.compile(r'"([^"]*)"')
 
 # "16000", "1 234,50", "1.234,50 EUR", "$1,234.50", "20 %"
@@ -101,6 +107,7 @@ class _Field:
     max_len: int
     script_sum: str
     formatted: bool
+    visible: bool
 
 
 def _plain(text: str) -> str:
@@ -166,6 +173,9 @@ def same_value(stored: str, shown: str, formatted: bool = False) -> bool:
         return True
     left, right = numbers(stored), numbers(shown)
     if left and right:
+        # A format may show a negative number in red, without its minus sign.
+        if formatted:
+            left |= {-x for x in left if x < 0}
         # A display may round (1234.567 -> 1 234,57) or show 0.2 as "20 %".
         scale = 100 if "%" in shown and "%" not in stored else 1
         return any(abs(x * scale - y) <= max(TOLERANCE, _half_unit(y)) for x in left for y in right)
@@ -178,19 +188,22 @@ def _half_unit(shown: Decimal) -> Decimal:
 
 
 def _read_fields(doc: fitz.Document) -> list[_Field]:
-    """Every visible field of the first MAX_PAGES pages."""
+    """Every field of the first MAX_PAGES pages.
+
+    Hidden fields are kept, marked not visible: a viewer adds them into totals.
+    """
     found = []
     for page in doc.pages(0, min(len(doc), MAX_PAGES)):
         for w in page.widgets() or []:
             flags = doc.xref_get_key(w.xref, "F")[1]
-            if (int(flags) if flags.isdigit() else 0) & _HIDDEN or w.rect.is_empty:
-                continue
+            hidden = (int(flags) if flags.isdigit() else 0) & _HIDDEN
             value = w.field_value if isinstance(w.field_value, str) else ""
             found.append(_Field(
                 xref=w.xref, page=page.number, rect=fitz.Rect(w.rect), kind=w.field_type_string,
                 name=w.field_name or "", value=value.strip(), flags=w.field_flags or 0,
                 max_len=w.text_maxlen or 0, script_sum=w.script_calc or "",
-                formatted=bool(w.script_format)))
+                formatted=bool(w.script_format),
+                visible=not (hidden or w.rect.is_empty)))
     return found
 
 
@@ -251,24 +264,31 @@ def _one_number(text: str) -> Decimal | None:
     return readings.pop() if len(readings) == 1 else None
 
 
-def _total_conflicts(fields: list[_Field]) -> list[FormConflict]:
+def _total_conflicts(fields: list[_Field], truncated: bool = False) -> list[FormConflict]:
     """Totals the form computes itself that are not the sum of their fields.
 
     Skipped when a field of the sum is missing from the pages read, holds
     something other than one clear number, or appears twice with two values
     (public file pdf.js issue15092). Empty fields count as zero, as in
     a viewer, but a sum of empty fields only is not checked.
+
+    Args:
+        fields: All the fields read, hidden ones included.
+        truncated: Some pages were not read, so a group may miss members.
     """
     values: dict[str, set[str]] = defaultdict(set)
     for f in fields:
         values[f.name].add(f.value)
     conflicts = []
     for f in fields:
-        script = _SUM_SCRIPT.search(f.script_sum)
+        script = _SUM_SCRIPT.fullmatch(f.script_sum)
         total = _one_number(f.value)
-        if not script or total is None:
+        if not f.visible or not script or total is None:
             continue
-        names = [n.strip() for quoted in _QUOTED.findall(script[1]) for n in quoted.split(",")]
+        listed = next(group for group in script.groups() if group)
+        names = [n.strip() for quoted in _QUOTED.findall(listed) for n in quoted.split(",")]
+        if truncated and any(n not in values for n in names):    # a group, or missing
+            continue
         # A name can stand for a group: "line" adds "line.1", "line.2"...
         parts = [[v for k, v in values.items() if k == n or k.startswith(n + ".")] for n in names]
         terms = [v for part in parts for v in part]
@@ -325,8 +345,10 @@ def check_form_fields(pdf_path: str) -> list[Flag]:
             if not doc.is_form_pdf:
                 return []
             fields = _read_fields(doc)
-            boxes = _box_conflicts(doc, fields)
-            values = _text_conflicts(doc, fields)    # last: it empties the pages
+            visible = [f for f in fields if f.visible]
+            truncated = len(doc) > MAX_PAGES
+            boxes = _box_conflicts(doc, visible)
+            values = _text_conflicts(doc, visible)    # last: it empties the pages
     except Exception as exc:
         logger.warning("form fields: could not read %s: %s", pdf_path, exc)
         return []
@@ -336,7 +358,7 @@ def check_form_fields(pdf_path: str) -> list[Flag]:
         *_flag("STRUCT_FORM_BOX_MISMATCH",
                "Boxes are ticked on the page and stored as not ticked", boxes),
         *_flag("STRUCT_FORM_TOTAL_MISMATCH",
-               "A total computed by the form is not the sum of its fields", _total_conflicts(fields)),
+               "A total computed by the form is not the sum of its fields", _total_conflicts(fields, truncated)),
         *_flag("STRUCT_FORM_VALUE_TOO_LONG",
-               "Form fields hold a value longer than they accept", _too_long(fields)),
+               "Form fields hold a value longer than they accept", _too_long(visible)),
     ]
