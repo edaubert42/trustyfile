@@ -108,14 +108,25 @@ def test_amount_glued_to_its_label_is_written(tmp_path):
     assert _flags(_invoice(tmp_path, "TOTAL TTC:1200,00", draw=_draw_number())) == []
 
 
-@pytest.mark.parametrize("below, flagged", [(14, False), (60, True)])
-def test_amount_written_under_its_label(tmp_path, below, flagged):
-    """The shapes on the label's row are then a logo. Further down the page, a
-    number is something else and the total is still missing."""
+@pytest.mark.parametrize("text, below, flagged", [
+    ("1 200,00 EUR", 14, False),        # the shapes on the label's row are a logo
+    ("1 200,00 EUR", 60, True),         # further down, it is something else
+    ("Dont TVA 20 %", 14, True),        # another line, the total is still missing
+    ("Acompte 30 %", 14, True),
+])
+def test_amount_written_under_its_label(tmp_path, text, below, flagged):
     def draw(page):
-        page.insert_text((352, 400 + below), "1 200,00 EUR", fontsize=10)
+        page.insert_text((352, 400 + below), text, fontsize=10)
         _draw_number()(page)
     assert bool(_flags(_invoice(tmp_path, draw=draw))) is flagged
+
+
+def test_wide_amount_under_its_label_with_a_second_line(tmp_path):
+    def draw(page):
+        page.insert_text((352, 414), "123 456 789,00 euros", fontsize=11)
+        page.insert_text((352, 424), "Dont TVA 20 %", fontsize=8)
+        _draw_number()(page)
+    assert _flags(_invoice(tmp_path, draw=draw)) == []
 
 
 def test_hidden_text_layer_of_a_drawn_page_is_silent(tmp_path):
@@ -161,12 +172,14 @@ def _comb_frames(page):
     _comb_boxes(stroke=(0, 0, 0), radius=0.2),
     _comb_boxes(stroke=(0, 0, 0), fill=(1, 1, 1)),
     _comb_boxes(fill=(1, 1, 1)),
+    _comb_boxes(fill=(1, 0.95, 0.4)),       # yellow
+    _comb_boxes(fill=(0.4, 0.8, 1)),        # light blue
     _comb_boxes(fill=(0.9, 0.9, 0.9)),
     _comb_boxes(fill=(0.9, 0.9, 0.9), radius=0.2),
     _comb_boxes(stroke=(0, 0, 0), fill=(1, 1, 1), radius=0.2),
     _comb_boxes(fill=(0.9, 0.9, 0.9), radius=0.5),
     _comb_frames,
-], ids=["stroked", "stroked rounded", "white with border", "white", "grey",
+], ids=["stroked", "stroked rounded", "white with border", "white", "yellow", "light blue", "grey",
         "grey rounded", "white rounded with border", "grey pill", "rounded frame"])
 def test_blank_comb_boxes_are_silent(tmp_path, draw):
     assert _flags(_invoice(tmp_path, draw=draw)) == []
