@@ -1,12 +1,14 @@
 """Values replaced through the fonts themselves (issue #128)."""
+import time
+
 import fitz
 import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.digit_shapes import digit_drawing, reads_as_another
 from src.modules.font_swaps import (
-    MAIN_FONT_MIN_OPERATIONS, _string_bytes, _text_operations, find_font_swaps,
-    parse_to_unicode,
+    MAIN_FONT_MIN_OPERATIONS, MAX_CMAP_BYTES, _string_bytes, _text_operations,
+    find_font_swaps, parse_to_unicode,
 )
 from src.modules.fonts import analyze_fonts
 from src.scoring import create_analysis_result
@@ -280,6 +282,20 @@ def test_parse_to_unicode_skips_ligatures_and_bounds_ranges():
                              b"beginbfrange <0000> <FFFFFFFF> <0041> endbfrange")
     assert table[2] == "C"          # the last declaration wins, as in readers
     assert len(table) <= 0x10000
+
+
+@pytest.mark.parametrize("cmap", [
+    b"beginbfrange " + b"<0000> <FFFF> <0041> " * 90_000 + b"endbfrange",
+    b"beginbfchar " * 160_000,                                     # never closed
+    b"beginbfrange " + b"<01> <02> [" * 180_000 + b"endbfrange",   # arrays never closed
+    b"beginbfrange <" + b"F" * 900_000 + b"> <" + b"F" * 900_000 + b"> <41> endbfrange",
+], ids=["huge ranges", "open sections", "open arrays", "giant numbers"])
+def test_parse_to_unicode_work_is_bounded(cmap):
+    """A crafted table of at most MAX_CMAP_BYTES cannot hang the analysis."""
+    assert len(cmap) <= MAX_CMAP_BYTES
+    start = time.process_time()
+    parse_to_unicode(cmap)
+    assert time.process_time() - start < 5
 
 
 def test_font_is_restored_by_the_q_operator(tmp_path):
