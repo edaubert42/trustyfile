@@ -1,0 +1,144 @@
+"""The sums printed on an invoice without e-invoice XML (issue #129)."""
+import fitz
+import pytest
+
+from src.analyzer import TrustyFileAnalyzer
+from src.extractors.pdf_extractor import extract_pdf_data
+from src.modules.arithmetic import analyze_arithmetic
+from src.modules.invoice_sums import check_rows
+from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
+
+TOTALS, RATE, LINES = (f"ARITH_VISIBLE_{name}_MISMATCH" for name in ("TOTALS", "VAT_RATE", "LINES"))
+
+HEAD = ["ATELIER NOVALIS SAS   TVA intracommunautaire : FR03552081317", "Facture FA-2026-1042 du 15/10/2026",
+        "Désignation   Qté   P.U. HT   Montant HT"]
+ITEMS = ["Conseil octobre 2026   3   200,00 EUR   600,00 EUR", "Support   2   200,00 EUR   400,00 EUR"]
+NET, VAT, GROSS = "Total HT :   1 000,00 EUR", "TVA (20 %) :   200,00 EUR", "Total TTC :   1 200,00 EUR"
+FOOT = ["En cas de retard, indemnité forfaitaire pour frais de recouvrement de 40,00 €"]
+
+
+def _code(*before, items=ITEMS, net=NET, vat=VAT, gross=GROSS, between=(), after=()):
+    flag = check_rows([*HEAD, *before, *items, net, *between, vat, gross, *after, *FOOT])
+    return flag and flag.code
+
+
+def test_invoice_that_adds_up():
+    assert _code() is None
+
+
+@pytest.mark.parametrize("change, code", [
+    ({"gross": "Total TTC :   4 200,00 EUR"}, TOTALS),
+    ({"net": "Total HT :   3 000,00 EUR"}, TOTALS),                     # breaks all three sums: one flag
+    ({"vat": "TVA (20 %) :   450,00 EUR", "gross": "Total TTC :   1 450,00 EUR"}, RATE),
+    ({"vat": "TVA (20 %) :   150,00 EUR", "gross": "Total TTC :   1 150,00 EUR"}, RATE),
+    ({"net": "Total HT :   3 000,00 EUR", "gross": "Total TTC :   3 200,00 EUR"}, LINES),
+    ({"net": "Total HT :   3 000,00 EUR", "vat": "TVA (20 %) :   600,00 EUR",
+      "gross": "Total TTC :   3 600,00 EUR"}, LINES),
+])
+def test_one_figure_was_changed(change, code):
+    assert _code(**change) == code
+
+
+@pytest.mark.parametrize("net, vat, gross", [
+    ("Montant H.T.   1 000,00 €", "Montant TVA 20,00 %   200,00 €", "Total facture T.T.C.   9 200,00 €"),
+    ("Total hors taxes 1.000,00", "TVA à 20% 200,00", "Total 9.200,00"),
+    ("Subtotal   €1,000.00", "VAT (20%)   €200.00", "Total   €9,200.00"),
+    ("Total excl. VAT   1,000.00 EUR", "VAT 20%   200.00 EUR", "Total incl. VAT   9,200.00 EUR"),
+    ("RIB FR76 3000   Total HT   1 000,00", "Banque du Test   TVA 20 %   200,00", "BIC TESTFRPP   Total TTC   9 200,00"),
+])
+def test_other_layouts_are_read(net, vat, gross):
+    assert _code(net=net, vat=vat, gross=gross) == TOTALS
+
+
+# Honest invoices whose visible sums do not follow the simple rule, or that we cannot read.
+@pytest.mark.parametrize("change", [
+    {"between": ["Frais de port   15,00 EUR"], "gross": "Total TTC   1 215,00 EUR"},
+    {"between": ["Éco-participation   2,00 EUR"], "gross": "Total TTC   1 202,00 EUR"},
+    {"between": ["Shipping   15.00"], "gross": "Total TTC   1 215,00 EUR"},
+    {"after": ["Acompte versé   -300,00", "Net à payer   900,00"]},
+    {"after": ["Net à payer   900,00"]},                    # a deposit that is not printed
+    {"gross": "Net à payer TTC   900,00"},
+    {"vat": "Acompte versé : 300,00 EUR", "gross": "Net à payer   700,00 EUR"},
+    {"net": "Total HT   1 000,00", "between": ["Remise 10 %   100,00", "Total net HT   900,00"],
+     "vat": "TVA 20 %   180,00", "gross": "Total TTC   1 080,00"},
+    {"between": ["TVA 5,5 %   11,00"], "gross": "Total TTC   1 211,00 EUR"},                # two rates
+    {"between": ["TVA 10 % sur 50,00 : 5,00"], "gross": "Total TTC   1 205,00 EUR"},
+    {"vat": "TVA 20 %   100,00", "gross": "Total TTC   1 100,00", "after": ["Base taxable   500,00"]},
+    {"vat": "TVA 20 %   100,00", "gross": "Total TTC   1 100,00", "after": ["Formation exonérée de TVA"]},
+    {"vat": "TVA 20 %   0,00", "gross": "Total TTC   1 000,00"},                            # reverse charge
+    {"vat": "TVA 20 %   120,00", "gross": "Total TTC   1 120,00"},                          # VAT on one line only
+    {"items": ["Conseil et déplacements"], "vat": "TVA 20 %   120,00", "gross": "Total TTC   1 120,00"},
+    {"net": "Total HT   CHF 1 000,02", "gross": "Total TTC   CHF 1 200,05"},                # 5 centimes
+    {"vat": "TVA 20 %   200,01", "gross": "Total TTC   1 200,01"},                          # rounded line by line
+    {"net": "Total HT   1 000,00   1 000,00"},
+    {"net": "Total HT : -1 000,00", "vat": "TVA 20 % : -200,00", "gross": "Total TTC : -1 200,00"},
+])
+def test_totals_with_something_else_are_silent(change):
+    assert _code(**change) is None
+
+
+BIG = {"net": "Total HT   3 000,00", "vat": "TVA 20 %   600,00", "gross": "Total TTC   3 600,00"}
+
+
+@pytest.mark.parametrize("items", [
+    [*ITEMS, "Forfait installation   2 000,00"],                        # no quantity
+    [*ITEMS, "Forfait installation   2000"],                            # nor cents
+    [*ITEMS, "Report   2 000,00"],                                      # carried over to the next page
+    [*ITEMS, "Audit   10   250,00   2 000,00"],                         # 20 % off: not quantity x price
+    ["Pack   1   3 000,00   3 000,00", "dont conseil   3   200,00   600,00"],
+    ["Pack   1   3 000,00   3 000,00", "Option support   2   200,00   400,00"],
+    ["Conseil   3   1 200,00   3 600,00"],                              # prices with VAT
+    ["Relevé 1   3   333,33   999,99", "Relevé 2   3   333,33   999,99", "Relevé 3   3   333,34   1 000,02"],
+])
+def test_lines_that_are_not_the_whole_net_are_silent(items):
+    assert _code(items=items, **BIG) is None
+
+
+@pytest.mark.parametrize("item", [
+    "Support   2 h   200,00   20 %   400,00", "Support   2   200,00   400,00   20 %", "Support   2,00   200,00 €   400,00 €", "Kwh   1000   0,4000   400,00",
+])
+def test_lines_of_other_tables_are_read(item):
+    assert _code(items=[ITEMS[0], item], **BIG) == LINES
+    assert _code(items=[ITEMS[0], item]) is None
+
+
+def test_support_is_not_shipping():
+    """Whole words only: "support" holds "port"."""
+    assert _code("Support technique inclus   0,00", gross="Total TTC :   4 200,00 EUR") == TOTALS
+    assert _code("Port   10,00", gross="Total TTC :   4 200,00 EUR") is None
+
+
+def _pdf(tmp_path, gross=GROSS, scan=False):
+    doc = fitz.open()
+    page = doc.new_page()
+    if scan:
+        pixmap = fitz.Pixmap(fitz.csGRAY, fitz.IRect(0, 0, 60, 80))
+        pixmap.clear_with(255)
+        page.insert_image(page.rect, pixmap=pixmap)
+    for i, row in enumerate([*HEAD, *ITEMS, NET, VAT, gross, *FOOT]):
+        for x, cell in zip((45, 300, 360, 460), row.split("   ")):
+            page.insert_text((x, 80 + 22 * i), cell, fontsize=9)
+    path = tmp_path / "invoice.pdf"
+    doc.save(path)
+    return str(path)
+
+
+def test_edited_total_leaves_genuine(tmp_path):
+    path = _pdf(tmp_path, "Total TTC :   4 200,00 EUR")
+    flag, = analyze_arithmetic(extract_pdf_data(path)).flags
+    assert (flag.code, flag.severity) == (TOTALS, "critical")
+    assert "4\u202f200,00" in SENTENCE_TEMPLATES_FR[TOTALS](flag) and "4,200.00" in SENTENCE_TEMPLATES[TOTALS](flag)
+    assert TrustyFileAnalyzer().analyze(path).band == "REVIEW"
+
+
+def test_honest_invoice_and_scan_are_silent(tmp_path):
+    assert analyze_arithmetic(extract_pdf_data(_pdf(tmp_path))).flags == []
+    scan = _pdf(tmp_path, "Total TTC :   1 208,00 EUR", scan=True)              # a 0 misread by an OCR
+    assert analyze_arithmetic(extract_pdf_data(scan)).flags == []
+
+
+def test_sentence_of_the_rate_and_lines():
+    rate = check_rows(["Total HT 1 000,00", "TVA 5,5 % 200,00", "Total TTC 1 200,00"])
+    assert "5,5 % de 1\u202f000,00 donne 55,00" in SENTENCE_TEMPLATES_FR[RATE](rate)
+    lines = check_rows([*ITEMS, *BIG.values()])
+    assert "1\u202f000,00" in SENTENCE_TEMPLATES_FR[LINES](lines)

@@ -178,6 +178,7 @@ trustyfile/
 │   │   ├── provenance.py     # Producer structural fingerprints
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
+│   │   ├── invoice_sums.py   # Printed sums of an invoice without XML (net + VAT, rate, lines)
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes

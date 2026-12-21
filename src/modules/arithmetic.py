@@ -10,12 +10,12 @@ Factur-X / ZUGFeRD / XRechnung XML:
 
 Both are SOFT in v1 (deterministic, but withheld from HARD until the multi-total
 mapping is corpus-proven — see the design spec, docs/superpowers/specs/
-2026-07-09-arithmetic-consistency-design.md). A visible-text-only totals identity
-(HT + VAT = TTC) was intentionally NOT shipped: it false-positives on legitimate
-invoices with a document-level charge or prepaid deposit (the visible net is the
-pre-charge goods total, not the taxable base). Only the XML carries the true
-post-charge basis, so the identity is verified there. Never raises: any failure
-skips that check and lowers confidence.
+2026-07-09-arithmetic-consistency-design.md). On such an invoice the visible
+identity (HT + VAT = TTC) is not checked: the visible net can be the goods total
+before a charge or a deposit, and only the XML carries the true basis. Without
+XML there is nothing better, so invoice_sums.py checks the printed sums, and
+skips the invoice as soon as a charge or an unexplained amount shows up. Never
+raises: any failure skips that check and lowers confidence.
 """
 import logging
 import re
@@ -34,6 +34,7 @@ from src.models import Flag, ModuleResult
 # DRY: the FR/anglo money parser proven in the overlay module, the
 # e-invoice-attachment recogniser proven in the structure module, and the local
 # mod-97 IBAN validator proven in the content module.
+from src.modules.invoice_sums import check_invoice_sums
 from src.modules.span_conflict import money_value
 from src.modules.structure import is_einvoice_attachment
 from src.modules.content import IBAN_LENGTHS, validate_iban_checksum
@@ -582,6 +583,12 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         statement_flags = check_bank_statement(pdf_data.file_path)
         checked_anything = checked_anything or bool(statement_flags)
         flags.extend(statement_flags)
+
+    # The sums printed on the page, when no XML says better.
+    if not xml_present:
+        sums = check_invoice_sums(pdf_data.file_path, pdf_data.page_count)
+        checked_anything = checked_anything or bool(sums)
+        flags.extend(sums)
 
     # Nothing checkable (no anchors, no XML) → low-confidence clean result.
     if not checked_anything:
