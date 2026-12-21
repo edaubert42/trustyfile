@@ -52,6 +52,12 @@ _PERCENT = re.compile(r"\(?\d+(?:[.,]\d+)?\s*%\)?")
 _WHOLE_MONEY = re.compile(rf"(?<![\d.,])\d+\s*{_CURRENCY}(?![a-z])|(?:[€$£]|\b(?:eur|usd|gbp|chf))\s*\d+(?![.,]?\d)")
 _WHOLE_CELL = re.compile(r"\d{1,3}(?: \d{3})+|\d+")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
+# The label of an identifier, not of an amount: "n° client", "numero de facture".
+# No digit in it: "reference 1042   2000" may be an item and its price.
+_IDENTIFIER = re.compile(r"\D*\b(?:n°|no[.:]|no$|(?:numero|number|ref|reference|siren)\b)\D*")
+# The titles of the table: "designation   qte   p.u. ht   montant ht".
+_COLUMN_TITLE = re.compile(
+    r"\b(?:designation|description|libelle|article|item|qte|quantite|qty|quantity|prix|p\.? ?u|price|montant|amount)\b")
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
 _NUMBER_CELL = re.compile(
@@ -149,22 +155,34 @@ def _is_table_line(cells: list[str]) -> bool:
     return abs(quantity * price - amount) <= TOLERANCE
 
 
+def _is_identifier(cells: list[str]) -> bool:
+    """True when the label before the last cell says it is a number, not money.
+
+    Example:
+        >>> _is_identifier(["n° client", "4521"]), _is_identifier(["forfait n° 3", "2000"])
+        (True, False)
+    """
+    return len(cells) > 1 and _IDENTIFIER.fullmatch(cells[-2]) is not None
+
+
 def _unread_money(text: str, rates: tuple[float, ...]) -> bool:
     """True when a row without a cent amount may still add or remove money.
 
     A discount given as a percentage alone, or an amount without cents. Legal
-    notices ("capital de 10 000 €") are not one.
+    notices ("capital de 10 000 €") are not one, nor is a customer number.
 
     Example:
-        >>> [_unread_money(t, ()) for t in ("frais de port   15 €", "capital de 10 000 €", "le 15/10/2026")]
+        >>> [_unread_money(t, ()) for t in ("frais de port   15 €", "capital de 10 000 €", "n° client   4521")]
         [True, False, False]
     """
     if _NOTICE.search(text):
         return False
     if rates and _CHARGE.search(text):
         return True
+    if _WHOLE_MONEY.search(text):
+        return True
     cells = text.split(_COLUMN_GAP)
-    return bool(_WHOLE_MONEY.search(text) or len(cells) > 1 and _WHOLE_CELL.fullmatch(cells[-1].strip()))
+    return len(cells) > 1 and _WHOLE_CELL.fullmatch(cells[-1].strip()) is not None and not _is_identifier(cells)
 
 
 def read_row(row: str) -> Row:
@@ -271,6 +289,25 @@ def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
         details={"net": net, "rate": rate, "vat": vat, "expected": expected})
 
 
+def _above_the_table(rows: list[Row]) -> int:
+    """How many rows stand above the column titles, 0 when no titles are found.
+
+    Example:
+        "Client   4521", "Désignation   Qté   P.U. HT   Montant HT", "Conseil   3   200,00   600,00" -> 1
+    """
+    for i, row in enumerate(rows):
+        titles = [cell for cell in row.text.split(_COLUMN_GAP) if _COLUMN_TITLE.search(cell)]
+        if not row.kind and len(titles) >= 3:
+            return i
+    return 0
+
+
+def _is_bare_number(row: Row) -> bool:
+    """True for "Client   4521": a number, and nothing that says it is money."""
+    return row.kind == "other" and not any(
+        pattern.search(row.text) for pattern in (_ANY_MONEY, _WHOLE_MONEY, _CHARGE))
+
+
 def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | None:
     first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
     lines = [i for i, row in enumerate(rows) if row.kind == "line"]
@@ -280,9 +317,13 @@ def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | Non
     if any(row.rates and _CHARGE.search(row.text) and not _ANY_MONEY.search(row.text)
            and not _NOTICE.search(row.text) for row in rows):
         return None
+    above_the_table = _above_the_table(rows[:lines[0]])
     for i, row in enumerate(rows[:first_net]):
+        if i < above_the_table and _is_bare_number(row):
+            continue        # a customer number, a postcode: items come after the titles
         # "Forfait   50": an amount without cents, inside the table.
-        in_table = i > lines[0] and _number(row.text.split(_COLUMN_GAP)[-1]) is not None
+        cells = row.text.split(_COLUMN_GAP)
+        in_table = i > lines[0] and _number(cells[-1]) is not None and not _is_identifier(cells)
         if row.kind != "line" and (row.kind or in_table) or row.kind == "line" and _NOT_ADDED.search(row.text):
             return None
     total = round(sum(rows[i].amount for i in lines), 2)

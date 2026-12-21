@@ -102,6 +102,23 @@ def test_item_without_cents_above_the_lines_is_not_left_out(row):
     assert _code(items=[row, *ITEMS], **BIG) is None
 
 
+@pytest.mark.parametrize("row", [
+    "N° client   4521", "Numéro de facture   1042", "Invoice no.   1042", "Référence :   1042", "SIREN   552 081 317",
+])
+def test_identifier_does_not_hide_a_forged_net(row):
+    assert check_rows([row, *HEAD, *ITEMS, *BIG.values()]).code == LINES
+    assert check_rows([row, *ITEMS, *BIG.values()]).code == LINES               # no column titles
+    assert check_rows([*ITEMS, row, *BIG.values()]).code == LINES               # repeated on page 2
+
+
+def test_bare_number_counts_only_where_an_item_can_be():
+    titles = HEAD[-1]
+    assert check_rows(["Client   4521", titles, *ITEMS, *BIG.values()]).code == LINES
+    assert check_rows(["Client   4521", *ITEMS, *BIG.values()]) is None         # no titles: it may be an item
+    assert check_rows([titles, "Forfait n° 3   2000", *ITEMS, *BIG.values()]) is None
+    assert check_rows(["Remise   2000", titles, *ITEMS, *BIG.values()]) is None
+
+
 @pytest.mark.parametrize("where", ["before", "after"])
 def test_percentage_discount_silences_the_lines(where):
     change = {"net": "Total HT   900,00", "vat": "TVA 20 %   180,00", "gross": "Total TTC   1 080,00"}
