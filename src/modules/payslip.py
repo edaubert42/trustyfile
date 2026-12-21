@@ -91,9 +91,11 @@ _NET_OVER_GROSS = 1.05
 # simple identity no longer holds and we cannot read every adjustment.
 _ADJUSTMENT_WORDS = (
     "acompte", "avance", "saisie", "cession", "opposition", "pret ",
-    "regularisation", "retenue sur net", "titres-restaurant", "titre restaurant",
-    "tickets restaurant", "ticket restaurant",
+    "regularisation", "retenue sur net",
 )
+# Meal vouchers, however worded: "Titres restaurant", "Tickets-restaurant",
+# "Chèques déjeuner"... Their employee share is taken from the net.
+_MEAL_VOUCHER_RE = re.compile(r"(?:titre|ticket|cheque)s?[\s-]*(?:restaurant|dejeuner|repas)")
 
 # Money paid on top of the gross, or an earlier month corrected: the net may then
 # honestly exceed gross - contributions. Searched anywhere on the payslip.
@@ -101,7 +103,7 @@ _CORRECTION_WORDS = ("regularisation", "rappel")
 _ADDITION_WORDS = _CORRECTION_WORDS + (
     "frais", "transport", "indemnit", "prime", "rembours", "avantage", "deplacement",
     "panier", "non soumis", "interessement", "participation", "ijss", "subrogation",
-    "activite partielle", "teletravail",
+    "activite partielle", "teletravail", "mobilite", "forfaitaire", "forfait velo",
 )
 # Contributions counted apart, which the printed total may or may not include.
 _CONTRIBUTION_DETAILS = ("csg", "crds", "mutuelle", "prevoyance", "exoneration")
@@ -149,6 +151,17 @@ def _normalize(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
     without_accents = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     return without_accents.replace("’", "'")
+
+
+def _has_adjustment(full_text_norm: str) -> bool:
+    """True if something is taken from the net after tax (advance, vouchers...).
+
+    Example:
+        >>> _has_adjustment("tickets-restaurant   60,00")
+        True
+    """
+    return (any(word in full_text_norm for word in _ADJUSTMENT_WORDS)
+            or _MEAL_VOUCHER_RE.search(full_text_norm) is not None)
 
 
 def line_amounts(line: str) -> list[float]:
@@ -304,7 +317,7 @@ def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag |
     """
     if pas is None or pas.get("consistent") is False:
         return None  # PAS amount unknown or itself contradictory: nothing reliable to subtract
-    if any(word in full_text_norm for word in _ADJUSTMENT_WORDS):
+    if _has_adjustment(full_text_norm):
         return None
 
     before_tax = _single_value(_remainders(lines, _BEFORE_TAX_LABELS))
@@ -359,7 +372,7 @@ def check_transfer(lines: list[str], full_text_norm: str) -> Flag | None:
         "NET PAYÉ EN EUROS 2 964,14" and "Virement de 2 313,14 EUR sur votre
         compte bancaire" -> Flag(critical, PAYSLIP_TRANSFER_MISMATCH)
     """
-    if any(word in full_text_norm for word in _ADJUSTMENT_WORDS + _OTHER_PAYMENT_WORDS):
+    if _has_adjustment(full_text_norm) or any(word in full_text_norm for word in _OTHER_PAYMENT_WORDS):
         return None
     transfers = _remainders([line for line in lines if line_amounts(line)], _TRANSFER_LABELS)
     net_paid = _single_value(_remainders(lines, _NET_PAID_LABELS, exclude=("avant", "virement")))
@@ -410,8 +423,8 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
         )
 
     contributions = _single_value(_remainders(lines, _CONTRIBUTION_LABELS))
-    if contributions is None or any(
-            word in full_text_norm for word in _ADJUSTMENT_WORDS + _CONTRIBUTION_DETAILS):
+    if contributions is None or _has_adjustment(full_text_norm) or any(
+            word in full_text_norm for word in _CONTRIBUTION_DETAILS):
         return None
     expected = round(gross - contributions, 2)
     if abs(expected - before_tax) <= TOLERANCE:
@@ -551,7 +564,10 @@ def analyze_payslip(pdf_data) -> ModuleResult:
         for check in (lambda: check_net(lines, full_text_norm, pas),
                       lambda: check_pas_rate(pas),
                       lambda: check_transfer(lines, full_text_norm),
-                      lambda: check_gross(lines, full_text_norm),
+                      # A net mismatch already questions these nets: one wrong
+                      # figure must not count twice.
+                      lambda: None if any(f.code == "PAYSLIP_NET_MISMATCH" for f in flags)
+                      else check_gross(lines, full_text_norm),
                       lambda: check_taxable_cumul(lines, full_text_norm),
                       lambda: check_paid_before_period(full_text_norm)):
             flag = check()
