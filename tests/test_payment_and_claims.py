@@ -90,6 +90,14 @@ def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
     assert (not flags) is printed
 
 
+@pytest.mark.parametrize("amount, line", [
+    ("1200", "Net à payer 1200"), ("1200", "Amount due 1200"), ("1200", "Net à payer 1 200 avant le 15/10"),
+    ("50", "Net à payer 50"), ("50", "Reste à régler : 50"), ("1200", "Loyer 1200"), ("200", "Remise 100 Total 200 net"),
+])
+def test_whole_amount_after_its_label(amount, line):
+    assert check_payment_qr([(0, _payload(amount=f"EUR{amount}.00"))], f"Acompte 7,00\n{line}\nIBAN : {IBAN}") == []
+
+
 @pytest.mark.parametrize("amount, page", [
     ("20", "TVA 20 % : 700,00\nTotal TTC 4 200,00"),
     ("15", "Le 15/10/2026\nTotal TTC 4 200,00"),
@@ -129,7 +137,7 @@ ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautair
 
 @pytest.mark.parametrize("above", [
     "", "Service client : 01 23 45 67 89\n", "N° client : C-1042\n", "Client : 1042\n", "Client n° 1042\n",
-    "Client : C-1042\n",
+    "Client : C-1042\n", "Client - Réf. C1042\n", "Customer ID: 1042\n",
 ])
 @pytest.mark.parametrize("vat", ["TVA de 20 %\n", "TVA incluse, "])
 def test_french_company_paid_abroad(above, vat):
@@ -154,7 +162,8 @@ def test_french_company_paid_abroad(above, vat):
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Acme Inc, New York\nBill to:\n{ISSUER}IBAN : {LITHUANIA}",
     f"Acme Inc, New York\nBilling address\n{ISSUER}IBAN : {LITHUANIA}",
-    f"Acme Inc, New York\nClient : Novalis\n{ISSUER}IBAN : {LITHUANIA}",
+    *(f"Acme Inc, New York\nClient : {name}\n{ISSUER}IBAN : {LITHUANIA}"
+      for name in ("Novalis", "ID Logistics", "Code Rousseau", "No Limit", "Réfrigération 2000 SARL")),
 ])
 def test_foreign_iban_is_silent(text):
     assert check_foreign_iban(text) == []
