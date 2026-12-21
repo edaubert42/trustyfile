@@ -169,7 +169,7 @@ ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautair
 @pytest.mark.parametrize("above", [
     "", "Service client : 01 23 45 67 89\n", "N° client : C-1042\n", "Client : 1042\n", "Client n° 1042\n",
     "Client : C-1042\n", "Client - Réf. C1042\n", "Customer ID: 1042\n", "Customer ID\n1042\n",
-    "Client n° 1042 - Commande 77\n",
+    "Client n° 1042 - Commande 77\n", "Facture FA-2026-0044\n",
 ])
 @pytest.mark.parametrize("vat", ["TVA de 20 %\n", "TVA incluse, "])
 def test_french_company_paid_abroad(above, vat):
@@ -222,6 +222,9 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Devis et annexes signés électroniquement (signature qualifiée eIDAS).",
     "Les documents sont signés électroniquement (signature qualifiée eIDAS).",
     "This is an electronically signed document (eIDAS).",
+    "Ceci est un document signé électroniquement (signature qualifiée eIDAS).",
+    "Le client a lu et signé électroniquement (signature qualifiée eIDAS).",
+    "Ce document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un original.",
     "Document signe electroniquement (signature qualifiee eIDAS / PAdES).",
     "IBAN : FR76 3000\nContrat signé numériquement, certificat délivré\npar Autorité de Certification X",
     "Ce relevé est revêtu d'une signature électronique qualifiée",
@@ -241,6 +244,9 @@ def test_signature_claims(text):
 @pytest.mark.parametrize("text", [
     "Les documents signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",
     "Un document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un écrit.",
+    "Nos contrats signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",
+    "Documents electronically signed under eIDAS have the same legal effect.",
+    "Nous rappelons que les contrats signés électroniquement (eIDAS) engagent les parties.",
     "Any contract electronically signed under eIDAS is valid.",
     "Tout document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un écrit.",
     "Electronically signed documents under eIDAS have the same legal effect.",

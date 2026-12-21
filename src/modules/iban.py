@@ -188,5 +188,5 @@ def without_ibans(text: str) -> str:
         >>> without_ibans("Compte FR76 3000 6000 0112 3456 7890 189, merci")
         'Compte ;, merci'
     """
-    ibans = visible_ibans(text)
-    return re.sub("|".join(r"\s?".join(iban) for iban in ibans), ";", text, flags=re.I) if ibans else text
+    ibans = visible_ibans(" ".join(text.split()))       # one can be cut over table cells
+    return re.sub("|".join(r"\s*".join(iban) for iban in ibans), ";", text, flags=re.I) if ibans else text

@@ -2268,13 +2268,12 @@ def check_foreign_iban(text: str) -> list[Flag]:
         SIRET 552 081 317 00018, TVA FR03552081317, IBAN LT68 3250... only
         -> one medium flag with details["iban"] = "LT683250..."
     """
-    one_line = " ".join(text.split())       # an IBAN can be cut over table cells
-    ibans = visible_ibans(one_line)
+    ibans = visible_ibans(" ".join(text.split()))       # one can be cut over table cells
     abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
     if not abroad or len(abroad) < len(ibans):
         return []
     # "TVA incluse, IBAN : LT68 3250..." is no Lithuanian VAT number.
-    if _FOREIGN_ISSUER.search(without_ibans(one_line)):
+    if _FOREIGN_ISSUER.search(without_ibans(text)):
         return []
     sirens = {siret[:9] for siret, valid, _ in extract_siret(text)
               if valid and not _is_the_buyers(siret, text)}
