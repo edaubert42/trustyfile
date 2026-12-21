@@ -116,6 +116,9 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 _COLON_RE = re.compile(r"\.?\s*[:=]")
+# A finished statement on the row of a total: "Escompte : néant   Total   120,00".
+# Not "Remise :   Total   50,00" nor "TVA : 20 %   Total   20,00", which are labels.
+_STATEMENT_RE = re.compile(r"^.*:\s*(?=[^\W\d_])")
 # The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
 # its currency, and up to the next word.
 _NEXT_AMOUNT_RE = re.compile(
@@ -389,20 +392,19 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
 def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     """Kind and amount of one label with its amount; "other" when not clear."""
     anchors = [m for m in (anchor.search(piece) for anchor in _GRAND_RES) if m]
-    anchor = max(anchors, key=lambda m: m.end(), default=None)
+    anchor = max(anchors, key=lambda m: (m.end(), -m.start()), default=None)
     value = _amount_after_label(piece[anchor.end():]) if anchor else None
     if value is None:
         return "other", None
-    # The label without what comes before it: "USt-IdNr. DE123", "Escompte : néant".
-    label = re.split(f"{_COLUMN_GAP}|:", piece[:anchor.start()])[-1] + piece[anchor.start():]
+    # The space separates "Steuer" from "Gesamtbetrag" in "Steuergesamtbetrag".
+    label = _STATEMENT_RE.sub("", piece[:anchor.start()]) + " " + piece[anchor.start():]
     may_be_tax = abs(value) <= largest_sum * _MAX_TAX_SHARE
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
         # "Gesamtbetrag der Umsatzsteuer", "VAT amount due"
         words = _words(label)
         is_tax = may_be_tax and words & _VAT_WORDS and not words & _TAX_INCLUDED_WORDS
         return ("other" if is_tax else "to pay"), value
-    # "Remise | Total | 50,00" is a discount, but not above every sum of the XML.
-    if _names_other_sum(piece if abs(value) <= largest_sum else label, may_be_tax):
+    if _names_other_sum(label, may_be_tax):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
 
