@@ -80,18 +80,6 @@ _NOT_GRAND_MARKERS = (
     "zuschläge", "abschläge",
 )
 
-# The VAT sum is not the grand total either, though the bare "total" anchor
-# matches it ("Total TVA 20,00", "VAT total: 20.00"). Read as a second total, it
-# would make every invoice that prints it ambiguous, forged ones included.
-# "Total tax included" / "Total TVA comprise" IS the grand total: not matched.
-_VAT_TOTAL_RE = re.compile(
-    r"\btotal\s+(?:tva|vat|tax(?:es)?)\b(?!\s*\(?(?:inc|compris))"
-    r"|\b(?:vat|tax)\s+total\b", re.I)
-
-# Nor is the sum of the discounts ("Total remise : 50,00").
-_DISCOUNT_TOTAL_RE = re.compile(
-    r"\btotal\s+(?:des\s+)?(?:remises?|rabais|ristournes?|escomptes?|discounts?)\b", re.I)
-
 
 def _label_re(label: str) -> re.Pattern:
     """Pattern finding `label` whatever the space between its words.
@@ -117,7 +105,7 @@ _SPECIFIC_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS if a not in _BARE_ANC
 # TTC", "Total de la facture"). Any other word means another total.
 _TAX_INCLUDED_WORDS = frozenset({
     "ttc", "with", "incl", "inc", "inkl", "including", "included",
-    "comprise", "comprises", "incluse", "incluses",
+    "compris", "comprise", "comprises", "inclus", "incluse", "incluses",
 })
 # These name another sum (the VAT, the net) unless the label also says "tax
 # included": "Total net TTC" is the grand total, "Total net" is not.
@@ -128,12 +116,26 @@ _TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | 
 }
 # "T.T.C." is "TTC", not three one-letter words.
 _DOTTED_TTC_RE = re.compile(r"\bT\.\s?T\.\s?C\b", re.I)
-_NOT_GRAND_RES = (*(_label_re(m) for m in _NOT_GRAND_MARKERS), _VAT_TOTAL_RE, _DISCOUNT_TOTAL_RE)
+_NOT_GRAND_RES = tuple(_label_re(m) for m in _NOT_GRAND_MARKERS)
+# Sums the bare "total" anchor also matches, each with the words that turn it
+# back into the grand total: "Total TVA" / "Total TVA comprise", "Total remise" /
+# "Total remise déduite". Read as a second total, they would make every invoice
+# that prints them ambiguous, forged ones included.
+_OTHER_SUMS = (
+    (frozenset({"tva", "vat", "mwst", "tax", "taxes", "ht"}), _TAX_INCLUDED_WORDS),
+    (frozenset({"remise", "remises", "rabais", "ristourne", "ristournes", "escompte",
+                "escomptes", "discount", "discounts"}),
+     frozenset({"déduit", "déduite", "déduites", "après", "after", "less"})),
+)
+# Written after an amount, these qualify it: "Total 3 000,00 EUR HT". Any other
+# word is the next label.
+_AFTER_AMOUNT_WORDS = CURRENCY_WORDS | {"ht", "ttc"}
 
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
 # anchored shape as overlay._AMOUNT_RE (rejects date fragments via the trailing
-# lookahead), tolerant of NBSP/narrow-NBSP thousands separators.
-_LINE_AMOUNT_RE = re.compile("(?<!\\d)\\d[\\d\\s.,]*[.,]\\d{2}(?![.,]?\\d)")
+# lookahead), tolerant of NBSP/narrow-NBSP thousands separators. A rate
+# ("TVA 20,00 %") is not an amount.
+_LINE_AMOUNT_RE = re.compile("(?<!\\d)\\d[\\d\\s.,]*[.,]\\d{2}(?![.,]?\\d|\\s*%)")
 
 
 # What payslip.visual_lines puts between two columns of the same visual row.
@@ -226,13 +228,11 @@ def _is_plain_total_label(row: str) -> bool:
 
 
 def _label_segments(row: str) -> list[str]:
-    """Cut a rebuilt table row into one piece per label and its amount.
+    """Cut a line into one piece per label and its amount.
 
-    One baseline can carry several totals side by side. Read as a whole, only
-    one of them would count, and a net total would hide the grand total.
-
-    A new piece starts at a cell with a word once the current piece has its
-    amount, so a label spaced as widely as columns stays in one piece.
+    One line can carry several totals side by side. Read as a whole, only one
+    of them would count, and a net total or a discount would hide the grand
+    total. A new piece starts at the first word after an amount.
 
     Examples:
         >>> _label_segments("Total HT : 3 000,00   Total TTC : 3 600,00")
@@ -240,14 +240,17 @@ def _label_segments(row: str) -> list[str]:
         >>> _label_segments("Gesamtbetrag   der   Abschläge   12,00 EUR")
         ['Gesamtbetrag   der   Abschläge   12,00 EUR']
     """
-    pieces: list[list[str]] = [[]]
-    for cell in row.split(_COLUMN_GAP):
-        words = re.findall(r"[^\W\d_]+", cell)
-        is_label = any(w.casefold() not in CURRENCY_WORDS for w in words)
-        if is_label and any(_LINE_AMOUNT_RE.search(c) for c in pieces[-1]):
-            pieces.append([])
-        pieces[-1].append(cell)
-    return [_COLUMN_GAP.join(cells) for cells in pieces]
+    amount_ends = [m.end() for m in _LINE_AMOUNT_RE.finditer(row)]
+    pieces, start, read = [], 0, 0         # `read`: amounts already in a piece
+    for word in re.finditer(r"[^\W\d_]+", row):
+        if word.group().casefold() in _AFTER_AMOUNT_WORDS:
+            continue
+        if read < len(amount_ends) and amount_ends[read] <= word.start():
+            pieces.append(row[start:word.start()].strip())
+            start = word.start()
+            while read < len(amount_ends) and amount_ends[read] <= start:
+                read += 1
+    return [*pieces, row[start:].strip()]
 
 
 def _names_amount_to_pay(row: str) -> bool:
@@ -255,18 +258,35 @@ def _names_amount_to_pay(row: str) -> bool:
     return any(a.search(_DOTTED_TTC_RE.sub("TTC", row)) for a in _SPECIFIC_RES)
 
 
+def _names_another_sum(piece: str) -> bool:
+    """True for the label of a net, VAT, discount or allowance sum.
+
+    Examples:
+        >>> _names_another_sum("Montant total de la TVA : 600,00")
+        True
+        >>> _names_another_sum("Total TVA comprise : 3 600,00")
+        False
+        >>> _names_another_sum("Total remise déduite : 3 600,00")
+        False
+    """
+    if any(m.search(piece) for m in _NOT_GRAND_RES):
+        return True
+    if _names_amount_to_pay(piece):
+        return False
+    words = {w.casefold() for w in re.findall(r"[^\W\d_]+", _DOTTED_TTC_RE.sub("TTC", piece))}
+    return any(words & names and not words & exceptions for names, exceptions in _OTHER_SUMS)
+
+
 def _grand_total_candidates(text: str, accepts=None) -> set:
-    """Distinct amounts on lines carrying a grand-total label (the value sits to
-    the right of its label on an invoice row). `accepts` = a stricter test the
-    line must also pass (_is_plain_total_label, _names_amount_to_pay)."""
+    """Distinct amounts carrying a grand-total label (the value sits to the right
+    of its label). `accepts` = a stricter test the label must also pass
+    (_is_plain_total_label, _names_amount_to_pay)."""
     out = set()
-    for raw in (text or "").splitlines():
-        if any(m.search(raw) for m in _NOT_GRAND_RES):
-            continue  # a net, VAT or allowance line, never the grand total
-        ends = [m.end() for m in (a.search(raw) for a in _GRAND_RES) if m]
-        if not ends or (accepts and not accepts(raw)):
+    for piece in (p for line in (text or "").splitlines() for p in _label_segments(line)):
+        ends = [m.end() for m in (a.search(piece) for a in _GRAND_RES) if m]
+        if not ends or _names_another_sum(piece) or (accepts and not accepts(piece)):
             continue
-        value = _amount_after_label(raw[max(ends):])
+        value = _amount_after_label(piece[max(ends):])
         if value is not None:
             out.add(value)
     return out
@@ -319,8 +339,7 @@ def read_visible_total(file_path: str, text: str,
     def contradicts(value: float) -> bool:
         return cross_check(value, totals) is not None
 
-    rows = "\n".join(piece for row in visual_lines(file_path) or []
-                     for piece in _label_segments(row))
+    rows = "\n".join(visual_lines(file_path) or [])
     inline = _grand_total_candidates(text)
     every = inline | _grand_total_candidates(rows)
     # The totals to trust: those whose label names the grand total, else any
