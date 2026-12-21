@@ -86,17 +86,18 @@ _TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | 
     "en", "de", "la", "général", "general", "amount", "facture", "invoice",
     "toutes", "due", "dû", "à", "a", "régler", "regler", "payable",
 }
-# Labels of a VAT, net or discount sum, each with the words that turn it back
-# into the grand total: "Total TVA" / "Total TVA comprise", "Total remise" /
-# "Total remise déduite". Only the VAT is always below the grand total: 8 600,00
-# less a discount of 5 000,00 leaves 3 600,00 to pay.
-_VAT_SUM = (_VAT_WORDS, _TAX_INCLUDED_WORDS)
-_NET_AND_DISCOUNT_SUMS = (
-    (frozenset({"ht"}), _TAX_INCLUDED_WORDS),
-    (frozenset({"remise", "remises", "rabais", "ristourne", "ristournes", "escompte",
-                "escomptes", "discount", "discounts"}),
-     frozenset({"déduit", "déduite", "déduites", "après", "after", "less", "moins", "net", "nette"})),
-)
+# Taxes do not take half of an invoice: the highest VAT rate of the EU is 27 %, half
+# leaves room for the other taxes of an energy bill. A larger amount is a total,
+# whatever words surround it ("after all taxes", "+ VAT"). A discount has no limit.
+_MAX_TAX_SHARE = 0.5
+_DISCOUNT_WORDS = frozenset({
+    "remise", "remises", "rabais", "ristourne", "ristournes", "escompte", "escomptes",
+    "discount", "discounts",
+})
+# "Total remise déduite" is the grand total, "Total remise" is not.
+_DEDUCTED_WORDS = frozenset({
+    "déduit", "déduite", "déduites", "après", "after", "less", "moins", "net", "nette",
+})
 
 # "Gesamtbetrag" is an amount to pay and also the start of "Gesamtbetrag der
 # Umsatzsteuer", the VAT sum: the words after it tell. Those before it do not, a
@@ -105,10 +106,6 @@ _GERMAN_LABEL_RE = re.compile("gesamtbetrag.*", re.I)
 
 # "T.T.C." is "TTC", not three one-letter words. Same for "H.T." and "T.V.A.".
 _DOTTED_RE = re.compile(r"\b(?:T\.\s?T\.\s?C|H\.\s?T|T\.\s?V\.\s?A)\b\.?", re.I)
-# "Total after tax" is the total: the two words are dropped. Not in "Umsatzsteuer
-# nach Steuersatz" or "nach MwSt.-Satz", a VAT sum by rate.
-_AFTER_TAX_RE = re.compile(
-    rf"\b(?:nach|after|après)\s+(?:{'|'.join(sorted(_VAT_WORDS))})\b(?!\.?-)", re.I)
 _WORD_RE = re.compile(r"[^\W\d_]+")
 # Written after an amount, these qualify it ("Total 3 000,00 EUR HT"); written
 # before one, they are its label ("HT : 3 000,00").
@@ -123,9 +120,6 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 _COLON_RE = re.compile(r"\.?\s*[:=]")
-# The end of a line, with no VAT rate: in "600,00 EUR TVA" the amount is the VAT,
-# in "3 600,00 EUR (TVA 20 %)" it is not.
-_AMOUNT_WITHOUT_RATE_RE = re.compile(_ONE_AMOUNT_RE.pattern + r"[^\d%]*$")
 # The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
 # its currency, and up to the next word.
 _NEXT_AMOUNT_RE = re.compile(
@@ -180,7 +174,7 @@ def _label_words(line: str) -> tuple[set[int], set[int]]:
         "[Total] 12,50 h 3 000,00"                    a unit
     """
     labels, qualifiers = set(), set()
-    vat_at_the_end = bool(_AMOUNT_WITHOUT_RATE_RE.search(line))    # only the last word asks
+    last = True                                         # the last word of the line
     for word in reversed(list(_WORD_RE.finditer(line))):
         name = word.group().casefold()
         if name in CURRENCY_WORDS or name in _LONG_UNITS:
@@ -192,12 +186,12 @@ def _label_words(line: str) -> tuple[set[int], set[int]]:
         elif own := _NEXT_AMOUNT_RE.match(line, word.end()):
             is_label = own.end() not in qualifiers
         else:
-            is_label = name in _VAT_NAMES and not vat_at_the_end    # "TVA comprise"
+            is_label = name in _VAT_NAMES and not last  # "TVA comprise", "TVA à 20 %"
         if is_label:
             labels.add(word.start())
         elif name in _TAX_QUALIFIERS | _VAT_NAMES:
             qualifiers.add(word.start())
-        vat_at_the_end = False
+        last = False
     return labels, qualifiers
 
 
@@ -322,10 +316,10 @@ def _is_plain_total_label(piece: str) -> bool:
     return False
 
 
-def _names_other_sum(piece: str, may_be_vat: bool = True) -> bool:
+def _names_other_sum(piece: str, may_be_tax: bool = True) -> bool:
     """True for the label of a VAT, net or discount sum.
 
-    `may_be_vat` is False when the amount is too large to be a VAT sum.
+    `may_be_tax` is False when the amount is too large to be a tax.
 
     Examples:
         >>> _names_other_sum("Montant total de la TVA : 600,00")
@@ -336,8 +330,12 @@ def _names_other_sum(piece: str, may_be_vat: bool = True) -> bool:
         False
     """
     words = _words(piece)
-    sums = _NET_AND_DISCOUNT_SUMS + ((_VAT_SUM,) if may_be_vat else ())
-    return any(words & names and not words & exceptions for names, exceptions in sums)
+    included = words & _TAX_INCLUDED_WORDS
+    if words & _DISCOUNT_WORDS and not words & _DEDUCTED_WORDS:
+        # "Remise incluse" is a total. "Remises, TVA incluse" is still a discount.
+        if not included or words & (_VAT_WORDS | {"ttc"}):
+            return True
+    return not included and bool("ht" in words or (may_be_tax and words & _VAT_WORDS))
 
 
 def _all_amounts(piece: str) -> set[float]:
@@ -365,8 +363,8 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
     out: invoices print one per section, and the XML need not know them. A net
     label that also says "TTC" holds the grand total too: it is kept.
 
-    `largest_sum` is the largest sum of the XML, when it is known. A VAT sum is
-    a part of it: a larger amount next to a VAT word is a total.
+    `largest_sum` is the largest sum of the XML, when it is known: above half of
+    it, an amount next to a VAT word is a total (_MAX_TAX_SHARE).
 
     Example:
         >>> sorted(read_totals("Total TTC : 120,00 dont TVA : 20,00"))
@@ -375,7 +373,6 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
     found = set()
     for line in (text or "").splitlines():
         line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group()), line)
-        line = _AFTER_TAX_RE.sub("", line)
         if not any(anchor.search(line) for anchor in _GRAND_RES):
             continue
         for piece in _label_pieces(line):
@@ -399,12 +396,12 @@ def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     value = _amount_after_label(piece[max(ends):]) if ends else None
     if value is None:
         return "other", None
-    may_be_vat = abs(value) <= largest_sum
+    may_be_tax = abs(value) <= largest_sum * _MAX_TAX_SHARE
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
         german = _GERMAN_LABEL_RE.search(piece)
-        is_other = german and _names_other_sum(german.group(), may_be_vat)
+        is_other = german and _names_other_sum(german.group(), may_be_tax)
         return ("other" if is_other else "to pay"), value
-    if _names_other_sum(piece, may_be_vat):
+    if _names_other_sum(piece, may_be_tax):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
 
