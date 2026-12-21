@@ -106,3 +106,56 @@ def test_honest_total_row_is_silent(tmp_path, value, draw):
 
 def test_shapes_next_to_another_label_are_silent(tmp_path):
     assert _flags(_invoice(tmp_path, "Total", draw=_draw_number())) == []
+
+
+def _comb_boxes(stroke=None, fill=None, radius=None):
+    """Four empty boxes, one per digit, to fill in by hand."""
+    def draw(page):
+        shape = page.new_shape()
+        for i in range(4):
+            shape.draw_rect(fitz.Rect(460 + 8 * i, 392, 466 + 8 * i, 400), radius=radius)
+        shape.finish(color=stroke, fill=fill)
+        shape.commit()
+    return draw
+
+
+@pytest.mark.parametrize("draw", [
+    _comb_boxes(stroke=(0, 0, 0)),
+    _comb_boxes(stroke=(0, 0, 0), radius=0.2),
+    _comb_boxes(stroke=(0, 0, 0), fill=(1, 1, 1)),
+    _comb_boxes(fill=(1, 1, 1)),
+    _comb_boxes(fill=(0.9, 0.9, 0.9)),
+], ids=["stroked", "stroked rounded", "white with border", "white", "grey"])
+def test_blank_comb_boxes_are_silent(tmp_path, draw):
+    assert _flags(_invoice(tmp_path, draw=draw)) == []
+
+
+@pytest.mark.parametrize("rotation", [90, 180, 270])
+@pytest.mark.parametrize("written", [False, True], ids=["drawn", "written"])
+def test_rotated_page_that_reads_upright(tmp_path, rotation, written):
+    """The content is turned inside the page and /Rotate turns it back."""
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.set_rotation(rotation)
+    back = page.derotation_matrix  # displayed point -> page content point
+    page.insert_text(fitz.Point(150, 400) * back, "TOTAL TTC :", fontsize=10, rotate=rotation)
+    if written:
+        page.insert_text(fitz.Point(260, 400) * back, "1 200,00", fontsize=10, rotate=rotation)
+    else:
+        shape = page.new_shape()
+        for i in range(4):  # two widths, so not a row of identical boxes
+            x = 260 + 6 * i
+            shape.draw_quad(fitz.Rect(x, 392.5, x + 1.2 + i % 2, 400).quad * back)
+        shape.finish(fill=(0, 0, 0), color=None)
+        shape.commit()
+    path = tmp_path / "rotated.pdf"
+    doc.save(path)
+
+    flags = _flags(str(path))
+    if written:
+        assert flags == []
+        return
+    assert len(flags) == 1
+    with fitz.open(path) as saved:  # the box is in unrotated page coordinates
+        shown = fitz.Rect(flags[0].details["bbox"]) * saved[0].rotation_matrix
+    assert 255 < shown.x0 < 265 and 275 < shown.x1 < 285 and 390 < shown.y0 < shown.y1 < 402

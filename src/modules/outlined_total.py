@@ -95,30 +95,50 @@ def _label_box(row: dict) -> fitz.Rect | None:
     return box
 
 
-def _has_digit_after(label: fitz.Rect, painted_spans: list[dict]) -> bool:
+def _is_blank_boxes(run: list[fitz.Rect], rectangles: set[tuple]) -> bool:
+    """True when a run is only same-sized plain rectangles: a form to fill in.
+
+    Example:
+        four white boxes of 6 x 8 pt -> True
+        a "1" bar followed by two ovals -> False
+    """
+    return (all(tuple(box) in rectangles for box in run)
+            and max(b.width for b in run) - min(b.width for b in run) < 0.5
+            and max(b.height for b in run) - min(b.height for b in run) < 0.5)
+
+
+def _has_digit_after(label: fitz.Rect, painted_spans: list[dict],
+                     matrix: fitz.Matrix) -> bool:
     """True when a painted digit sits right of the label, on the same row."""
     for span in painted_spans:
         for char in span.get("chars", []):
-            x0, y0, _x1, y1 = char[3]
+            x0, y0, _x1, y1 = fitz.Rect(char[3]) * matrix
             if (x0 >= label.x1 and label.y0 <= (y0 + y1) / 2 <= label.y1
                     and chr(char[0]).isdigit()):
                 return True
     return False
 
 
-def _drawn_number(label: fitz.Rect, drawings: list[dict]) -> fitz.Rect | None:
+def _drawn_number(label: fitz.Rect, drawings: list[dict],
+                  matrix: fitz.Matrix) -> fitz.Rect | None:
     """Box of a run of digit-sized shapes right of the label, or None.
 
     Shapes that overlap horizontally are one digit (the hole of a 0 is an
-    outline of its own); digits close to each other are one run.
+    outline of its own); digits close to each other are one run. Outlined
+    text is filled, so shapes that are only stroked are not digits.
+    `matrix` is the page's rotation matrix; `label` is already in that space.
     """
     height = label.height
-    shapes = []
+    shapes, rectangles = [], set()
     for drawing in drawings:
-        # Skip the page-wide paths early: only shapes on this row matter.
-        if drawing["rect"].y1 < label.y0 or drawing["rect"].y0 > label.y1:
+        # Skip the page-wide paths early: only filled shapes on this row matter.
+        extent = drawing["rect"] * matrix
+        if drawing.get("fill") is None or extent.y1 < label.y0 or extent.y0 > label.y1:
             continue
-        for box in _subpaths(drawing):
+        rectangles |= {
+            tuple(fitz.Rect(item[1] if item[0] == "re" else item[1].rect) * matrix)
+            for item in drawing["items"] if item[0] in ("re", "qu")}
+        for box in (subpath * matrix for subpath in _subpaths(drawing)):
             if (box.x0 >= label.x1 and label.y0 <= (box.y0 + box.y1) / 2 <= label.y1
                     and GLYPH_MIN_HEIGHT * height <= box.height <= GLYPH_MAX_HEIGHT * height
                     and GLYPH_MIN_WIDTH * height <= box.width <= GLYPH_MAX_WIDTH * height):
@@ -136,7 +156,7 @@ def _drawn_number(label: fitz.Rect, drawings: list[dict]) -> fitz.Rect | None:
             runs[-1].append(fitz.Rect(box))
 
     for run in runs:
-        if len(run) >= MIN_GLYPHS:
+        if len(run) >= MIN_GLYPHS and not _is_blank_boxes(run, rectangles):
             return fitz.Rect(run[0]) | run[-1]
     return None
 
@@ -147,7 +167,8 @@ def find_outlined_totals(page, rows: list[dict], painted_spans: list[dict],
 
     Args:
         page: the PyMuPDF page.
-        rows: overlay.visual_rows of the page's words.
+        rows: overlay.visual_rows of the page's words, their boxes already
+            turned by page.rotation_matrix (rows as the reader sees them).
         painted_spans: the page's visible text spans (get_texttrace).
         page_num: 0-based page index.
 
@@ -158,21 +179,24 @@ def find_outlined_totals(page, rows: list[dict], painted_spans: list[dict],
         "TOTAL TTC :" followed by 8 filled shapes and no digit -> one flag
         "TOTAL TTC : 1 200,00 EUR" in a bordered cell          -> []
     """
+    matrix = page.rotation_matrix
     labels = [box for row in rows if (box := _label_box(row)) is not None
-              and not _has_digit_after(box, painted_spans)]
+              and not _has_digit_after(box, painted_spans, matrix)]
     if not labels:
         return []  # nearly every page: the drawings are not even read
 
     drawings = page.get_drawings()
     flags = []
     for label in labels:
-        box = _drawn_number(label, drawings)
+        box = _drawn_number(label, drawings, matrix)
         if box is not None:
             flags.append(Flag(
                 severity="critical",
                 code="OVERLAY_VECTOR_OUTLINED_TOTAL",
                 message=(f"The grand total on page {page_num + 1} is drawn as shapes: "
                          "there is no text behind the digits."),
-                details={"page": page_num, "bbox": tuple(box)},
+                # Back to unrotated coordinates, like the other overlay boxes.
+                details={"page": page_num,
+                         "bbox": tuple(box * page.derotation_matrix)},
             ))
     return flags
