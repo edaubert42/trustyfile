@@ -777,3 +777,67 @@ def test_ordered_flag_is_load_bearing_for_pdfcpu_vs_converter():
     unordered = {k: {**v, "ordered": False} for k, v in db.items()}
     assert classify(sig, unordered).tool is None
     assert classify(sig, db).tool == "pdfcpu"
+
+
+# ============================================================================
+# pdf-lib and PDFium: flagged only when the Producer names another writer.
+# ============================================================================
+
+_PDF_LIB = Classification("pdf_lib", "native_generator", 1.0, ("header_magic",))
+_PDFIUM = Classification("pdfium", "native_generator", 1.0, ("header_magic",))
+
+
+@pytest.mark.parametrize("cls,engine,producer", [
+    (_PDF_LIB, "pdf-lib", "ReportLab PDF Library - www.reportlab.com"),
+    (_PDF_LIB, "pdf-lib", "Microsoft® Word pour Microsoft 365"),
+    (_PDF_LIB, "pdf-lib", "Skia/PDF m120"),
+    (_PDFIUM, "PDFium", "Microsoft® Word 2019"),
+    (_PDFIUM, "PDFium", "Adobe PDF Library 19.8"),
+    (_PDFIUM, "PDFium", "ReportLab PDF Library"),
+])
+def test_contradicting_producer_is_a_rewrite(cls, engine, producer):
+    flags = build_rewrite_flags(cls, producer, None)
+    assert [(f.code, f.severity) for f in flags] == [("PROVENANCE_FILE_REWRITTEN", "high")]
+    assert flags[0].details["engine"] == engine
+
+
+@pytest.mark.parametrize("cls,producer,creator", [
+    (_PDF_LIB, "pdf-lib (https://github.com/Hopding/pdf-lib)", "Microsoft Word"),
+    (_PDFIUM, "PDFium", None),
+    (_PDFIUM, "Chromium", None),
+    (_PDFIUM, "Skia/PDF m120", "Chromium"),
+    (_PDF_LIB, "Acme Till 4.2", "Microsoft Word"),   # unknown application
+    (_PDFIUM, "Acme Scan Export", None),
+    (_PDF_LIB, None, "Microsoft Word"),              # only the Producer is read
+    (_PDFIUM, "  ", None),
+    (_PDF_LIB, None, None),
+])
+def test_honest_unknown_or_empty_producer_is_silent(cls, producer, creator):
+    assert build_rewrite_flags(cls, producer, creator) == []
+
+
+def test_real_pdfium_rewrite_of_a_word_file_is_suspicious(tmp_path):
+    pdfium = pytest.importorskip("pypdfium2")
+    from src.scoring import proven_modification_codes
+
+    src, out = _synthetic_source(tmp_path), tmp_path / "rewritten.pdf"
+    with fitz.open(str(src)) as doc:
+        doc.set_metadata({"producer": "Microsoft Word"})
+        doc.saveIncr()
+    pdf = pdfium.PdfDocument(str(src))
+    pdf.save(str(out))
+    pdf.close()
+
+    flags = analyze_provenance(_PdfData(out, producer="Microsoft Word")).flags
+    assert [f.code for f in flags] == ["PROVENANCE_FILE_REWRITTEN"]
+    assert proven_modification_codes(flags, "invoice") == ["PROVENANCE_FILE_REWRITTEN"]
+
+
+@pytest.mark.parametrize("producer,expected", [
+    ("ReportLab PDF Library", ["PROVENANCE_FILE_REWRITTEN"]),
+    ("pdf-lib (https://github.com/Hopding/pdf-lib)", []),
+])
+def test_real_pdflib_bytes(producer, expected):
+    path = os.path.join(_ENGINE_FIX, "pdflib.pdf")
+    flags = analyze_provenance(_PdfData(path, producer=producer)).flags
+    assert [f.code for f in flags] == expected

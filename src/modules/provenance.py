@@ -10,7 +10,8 @@ Two families of flags:
   - converters (build_flags): an online converter's structure under another
     tool's name, or with the Producer removed;
   - rewrite engines (build_rewrite_flags, 2026-11-13): PyMuPDF's or qpdf's
-    structure, the one pass that wipes an edit's file traces.
+    structure, the one pass that wipes an edit's file traces; pdf-lib's or
+    PDFium's when the Producer names another writer.
 
 Deferred (do NOT wire here): a "verifiability damper" that caps the GENUINE
 ceiling for converter-rewritten documents belongs in the coverage-gate build;
@@ -70,6 +71,18 @@ REWRITE_ENGINES: dict[str, str] = {"pymupdf": "PyMuPDF", "qpdf": "qpdf"}
 # optimisation, password removal, OCRmyPDF), so it only caps the band at
 # REVIEW (PROVENANCE_WRITER_UNVERIFIED).
 _BREAKING_REWRITE_ENGINES = frozenset({"pymupdf"})
+
+# Libraries behind browser-based editors that also generate honest documents
+# (point-of-sale receipts, scanner exports). Only a contradiction counts: no
+# PROVENANCE_WRITER_UNVERIFIED for them. Measured 2026-12: 0 of 211 legit
+# files have their bytes under an incompatible known Producer.
+#
+# Structural tool -> (name shown to the reader, writers compatible with it).
+# Chromium and Skia ship PDFium, so their names do not contradict its bytes.
+_CONTRADICTION_ENGINES: dict[str, tuple[str, frozenset[str]]] = {
+    "pdf_lib": ("pdf-lib", frozenset({"pdf-lib"})),
+    "pdfium": ("PDFium", frozenset({"pdfium", "chromium", "skia"})),
+}
 
 # Software that writes PDF files with its own writer, never through MuPDF or
 # qpdf. A Producer naming one of these on a file laid out by a rewrite engine
@@ -411,12 +424,49 @@ def _named_known_writer(claimed: str) -> str | None:
     return match.group(1) if match else None
 
 
+def _build_contradiction_flags(cls: Classification, producer: str | None,
+                               creator: str | None) -> list[Flag]:
+    """Flag pdf-lib or PDFium bytes under another known writer's Producer.
+
+    Only the Producer is read: the Creator names the authoring application,
+    which may honestly differ from the library that wrote the file.
+
+    Examples:
+        >>> cls = Classification("pdf_lib", "native_generator", 1.0, ("header_magic",))
+        >>> [f.code for f in _build_contradiction_flags(cls, "ReportLab PDF Library", None)]
+        ['PROVENANCE_FILE_REWRITTEN']
+        >>> _build_contradiction_flags(cls, "Acme Billing 2.1", "Microsoft Word")
+        []
+    """
+    engine, compatible = _CONTRADICTION_ENGINES[cls.tool]
+    named = _KNOWN_WRITER_RE.findall((producer or "").casefold())
+    if not named or compatible.intersection(named):
+        return []
+    return [_rewritten_flag(cls, engine, producer.strip(), {
+        "structural_tool": cls.tool, "engine": engine,
+        "claimed_producer": producer, "claimed_creator": creator,
+        "matched_features": list(cls.matched_features), "known_writer": named[0],
+    })]
+
+
+def _rewritten_flag(cls: Classification, engine: str, stated: str,
+                    details: dict) -> Flag:
+    """Build the PROVENANCE_FILE_REWRITTEN flag shared by every engine."""
+    return Flag(
+        severity="high",
+        code="PROVENANCE_FILE_REWRITTEN",
+        message=(f"The metadata names '{stated}', but the file was written "
+                 f"by {engine}: it was written again after it was produced"),
+        details=details,
+    )
+
+
 def build_rewrite_flags(cls: Classification, producer: str | None,
                         creator: str | None) -> list[Flag]:
     """Flag a file whose bytes were laid out by a rewrite engine.
 
-    Decision table, for a file written by a REWRITE_ENGINES tool (PyMuPDF or
-    qpdf). Every such file gets exactly one flag:
+    pdf-lib and PDFium follow _build_contradiction_flags. Decision table for a
+    REWRITE_ENGINES tool (PyMuPDF or qpdf), where every file gets one flag:
 
       PyMuPDF + Producer/Creator names a KNOWN_WRITERS tool
           -> PROVENANCE_FILE_REWRITTEN (high). That tool did not write these
@@ -452,7 +502,11 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
         >>> build_rewrite_flags(word, "Microsoft Word", None)
         []
     """
-    if cls.tool not in REWRITE_ENGINES or cls.confidence < 1.0:
+    if cls.confidence < 1.0:
+        return []
+    if cls.tool in _CONTRADICTION_ENGINES:
+        return _build_contradiction_flags(cls, producer, creator)
+    if cls.tool not in REWRITE_ENGINES:
         return []
     engine = REWRITE_ENGINES[cls.tool]
     claimed = f"{producer or ''} {creator or ''}".casefold().strip()
@@ -464,13 +518,8 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
                "matched_features": list(cls.matched_features)}
 
     if known and cls.tool in _BREAKING_REWRITE_ENGINES:
-        return [Flag(
-            severity="high",
-            code="PROVENANCE_FILE_REWRITTEN",
-            message=(f"The metadata names '{stated}', but the file was written "
-                     f"by {engine}: it was written again after it was produced"),
-            details={**details, "known_writer": known},
-        )]
+        return [_rewritten_flag(cls, engine, stated,
+                                {**details, "known_writer": known})]
 
     if known:
         reason = "rewritten"
