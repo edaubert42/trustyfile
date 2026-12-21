@@ -40,11 +40,11 @@ _MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|
           r"|juin|june?|juillet|juil|july?|ao[ûu]t|august|aug|septembre|september|sept?|octobre|october|oct"
           r"|novembre|november|nov|d[ée]cembre|d[ée]c|december|dec)\b\.?")
 _DAY = r"(?:0?[1-9]|[12]\d|3[01])"
-_YEAR = r"(?:19|20)\d\d(?![.,]?\d|[.,] ?[-–—]| ?(?:€|EUR))"
+_YEAR = r"(?:19|20)\d\d(?![.,]?\d|[.,] ?[-–—]| ?(?:€|EUR|TTC|HT|net))"
 # Numbers that are certainly no money: dates, rates, delays. Never the end of an
 # amount: "850,12 mars" is 850,12, "59€90 mois" is 59,90.
 _NOT_MONEY = re.compile(
-    rf"(?<!\d)(?<!\d[.,€])(?:{_DAY}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\b|{_DAY}/(?:0?[1-9]|1[0-2])\b(?!/)|\d{{4}}-\d\d-\d\d\b"
+    rf"(?<!\d)(?<!\d[.,€])(?<!\s€)(?<!^€)(?:{_DAY}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\b|{_DAY}/(?:0?[1-9]|1[0-2])\b(?!/)|\d{{4}}-\d\d-\d\d\b"
     rf"|{_DAY}(?:er|st|nd|rd|th)? ?(?:of )?\b{_MONTH}(?:,? {_YEAR})?"
     r"|\d+(?:[.,]\d+)? ?%|\d+ ?(?:jours?|days?|mois|months?)\b)"
     rf"|\b{_MONTH} (?:{_DAY}(?:st|nd|rd|th)?,? )?{_YEAR}"
@@ -109,6 +109,8 @@ def _is_printed(amount: Decimal, text: str) -> bool:
 
     ways = [rf"{units} ?[.,€] ?{cents}(?!\d)"]
     if cents != "00":
+        if cents[1] == "0":
+            ways.append(rf"{units}[.,]{cents[0]}(?![.,]?\d)")       # "62,5 €"
         return found(ways)
     ways.append(rf"{units}[.,] ?[-–—]")             # "1200,-"
     money = r"(?:€|EUR\b|euros?\b|TTC\b|HT\b|net\b)"

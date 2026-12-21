@@ -18,9 +18,9 @@ from src.models import Flag
 # Same value as analyzer.MIN_TEXT_CHARS_PER_PAGE: below it the page is a scan.
 _MIN_CHARS_PER_PAGE = 50
 
-# The page says the document IS signed...
+# The page says the document IS signed... Not "les documents signés": a general rule.
 _SIGNED = re.compile(
-    r"\bsign[ée]e?s?\s+(?:[ée]lectroniquement|num[ée]riquement)\b"
+    r"\bsign[ée]e?\s+(?:[ée]lectroniquement|num[ée]riquement)\b"
     r"|\b(?:rev[êe]tue?|munie?)\s+d['’]une\s+signature\s+(?:[ée]lectronique|num[ée]rique)\b"
     r"|\bsignature\s+[ée]lectronique\s+(?:qualifi[ée]e\s+)?(?:appos[ée]e|v[ée]rifi[ée]e|valide)\b"
     r"|\b(?:electronically|digitally)\s+signed\b", re.I)
@@ -34,7 +34,7 @@ _CHECKABLE = re.compile(
 # The sentence is a rule, or speaks of another document.
 _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
-    r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
+    r"|tout|toute|chaque|any|every|documents|contracts|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
 # The end of a sentence: not the dot of an initial ("A. Martin", "É. Martin"), nor
 # before a sentence about the certificate, which goes on with the claim.

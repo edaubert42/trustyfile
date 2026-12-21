@@ -2222,7 +2222,7 @@ def check_iban_validity(text: str) -> list[Flag]:
 # The issuer may be foreign: a VAT number of another country after its label, a
 # Swiss company number, a Norwegian one, a phone number of CH, LI, GB or NO.
 _FOREIGN_ISSUER = re.compile(
-    r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b[^\d\n]{0,30}?"
+    r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b\D{0,30}?"
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
     r"[ .]?[A-Z]?\d{2}[\d. ]{4}"
     r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|(?:\+|\b00)(?:41|423|44|47)[ (]")
@@ -2268,7 +2268,7 @@ def check_foreign_iban(text: str) -> list[Flag]:
         SIRET 552 081 317 00018, TVA FR03552081317, IBAN LT68 3250... only
         -> one medium flag with details["iban"] = "LT683250..."
     """
-    ibans = visible_ibans(text)
+    ibans = visible_ibans(" ".join(text.split()))       # one can be cut over table cells
     abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
     if not abroad or len(abroad) < len(ibans):
         return []
