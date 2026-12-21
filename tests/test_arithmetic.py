@@ -15,7 +15,15 @@ from src.modules.arithmetic import (
     analyze_arithmetic,
     xml_totals, internal_check, cross_check, check_iban, _xml_ibans, TOLERANCE,
 )
-from src.modules.visible_total import find_visible_grand_total, read_totals, read_visible_total
+from src.modules import visible_total
+from src.modules.visible_total import read_totals, read_visible_total
+
+
+def _grand_total(text):
+    """The only grand total of a plain text, None when there is none or several."""
+    values = {reading.value for reading in read_totals(text) if reading.kind != "other"}
+    return values.pop() if len(values) == 1 else None
+
 
 # Canonical mod-97-valid test IBANs (differ from each other).
 IBAN_A = "GB82WEST12345698765432"
@@ -95,17 +103,17 @@ def _codes(pdf_path):
 # =============================================================================
 # Visible grand-total extraction (feeds the XML cross-check only)
 # =============================================================================
-def test_find_visible_grand_total_picks_ttc():
-    assert find_visible_grand_total("Total HT 100,00\nTVA 20,00\nTotal TTC 120,00") == pytest.approx(120.0)
+def test_grand_total_picks_ttc():
+    assert _grand_total("Total HT 100,00\nTVA 20,00\nTotal TTC 120,00") == pytest.approx(120.0)
 
 
-def test_find_visible_grand_total_ambiguous_is_none():
+def test_grand_total_ambiguous_is_none():
     # Two DIFFERENT grand-labeled values -> ambiguous -> None (cross-check skips).
-    assert find_visible_grand_total("Total TTC 120,00\nTotal 999,00") is None
+    assert _grand_total("Total TTC 120,00\nTotal 999,00") is None
 
 
-def test_find_visible_grand_total_none_when_no_label():
-    assert find_visible_grand_total("Merci de votre confiance\nArticle A 10,00") is None
+def test_grand_total_none_when_no_label():
+    assert _grand_total("Merci de votre confiance\nArticle A 10,00") is None
 
 
 # =============================================================================
@@ -641,7 +649,7 @@ class TestTwoColumnTotal:
         path = _table_pdf(tmp_path, [("TOTAL TTC :", "", "", "3 600,00 EUR")], self.CII)
         text = extract_pdf_data(path).text_by_page[0]
         assert "TOTAL TTC :\n3 600,00 EUR" in text
-        assert find_visible_grand_total(text) is None
+        assert _grand_total(text) is None
         assert read_visible_total(path, text, lambda value: False, set()) == (3600.0, False)
 
     @pytest.mark.parametrize("xml, name", [(CII, "factur-x.xml"), (UBL, "invoice.xml")],
@@ -785,6 +793,8 @@ class TestTwoColumnTotal:
         "TVA totale : 600,00 EUR", "Montant total de la TVA : 600,00 EUR",
         "Total TVA (20,00 %) : 600,00 EUR", "Total 3 000,00 EUR HT",
         "Total TVA : 600,00 EUR TTC : 3 600,00 EUR", "Total 3 000,00 HT 3 600,00 TTC",
+        "Total 3 000,00 HT 600,00 TVA 3 600,00 TTC", "Total TTC 3 000,00 600,00 3 600,00",
+        "Total HT 3 000,00 TVA 600,00 TTC 3 600,00",
         "Total : 3 600,00 EUR (HT : 3 000,00 EUR, TVA : 600,00 EUR)",
     ])
     def test_vat_and_net_sums_are_not_a_second_total(self, tmp_path, line):
@@ -794,6 +804,10 @@ class TestTwoColumnTotal:
 
     @pytest.mark.parametrize("line", [
         "Total 3 000,00 HT 4 600,00 TTC",       # which one is the total?
+        "Total 3 000,00 HT 600,00 TVA 4 600,00 TTC",
+        "Total TTC 3 000,00 600,00 4 600,00",
+        "Total TVA : 600,00 EUR TTC : 4 600,00 EUR",
+        "Total HT : 3 000,00 EUR TTC : 4 600,00 EUR",
         "Total TVA : 1 600,00 EUR",             # a VAT sum the XML does not know
         "Total remise 5 % : 4 600,00 EUR",      # a label nobody expects
     ])
@@ -821,8 +835,21 @@ class TestTwoColumnTotal:
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
 
     def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
+        """The total can still contradict the XML, it cannot be verified."""
         assert read_visible_total(
-            str(tmp_path / "gone.pdf"), "Total TTC 120,00", lambda value: False, set()) == (120.0, False)
+            str(tmp_path / "gone.pdf"), "Total TTC 120,00", lambda value: False, set()) == (120.0, True)
+        assert read_visible_total(
+            str(tmp_path / "gone.pdf"), "Total TTC 120,00", lambda value: True, set()) == (120.0, False)
+
+    def test_a_failed_reading_is_not_a_verified_total(self, tmp_path, monkeypatch):
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII,
+                          extra=[self.IBAN])
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+        def fail(text):
+            raise RuntimeError("simulated")
+        monkeypatch.setattr(visible_total, "read_totals", fail)
+        assert _codes(path) == set()
 
 
 @pytest.mark.parametrize("line, expected", [
@@ -836,19 +863,27 @@ class TestTwoColumnTotal:
     ("Total TVA comprise 120,00", 120.0),
 ])
 def test_grand_total_line_reading(line, expected):
-    assert find_visible_grand_total(line) == expected
+    assert _grand_total(line) == expected
 
 
 @pytest.mark.parametrize("line, kind, values", [
-    ("Total TTC : 120,00 (HT : 100,00)", "to pay", {120.0}),
+    ("Total TTC : 120,00 EUR", "to pay", {120.0}),
     ("Total général : 120,00 EUR", "total", {120.0}),
     ("Total commande : 120,00 EUR", "unknown", {120.0}),
     ("Total T.V.A. : 20,00", "other", {20.0}),
+    ("Gesamtbetrag der Umsatzsteuer   20,00", "other", {20.0}),
+    ("Gesamtbetrag inkl. MwSt.   120,00 EUR", "to pay", {120.0}),
     ("Total   100,00   20,00   120,00", "other", {100.0, 20.0, 120.0}),
     ("Total H.T. : 100,00", None, set()),       # net totals are left out
 ])
 def test_kind_of_a_total_line(line, kind, values):
     assert {(r.kind, r.value) for r in read_totals(line)} == {(kind, value) for value in values}
+
+
+def test_no_amount_of_a_total_line_disappears():
+    readings = read_totals("Total TTC : 120,00 (HT : 100,00) soit 787,15 francs")
+    assert {(r.kind, r.value) for r in readings} == {
+        ("to pay", 120.0), ("other", 100.0), ("other", 787.15)}
 
 
 class TestCreditNotes:
