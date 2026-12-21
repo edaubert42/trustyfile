@@ -294,7 +294,9 @@ def _taxed_in_part(rows: list[Row], base: float, slack: float) -> bool:
     on: the sum of a few lines, or unknown when the lines cannot be read.
     """
     lines = [row.amount for row in rows if row.kind == "line"]
-    if not lines or len(lines) > MAX_LINES_COMBINED:
+    first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
+    if (not lines or len(lines) > MAX_LINES_COMBINED
+            or any(row.kind in ("other", "number") for row in rows[:first_net])):
         return True
     sums = {0.0}
     for amount in lines:
@@ -303,8 +305,9 @@ def _taxed_in_part(rows: list[Row], base: float, slack: float) -> bool:
 
 
 def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
-    rates = {rate for row in rows if row.kind in ("vat", "line") or re.search(r"\b(?:tva|vat)\b", row.text)
-             for rate in row.rates}
+    # "10 % de pénalités de retard" is no VAT rate, any other row with an amount may be taxed.
+    rates = {rate for row in rows for rate in row.rates
+             if row.kind and not _NOTICE.search(row.text) or re.search(r"\b(?:tva|vat)\b", row.text)}
     if len(rates) != 1 or not vat or any(_NOT_TAXED.search(row.text) for row in rows):
         return None
     rate, = rates
