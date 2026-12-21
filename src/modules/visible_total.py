@@ -62,6 +62,7 @@ def _label_re(label: str) -> re.Pattern:
 
 _GRAND_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS)
 _NOT_GRAND_RES = tuple(_label_re(m) for m in _NOT_GRAND_MARKERS)
+_NET_DUE_RE = _label_re("net amount due")       # to pay, although it says "net amount"
 # The two anchors that say nothing about WHICH total. They are trusted only when
 # the label says no more than that: "Total commande" may be another total.
 _BARE_ANCHORS = ("total", "montant total")
@@ -98,11 +99,6 @@ _DISCOUNT_WORDS = frozenset({
 _DEDUCTED_WORDS = frozenset({
     "déduit", "déduite", "déduites", "après", "after", "less", "moins", "net", "nette",
 })
-
-# "Gesamtbetrag" is an amount to pay and also the start of "Gesamtbetrag der
-# Umsatzsteuer", the VAT sum: the words after it tell. Those before it do not, a
-# "USt-IdNr." may share its row.
-_GERMAN_LABEL_RE = re.compile("gesamtbetrag.*", re.I)
 
 # "T.T.C." is "TTC", not three one-letter words. Same for "H.T." and "T.V.A.".
 _DOTTED_RE = re.compile(r"\b(?:T\.\s?T\.\s?C|H\.\s?T|T\.\s?V\.\s?A)\b\.?", re.I)
@@ -376,7 +372,7 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
         if not any(anchor.search(line) for anchor in _GRAND_RES):
             continue
         for piece in _label_pieces(line):
-            if any(marker.search(piece) for marker in _NOT_GRAND_RES):
+            if any(m.search(piece) for m in _NOT_GRAND_RES) and not _NET_DUE_RE.search(piece):
                 if not _TAX_QUALIFIERS <= _words(piece):    # "Total HT / TTC": both sums
                     continue
                 kind, value = "other", None
@@ -392,16 +388,21 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
 
 def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     """Kind and amount of one label with its amount; "other" when not clear."""
-    ends = [m.end() for m in (anchor.search(piece) for anchor in _GRAND_RES) if m]
-    value = _amount_after_label(piece[max(ends):]) if ends else None
+    anchors = [m for m in (anchor.search(piece) for anchor in _GRAND_RES) if m]
+    anchor = max(anchors, key=lambda m: m.end(), default=None)
+    value = _amount_after_label(piece[anchor.end():]) if anchor else None
     if value is None:
         return "other", None
+    # The label without what comes before it: "USt-IdNr. DE123", "Escompte : néant".
+    label = re.split(f"{_COLUMN_GAP}|:", piece[:anchor.start()])[-1] + piece[anchor.start():]
     may_be_tax = abs(value) <= largest_sum * _MAX_TAX_SHARE
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
-        german = _GERMAN_LABEL_RE.search(piece)
-        is_other = german and _names_other_sum(german.group(), may_be_tax)
-        return ("other" if is_other else "to pay"), value
-    if _names_other_sum(piece, may_be_tax):
+        # "Gesamtbetrag der Umsatzsteuer", "VAT amount due"
+        words = _words(label)
+        is_tax = may_be_tax and words & _VAT_WORDS and not words & _TAX_INCLUDED_WORDS
+        return ("other" if is_tax else "to pay"), value
+    # "Remise | Total | 50,00" is a discount, but not above every sum of the XML.
+    if _names_other_sum(piece if abs(value) <= largest_sum else label, may_be_tax):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
 
