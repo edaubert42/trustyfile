@@ -67,11 +67,11 @@ jobs:
           allow_fork_prs: "false"
           # The fixer and the conflict agent push as claude[bot]; their pushes need a review too.
           allowed_bots: claude[bot]
-          # `hard` PRs: Opus at high, 50 turns. Others: Sonnet at medium, 30 (reads code, judges, writes no code).
+          # `difficulty: hard` PRs: Opus at high, 50 turns. Others: Sonnet at medium, 30 (reads code, judges, writes no code).
           claude_args: |
-            --model ${{ contains(github.event.pull_request.labels.*.name, 'hard') && 'claude-opus-5-6' || 'claude-sonnet-5-6' }}
-            --effort ${{ contains(github.event.pull_request.labels.*.name, 'hard') && 'high' || 'medium' }}
-            --max-turns ${{ contains(github.event.pull_request.labels.*.name, 'hard') && 50 || 30 }}
+            --model ${{ contains(github.event.pull_request.labels.*.name, 'difficulty: hard') && 'claude-opus-5-6' || 'claude-sonnet-5-6' }}
+            --effort ${{ contains(github.event.pull_request.labels.*.name, 'difficulty: hard') && 'high' || 'medium' }}
+            --max-turns ${{ contains(github.event.pull_request.labels.*.name, 'difficulty: hard') && 50 || 30 }}
             --allowedTools "Read,Glob,Grep,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
           prompt: |
             You are the reviewer agent of ${{ github.repository }}. Review PR #${{ github.event.pull_request.number }}.

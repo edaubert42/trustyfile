@@ -1,7 +1,7 @@
-# Coding agent: when the owner puts the `claude` label on one of their own issues, Claude
+# Coding agent: when the owner puts the `ready-for-agent` label on one of their own issues, Claude
 # implements it on a feat/<n>-slug or fix/<n>-slug branch and opens a PR that closes the issue.
 # The agent turns on auto-merge with the App token, so the merge starts main's workflows; the
-# review, fix and conflict agents take over until the required checks pass. Sonnet at medium; Opus at high when the issue also has the `hard` label.
+# review, fix and conflict agents take over until the required checks pass. Sonnet at medium; Opus at high when the issue also has the `difficulty: hard` label.
 name: implement
 
 on:
@@ -20,7 +20,7 @@ jobs:
   implement:
     # The issue text becomes the agent's task: only the owner's own issues, labelled by the owner.
     if: >-
-      github.event.label.name == 'claude'
+      github.event.label.name == 'ready-for-agent'
       && github.event.issue.state == 'open'
       && github.event.sender.login == github.repository_owner
       && github.event.issue.user.login == github.repository_owner
@@ -60,9 +60,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: |
-            --model ${{ contains(github.event.issue.labels.*.name, 'hard') && 'claude-opus-5-6' || 'claude-sonnet-5-6' }}
-            --effort ${{ contains(github.event.issue.labels.*.name, 'hard') && 'high' || 'medium' }}
-            --max-turns ${{ contains(github.event.issue.labels.*.name, 'hard') && 100 || 80 }}
+            --model ${{ contains(github.event.issue.labels.*.name, 'difficulty: hard') && 'claude-opus-5-6' || 'claude-sonnet-5-6' }}
+            --effort ${{ contains(github.event.issue.labels.*.name, 'difficulty: hard') && 'high' || 'medium' }}
+            --max-turns ${{ contains(github.event.issue.labels.*.name, 'difficulty: hard') && 100 || 80 }}
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python -m pytest:*),Bash(python scripts/build_guides.py),Bash(git:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr merge --auto --rebase)"
           prompt: |
             You are the coding agent of ${{ github.repository }}. The owner asked you to implement
