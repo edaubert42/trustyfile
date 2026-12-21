@@ -798,8 +798,7 @@ class TestTwoColumnTotal:
         "Total : 4 600,00 TTC (3 000,00 HT, 600,00 TVA)",
         "Gesamtbetrag 4 600,00 EUR MwSt. 19 % : 600,00 EUR",
         "Gesamtbetrag 4 600,00 EUR (MwSt. enthalten)",
-        # Labels no word list knows: a VAT sum or a discount is never above every
-        # sum of the XML, so this is a total.
+        # A VAT sum is never above every sum of the XML: whatever the label, a total.
         "Total TVA et port compris 4 600,00 EUR",
         "Total moins remise : 4 600,00 EUR",
         "Gesamtbetrag samt MwSt. : 4 600,00 EUR",
@@ -868,6 +867,15 @@ class TestTwoColumnTotal:
     def test_lowered_total_next_to_a_vat_word(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+    @pytest.mark.parametrize("line", [
+        "Total remise : 5 000,00 EUR", "Total discount: 5 000,00", "Total brut HT : 8 600,00 EUR",
+        "Total brut avant remise : 8 600,00",
+    ])
+    def test_discount_above_the_total_is_not_a_forged_total(self, tmp_path, line):
+        """8 600 less 5 000: only a VAT sum is always below the grand total."""
+        rows = [("Net TTC", "", "", "3 600,00")]          # an honest total no anchor reads
+        assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[line, self.IBAN])) == set()
 
     def test_vat_number_on_the_row_of_a_forged_total_does_not_hide_it(self, tmp_path):
         row = ("USt-IdNr. DE123456789", "", "Gesamtbetrag", "4 600,00")

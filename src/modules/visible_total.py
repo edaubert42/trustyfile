@@ -89,12 +89,14 @@ _TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | 
 }
 # Labels of a VAT, net or discount sum, each with the words that turn it back
 # into the grand total: "Total TVA" / "Total TVA comprise", "Total remise" /
-# "Total remise déduite".
-_OTHER_SUMS = (
-    (_VAT_WORDS | {"ht"}, _TAX_INCLUDED_WORDS),
+# "Total remise déduite". Only the VAT is always below the grand total: 8 600,00
+# less a discount of 5 000,00 leaves 3 600,00 to pay.
+_VAT_SUM = (_VAT_WORDS, _TAX_INCLUDED_WORDS)
+_NET_AND_DISCOUNT_SUMS = (
+    (frozenset({"ht"}), _TAX_INCLUDED_WORDS),
     (frozenset({"remise", "remises", "rabais", "ristourne", "ristournes", "escompte",
                 "escomptes", "discount", "discounts"}),
-     frozenset({"déduit", "déduite", "déduites", "après", "after", "less", "net", "nette"})),
+     frozenset({"déduit", "déduite", "déduites", "après", "after", "less", "moins", "net", "nette"})),
 )
 
 # "Gesamtbetrag" is an amount to pay and also the start of "Gesamtbetrag der
@@ -317,8 +319,10 @@ def _is_plain_total_label(piece: str) -> bool:
     return False
 
 
-def _names_other_sum(piece: str) -> bool:
+def _names_other_sum(piece: str, may_be_vat: bool = True) -> bool:
     """True for the label of a VAT, net or discount sum.
+
+    `may_be_vat` is False when the amount is too large to be a VAT sum.
 
     Examples:
         >>> _names_other_sum("Montant total de la TVA : 600,00")
@@ -329,7 +333,8 @@ def _names_other_sum(piece: str) -> bool:
         False
     """
     words = _words(piece)
-    return any(words & names and not words & exceptions for names, exceptions in _OTHER_SUMS)
+    sums = _NET_AND_DISCOUNT_SUMS + ((_VAT_SUM,) if may_be_vat else ())
+    return any(words & names and not words & exceptions for names, exceptions in sums)
 
 
 def _all_amounts(piece: str) -> set[float]:
@@ -357,9 +362,8 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
     out: invoices print one per section, and the XML need not know them. A net
     label that also says "TTC" holds the grand total too: it is kept.
 
-    `largest_sum` is the largest sum the invoice can hold, when it is known. A
-    VAT sum or a discount is a part of it: a larger amount is a total, whatever
-    words its label uses.
+    `largest_sum` is the largest sum of the XML, when it is known. A VAT sum is
+    a part of it: a larger amount next to a VAT word is a total.
 
     Example:
         >>> sorted(read_totals("Total TTC : 120,00 dont TVA : 20,00"))
@@ -391,12 +395,12 @@ def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     value = _amount_after_label(piece[max(ends):]) if ends else None
     if value is None:
         return "other", None
-    is_part = abs(value) <= largest_sum
+    may_be_vat = abs(value) <= largest_sum
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
         german = _GERMAN_LABEL_RE.search(piece)
-        is_vat = is_part and german and _names_other_sum(german.group())
-        return ("other" if is_vat else "to pay"), value
-    if is_part and _names_other_sum(piece):
+        is_other = german and _names_other_sum(german.group(), may_be_vat)
+        return ("other" if is_other else "to pay"), value
+    if _names_other_sum(piece, may_be_vat):
         return "other", value
     return ("total" if _is_plain_total_label(piece) else "unknown"), value
 
