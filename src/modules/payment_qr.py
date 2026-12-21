@@ -36,15 +36,15 @@ _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
 _LEADING_GROUPS = re.compile(r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:[ .,'’]\d{3})* $")
 
 
-_MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|march|mar|avril|avr|april|apr|mai|may(?! (?:be|not|also|only|have|include|apply|vary)\b)"
+_MONTH = (r"(?:janvier|janv|january|jan|f[ée]vrier|f[ée]vr?|february|feb|mars|march|mar|avril|avr|april|apr|mai|(?-i:May|MAY(?! BE\b))|may(?=,? \d{4}\b)"      # not the verb: "20 may be paid"
           r"|juin|june?|juillet|juil|july?|ao[ûu]t|august|aug|septembre|september|sept?|octobre|october|oct"
           r"|novembre|november|nov|d[ée]cembre|d[ée]c|december|dec)\b\.?")
 _DAY = r"(?:0?[1-9]|[12]\d|3[01])"
-_YEAR = r"(?:19|20)\d\d(?![.,]?\d| ?(?:€|EUR))"
+_YEAR = r"(?:19|20)\d\d(?![.,]?\d|[.,] ?[-–—]| ?(?:€|EUR))"
 # Numbers that are certainly no money: dates, rates, delays. Never the end of an
-# amount: "850,12 mars" is 850,12.
+# amount: "850,12 mars" is 850,12, "59€90 mois" is 59,90.
 _NOT_MONEY = re.compile(
-    rf"(?<![\d.,])(?:{_DAY}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\b|{_DAY}/(?:0?[1-9]|1[0-2])\b(?!/)|\d{{4}}-\d\d-\d\d\b"
+    rf"(?<!\d)(?<!\d[.,€])(?:{_DAY}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\b|{_DAY}/(?:0?[1-9]|1[0-2])\b(?!/)|\d{{4}}-\d\d-\d\d\b"
     rf"|{_DAY}(?:er|st|nd|rd|th)? ?(?:of )?\b{_MONTH}(?:,? {_YEAR})?"
     r"|\d+(?:[.,]\d+)? ?%|\d+ ?(?:jours?|days?|mois|months?)\b)"
     rf"|\b{_MONTH} (?:{_DAY}(?:st|nd|rd|th)?,? )?{_YEAR}"
