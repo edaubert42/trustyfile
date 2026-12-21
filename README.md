@@ -254,7 +254,7 @@ trustyfile/
 │   │   ├── content.py
 │   │   ├── visual.py
 │   │   ├── fonts.py          # calls font_swaps.py (values replaced through the fonts)
-│   │   ├── font_swaps.py, font_names.py, digit_shapes.py
+│   │   ├── font_swaps.py, font_names.py, digit_shapes.py, text_operators.py
 │   │   ├── images.py
 │   │   ├── structure.py
 │   │   ├── form_fields.py    # form fields that contradict the page

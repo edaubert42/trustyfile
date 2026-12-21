@@ -8,7 +8,6 @@ from src.modules.acrobat_edit import (
     blank_blocks,
     blocks_next_to_markers,
     find_acrobat_text_edits,
-    resource_names,
     text_blocks_and_markers,
     tokenize,
 )
@@ -188,18 +187,3 @@ def test_flag_carries_the_lines_in_the_shape_the_preview_draws(tmp_path):
 def test_no_flag_without_marker(tmp_path):
     clean = _EDITED.replace(b"/TouchUp_TextEdit MP\n", b"")
     assert check_acrobat_text_edit(_invoice(tmp_path, clean)) == []
-
-
-@pytest.mark.parametrize("resources, shared", [
-    ("<</Font<</F1 5 0 R/F#32 6 0 R>>>>", None),
-    ("<</Font @>>", "<</F1 5 0 R/F#32 6 0 R>>"),        # the list is an object of its own
-    ("@", "<</Font<</F1 5 0 R/F#32 6 0 R>>>>"),         # the resources are
-])
-def test_resource_names_wherever_the_list_is(resources, shared):
-    doc = fitz.open()
-    doc.new_page()
-    form, other = doc.get_new_xref(), doc.get_new_xref()
-    doc.update_object(other, shared or "<<>>")
-    doc.update_object(form, f"<</Resources {resources.replace('@', f'{other} 0 R')}>>")
-    assert resource_names(doc, form, "Font", {}) == {b"F1": 5, b"F2": 6}
-    assert resource_names(doc, form, "XObject", {}) == {}

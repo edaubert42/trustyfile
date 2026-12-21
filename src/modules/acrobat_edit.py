@@ -68,8 +68,6 @@ _INLINE_IMAGE_END = re.compile(rb"\sEI(?=\s|$)")
 # The file controls the text searched: (?<!\d) lets a match start only at the
 # first digit of a run, so a very long run is read once, not once per digit.
 _REFERENCE = re.compile(r"(?<!\d)(\d{1,10})\s+\d+\s+R\b")
-# The same with the name it goes by: "/Fm0 12 0 R".
-_NAMED_REFERENCE = re.compile(r"/([^\s/<>\[\]()]+)\s+(\d{1,10})\s+\d+\s+R\b")
 
 
 class Token(NamedTuple):
@@ -119,44 +117,6 @@ def resources_owner(doc: "fitz.Document", page_xref: int) -> int | None:
             return None                     # top of the tree, nothing found
         xref = int(parent.split()[0])       # "7 0 R" -> 7
     return None
-
-
-def resource_names(doc: "fitz.Document", owner: int, kind: str,
-                   known: dict[tuple[int, str], dict[bytes, int]]) -> dict[bytes, int]:
-    """Names of one kind listed in the /Resources of an object -> object numbers.
-
-    Why not PyMuPDF's page.get_fonts() or get_xobjects(): see page_form_xrefs.
-
-    Args:
-        doc: The open document.
-        owner: Object number of a page (see resources_owner) or of a form.
-        kind: "Font" or "XObject".
-        known: Lists already read, updated here: many forms can share a long one.
-
-    Example:
-        "<</F1 12 0 R/F#32 13 0 R>>" -> {b"F1": 12, b"F2": 13}
-    """
-    asked = (owner, f"names of {kind}")
-    if asked in known:
-        return known[asked]
-    key = f"Resources/{kind}"
-    if doc.xref_get_key(owner, "Resources")[0] == "xref":       # an object of its own
-        owner, key = int(doc.xref_get_key(owner, "Resources")[1].split()[0]), kind
-    value_kind, value = doc.xref_get_key(owner, key)
-    if value_kind == "xref":                                    # the list too
-        owner, key = int(value.split()[0]), ""
-    if (owner, key) not in known:
-        if not key:
-            value = doc.xref_object(owner, compressed=True)
-        known[owner, key] = {name_bytes(name.encode()): int(xref)
-                             for name, xref in _NAMED_REFERENCE.findall(value)}
-    known[asked] = known[owner, key]
-    return known[asked]
-
-
-def name_bytes(name: bytes) -> bytes:
-    """What a name written in a PDF stands for, without its slash: b"Fm#31" -> b"Fm1"."""
-    return re.sub(rb"#([0-9A-Fa-f]{2})", lambda code: bytes.fromhex(code[1].decode()), name)
 
 
 def _listed_forms(doc: "fitz.Document", owner: int,
