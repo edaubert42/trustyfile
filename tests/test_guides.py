@@ -23,7 +23,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-from src.site import assets, chrome, content, render
+from src.site import assets, chrome, content, guide_page, hub, render, tool_page
+from src.site.guides import GUIDES
+from src.site.page import format_date, slugify_heading
+from src.site.tools import TOOLS
 
 
 # --- Drift ------------------------------------------------------------------
@@ -61,12 +64,12 @@ def _landing(lang: str) -> str:
 
 def _all_guides():
     """(lang, Guide) for every guide in every language."""
-    return [(lang, g) for lang, guides in content.GUIDES.items() for g in guides]
+    return [(lang, g) for lang, guides in GUIDES.items() for g in guides]
 
 
 def _all_tools():
     """(lang, Tool) for every checker tool in every language."""
-    return [(lang, t) for lang, tools in content.TOOLS.items() for t in tools]
+    return [(lang, t) for lang, tools in TOOLS.items() for t in tools]
 
 
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
@@ -122,9 +125,9 @@ def test_counterparts_are_reciprocal():
     """
     by_lang = {
         lang: {g.slug: g for g in guides}
-        for lang, guides in content.GUIDES.items()
+        for lang, guides in GUIDES.items()
     }
-    for lang, guides in content.GUIDES.items():
+    for lang, guides in GUIDES.items():
         other = "en" if lang == "fr" else "fr"
         for guide in guides:
             if guide.counterpart is None:
@@ -142,7 +145,7 @@ def test_counterparts_are_reciprocal():
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_page_declares_its_own_canonical(lang, guide):
     """The canonical URL matches where the page is actually served."""
-    rendered = render.render_guide(lang, guide)
+    rendered = guide_page.render_guide(lang, guide)
     path = content.CHROME[lang]["guides_path"]
     expected = f'<link rel="canonical" href="{content.SITE}{path}/{guide.slug}">'
     assert expected in rendered
@@ -152,7 +155,7 @@ def test_guide_has_the_site_header_and_follows_the_theme():
     """Same header as the rest of the site (toggle and FR · EN included), and
     the saved theme is applied before painting."""
     lang, guide = _all_guides()[0]
-    rendered = render.render_guide(lang, guide)
+    rendered = guide_page.render_guide(lang, guide)
     assert 'data-theme="dark"' in rendered and 'localStorage.getItem("tf-theme")' in rendered
     assert "/assets/chrome.css?v=" in rendered and "/assets/chrome.js?v=" in rendered
     assert 'class="tf-header"' in rendered and "tf-theme-toggle" in rendered
@@ -171,14 +174,14 @@ def test_every_published_page_loads_analytics_once():
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_page_has_exactly_one_h1(lang, guide):
     """One <h1> per page: more than one muddies what the page is about."""
-    rendered = render.render_guide(lang, guide)
+    rendered = guide_page.render_guide(lang, guide)
     assert rendered.count("<h1>") == 1
 
 
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_section_anchors_are_unique(lang, guide):
     """Duplicate anchors would make table-of-contents links ambiguous."""
-    anchors = [render._slugify_heading(s.heading) for s in guide.sections]
+    anchors = [slugify_heading(s.heading) for s in guide.sections]
     assert len(anchors) == len(set(anchors)), anchors
     assert all(anchors), "a heading produced an empty anchor"
 
@@ -189,10 +192,10 @@ def test_section_anchors_are_unique(lang, guide):
 def test_key_points_box_renders_escaped_under_the_intro():
     """The box sits between the intro and the body, its points escaped."""
     guide = dataclasses.replace(
-        content.GUIDES["fr"][0],
+        GUIDES["fr"][0],
         key_points=["Montant < 1000 € : rien de suspect.", "Deuxième point."],
     )
-    rendered = render.render_guide("fr", guide)
+    rendered = guide_page.render_guide("fr", guide)
 
     assert '<aside class="key-points">' in rendered
     assert "<p>En bref</p>" in rendered
@@ -202,7 +205,7 @@ def test_key_points_box_renders_escaped_under_the_intro():
     # Placed after the intro and before the first section heading.
     box = rendered.index('<aside class="key-points">')
     assert rendered.index('<p class="intro">') < box
-    assert box < rendered.index(f'id="{render._slugify_heading(guide.sections[0].heading)}"')
+    assert box < rendered.index(f'id="{slugify_heading(guide.sections[0].heading)}"')
 
 
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
@@ -220,7 +223,7 @@ def test_every_guide_answers_up_front_and_in_a_faq(lang, guide):
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_guide_faq_structured_data_matches_visible_faq(lang, guide):
     """Same rule as the hub FAQ: the JSON-LD describes exactly what is shown."""
-    page = render.render_guide(lang, guide)
+    page = guide_page.render_guide(lang, guide)
     blocks = [
         json.loads(block)
         for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
@@ -255,7 +258,7 @@ def test_indexnow_maps_every_generated_page_to_its_sitemap_url():
     would never be announced after a deploy."""
     from scripts import indexnow
 
-    sitemap = {entry.loc for entry in render.sitemap_entries()}
+    sitemap = {entry.loc for entry in hub.sitemap_entries()}
     mapped = {
         indexnow.url_for_page_file(path.relative_to(ROOT).as_posix())
         for folder in ("guides", "tools")
@@ -273,9 +276,9 @@ def test_indexnow_maps_every_generated_page_to_its_sitemap_url():
 
 def test_no_key_points_no_box():
     """A guide without key points renders no empty box."""
-    guide = dataclasses.replace(content.GUIDES["en"][0], key_points=[])
+    guide = dataclasses.replace(GUIDES["en"][0], key_points=[])
     # The class name also lives in the inlined stylesheet: look for the tag.
-    assert '<aside class="key-points">' not in render.render_guide("en", guide)
+    assert '<aside class="key-points">' not in guide_page.render_guide("en", guide)
 
 
 # --- Checker tools ----------------------------------------------------------
@@ -298,7 +301,7 @@ def test_tool_page_canonical_h1_and_inline_script(lang, tool):
     construction, but the Node test only exercises the file — so pin the
     pages to it, or a future edit could ship a browser validator nobody tests.
     """
-    rendered = render.render_tool(lang, tool)
+    rendered = tool_page.render_tool(lang, tool)
     path = content.CHROME[lang]["tools_path"]
     assert f'<link rel="canonical" href="{content.SITE}{path}/{tool.slug}">' in rendered
     assert rendered.count("<h1>") == 1
@@ -316,15 +319,15 @@ def test_tool_i18n_json_cannot_close_its_own_script_tag(monkeypatch):
     hostile = "</script><img src=x onerror=alert(1)>"
     i18n = dict(content.CHROME["fr"]["tool_i18n"], reminder=hostile)
     monkeypatch.setitem(content.CHROME["fr"], "tool_i18n", i18n)
-    rendered = render.render_tool("fr", content.TOOLS["fr"][0])
+    rendered = tool_page.render_tool("fr", TOOLS["fr"][0])
     block = re.search(r'<script type="application/json" id="tf-i18n">(.*?)</script>', rendered, re.S).group(1)
     assert "</script" not in block
     assert json.loads(block)["reminder"] == hostile
 
 
 def test_tool_counterparts_are_reciprocal():
-    by_lang = {lang: {t.slug: t for t in tools} for lang, tools in content.TOOLS.items()}
-    for lang, tools in content.TOOLS.items():
+    by_lang = {lang: {t.slug: t for t in tools} for lang, tools in TOOLS.items()}
+    for lang, tools in TOOLS.items():
         other = "en" if lang == "fr" else "fr"
         for tool in tools:
             assert tool.counterpart in by_lang[other], (lang, tool.slug, tool.counterpart)
@@ -339,7 +342,7 @@ def test_tool_messages_exist_in_both_languages():
     for kind in kinds:
         for prefix in ("format_", "valid_", "invalid_"):
             assert prefix + kind in fr
-    assert {tool.kind for tools in content.TOOLS.values() for tool in tools} == kinds
+    assert {tool.kind for tools in TOOLS.values() for tool in tools} == kinds
     # The MRZ page names the format and each field it checked.
     for fmt in ("TD3", "TD1", "TD2", "FR1988"):
         assert "mrz_format_" + fmt in fr
@@ -350,15 +353,15 @@ def test_tool_messages_exist_in_both_languages():
 
 def test_mrz_tool_takes_several_lines():
     """An MRZ is 2 or 3 lines: its page needs a textarea, the others an input."""
-    for tool in content.TOOLS["fr"]:
-        page = render.render_tool("fr", tool)
+    for tool in TOOLS["fr"]:
+        page = tool_page.render_tool("fr", tool)
         assert ('<textarea id="tf-input"' in page) is (tool.kind == "mrz"), tool.slug
 
 
 @pytest.mark.parametrize("lang", ["fr", "en"])
 def test_guides_index_links_every_tool(lang):
-    page = render.render_index(lang)
-    for tool in content.TOOLS[lang]:
+    page = hub.render_index(lang)
+    for tool in TOOLS[lang]:
         assert f'href="{content.CHROME[lang]["tools_path"]}/{tool.slug}"' in page
 
 
@@ -445,9 +448,9 @@ def test_landing_pages_link_to_the_guides():
     assert 'href="/en/guides/' in en
     # Same for the checker tools: a page only the hub links to is one hop
     # further from the home page than it needs to be.
-    for tool in content.TOOLS["fr"]:
+    for tool in TOOLS["fr"]:
         assert f'href="/outils/{tool.slug}"' in fr
-    for tool in content.TOOLS["en"]:
+    for tool in TOOLS["en"]:
         assert f'href="/en/tools/{tool.slug}"' in en
 
 
@@ -459,7 +462,7 @@ def test_faq_structured_data_matches_visible_faq(lang):
     violation in its own right; the two are generated from one list today,
     but nothing else would notice if a refactor let them diverge.
     """
-    page = render.render_index(lang)
+    page = hub.render_index(lang)
     blocks = [
         json.loads(block)
         for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
@@ -528,7 +531,7 @@ def test_guide_dates_are_real_and_rendered(lang, guide):
     published = date.fromisoformat(guide.published)
     modified = date.fromisoformat(guide.modified)
     assert published <= modified <= date.today()
-    rendered = render.render_guide(lang, guide)
+    rendered = guide_page.render_guide(lang, guide)
     assert f'<time datetime="{guide.modified}">' in rendered
     assert rendered.count("<time ") == 1
     article = next(
@@ -550,14 +553,14 @@ def test_sitemap_lastmod_comes_from_each_page():
     }
     for lang in ("fr", "en"):
         chrome = content.CHROME[lang]
-        for guide in content.GUIDES[lang]:
+        for guide in GUIDES[lang]:
             loc = f"{content.SITE}{chrome['guides_path']}/{guide.slug}"
             assert lastmod[loc] == guide.modified, loc
-        for tool in content.TOOLS[lang]:
+        for tool in TOOLS[lang]:
             loc = f"{content.SITE}{chrome['tools_path']}/{tool.slug}"
             assert lastmod[loc] == tool.modified, loc
     # Hubs and landings list everything, so they moved when the newest page did.
-    newest = render.latest_content_date()
+    newest = hub.latest_content_date()
     for loc in (f"{content.SITE}/", f"{content.SITE}/en"):
         assert lastmod[loc] == newest
     for value in lastmod.values():
@@ -567,13 +570,13 @@ def test_sitemap_lastmod_comes_from_each_page():
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_guide_tool_callouts_point_at_real_tools(lang, guide):
     """A guide may offer checker tools; each slug must exist and be linked."""
-    known = {tool.slug for tool in content.TOOLS[lang]}
+    known = {tool.slug for tool in TOOLS[lang]}
     # Check the slugs before rendering: render_guide() would raise KeyError
     # on an unknown one, which is a worse failure message than this assert.
     for slug in guide.tools:
         assert slug in known, f"{guide.slug} offers unknown tool {slug!r}"
     assert len(guide.tools) == len(set(guide.tools))
-    rendered = render.render_guide(lang, guide)
+    rendered = guide_page.render_guide(lang, guide)
     path = content.CHROME[lang]["tools_path"]
     for slug in guide.tools:
         assert f'href="{path}/{slug}"' in rendered
@@ -585,17 +588,17 @@ def test_llms_txt_lists_every_public_page():
     Committed-output parity with the generator is covered by
     test_committed_output_matches_generator, since build() emits it.
     """
-    text = render.render_llms_txt()
+    text = hub.render_llms_txt()
     assert text.startswith("# TrustyFile\n\n> ")
     linked = set(re.findall(r"\]\((https://[^)]+)\)", text))
     for lang in ("fr", "en"):
         chrome = content.CHROME[lang]
         assert f"{content.SITE}{chrome['index_path']}" in linked
-        for guide in content.GUIDES[lang]:
+        for guide in GUIDES[lang]:
             assert f"{content.SITE}{chrome['guides_path']}/{guide.slug}" in linked
-        for tool in content.TOOLS[lang]:
+        for tool in TOOLS[lang]:
             assert f"{content.SITE}{chrome['tools_path']}/{tool.slug}" in linked
-    sitemap_locs = {entry.loc for entry in render.sitemap_entries()}
+    sitemap_locs = {entry.loc for entry in hub.sitemap_entries()}
     # Two public URLs are linked on purpose without a sitemap entry: the
     # sitemap itself, and the API docs — a Swagger UI app served to everyone
     # under /api/*, worth a pointer for assistants but not an indexable page.
@@ -642,24 +645,24 @@ def test_internal_links_resolve_to_generated_files():
 
 @pytest.mark.parametrize("lang", ["fr", "en"])
 def test_hub_groups_every_guide_under_exactly_one_audience(lang):
-    for guide in content.GUIDES[lang]:
+    for guide in GUIDES[lang]:
         assert guide.audience in content.AUDIENCES, (guide.slug, guide.audience)
-    page = render.render_index(lang)
+    page = hub.render_index(lang)
     headings = content.CHROME[lang]["audience_headings"]
     for audience in content.AUDIENCES:
         assert f'<h2 id="{audience}">{html.escape(headings[audience])}</h2>' in page
-    for guide in content.GUIDES[lang]:
+    for guide in GUIDES[lang]:
         assert page.count(f'href="{content.CHROME[lang]["guides_path"]}/{guide.slug}"') == 1
     assert len(content.CHROME[lang]["index_description"]) <= 160
 
 
 @pytest.mark.parametrize("lang,tool", _all_tools(), ids=lambda v: getattr(v, "slug", v))
 def test_tool_related_guides_exist_and_are_linked(lang, tool):
-    known = {guide.slug for guide in content.GUIDES[lang]}
+    known = {guide.slug for guide in GUIDES[lang]}
     assert tool.guides, f"{tool.slug} offers no guide"
     for slug in tool.guides:
         assert slug in known, (tool.slug, slug)
-    rendered = render.render_tool(lang, tool)
+    rendered = tool_page.render_tool(lang, tool)
     for slug in tool.guides:
         assert f'href="{content.CHROME[lang]["guides_path"]}/{slug}"' in rendered
 
@@ -674,7 +677,7 @@ def test_tool_related_guides_exist_and_are_linked(lang, tool):
     ],
 )
 def test_format_date(lang, iso, expected):
-    assert render._format_date(lang, iso) == expected
+    assert format_date(lang, iso) == expected
 
 
 # --- Sources ----------------------------------------------------------------
@@ -683,6 +686,6 @@ def test_format_date(lang, iso, expected):
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_every_guide_links_an_outside_source(lang, guide):
     """Each guide cites at least one https source outside trustyfile.com."""
-    page = render.render_guide(lang, guide)
+    page = guide_page.render_guide(lang, guide)
     hosts = re.findall(r'<a [^>]*href="https://([^/"]+)', page)
     assert [h for h in hosts if "trustyfile" not in h], f"{lang}/{guide.slug}: no outside source"

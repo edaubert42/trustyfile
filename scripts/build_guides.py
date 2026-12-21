@@ -17,7 +17,7 @@ WHY A GENERATOR AND NOT TEN HAND-WRITTEN FILES
 Every guide needs the same ~40 lines of head boilerplate: canonical, hreflang,
 Open Graph, JSON-LD, the shared stylesheet. Hand-maintaining ten copies means
 ten places to forget an update. Here the boilerplate lives once in
-`src/site/render.py` and the *content* lives in `src/site/content.py` as plain
+`src/site/page.py` and the *content* lives in `src/site/guides/` and `tools/` as plain
 data. This file is only the command that writes the result to disk.
 
 The rendered HTML is committed to the repo — Caddy serves static files and

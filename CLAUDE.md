@@ -150,9 +150,15 @@ trustyfile/
 │   │                         # actions, errors, links, common, twod_doc,
 │   │                         # history, pricing
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
-│   │                         # content.py (data), assets.py (CSS/JS), render.py,
-│   │                         # chrome.py (header + footer of EVERY page: app, guides, API)
-│   │                         # legal.py (legal notice + privacy page, FR/EN)
+│   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN)
+│   │   ├── content.py        # Constants, data classes, per-language CHROME
+│   │   ├── page.py           # Head, header, footer and fragments every page shares
+│   │   ├── guide_page.py, tool_page.py, legal_page.py  # One renderer per page kind
+│   │   ├── hub.py            # Guides index, sitemap.xml, llms.txt
+│   │   ├── render.py         # build(): every generated file
+│   │   ├── assets.py         # CSS/JS the pages inline
+│   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
+│   │   └── legal.py          # Legal notice + privacy text, FR/EN
 │   ├── modules/              # 15 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B

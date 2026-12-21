@@ -234,7 +234,8 @@ trustyfile/
 │   │   ├── templates/, static/   # Jinja templates, stylesheets (app.css + one per page), script
 │   │   └── views/            # Pure functions (data, lang) -> HTML
 │   ├── site/                 # Generator of the guides, tools and legal pages, and the header
-│   │                         # and footer every page shares (chrome.py)
+│   │                         # and footer every page shares (chrome.py). Text in guides/ and
+│   │                         # tools/ (one module per page), one renderer per page kind
 │   ├── analyzer.py           # Main orchestrator (per-module crash isolation)
 │   ├── intake.py, pipeline.py, batch.py  # Upload limits, shared temp file, batch items
 │   ├── report.py             # Versioned JSON report (download + API)

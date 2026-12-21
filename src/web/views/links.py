@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 # The landing page lists the verification guides and the checker tools. Their
-# slugs and titles live in the site's content (src/site/content.py), which
-# also feeds the crawler-facing copy of this landing page — one source, so
+# slugs and titles live in the site's content (src/site/guides, src/site/tools),
+# which also feeds the crawler-facing copy of this landing page — one source, so
 # the two pages list exactly the same links and the crawler never sees a link
 # a human does not.
 try:
-    from src.site.content import GUIDES as _GUIDES, TOOLS as _TOOLS
+    from src.site.guides import GUIDES as _GUIDES
+    from src.site.tools import TOOLS as _TOOLS
 except Exception:  # broken site content must never take the app down
     _GUIDES = {"fr": [], "en": []}
     _TOOLS = {"fr": [], "en": []}
