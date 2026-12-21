@@ -96,6 +96,7 @@ def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
     ("1200", "Loyer 1200"), ("1200", "Net 1200"), ("1200", "Montant net 1200"), ("50", "Montant net 50"),
     ("1200", "Amount due 1200 may be paid"), ("1200", "Total 1200 main d'œuvre"), ("1200", "Total 1200 / mois"),
     ("50", "Total 50 main d'œuvre"),
+    ("1200", "Total 1200EUR"), ("50", "Total : 50EUR"), ("1200", "1200TTC"), ("50", "Reste 50€"),
     ("20", "Amount due 20 may be paid"), ("2000", "Loyer mars 2000,00 EUR"), ("2000", "Loyer mars 2000 EUR"),
     ("850.12", "Total 850,12 mars 2026"), ("59.90", "Abonnement 59,90 mois"), ("15", "Total 15,00 octobre"), ("200", "Remise 100 Total 200 net"),
 ])
@@ -115,12 +116,21 @@ def test_whole_amount_after_its_label(amount, line):
     ("15", "Payment due 15th October\nTotal TTC 4 200,00"),
     ("15", "Payment due 15-10-2026\nTotal TTC 4 200,00"),
     ("15", "Payment due 15 May\nTotal TTC 4 200,00"),
+    ("15", "Payment due 15 May by bank transfer\nTotal TTC 4 200,00"),
+    ("15", "Total TTC 4 200,00 € 15/10/2026\nTotal TTC 4 200,00"),
+    ("30", "Total TTC 4 200,00 EUR 30 jours\nTotal TTC 4 200,00"),
+    ("20", "TVA 20,00 %\nTotal TTC 4 200,00"),
     ("15", "Payment due 15 May 2026\nTotal TTC 4 200,00"),
     ("2026", "October 15, 2026, due 2026-10-15\nTotal TTC 4 200,00"),
     ("189", "Total TTC 4 200,00"),                              # the last group of the IBAN
 ])
 def test_a_rate_or_a_date_is_not_the_amount(amount, page):
     flags = check_payment_qr([(0, _payload(amount=f"EUR{amount}.00"))], f"{page} EUR\nIBAN : {IBAN}")
+    assert _codes(flags) == ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]
+
+
+def test_a_date_with_dots_is_not_the_amount():
+    flags = check_payment_qr([(0, _payload(amount="EUR15.10"))], f"Le 15.10.2026\nTotal 4 200,00 EUR\nIBAN : {IBAN}")
     assert _codes(flags) == ["VISUAL_QR_EPC_AMOUNT_MISMATCH"]
 
 
