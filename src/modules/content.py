@@ -2224,8 +2224,8 @@ def check_iban_validity(text: str) -> list[Flag]:
 _FOREIGN_ISSUER = re.compile(
     r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b\D{0,30}?"
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
-    r"[ .]?[A-Z]?\d{2}[\d. ]{4}"
-    r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|(?:\+|\b00)(?:41|423|44|47)[ (]")
+    r"[\s.]?[A-Z]?\d{2}[\d.\s]{4}"
+    r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|(?:\+|(?<![\w./-])00)(?:41|423|44|47)[ (]")
 # At the start of its line: "Service client" and "N° client" name nobody, nor does a
 # customer number ("Client n° 1042", "Client : C-1042").
 _BUYER_LABEL = re.compile(
