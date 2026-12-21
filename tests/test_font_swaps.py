@@ -1,4 +1,5 @@
 """Values replaced through the fonts themselves (issue #128)."""
+import struct
 import time
 
 import fitz
@@ -157,6 +158,33 @@ def test_two_copies_of_one_font_are_silent(tmp_path):
         page.insert_text((60, 100 + 30 * i), "0123456789", fontname=name)
     doc.save(tmp_path / "three.pdf")
     assert _codes(tmp_path / "three.pdf") == []
+
+
+def _font_whose_one_draws_a_nine() -> bytes:
+    """A TrueType font: the drawing of "1" now only says "see the drawing of 9"."""
+    font = fitz.Font("cjk")
+    one, nine, data = font.has_glyph(ord("1")), font.has_glyph(ord("9")), bytearray(font.buffer)
+    records = [data[12 + 16 * i:28 + 16 * i] for i in range(struct.unpack(">H", data[4:6])[0])]
+    tables = {bytes(r[:4]): struct.unpack(">I", r[8:12])[0] for r in records}
+    start, = struct.unpack_from(">I", data, tables[b"loca"] + 4 * one)
+    struct.pack_into(">hhhhhHHbb", data, tables[b"glyf"] + start, -1, 0, 0, 1000, 1500, 2, nine, 0, 0)
+    return bytes(data)
+
+
+@pytest.mark.parametrize("forged", [True, False])
+def test_same_drawing_number_in_two_copies_of_a_font(tmp_path, forged):
+    honest = fitz.Font("cjk").buffer
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_font(fontname="F0", fontbuffer=honest)
+    page.insert_font(fontname="F1", fontbuffer=_font_whose_one_draws_a_nine() if forged else honest)
+    page.insert_text((60, 100), "Facture 2026-1042", fontname="F0")
+    page.insert_text((60, 130), "Total : 1 200,00 EUR", fontname="F1")
+    doc.save(tmp_path / "copies.pdf")
+    trace = fitz.open(tmp_path / "copies.pdf")[0].get_texttrace()
+    assert len({(s["font"], c[1]) for s in trace for c in s["chars"] if c[0] == ord("1")}) == 1
+    hits = [hit for flag in find_font_swaps(str(tmp_path / "copies.pdf")) for hit in flag.details["hits"]]
+    assert [(hit["read"], hit["shown"]) for hit in hits] == ([("1", "9")] if forged else [])
 
 
 @pytest.mark.parametrize("name", ["helv", "hebo", "tiro", "tibo", "cour", "cjk"])
@@ -358,6 +386,18 @@ def test_value_retyped_after_its_label(tmp_path, value):
     assert flag.severity == "critical"
     assert flag.details["hits"][0]["text"] == value
     assert _band(path) != "LOW"
+
+
+@pytest.mark.parametrize("rotation", [90, 180, 270])
+def test_value_retyped_on_a_turned_page(tmp_path, rotation):
+    """Drawn sideways, shown upright by /Rotate, as scanners and printers do."""
+    source, doc = fitz.open(_form_pdf(tmp_path)), fitz.open()
+    width, height = source[0].rect.br
+    page = doc.new_page(width=height if rotation % 180 else width, height=width if rotation % 180 else height)
+    page.show_pdf_page(page.rect, source, 0, rotate=rotation)
+    page.set_rotation(rotation)
+    doc.save(tmp_path / "turned.pdf")
+    assert _codes(tmp_path / "turned.pdf") == [CROSSLINE]
 
 
 @pytest.mark.parametrize("change", [

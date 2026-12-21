@@ -24,7 +24,7 @@ import logging
 import re
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from itertools import takewhile
+from itertools import repeat, takewhile
 from typing import Collection, Iterator, NamedTuple
 
 import fitz  # PyMuPDF
@@ -275,6 +275,27 @@ def _amount_only(doc: "fitz.Document", font: int, texts: list[bytes],
 # THE THREE CHECKS
 # =============================================================================
 
+def _copy_of_each_character(page: "fitz.Page", spans: list[dict]) -> Iterator[int | None]:
+    """The font (object number) that draws each character of `spans`, in order.
+
+    MuPDF only gives the font's name. When a page embeds two copies of one font,
+    the same drawing number can be a 1 in one and a 9 in the other: the text
+    operators, read in the same order, tell which copy each character comes from.
+
+    shortcut: None for the whole page when the two readings do not have as many
+    characters (an encoding we do not read): two copies are then taken for one.
+    """
+    names = Counter(extract_base_font_name(font[3])[0] for font in page.get_fonts(full=True))
+    if max(names.values(), default=0) > 1:
+        doc = page.parent
+        fonts = [operation.font for operation in _text_operations(doc, page)
+                 for _ in _codes(doc, operation.font, operation.text)]
+        if len(fonts) == sum(len(span["chars"]) for span in spans):
+            return iter(fonts)
+        logger.info("font_swaps: copies of one font not told apart on page %d", page.number + 1)
+    return repeat(None)
+
+
 def check_digit_collision(page: "fitz.Page") -> list[dict]:
     """Drawings declared as a digit another drawing already stands for.
 
@@ -282,11 +303,17 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
     figures, small figures of a formula), and a page can use two copies of one
     font: a drawing only counts when it looks like ANOTHER digit.
     """
-    # font name -> digit -> drawing number -> where it is on the page
+    # font name -> digit -> (copy of the font, drawing number) -> where it is on the page
     used: dict = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    for span in page.get_texttrace():
+    spans = [span for span in page.get_texttrace() if span["type"] != _INVISIBLE]
+    # A negative number is no drawing: the "i" of a ligature "fi".
+    for span in spans:
+        span["chars"] = [char for char in span["chars"] if char[1] >= 0]
+    copies = _copy_of_each_character(page, spans)
+    for span in spans:
+        chars = list(zip(span["chars"], copies))
         # GlyphLessFont is the empty font of a scan's OCR text.
-        if span["type"] == _INVISIBLE or "glyphless" in span["font"].lower():
+        if "glyphless" in span["font"].lower():
             continue
         # The direction as displayed, on a /Rotate page too: only upright
         # characters can be compared.
@@ -294,9 +321,9 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
         direction = fitz.Point(span["dir"]) * fitz.Matrix(turn.a, turn.b, turn.c, turn.d, 0, 0)
         if direction.x < 0.99:
             continue
-        for code, glyph, _origin, bbox in span["chars"]:
+        for (code, glyph, _origin, bbox), copy in chars:
             if 48 <= code <= 57:                    # "0" to "9"
-                used[span["font"]][chr(code)][glyph].append(bbox)
+                used[span["font"]][chr(code)][copy, glyph].append(bbox)
 
     # Nearly every page stops here: one drawing per digit.
     declared_twice = [(font, digit, glyphs) for font, digits in used.items()
@@ -412,6 +439,9 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
                     spans.append({"text": "".join(c["c"] for c in span["chars"]).strip(),
                                   "font": span["font"], "family": font_family(span["font"]),
                                   "size": span["size"], "bbox": span["bbox"],
+                                  # as displayed, on a /Rotate page too
+                                  "box": fitz.Rect(span["bbox"]) * page.rotation_matrix,
+                                  "baseline": (fitz.Point(first["origin"]) * page.rotation_matrix).y,
                                   "origin": first["origin"], "line": (block["number"], number)})
     typed = _inside_fields(page, [span["origin"] for span in spans])
     spans = [span for span, in_field in zip(spans, typed) if not in_field]
@@ -421,19 +451,19 @@ def check_crossline_value(page: "fitz.Page") -> list[dict]:
     values = [s for s in spans if s["family"] != "_cidfont"
               and uses[s["family"]] <= VALUE_FAMILY_MAX_SPANS and _VALUE.fullmatch(s["text"])]
 
-    labels.sort(key=lambda label: label["origin"][1])
-    baselines = [label["origin"][1] for label in labels]
+    labels.sort(key=lambda label: label["baseline"])
+    baselines = [label["baseline"] for label in labels]
 
     def on_baseline(value: dict) -> list[dict]:
-        y, reach = value["origin"][1], BASELINE_TOLERANCE * (value["size"] + MAX_SIZE_DIFFERENCE)
+        y, reach = value["baseline"], BASELINE_TOLERANCE * (value["size"] + MAX_SIZE_DIFFERENCE)
         return labels[bisect_left(baselines, y - reach):bisect_right(baselines, y + reach)]
 
     def follows(label: dict, value: dict) -> bool:
         size = label["size"]
         return (label["line"] != value["line"] and label["family"] != value["family"]
-                and abs(label["origin"][1] - value["origin"][1]) <= BASELINE_TOLERANCE * size
+                and abs(label["baseline"] - value["baseline"]) <= BASELINE_TOLERANCE * size
                 and abs(size - value["size"]) <= MAX_SIZE_DIFFERENCE
-                and 0 <= value["bbox"][0] - label["bbox"][2] <= MAX_VALUE_GAP * size)
+                and 0 <= value["box"].x0 - label["box"].x1 <= MAX_VALUE_GAP * size)
 
     return [{"label": label["text"], "text": value["text"],
              "font": value["font"], "label_font": label["font"], "bboxes": [value["bbox"]]}
