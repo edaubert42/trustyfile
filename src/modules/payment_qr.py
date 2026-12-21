@@ -33,8 +33,7 @@ _AMOUNT_FIELD = re.compile(r"EUR(\d{1,9})(?:\.(\d{1,2}))?")
 _PRINTED_AMOUNT = re.compile(r"\d[.,]\d{2}(?!\d)")
 # The left part of a longer number, "4 " or "1 234 ". Not a year ("2026 "), nor the
 # end of a date, a time or another amount ("15/10/26 ", "12:30 ", "2,50 ").
-_LEADING_GROUPS = re.compile(
-    r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:(?:[^\S\n]|[.,'’])\d{3})*[^\S\n]$")     # [^\S\n]: a space, any kind
+_LEADING_GROUPS = re.compile(r"(?<!\d)(?<!\d[/.,:-])\d{1,3}(?:[ .,'’]\d{3})* $")
 
 
 class Transfer(NamedTuple):
@@ -74,14 +73,23 @@ def _is_printed(amount: Decimal, text: str) -> bool:
         >>> _is_printed(Decimal("150.00"), "15/10/2026 150,00 €")
         True
     """
+    text = re.sub(r"[^\S\n]", " ", text)         # no-break, thin... spaces
     units, cents = f"{amount:,.2f}".split(".")
     # Only a group of three digits can go on with a number started on its left.
     may_continue = len(units.split(",")[0]) == 3
-    units = r"[ \u00a0\u202f.,'’]?".join(units.split(","))
-    ways = [rf"{units}\s?[.,€]\s?{cents}(?!\d)"]
-    if cents == "00":           # "1 200 €", but not the start of "1 200,50" or "1 200 000"
-        ways.append(rf"{units}(?![.,]?\d|[ \u00a0\u202f.,'’]\d{{3}}(?!\d))")
-    for found in re.finditer(rf"(?<!\d)(?<!\d[.,'’])(?:{'|'.join(ways)})", text):
+    units = "[ .,'’]?".join(units.split(","))
+    ways = [rf"{units} ?[.,€] ?{cents}(?!\d)"]
+    if cents == "00":
+        # Without cents, something must say it is money: "TVA 20 %", "15/10/2026" are not.
+        whole = rf"{units}(?![.,]?\d|[ .,'’]\d{{3}}(?!\d))"
+        ways += [
+            rf"{units}[.,] ?[-–—]",                                         # "1200,-"
+            rf"{whole} ?(?:€|EUR\b|euros?\b|TTC\b|HT\b|net\b)",
+            rf"(?:(?<=€)|(?<=€ )|(?<=EUR )){whole}",
+            # at the end of its line: alone, or after its label
+            rf"(?:^|(?<=[:=.])|(?<=[:=.] )|(?<=TTC )|(?<=total )){whole}(?=[ .]*$)",
+        ]
+    for found in re.finditer(rf"(?<!\d)(?<!\d[/.,:'’-])(?:{'|'.join(ways)})", text, re.M | re.I):
         before = text[max(0, found.start() - 20):found.start()]
         # Not the end of a longer number: "200,00" is not printed in "4 200,00".
         if not (may_continue and _LEADING_GROUPS.search(before)):
@@ -90,7 +98,8 @@ def _is_printed(amount: Decimal, text: str) -> bool:
 
 
 def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
-    """Flags for payment QR codes that contradict the page.
+    """Flags for payment QR codes that contradict the page, one per kind at most:
+    an edited page contradicts every copy of its code.
 
     Args:
         payloads: (page number, content) of every QR code of the document.
@@ -100,7 +109,7 @@ def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
         A code paying FR76 3000 6000... on a page that only prints
         FR03 3000 4028... -> one VISUAL_QR_EPC_IBAN_MISMATCH flag
     """
-    flags = []
+    flags: dict[str, Flag] = {}
     printed = visible_ibans(text)
     compact = re.sub(r"\s", "", text).upper()
     for page, payload in payloads:
@@ -108,7 +117,7 @@ def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
         if transfer is None:
             continue
         if printed and transfer.iban not in compact:
-            flags.append(Flag(
+            flag = Flag(
                 # Critical but SOFT, like ARITH_IBAN_MISMATCH: alone it lands in
                 # REVIEW ("verify this account"), never in a fraud band.
                 severity="critical",
@@ -116,14 +125,16 @@ def check_payment_qr(payloads: list[tuple[int, str]], text: str) -> list[Flag]:
                 message=(f"The payment QR code pays the account {transfer.iban}, but the page "
                          f"shows {', '.join(sorted(printed))}"),
                 details={"page": page, "qr_iban": transfer.iban, "iban": min(printed)},
-            ))
+            )
+            flags.setdefault(flag.code, flag)
         if (transfer.amount and _PRINTED_AMOUNT.search(text)
                 and not _is_printed(transfer.amount, text)):
-            flags.append(Flag(
+            flag = Flag(
                 severity="critical",
                 code="VISUAL_QR_EPC_AMOUNT_MISMATCH",
                 message=(f"The payment QR code asks for {transfer.amount} EUR, an amount "
                          "printed nowhere in the document"),
                 details={"page": page, "qr_amount": float(transfer.amount)},
-            ))
-    return flags
+            )
+            flags.setdefault(flag.code, flag)
+    return list(flags.values())

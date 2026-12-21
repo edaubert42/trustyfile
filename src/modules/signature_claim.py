@@ -65,6 +65,10 @@ def find_signature_claim(text: str) -> str | None:
         # One letter more, then removed: a new line is judged by its first letter.
         before = _START.split(text[max(0, claim.start() - 100):claim.start() + 1])[-1][:-1]
         said = _END.split(text[claim.start():claim.end() + 200])[0]
+        # Once the proof is named, any new line ends it: "eIDAS)\nMerci de votre confiance".
+        proof = _CHECKABLE.search(said)
+        end = proof.end() if proof else claim.end() - claim.start()
+        said = said[:end] + _START.split(said[end:])[0]
         if _CHECKABLE.search(before + said) and not _NOT_THIS_DOCUMENT.search(before + said):
             return " ".join(said.split())
     return None

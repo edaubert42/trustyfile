@@ -140,7 +140,8 @@ def extract_iban(text: str) -> list[tuple[str, bool, str]]:
 # LETTERS in the national part (e.g. UK, some FR) unless directly labelled
 # "IBAN:" — a gap that would falsely read a legit matching account as absent.
 # The mod-97 check filters the broad match down to genuine IBANs.
-_IBAN_TEXT_RE = re.compile(r"\b([A-Z]{2}\d{2}(?:[  ]?[A-Z0-9]){11,30})\b", re.I)
+# A lookahead: a second IBAN on the same line starts inside the first match.
+_IBAN_TEXT_RE = re.compile(r"\b(?=([A-Z]{2}\d{2}(?:[  ]?[A-Z0-9]){11,30})\b)", re.I)
 
 
 def visible_ibans(text: str) -> set[str]:
