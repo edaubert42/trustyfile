@@ -185,6 +185,7 @@ trustyfile/
 │   │   │                     # invoice_sums)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
 │   │   ├── invoice_sums.py   # Printed sums of an invoice without XML (net + VAT, rate, lines)
+│   │   ├── visible_total.py  # Shared helper: the grand total printed on the page
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes

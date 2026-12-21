@@ -12,9 +12,10 @@ import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import (
-    analyze_arithmetic, find_visible_grand_total, read_visible_total,
+    analyze_arithmetic,
     xml_totals, internal_check, cross_check, check_iban, _xml_ibans, TOLERANCE,
 )
+from src.modules.visible_total import find_visible_grand_total, read_totals, read_visible_total
 
 # Canonical mod-97-valid test IBANs (differ from each other).
 IBAN_A = "GB82WEST12345698765432"
@@ -641,7 +642,7 @@ class TestTwoColumnTotal:
         text = extract_pdf_data(path).text_by_page[0]
         assert "TOTAL TTC :\n3 600,00 EUR" in text
         assert find_visible_grand_total(text) is None
-        assert read_visible_total(path, text) == (3600.0, False)
+        assert read_visible_total(path, text, lambda value: False, set()) == (3600.0, False)
 
     @pytest.mark.parametrize("xml, name", [(CII, "factur-x.xml"), (UBL, "invoice.xml")],
                              ids=["cii", "ubl"])
@@ -757,15 +758,24 @@ class TestTwoColumnTotal:
 
     @pytest.mark.parametrize("label", ["Total remise", "Total des remises", "Total discount"])
     def test_discount_line_is_not_a_total(self, tmp_path, label):
-        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII,
-                          extra=[f"{label} : 50,00 EUR"])
-        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+        """Verified when the XML states the discount too, else nothing is said."""
+        rows, lines = [("Total TTC", "", "", "3 600,00 EUR")], [f"{label} : 50,00 EUR", self.IBAN]
+        assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=lines)) == set()
+        xml = self.CII.replace(b"<ram:GrandTotalAmount>",
+                               b"<ram:AllowanceTotalAmount>50.00</ram:AllowanceTotalAmount>"
+                               b"<ram:GrandTotalAmount>", 1)
+        assert xml != self.CII
+        assert _codes(_table_pdf(tmp_path, rows, xml, extra=lines)) == {"ARITH_XML_CONSISTENT"}
 
     @pytest.mark.parametrize("line", [
         "Total remise : 50,00 EUR Total TTC : 4 600,00 EUR",
         "Total HT : 3 000,00 EUR Total TTC : 4 600,00 EUR",
         "Total remise déduite : 4 600,00 EUR",
         "Total TTC (TVA 20,00 % incluse) : 4 600,00 EUR",
+        "Total : 4 600,00 EUR (HT : 3 000,00 EUR)",
+        "Total 4 600,00 EUR TTC dont TVA 600,00 EUR",
+        "Total avec TVA : 4 600,00 EUR",
+        "Total net de remise : 4 600,00 EUR",
     ])
     def test_forged_total_on_a_line_that_names_another_sum(self, tmp_path, line):
         path = _table_pdf(tmp_path, [], self.CII, extra=[line, self.IBAN])
@@ -774,11 +784,32 @@ class TestTwoColumnTotal:
     @pytest.mark.parametrize("line", [
         "TVA totale : 600,00 EUR", "Montant total de la TVA : 600,00 EUR",
         "Total TVA (20,00 %) : 600,00 EUR", "Total 3 000,00 EUR HT",
+        "Total TVA : 600,00 EUR TTC : 3 600,00 EUR", "Total 3 000,00 HT 3 600,00 TTC",
+        "Total : 3 600,00 EUR (HT : 3 000,00 EUR, TVA : 600,00 EUR)",
     ])
     def test_vat_and_net_sums_are_not_a_second_total(self, tmp_path, line):
         path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII,
                           extra=[line, self.IBAN])
         assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+    @pytest.mark.parametrize("line", [
+        "Total 3 000,00 HT 4 600,00 TTC",       # which one is the total?
+        "Total TVA : 1 600,00 EUR",             # a VAT sum the XML does not know
+        "Total remise 5 % : 4 600,00 EUR",      # a label nobody expects
+    ])
+    def test_unexplained_amount_prevents_any_bonus(self, tmp_path, line):
+        """No alarm: an honest page can print it. No bonus either, although the
+        real total and the IBAN match."""
+        path = _table_pdf(tmp_path, [("Total TTC", "", "", "3 600,00 EUR")], self.CII,
+                          extra=[line, self.IBAN])
+        assert _codes(path) == set()
+
+    @pytest.mark.parametrize("quantity", ["12,50 h", "12,50 heures", "12,50"])
+    def test_hours_in_a_total_row_are_not_the_total(self, tmp_path, quantity):
+        row = ("Total", quantity, "3 000,00 EUR", "")
+        assert "ARITH_XML_VISIBLE_MISMATCH" not in _codes(_table_pdf(tmp_path, [row], self.CII))
+        path = _table_pdf(tmp_path, [], self.CII, extra=[f"Total {quantity} 3 000,00 EUR"])
+        assert "ARITH_XML_VISIBLE_MISMATCH" not in _codes(path)
 
     def test_discount_next_to_a_forged_total_does_not_hide_it(self, tmp_path):
         path = _table_pdf(tmp_path, [("Total TTC", "", "", "4 600,00 EUR")], self.CII,
@@ -790,7 +821,8 @@ class TestTwoColumnTotal:
         assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
 
     def test_unreadable_file_falls_back_to_the_plain_text(self, tmp_path):
-        assert read_visible_total(str(tmp_path / "gone.pdf"), "Total TTC 120,00") == (120.0, False)
+        assert read_visible_total(
+            str(tmp_path / "gone.pdf"), "Total TTC 120,00", lambda value: False, set()) == (120.0, False)
 
 
 @pytest.mark.parametrize("line, expected", [
@@ -805,6 +837,18 @@ class TestTwoColumnTotal:
 ])
 def test_grand_total_line_reading(line, expected):
     assert find_visible_grand_total(line) == expected
+
+
+@pytest.mark.parametrize("line, kind, values", [
+    ("Total TTC : 120,00 (HT : 100,00)", "to pay", {120.0}),
+    ("Total général : 120,00 EUR", "total", {120.0}),
+    ("Total commande : 120,00 EUR", "unknown", {120.0}),
+    ("Total T.V.A. : 20,00", "other", {20.0}),
+    ("Total   100,00   20,00   120,00", "other", {100.0, 20.0, 120.0}),
+    ("Total H.T. : 100,00", None, set()),       # net totals are left out
+])
+def test_kind_of_a_total_line(line, kind, values):
+    assert {(r.kind, r.value) for r in read_totals(line)} == {(kind, value) for value in values}
 
 
 class TestCreditNotes:
