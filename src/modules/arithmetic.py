@@ -109,6 +109,21 @@ _GRAND_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS)
 _BARE_ANCHORS = ("total", "montant total")
 _BARE_RES = tuple(_label_re(a) for a in _BARE_ANCHORS)
 _SPECIFIC_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS if a not in _BARE_ANCHORS)
+# Words a bare anchor may carry and still name the grand total ("Total général
+# TTC", "Total de la facture"). Any other word means another total.
+_TAX_INCLUDED_WORDS = frozenset({
+    "ttc", "with", "incl", "inc", "inkl", "including", "included",
+    "comprise", "comprises", "incluse", "incluses",
+})
+# These name another sum (the VAT, the net) unless the label also says "tax
+# included": "Total net TTC" is the grand total, "Total net" is not.
+_TAX_OR_NET_WORDS = frozenset({"tax", "taxes", "vat", "tva", "mwst", "net"})
+_TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | {
+    "en", "de", "la", "général", "general", "amount", "facture", "invoice",
+    "toutes", "due", "dû", "à", "a", "régler", "regler", "payable",
+}
+# "T.T.C." is "TTC", not three one-letter words.
+_DOTTED_TTC_RE = re.compile(r"\bT\.\s?T\.\s?C\b", re.I)
 _NOT_GRAND_RES = (*(_label_re(m) for m in _NOT_GRAND_MARKERS), _VAT_TOTAL_RE)
 
 # A monetary amount inside a line ("1 200,00", "104.90", "1.200,00"). Same
@@ -181,28 +196,28 @@ def _is_plain_total_label(row: str) -> bool:
     Examples:
         >>> _is_plain_total_label("Total   3 600,00 EUR")
         True
-        >>> _is_plain_total_label("Total remise   50,00")
+        >>> _is_plain_total_label("Total général T.T.C.   3 600,00")
+        True
+        >>> _is_plain_total_label("Total remise TTC   50,00")
         False
         >>> _is_plain_total_label("TVA totale   600,00")
         False
     """
+    row = _DOTTED_TTC_RE.sub("TTC", row)
     if any(a.search(row) for a in _SPECIFIC_RES):
         return True
-    # Words that may follow a bare anchor and still name the grand total.
-    allowed = CURRENCY_WORDS | {
-        "en", "général", "general", "amount", "with", "incl", "inc",
-        "including", "included", "tax", "taxes", "vat", "tva", "comprise",
-        "incluse",
-    }
     for match in (a.search(row) for a in _BARE_RES):
         if not match:
             continue
         # Only the anchor's own table cell is its label.
         before = row[:match.start()].split(_COLUMN_GAP)[-1]
         after = row[match.end():].split(_COLUMN_GAP)[0]
-        if not re.search(r"[^\W\d_]", before) and all(
-                w.casefold() in allowed for w in re.findall(r"[^\W\d_]+", after)):
-            return True
+        words = {w.casefold() for w in re.findall(r"[^\W\d_]+", f"{before} {after}")}
+        if not words <= _TOTAL_LABEL_WORDS:
+            continue  # "Total remise", "TVA totale": another total
+        if words & _TAX_OR_NET_WORDS and not words & _TAX_INCLUDED_WORDS:
+            continue  # "Total facture TVA", "Total net"
+        return True
     return False
 
 
