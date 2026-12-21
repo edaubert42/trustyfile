@@ -92,7 +92,10 @@ def test_a_piece_of_a_longer_amount_is_not_it(total, printed):
 
 @pytest.mark.parametrize("amount, line", [
     ("1200", "Net à payer 1200"), ("1200", "Amount due 1200"), ("1200", "Net à payer 1 200 avant le 15/10"),
-    ("50", "Net à payer 50"), ("50", "Reste à régler : 50"), ("1200", "Montant dû 1200"), ("200", "Remise 100 Total 200 net"),
+    ("50", "Net à payer 50"), ("50", "Reste à régler : 50"), ("1200", "Montant dû 1200"),
+    ("1200", "Loyer 1200"), ("1200", "Net 1200"), ("1200", "Montant net 1200"), ("50", "Montant net 50"),
+    ("1200", "Amount due 1200 may be paid"), ("1200", "Total 1200 main d'œuvre"), ("1200", "Total 1200 / mois"),
+    ("50", "Total 50 main d'œuvre"), ("200", "Remise 100 Total 200 net"),
 ])
 def test_whole_amount_after_its_label(amount, line):
     assert check_payment_qr([(0, _payload(amount=f"EUR{amount}.00"))], f"Acompte 7,00\n{line}\nIBAN : {IBAN}") == []
@@ -107,6 +110,9 @@ def test_whole_amount_after_its_label(amount, line):
     ("15", "Facture du 15 octobre 2026\nTotal TTC 4 200,00"),
     ("15", "Solde 15 octobre\nTotal TTC 4 200,00"),
     ("2026", "Le 15 octobre 2026\nTotal TTC 4 200,00"),
+    ("15", "Payment due 15th October\nTotal TTC 4 200,00"),
+    ("15", "Payment due 15-10-2026\nTotal TTC 4 200,00"),
+    ("2026", "October 15, 2026, due 2026-10-15\nTotal TTC 4 200,00"),
     ("189", "Total TTC 4 200,00"),                              # the last group of the IBAN
 ])
 def test_a_rate_or_a_date_is_not_the_amount(amount, page):
@@ -169,7 +175,8 @@ def test_french_company_paid_abroad(above, vat):
     f"Acme Inc, New York\nBill to:\n{ISSUER}IBAN : {LITHUANIA}",
     f"Acme Inc, New York\nBilling address\n{ISSUER}IBAN : {LITHUANIA}",
     *(f"Acme Inc, New York\nClient : {name}\n{ISSUER}IBAN : {LITHUANIA}"
-      for name in ("Novalis", "ID Logistics", "Code Rousseau", "No Limit", "Réfrigération 2000 SARL")),
+      for name in ("Novalis", "ID Logistics", "Code Rousseau", "No Limit", "Réfrigération 2000 SARL",
+                   "Nova3D SARL", "ID3 Technologies")),
 ])
 def test_foreign_iban_is_silent(text):
     assert check_foreign_iban(text) == []

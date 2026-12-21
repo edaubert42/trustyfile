@@ -178,3 +178,15 @@ def visible_ibans(text: str) -> set[str]:
         if validate_iban_checksum(cand):
             out.add(cand)
     return out
+
+
+def without_ibans(text: str) -> str:
+    """The text with a ";" in place of each valid IBAN: its digits are no amount
+    and its first letters no VAT number.
+
+    Example:
+        >>> without_ibans("Compte FR76 3000 6000 0112 3456 7890 189, merci")
+        'Compte ;, merci'
+    """
+    ibans = visible_ibans(text)
+    return re.sub("|".join(r"\s?".join(iban) for iban in ibans), ";", text, flags=re.I) if ibans else text
