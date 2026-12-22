@@ -48,8 +48,8 @@ _SHOW_TEXT = (b"Tj", b"TJ", b"'", b'"')
 # "3 400,00", "1'200.00", "15/10/2026", "21000". Not across lines: those are two cells.
 _VALUE_RE = re.compile(
     "(?<!\\d)\\d{1,3}(?:[ \u00a0\u2009\u202f.,']\\d{3})+(?:[.,]\\d\\d)?(?!\\d)|\\d+(?:[-./,]\\d+)*")
-_WORD_RE = re.compile(r"\w+(?:[-/.]\w+)*")
-_SCAN_DATE_RE = re.compile(r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
+# "2024", "20261015": the year of a model, the day of a scan.
+_YEAR_OR_DAY_RE = re.compile(r"(?:19|20)\d\d(?:(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))?")
 # <pdfx:MontantTTC>1200</pdfx:MontantTTC>, or the same thing as pdfx:MontantTTC="1200".
 _XML_VALUE_RE = re.compile(r"<(?:[\w-]{1,40}:)?([\w.-]{1,60})(?:\s[^<>]{0,200})?>([^<]{1,40})</")
 _XML_ATTRIBUTE_RE = re.compile(r"\s(?:[\w-]{1,40}:)?([\w.-]{1,60})=[\"']([^\"'<]{1,40})[\"']")
@@ -254,16 +254,19 @@ def _earlier_titles(doc: fitz.Document, objects: list[str]) -> Iterator[str]:
 def _other_invoices(title: str, printed: set[str]) -> list[str]:
     """Numbers of the title written like the invoice number of the page.
 
+    The title is often the name of a file.
+
     Example:
-        >>> _other_invoices("Facture FA-2026-0987 (3 pages)", {"FA-2026-1042"})
+        >>> _other_invoices("Microsoft Word - Facture_FA-2026-0987.docx", {"FA-2026-1042"})
         ['FA-2026-0987']
     """
-    def shape(number: str) -> str:
-        return re.sub(r"[A-Za-z]", "A", re.sub(r"\d", "9", number))
-
-    shapes = {shape(number) for number in printed}
-    return [word for word in _WORD_RE.findall(title)
-            if shape(word) in shapes and not _SCAN_DATE_RE.fullmatch(word)]
+    shapes = {re.sub(r"[A-Za-z]", "A", re.sub(r"\d", "9", number)) for number in printed}
+    found = []
+    for shape in shapes:
+        same = re.escape(shape).replace("A", "[A-Za-z]").replace("9", r"\d")
+        # A whole number: "1042" is neither in "21042" nor in "1042-3".
+        found += re.findall(rf"(?<![A-Za-z0-9])(?<!\d[-/.]){same}(?![A-Za-z0-9]|[-/.]\d)", title)
+    return [number for number in found if not _YEAR_OR_DAY_RE.fullmatch(number)]
 
 
 def _contradictions(doc: fitz.Document, path: str) -> Iterator[tuple[str, str | None]]:
