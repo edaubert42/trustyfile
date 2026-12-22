@@ -76,24 +76,50 @@ def _reachable(objects: list[str], trailer: str) -> set[int]:
     return seen
 
 
+def _cut_numbers(before: list[str], opcodes: list[tuple]) -> list[tuple]:
+    """The same opcodes, a number that lost its first digits read as replaced.
+
+    "1 200,00" is two words: without its "1" it is another value, not a text
+    that was only removed.
+
+    Example:
+        >>> _cut_numbers(["1", "200,00"], [("delete", 0, 1, 0, 0), ("equal", 1, 2, 0, 1)])
+        [('replace', 0, 2, 0, 1), ('equal', 1, 2, 0, 1)]
+    """
+    found = []
+    for kind, a, b, c, d in opcodes:
+        if (kind == "delete" and b < len(before) and re.fullmatch(r"\d{1,3}", before[b - 1])
+                and re.match(r"\d{3}(?!\d)", before[b])):
+            # The word after a deletion is a common one: take it in on both sides.
+            kind, b, d = "replace", b + 1, d + 1
+        found.append((kind, a, b, c, d))
+    return found
+
+
 def _grouped(opcodes: list[tuple]) -> list[list[int]]:
     """The pieces that changed, those one common word apart read as one.
 
-    An IBAN is several words, and two IBANs can share one of them.
+    An IBAN is several words, and two IBANs can share one of them. A piece where
+    words were only removed says no other value: left out.
 
     Example:
         >>> _grouped([("replace", 0, 1, 0, 1), ("equal", 1, 2, 1, 2), ("replace", 2, 5, 2, 5)])
         [[0, 5, 0, 5]]
+        >>> _grouped([("equal", 0, 4, 0, 4), ("delete", 4, 6, 4, 4)])
+        []
     """
     found: list[list[int]] = []
+    only_removed: list[bool] = []  # one per piece of `found`
     for kind, a, b, c, d in opcodes:
         if kind == "equal":
             continue
         if found and a - found[-1][1] <= 1:
             found[-1][1], found[-1][3] = b, d
+            only_removed[-1] = only_removed[-1] and kind == "delete"
         else:
             found.append([a, b, c, d])
-    return found
+            only_removed.append(kind == "delete")
+    return [piece for piece, removed in zip(found, only_removed) if not removed]
 
 
 def _is_name(words: list[str]) -> bool:
@@ -137,7 +163,7 @@ def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[di
             continue
         best, found = match.ratio(), []
         renamed = _renamed(before, [w[4] for w in words], match.get_opcodes())
-        for a, b, c, d in _grouped(match.get_opcodes()):
+        for a, b, c, d in _grouped(_cut_numbers(before, match.get_opcodes())):
             was, now = " ".join(before[a:b]), " ".join(w[4] for w in words[c:d])
             # Text only added (a page number), a blank to fill in, letters whose
             # font is gone, or the same letters cut into other words.
@@ -224,6 +250,10 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
     Args:
         doc: a copy opened for this, its pages are rewritten.
         revised: the file has normal revisions, which leave contents behind.
+
+    Returns:
+        (pages, templates, contents). A content is a list of readings, one per
+        page it was put on: its fonts are those of its page, which is not known.
     """
     pages, templates, contents = [], [], []
     shown = [doc.page_xref(number) for number in range(len(doc))]
@@ -254,12 +284,11 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
                  if body and xref not in known and "/Subtype" not in body
                  and doc.xref_is_stream(xref) and _writes_text(doc.xref_stream(xref))]
         for xref in loose[:MAX_LEFTOVERS]:
-            # Its fonts are those of its page: which one is not known.
-            contents += [read(n, Contents=f"{xref} 0 R") for n in range(min(len(shown), 5))]
+            contents.append([read(n, Contents=f"{xref} 0 R") for n in range(min(len(shown), 5))])
     for number, xref, content in _other_contents(doc, raw):
         now = doc.xref_stream(xref)
         doc.update_stream(xref, content)
-        contents.append(doc[number].get_text("words"))
+        contents.append([doc[number].get_text("words")])
         doc.update_stream(xref, now)
     return pages, templates, contents
 
@@ -314,7 +343,8 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
     Returns:
         At most one flag of each code, all critical:
           STRUCT_OTHER_PAGE_VERSION    the same page with other values
-          STRUCT_HIDDEN_PAGE           a page with its own text, no longer listed
+          STRUCT_HIDDEN_PAGE           a page with its own text, no longer listed,
+                                       or the page of someone else
           STRUCT_ATTACHED_OTHER_VERSION  the attached PDF has the same document
                                        number and other values
     """
@@ -338,12 +368,17 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
         versions = [] if batch else [found for _, _, found, renamed in compared if not renamed]
         versions += [found for _, found, renamed in (_changes(words, shown) for words in templates)
                      if not renamed]
-        versions += [_changes(words, shown)[1] for words in contents if len(words) >= MIN_WORDS]
+        # Of the readings of one content, the closest to a shown page has its fonts.
+        drawn = [max(((words, *_changes(words, shown)) for words in readings), key=lambda read: read[1])
+                 for readings in contents]
+        drawn = [read for read in drawn if len(read[0]) >= MIN_WORDS]
+        versions += [found for _, _, found, renamed in drawn if not renamed]
         changes = next((found for found in versions if found), None)
         if changes:
             flags.append(_flag("STRUCT_OTHER_PAGE_VERSION",
                                "The file still holds another version of the page, with other values", changes))
         hidden = [words for words, ratio, _, renamed in compared if batch or renamed or not ratio]
+        hidden += [words for words, _, _, renamed in drawn if renamed]
         if hidden:
             flags.append(Flag(
                 severity="critical", code="STRUCT_HIDDEN_PAGE",
