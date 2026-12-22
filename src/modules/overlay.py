@@ -7,6 +7,7 @@ phase2-overlay-detector-design.md. Geometry alone is SOFT (heuristic); it
 escalates to HARD only with a tampering-provenance corroborator.
 """
 import difflib
+import itertools
 import logging
 import re
 import statistics
@@ -742,38 +743,50 @@ def _rows_by_height(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, li
     return stable, differing
 
 
-def _most_similar_pairs(old_rows: list[dict], new_rows: list[dict]) -> list[tuple[dict, dict]]:
-    """Pair the rows one to one, the most similar first; rows left over get no pair.
+def _same_layout(stable: int, old_rows: list[dict]) -> bool:
+    """Reflow guard: enough rows are unchanged for the others to be compared."""
+    return stable >= MIN_STABLE_ROWS and stable >= MIN_STABLE_FRACTION * len(old_rows)
 
-    A new row is used only once: a removed line must not be read as the old
-    value of its neighbour.
+
+def _replaced_pairs(old_block: list[dict], new_block: list[dict],
+                    old_rows: list[dict], new_rows: list[dict]) -> list[tuple[dict, dict]]:
+    """Pair, one to one, the rows of a changed block where a value was replaced.
+
+    Only a pair that reports a value counts: otherwise a line that was removed
+    or that moved could take the new row, and hide the value really replaced.
+    In order when that explains the whole block, else the most similar first.
 
     Example:
-        old ["450,00", "1 200,00"], new ["1 300,00"] -> [("1 200,00", "1 300,00")]
+        old ["200,00", "1 200,00"], new ["9 200,00"] -> [("1 200,00", "9 200,00")]
+        ("200,00" is still inside "9 200,00": that pair reports nothing)
     """
-    def likeness(pair: tuple[int, int]) -> float:
-        old, new = old_rows[pair[0]], new_rows[pair[1]]
+    def reports_a_value(pair: tuple[dict, dict]) -> bool:
+        return any(_is_value_change(old_text, new_text)
+                   for old_text, new_text, _ in _row_changes(*pair, old_rows, new_rows))
+
+    def likeness(pair: tuple[dict, dict]) -> float:
+        old, new = pair
         return difflib.SequenceMatcher(a="".join(old["toks"]), b="".join(new["toks"]),
                                        autojunk=False).ratio()
 
-    candidates = [(i, j) for i in range(len(old_rows)) for j in range(len(new_rows))]
-    used_old, used_new, pairs = set(), set(), []
-    for i, j in sorted(candidates, key=likeness, reverse=True):
-        if i not in used_old and j not in used_new:
-            used_old.add(i)
-            used_new.add(j)
-            pairs.append((i, j))
-    return [(old_rows[i], new_rows[j]) for i, j in sorted(pairs)]   # back in page order
+    in_order = list(zip(old_block, new_block))
+    if len(old_block) == len(new_block) and all(map(reports_a_value, in_order)):
+        return in_order
+
+    pairs: list[tuple[dict, dict]] = []
+    for old, new in sorted(itertools.product(old_block, new_block), key=likeness, reverse=True):
+        unused = all(old is not o and new is not n for o, n in pairs)
+        if unused and reports_a_value((old, new)):
+            pairs.append((old, new))
+    return sorted(pairs, key=lambda pair: pair[0]["cy"])           # back in page order
 
 
 def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, list]:
     """Same as _rows_by_height, for a page that moved: pair the rows by their order.
 
     The rows are aligned like the lines of two text files, spaces ignored.
-    Rows that differ are still paired one to one, so a change never spans two
-    lines: in order when both sides have as many, else the most similar first
-    (_most_similar_pairs), so that an added or removed line does not shift
-    the pairing.
+    Rows that differ are still paired one to one (_replaced_pairs), so a change
+    never spans two lines.
 
     Example:
         old ["Total : 1 200,00", "IBAN : FR76...", "Merci"], new the same 4 pt
@@ -782,16 +795,16 @@ def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, lis
     def text(row: dict) -> str:
         return "".join(row["toks"])
 
-    matcher = difflib.SequenceMatcher(a=[text(r) for r in old_rows],
-                                      b=[text(r) for r in new_rows], autojunk=False)
-    stable, differing = 0, []
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == "equal":
-            stable += i2 - i1
-        elif tag == "replace" and i2 - i1 == j2 - j1:
-            differing.extend(zip(old_rows[i1:i2], new_rows[j1:j2]))
-        elif tag == "replace":
-            differing.extend(_most_similar_pairs(old_rows[i1:i2], new_rows[j1:j2]))
+    opcodes = difflib.SequenceMatcher(a=[text(r) for r in old_rows],
+                                      b=[text(r) for r in new_rows],
+                                      autojunk=False).get_opcodes()
+    stable = sum(i2 - i1 for tag, i1, i2, _, _ in opcodes if tag == "equal")
+    differing: list[tuple[dict, dict]] = []
+    if _same_layout(stable, old_rows):    # pairing every row of a rewritten page takes seconds
+        for tag, i1, i2, j1, j2 in opcodes:
+            if tag == "replace":
+                differing.extend(_replaced_pairs(old_rows[i1:i2], new_rows[j1:j2],
+                                                 old_rows, new_rows))
     return stable, differing
 
 
@@ -866,6 +879,22 @@ def _survives_elsewhere(old_words: list[tuple], old_rows: list[dict],
     if not toks:
         return True                         # nothing meaningful was removed
     return _count_runs(toks, new_rows) >= _count_runs(toks, old_rows)
+
+
+def _row_changes(old_row: dict, new_row: dict, old_rows: list[dict],
+                 new_rows: list[dict]) -> list[tuple[str, str, tuple]]:
+    """(old text, new text, bbox) of each text of a row that was replaced or removed.
+
+    Left out: placeholders ("0,00", "XXX": a template filled in, not tampering)
+    and text that only moved to another row (_survives_elsewhere).
+    """
+    changes = []
+    for old_ws, new_ws in _changed_segments(old_row, new_row):
+        old_text = _words_text(old_ws)
+        if is_placeholder(old_text) or _survives_elsewhere(old_ws, old_rows, new_rows):
+            continue
+        changes.append((old_text, _words_text(new_ws), _words_bbox(new_ws, old_ws)))
+    return changes
 
 
 def _words_text(words: list[tuple]) -> str:
@@ -973,9 +1002,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
       3. Reflow guard: if fewer than MIN_STABLE_ROWS / MIN_STABLE_FRACTION of
          the old rows are stable, the page was re-laid-out, not edited —
          report nothing rather than guess.
-      4. In each non-stable row, find the replaced/deleted words
-         (_changed_segments), drop those that merely moved (_survives_elsewhere)
-         or were placeholders ("0,00", "XXX" — template fill, not tampering).
+      4. In each non-stable row, find the replaced/deleted words, without those
+         that merely moved or were placeholders (_row_changes).
       5. Value changes (amount, date) -> one critical flag each
          (_revision_value_flag, HARD with C2). Everything else -> one SOFT
          OVERLAY_REVISION_TEXT_CHANGED for the page.
@@ -995,16 +1023,10 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     text_changes: list[dict] = []
     for pair_rows in (_rows_by_height, _rows_by_order):
         stable, differing = pair_rows(old_rows, new_rows)
-        if stable < MIN_STABLE_ROWS or stable < MIN_STABLE_FRACTION * len(old_rows):
+        if not _same_layout(stable, old_rows):
             continue                      # reflowed page: a row diff would be noise
         for old_row, new_row in differing:
-            for old_ws, new_ws in _changed_segments(old_row, new_row):
-                old_text, new_text = _words_text(old_ws), _words_text(new_ws)
-                if is_placeholder(old_text):
-                    continue              # "0,00" / "XXX" filled in = template, not tamper
-                if _survives_elsewhere(old_ws, old_rows, new_rows):
-                    continue              # moved down/up a row, not removed
-                bbox = _words_bbox(new_ws, old_ws)
+            for old_text, new_text, bbox in _row_changes(old_row, new_row, old_rows, new_rows):
                 if _is_value_change(old_text, new_text):
                     flags.append(_revision_value_flag(
                         old_text, new_text, page_num, confirmed, bbox))
