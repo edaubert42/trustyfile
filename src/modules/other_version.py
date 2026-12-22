@@ -18,7 +18,9 @@ import zipfile
 import zlib
 from bisect import bisect
 from collections import Counter
+from collections.abc import Callable
 from difflib import SequenceMatcher
+from functools import partial
 
 import fitz
 
@@ -94,17 +96,39 @@ def _grouped(opcodes: list[tuple]) -> list[list[int]]:
     return found
 
 
-def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[dict]]:
+def _is_name(words: list[str]) -> bool:
+    """Every word is a capitalised word without a digit.
+
+    Example:
+        >>> _is_name(["Camille", "DUPRE-MOREL"]), _is_name(["1", "200,00"])
+        (True, False)
+    """
+    return bool(words) and all(
+        word[0].isupper() and re.sub(r"[-'’.]", "", word).isalpha() for word in words)
+
+
+def _renamed(before: list[str], now: list[str], opcodes: list[tuple]) -> bool:
+    """A name stands where another name was: the page of someone else.
+
+    Read piece by piece, before _grouped joins a name to the number next to it.
+    A bank code is written like a name, and changes with a swapped IBAN.
+    """
+    return any(kind == "replace" and _is_name(before[a:b]) and _is_name(now[c:d])
+               and not {"BIC", "SWIFT"} & set(before[max(0, a - 2):a])
+               for kind, a, b, c, d in opcodes)
+
+
+def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[dict], bool]:
     """How close `old` is to the closest shown page, and what differs there.
 
     Args:
         old, shown: words as get_text("words") gives them, `shown` per page.
 
     Returns:
-        (share of common words, [{"page", "bbox", "old", "new"}, ...]), or (0, [])
-        when no shown page is the same one.
+        (share of common words, [{"page", "bbox", "old", "new"}, ...], a name
+        differs), or (0, [], False) when no shown page is the same one.
     """
-    best, found = 0.0, []
+    best, found, renamed = 0.0, [], False
     before = [w[4] for w in old[:MAX_WORDS]]
     for number, words in enumerate(shown):
         words = words[:MAX_WORDS]
@@ -112,6 +136,7 @@ def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[di
         if match.quick_ratio() < SAME_PAGE_MIN or match.ratio() < max(SAME_PAGE_MIN, best):
             continue
         best, found = match.ratio(), []
+        renamed = _renamed(before, [w[4] for w in words], match.get_opcodes())
         for a, b, c, d in _grouped(match.get_opcodes()):
             was, now = " ".join(before[a:b]), " ".join(w[4] for w in words[c:d])
             # Text only added (a page number), a blank to fill in, letters whose
@@ -123,7 +148,7 @@ def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[di
             for word in words[c:d] or words[max(0, c - 1):c + 1]:
                 box |= fitz.Rect(word[:4])
             found.append({"page": number, "bbox": tuple(box), "old": was, "new": now})
-    return best, found
+    return best, found, renamed
 
 
 def _other_contents(doc: fitz.Document, raw: bytes) -> list[tuple[int, int, bytes]]:
@@ -164,14 +189,43 @@ def _other_contents(doc: fitz.Document, raw: bytes) -> list[tuple[int, int, byte
     return found[:MAX_LEFTOVERS]
 
 
-def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool) -> tuple[list, list]:
-    """Words of the pages and of the contents that the file holds and no reader shows.
+def _named_templates(doc: fitz.Document, objects: list[str]) -> set[int]:
+    """Object numbers of the pages a form keeps by name, to add them on demand."""
+    value = doc.xref_get_key(doc.pdf_catalog(), "Names/Templates")[1]
+    todo = [int(n) for n in _REF_RE.findall(value)]
+    seen: set[int] = set()
+    while todo:
+        xref = todo.pop()
+        if xref not in seen and 0 < xref < len(objects):
+            seen.add(xref)
+            if not _PAGE_RE.search(objects[xref]):  # a node of the name tree
+                todo += [int(n) for n in _REF_RE.findall(objects[xref])]
+    return {xref for xref in seen if _PAGE_RE.search(objects[xref])}
+
+
+def _listed_before(raw: bytes) -> set[int]:
+    """Page objects that an earlier revision of the file listed."""
+    found: set[int] = set()
+    ends = [match.end() for match in re.finditer(b"%%EOF", raw)][:-1]
+    for end in ends[-MAX_LEFTOVERS:]:
+        try:
+            with fitz.open(stream=raw[:end], filetype="pdf") as earlier:
+                found.update(earlier.page_xref(number) for number in range(len(earlier)))
+        except Exception as error:  # the first part of a linearized file, for one
+            logger.info("Unreadable earlier revision: %s", error)
+    return found
+
+
+def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool) -> tuple[list, list, list]:
+    """Words of the pages, named templates and contents that no reader shows.
+
+    A page listed by an earlier revision was removed by a normal save: left out.
 
     Args:
         doc: a copy opened for this, its pages are rewritten.
         revised: the file has normal revisions, which leave contents behind.
     """
-    pages, contents = [], []
+    pages, templates, contents = [], [], []
     shown = [doc.page_xref(number) for number in range(len(doc))]
     reachable = _reachable(objects, doc.xref_object(-1, compressed=True))
 
@@ -186,10 +240,13 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
         return words
 
     unlisted = [xref for xref, body in enumerate(objects)
-                if _PAGE_RE.search(body) and xref not in shown][:MAX_LEFTOVERS]
-    for xref in unlisted:
+                if _PAGE_RE.search(body) and xref not in shown]
+    named = _named_templates(doc, objects)
+    removed = _listed_before(raw) if revised else set()
+    for xref in [xref for xref in unlisted if xref not in removed][:MAX_LEFTOVERS]:
         keys = {key: doc.xref_get_key(xref, key) for key in ("Contents", "Resources")}
-        pages.append(read(0, **{k: v[1] for k, v in keys.items() if v[0] != "null"}))
+        (templates if xref in named else pages).append(
+            read(0, **{k: v[1] for k, v in keys.items() if v[0] != "null"}))
     if not revised:
         # What an unlisted page draws was read with it.
         known = _reachable(objects, " ".join(objects[xref] for xref in unlisted)) | reachable
@@ -204,23 +261,40 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
         doc.update_stream(xref, content)
         contents.append(doc[number].get_text("words"))
         doc.update_stream(xref, now)
-    return pages, contents
+    return pages, templates, contents
+
+
+def _readable(reads: list[Callable[[], bytes | None]]) -> list[bytes]:
+    """What can be read: one broken attachment must not hide the others."""
+    found = []
+    for read in reads:
+        try:
+            found.append(read() or b"")
+        except Exception as error:  # zipfile and MuPDF raise many kinds
+            logger.info("Unreadable attachment: %s", error)
+    return found
 
 
 def _attached_pdfs(doc: fitz.Document, raw: bytes, objects: list[str]) -> list[bytes]:
     """PDFs attached to the file, listed or not, or in a ZIP glued to its end."""
-    found = [doc.embfile_get(i) for i in range(doc.embfile_count())]
+    reads = []
+    try:
+        reads += [partial(doc.embfile_get, i) for i in range(doc.embfile_count())]
+    except Exception as error:  # a broken list of attachments
+        logger.info("Unreadable list of attachments: %s", error)
     for xref, body in enumerate(objects):
         if "/EF" in body:
             kind, value = doc.xref_get_key(xref, "EF/F")
             if kind == "xref":
-                found.append(doc.xref_stream(int(value.split()[0])) or b"")
+                reads.append(partial(doc.xref_stream, int(value.split()[0])))
+    found = _readable(reads)
     if raw.rfind(b"PK\x05\x06") > raw.rfind(b"%%EOF"):
         try:
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                found += [archive.read(item) for item in archive.infolist()[:MAX_LEFTOVERS]
-                          if item.file_size < MAX_ATTACHMENT_BYTES and not item.flag_bits & 1]
-        except (zipfile.BadZipFile, NotImplementedError, zlib.error) as error:
+                found += _readable([partial(archive.read, item)
+                                    for item in archive.infolist()[:MAX_LEFTOVERS]
+                                    if item.file_size < MAX_ATTACHMENT_BYTES and not item.flag_bits & 1])
+        except (zipfile.BadZipFile, NotImplementedError) as error:
             logger.info("Unreadable ZIP at the end of the file: %s", error)
     return [data for data in dict.fromkeys(found) if data[:1024].lstrip().startswith(b"%PDF")]
 
@@ -255,16 +329,21 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
             objects = _objects(doc)
             attached = _attached_pdfs(doc, raw, objects)
             text = "\n".join(doc[n].get_text() for n in range(len(shown))) if attached else ""
-            pages, contents = _leftovers(doc, raw, objects, revised)
+            pages, templates, contents = _leftovers(doc, raw, objects, revised)
 
         pages = [words for words in pages if len(words) >= MIN_WORDS]
         batch = len(pages) > MAX_EARLIER_PAGES
-        changes = next((found for words in ([] if batch else pages) + contents
-                        if len(words) >= MIN_WORDS and (found := _changes(words, shown)[1])), None)
+        compared = [(words, *_changes(words, shown)) for words in pages]
+        # The page of someone else is not an earlier version of this one.
+        versions = [] if batch else [found for _, _, found, renamed in compared if not renamed]
+        versions += [found for _, found, renamed in (_changes(words, shown) for words in templates)
+                     if not renamed]
+        versions += [_changes(words, shown)[1] for words in contents if len(words) >= MIN_WORDS]
+        changes = next((found for found in versions if found), None)
         if changes:
             flags.append(_flag("STRUCT_OTHER_PAGE_VERSION",
                                "The file still holds another version of the page, with other values", changes))
-        hidden = [words for words in pages if batch or not _changes(words, shown)[0]]
+        hidden = [words for words, ratio, _, renamed in compared if batch or renamed or not ratio]
         if hidden:
             flags.append(Flag(
                 severity="critical", code="STRUCT_HIDDEN_PAGE",
@@ -273,12 +352,16 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
 
         reference = extract_invoice_reference(text)[0]
         for data in attached if reference else []:
-            with fitz.open(stream=data, filetype="pdf") as other:
-                if other.needs_pass or extract_invoice_reference(
-                        "\n".join(page.get_text() for page in other.pages(0, MAX_PAGES)))[0] != reference:
-                    continue
-                changes = next((found for page in other.pages(0, MAX_PAGES)
-                                if (found := _changes(page.get_text("words"), shown)[1])), None)
+            try:
+                with fitz.open(stream=data, filetype="pdf") as other:
+                    if other.needs_pass or extract_invoice_reference(
+                            "\n".join(page.get_text() for page in other.pages(0, MAX_PAGES)))[0] != reference:
+                        continue
+                    changes = next((found for page in other.pages(0, MAX_PAGES)
+                                    if (found := _changes(page.get_text("words"), shown)[1])), None)
+            except Exception as error:
+                logger.info("Unreadable attached PDF: %s", error)
+                continue
             if changes:
                 flags.append(_flag("STRUCT_ATTACHED_OTHER_VERSION",
                                    "The PDF attached to this one is the same document with other values", changes))
