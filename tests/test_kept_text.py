@@ -108,11 +108,12 @@ def _earlier(title, current="Facture"):
     (_xfa("<TotalTTC>1200.00</TotalTTC>", encoding="utf-16"), "form data", "Total TTC 1200.00"),
     (_xfa("<facture><total>780.00000000</total></facture>"), "form data", "total 780.00000000"),
     (_xfa("<NetAPayer>780.00</NetAPayer>", listed=False), "form data", "Net A Payer 780.00"),
+    (_xfa("<NetAPayer>780.00</NetAPayer><NetAPayer>780.00</NetAPayer>"), "form data", "Net A Payer 780.00"),
     (_earlier("Facture FA-2026-0987 - Dupont"), "earlier title", "Facture FA-2026-0987 - Dupont"),
 ], ids=["comment", "comment after an instruction", "comment on several lines", "comment in glyph numbers",
         "comment, digit removed", "comment, digit added",
         "screen reader, address", "screen reader, total", "property", "property with underscores",
-        "property in its own object", "XMP property", "XMP attribute", "CDATA", "UTF-16", "form data", "form data in one stream", "earlier title"])
+        "property in its own object", "XMP property", "XMP attribute", "CDATA", "UTF-16", "form data", "form data in one stream", "repeated field, unprinted total", "earlier title"])
 def test_other_text_is_found(tmp_path, change, place, text):
     assert _found(_file(tmp_path, change)) == [(place, text)]
 
@@ -163,6 +164,14 @@ DEPOSIT = LINES[:4] + ["Acompte verse : 1 200,00 EUR", "Net a payer : 1 200,00 E
 ], ids=["deposit, table", "deposit, TTC alone", "deposit, no cents", "Swiss amount", "credit note", "German amount"])
 def test_total_printed_another_way(tmp_path, lines, value):
     assert _found(_file(tmp_path, _property("MontantTTC", value), lines)) == []
+
+
+@pytest.mark.parametrize("amounts", [("1 800,00", "600,00"), ("1 200,00", "1 200,00")],
+                         ids=["different lines", "equal lines"])
+def test_line_fields_named_like_the_total(tmp_path, amounts):
+    lines = LINES[:4] + [f"Prestation {amount} EUR" for amount in amounts] + LINES[5:]
+    fields = "".join(f"<ligne><MontantTTC>{amount}</MontantTTC></ligne>" for amount in amounts)
+    assert _found(_file(tmp_path, _xfa(fields), lines)) == []
 
 
 def test_scan_date_is_not_an_invoice_number(tmp_path):
