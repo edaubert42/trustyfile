@@ -1,7 +1,7 @@
 /* trustyfile — stylesheet of the results page (/r/<token>, /demo), linked
    from that page only, after app.css whose theme tokens it uses.
 
-   1. Preview: the page image, the before/after bar, the page selector.
+   1. Preview: the page image, the before/after bar.
    2. Layout: the file and its actions, the score card and the reasons beside
       the preview, then history | properties, then the checks.
    3. Print: the page IS the report (app.css turns the tokens light). */
@@ -46,23 +46,6 @@
     box-shadow: 0 4px 14px -4px var(--shadow);
 }
 .tf-ba-range:focus-visible + .tf-ba-bar .tf-ba-handle { outline: 2px solid var(--text); outline-offset: 3px; }
-
-/* Page selector above the preview. */
-.tf-select { position: relative; }
-.tf-select select {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
-    height: 2.5rem;
-    padding: 0 2.5rem 0 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238794a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 0.75rem center/14px no-repeat;
-    color: var(--text);
-    font-size: 14px;
-    cursor: pointer;
-}
-.tf-select select:focus { outline: none; border-color: var(--accent); }
 
 /* ---- 2. Layout ----------------------------------------------------------
    One column of 1160px: the file and its actions, the score card and the
@@ -311,7 +294,7 @@
 
 /* ---- 3. Print ----------------------------------------------------------- */
 @media print {
-    .tf-actions, .tf-feedback, .tf-select, .tf-back, .tf-caveat, .tf-fold-chev,
+    .tf-actions, .tf-feedback, .tf-back, .tf-caveat, .tf-fold-chev,
     .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
         display: none !important;
     }
