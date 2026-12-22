@@ -12,13 +12,17 @@
                       data-max-bytes="{{ max_bytes }}">
                     <input type="hidden" name="lang" value="{{ lang }}">
                     {# Optional, and above the drop zone: dropping a file sends the form at once. #}
-                    <fieldset class="tf-types">
-                        <legend class="tf-kicker">{{ t('doctype_pick_label') }}</legend>
-                        <label class="tf-type"><input type="radio" name="document_type" value="" checked><span>{{ t('doctype_pick_auto') }}</span></label>
+                    <div class="tf-type">
+                        <label class="tf-kicker" for="tf-type">{{ t('doctype_pick_label') }}</label>
+                        <div class="tf-select">
+                            <select id="tf-type" name="document_type">
+                                <option value="">{{ t('doctype_pick_auto') }}</option>
 {% for type in declarable_types %}
-                        <label class="tf-type"><input type="radio" name="document_type" value="{{ type }}"><span>{{ t('doctype_chip_' ~ type) }}</span></label>
+                                <option value="{{ type }}">{{ t('doctype_pick_' ~ type) }}</option>
 {% endfor %}
-                    </fieldset>
+                            </select>
+                        </div>
+                    </div>
                     <div class="tf-dropzone" id="tf-dropzone">
                         <span class="tf-dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
                         <span class="tf-dz-text">{{ t('drop_pdf_here') }}</span>

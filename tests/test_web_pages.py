@@ -630,11 +630,12 @@ def test_landing_lists_the_guides_and_tools_it_is_given(client, monkeypatch):
 
 def test_landing_offers_the_document_type_picker(client):
     page = client.get("/?lang=fr").text
-    # Chips: one radio per declarable type, automatic detection checked.
-    assert '<input type="radio" name="document_type" value="" checked><span>Auto</span>' in page
-    assert '<input type="radio" name="document_type" value="payslip"><span>Fiche de paie</span>' in page
-    assert page.count('name="document_type"') == 1 + len(web_app.DECLARABLE_TYPES)
-    assert 'value="scientific"' not in page
+    # A dropdown: automatic detection first, so it is the default, then one
+    # option per declarable type.
+    picker = page.split('name="document_type"')[1].split("</select>")[0]
+    assert re.findall(r'value="(\w*)"', picker) == ["", *web_app.DECLARABLE_TYPES]
+    assert '<option value="">Détection automatique</option>' in picker
+    assert '<option value="payslip">Fiche de paie</option>' in picker
 
 
 def _upload_as(client, document_type: str):

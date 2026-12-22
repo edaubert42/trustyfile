@@ -8,7 +8,7 @@
    The rest still reproduces the Streamlit look the site started with:
      1. Base: the browser defaults Streamlit set (margins, sizes).
      2. Layout: page padding, stacks and columns, sized like Streamlit's.
-     3. Widgets: buttons, the loading splash, the batch page exports.
+     3. Widgets: buttons, dropdown, the loading splash, the batch page exports.
    A page with its own look has its own stylesheet, linked from that page
    only: landing.css, pricing.css, results.css. A class is styled in one
    stylesheet, never two (tests/test_css_ownership.py).
@@ -249,6 +249,26 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     cursor: pointer;
 }
 .tf-download a:hover { color: #ccc; border-color: #4a90e2; }
+
+/* Dropdown: the document type (landing), the page above the preview (results). */
+.tf-select { position: relative; }
+.tf-select select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 2.5rem 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238794a8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 0.75rem center/14px no-repeat;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+.tf-select select:focus { outline: none; border-color: var(--accent); }
+/* Under 16px, an iPhone zooms the page in when the dropdown takes the focus. */
+@media (max-width: 640px) { .tf-select select { font-size: 16px; } }
+@media print { .tf-select { display: none; } }
 
 /* ---- Print / "Save as PDF" ----------------------------------------------
    The results page IS the report. This turns the dark UI into a

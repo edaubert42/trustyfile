@@ -382,7 +382,7 @@ def _has_invoice_identity(text: str) -> bool:
 # Issued genres only: these get the strict rules (scoring.ISSUED_DOCUMENT_TYPES),
 # so declaring one never buys the leniency of "scientific", "technical" or
 # "legal_notice", which a forger would pick if offered. The order is the one
-# of the upload form's chips.
+# of the upload form's dropdown.
 DECLARABLE_TYPES: tuple[DocumentType, ...] = (
     "invoice", "payslip", "tax_document", "identity", "attestation", "bank_statement",
 )
