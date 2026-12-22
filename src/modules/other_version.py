@@ -11,6 +11,7 @@ Normal revisions are not looked at here: overlay.py compares them.
 Measured on 228 honest documents, 2026-12-22: no flag.
 """
 
+import calendar
 import io
 import logging
 import re
@@ -25,7 +26,7 @@ from functools import partial
 import fitz
 
 from src.models import Flag
-from src.modules.content import extract_invoice_reference
+from src.modules.content import FRENCH_MONTHS, extract_invoice_reference
 from src.modules.span_conflict import is_placeholder
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,16 @@ MAX_ATTACHMENT_BYTES = 20_000_000
 
 # Bounded: a signature is one run of thousands of digits, read again from each one.
 _REF_RE = re.compile(r"(?<!\d)(\d{1,8}) \d{1,5} R\b")
+_MONTHS = "|".join(sorted(map(re.escape, [*FRENCH_MONTHS, *calendar.month_name[1:]]), key=len, reverse=True))
+# 12/05/2026, 2026-05-12, 05/2026, 12 mai 2026, May 12, 2026, mai 2026. A year alone is
+# not one: a group of an IBAN looks the same.
+_DATE_RE = re.compile(
+    r"(?<![\d./-])(?:\d{1,4}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}/(?:19|20)\d\d)(?![./-]?\d)"
+    rf"|\b(?:\d{{1,2}}(?:er)? )?(?:{_MONTHS}) (?:\d{{1,2}}, )?(?:19|20)\d\d\b", re.IGNORECASE)
 _PAGE_RE = re.compile(r"/Type\s*/(?:Page|Template)\b")
+# One object with two contents: readers follow the second one.
+_TWO_CONTENTS_RE = re.compile(
+    rb"/Contents[\s\[]*(\d{1,8})\s+\d{1,5}\s+R(?:(?!endobj).){0,2000}?/Contents\b", re.DOTALL)
 _OBJ_RE = re.compile(rb"(?<!\d)(\d{1,8})\s+\d{1,5}\s+$")
 _STREAM_RE = re.compile(rb"stream\r?\n(.*?)\r?\n?endstream", re.S)
 
@@ -76,21 +86,29 @@ def _reachable(objects: list[str], trailer: str) -> set[int]:
     return seen
 
 
-def _cut_numbers(before: list[str], opcodes: list[tuple]) -> list[tuple]:
-    """The same opcodes, a number that lost its first digits read as replaced.
+def _cut_numbers(old: list[tuple], new: list[tuple], opcodes: list[tuple]) -> list[tuple]:
+    """The same opcodes, a number that lost or gained its first digits read as replaced.
 
-    "1 200,00" is two words: without its "1" it is another value, not a text
-    that was only removed.
+    "1 200,00" is two words: with or without its "1" it is another value, not a
+    text that was only removed or added. A quantity in the column before is far
+    from the amount: not its first digits.
 
-    Example:
-        >>> _cut_numbers(["1", "200,00"], [("delete", 0, 1, 0, 0), ("equal", 1, 2, 0, 1)])
-        [('replace', 0, 2, 0, 1), ('equal', 1, 2, 0, 1)]
+    Args:
+        old, new: words as get_text("words") gives them.
+        opcodes: from SequenceMatcher, on the text of these words.
     """
+    def cut(words: list[tuple], start: int, end: int) -> bool:
+        """The words start..end finish with the first digits of the word that follows."""
+        if start == end or end == len(words):
+            return False
+        first, rest = words[end - 1], words[end]
+        return bool(re.fullmatch(r"\d{1,3}", first[4]) and re.match(r"\d{3}(?!\d)", rest[4])
+                    and 0 <= rest[0] - first[2] < (rest[3] - rest[1]) / 2)
+
     found = []
     for kind, a, b, c, d in opcodes:
-        if (kind == "delete" and b < len(before) and re.fullmatch(r"\d{1,3}", before[b - 1])
-                and re.match(r"\d{3}(?!\d)", before[b])):
-            # The word after a deletion is a common one: take it in on both sides.
+        if kind == "delete" and cut(old, a, b) or kind == "insert" and cut(new, c, d):
+            # The word that follows is a common one: take it in on both sides.
             kind, b, d = "replace", b + 1, d + 1
         found.append((kind, a, b, c, d))
     return found
@@ -144,6 +162,21 @@ def _renamed(before: list[str], now: list[str], opcodes: list[tuple]) -> bool:
                for kind, a, b, c, d in opcodes)
 
 
+def _other_document(before: list[str], now: list[str], opcodes: list[tuple]) -> bool:
+    """The page of someone else, or another one of a series (invoices, payslips).
+
+    A name, the document number or a date stands where another one was.
+    """
+    if _renamed(before, now, opcodes):
+        return True
+    was, text = " ".join(before), " ".join(now)
+    numbers = extract_invoice_reference(was)[0], extract_invoice_reference(text)[0]
+    if all(numbers) and numbers[0] != numbers[1]:
+        return True
+    dates, others = ([match[0].lower() for match in _DATE_RE.finditer(t)] for t in (was, text))
+    return len(dates) == len(others) and dates != others
+
+
 def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[dict], bool]:
     """How close `old` is to the closest shown page, and what differs there.
 
@@ -151,19 +184,20 @@ def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[di
         old, shown: words as get_text("words") gives them, `shown` per page.
 
     Returns:
-        (share of common words, [{"page", "bbox", "old", "new"}, ...], a name
-        differs), or (0, [], False) when no shown page is the same one.
+        (share of common words, [{"page", "bbox", "old", "new"}, ...], it is
+        another document), or (0, [], False) when no shown page is the same one.
     """
-    best, found, renamed = 0.0, [], False
-    before = [w[4] for w in old[:MAX_WORDS]]
+    best, found, other = 0.0, [], False
+    old = old[:MAX_WORDS]
+    before = [w[4] for w in old]
     for number, words in enumerate(shown):
         words = words[:MAX_WORDS]
         match = SequenceMatcher(None, before, [w[4] for w in words], autojunk=False)
         if match.quick_ratio() < SAME_PAGE_MIN or match.ratio() < max(SAME_PAGE_MIN, best):
             continue
         best, found = match.ratio(), []
-        renamed = _renamed(before, [w[4] for w in words], match.get_opcodes())
-        for a, b, c, d in _grouped(_cut_numbers(before, match.get_opcodes())):
+        other = _other_document(before, [w[4] for w in words], match.get_opcodes())
+        for a, b, c, d in _grouped(_cut_numbers(old, words, match.get_opcodes())):
             was, now = " ".join(before[a:b]), " ".join(w[4] for w in words[c:d])
             # Text only added (a page number), a blank to fill in, letters whose
             # font is gone, or the same letters cut into other words.
@@ -174,7 +208,7 @@ def _changes(old: list[tuple], shown: list[list[tuple]]) -> tuple[float, list[di
             for word in words[c:d] or words[max(0, c - 1):c + 1]:
                 box |= fitz.Rect(word[:4])
             found.append({"page": number, "bbox": tuple(box), "old": was, "new": now})
-    return best, found, renamed
+    return best, found, other
 
 
 def _other_contents(doc: fitz.Document, raw: bytes) -> list[tuple[int, int, bytes]]:
@@ -252,8 +286,9 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
         revised: the file has normal revisions, which leave contents behind.
 
     Returns:
-        (pages, templates, contents). A content is a list of readings, one per
-        page it was put on: its fonts are those of its page, which is not known.
+        (pages, templates, contents). A content is (own, readings). `own`: a shown
+        page names it, by its number or by a second /Contents key. The others are
+        read on several pages: their fonts are those of their page, not known.
     """
     pages, templates, contents = [], [], []
     shown = [doc.page_xref(number) for number in range(len(doc))]
@@ -276,19 +311,22 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
     for xref in [xref for xref in unlisted if xref not in removed][:MAX_LEFTOVERS]:
         keys = {key: doc.xref_get_key(xref, key) for key in ("Contents", "Resources")}
         (templates if xref in named else pages).append(
-            read(0, **{k: v[1] for k, v in keys.items() if v[0] != "null"}))
+            # A blank page has no content: not the one of the page it is read on.
+            read(0, **{k: v[1] for k, v in keys.items() if k == "Contents" or v[0] != "null"}))
     if not revised:
         # What an unlisted page draws was read with it.
         known = _reachable(objects, " ".join(objects[xref] for xref in unlisted)) | reachable
         loose = [xref for xref, body in enumerate(objects)
                  if body and xref not in known and "/Subtype" not in body
                  and doc.xref_is_stream(xref) and _writes_text(doc.xref_stream(xref))]
+        named_first = {int(number) for number in _TWO_CONTENTS_RE.findall(raw)}
         for xref in loose[:MAX_LEFTOVERS]:
-            contents.append([read(n, Contents=f"{xref} 0 R") for n in range(min(len(shown), 5))])
+            contents.append((xref in named_first,
+                             [read(n, Contents=f"{xref} 0 R") for n in range(min(len(shown), 5))]))
     for number, xref, content in _other_contents(doc, raw):
         now = doc.xref_stream(xref)
         doc.update_stream(xref, content)
-        contents.append([doc[number].get_text("words")])
+        contents.append((True, [doc[number].get_text("words")]))
         doc.update_stream(xref, now)
     return pages, templates, contents
 
@@ -344,7 +382,7 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
         At most one flag of each code, all critical:
           STRUCT_OTHER_PAGE_VERSION    the same page with other values
           STRUCT_HIDDEN_PAGE           a page with its own text, no longer listed,
-                                       or the page of someone else
+                                       or the page of another document
           STRUCT_ATTACHED_OTHER_VERSION  the attached PDF has the same document
                                        number and other values
     """
@@ -359,26 +397,33 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
             objects = _objects(doc)
             attached = _attached_pdfs(doc, raw, objects)
             text = "\n".join(doc[n].get_text() for n in range(len(shown))) if attached else ""
+            # The objects of an attached file are not objects of this one. Not at
+            # the start: this file can be a revision of the one attached to it.
+            for data in attached:
+                raw = raw[:1] + raw[1:].replace(data, b" " * len(data))
             pages, templates, contents = _leftovers(doc, raw, objects, revised)
 
-        pages = [words for words in pages if len(words) >= MIN_WORDS]
-        batch = len(pages) > MAX_EARLIER_PAGES
-        compared = [(words, *_changes(words, shown)) for words in pages]
-        # The page of someone else is not an earlier version of this one.
-        versions = [] if batch else [found for _, _, found, renamed in compared if not renamed]
-        versions += [found for _, found, renamed in (_changes(words, shown) for words in templates)
-                     if not renamed]
+        compared = [(words, *_changes(words, shown)) for words in pages if len(words) >= MIN_WORDS]
+        # Another text, or other values: the copy of a shown page says nothing.
+        compared = [read for read in compared if read[2] or read[3] or not read[1]]
+        batch = len(compared) > MAX_EARLIER_PAGES
+        # The page of another document is not an earlier version of this one.
+        versions = [] if batch else [found for _, _, found, other in compared if not other]
+        versions += [found for _, found, other in (_changes(words, shown) for words in templates)
+                     if not other]
         # Of the readings of one content, the closest to a shown page has its fonts.
-        drawn = [max(((words, *_changes(words, shown)) for words in readings), key=lambda read: read[1])
-                 for readings in contents]
-        drawn = [read for read in drawn if len(read[0]) >= MIN_WORDS]
-        versions += [found for _, _, found, renamed in drawn if not renamed]
+        drawn = [(own, *max(((words, *_changes(words, shown)) for words in readings), key=lambda read: read[1]))
+                 for own, readings in contents]
+        # Its own page names it: an earlier version, whatever changed.
+        drawn = [(words, found, other and not own) for own, words, _, found, other in drawn
+                 if len(words) >= MIN_WORDS]
+        versions += [found for _, found, other in drawn if not other]
         changes = next((found for found in versions if found), None)
         if changes:
             flags.append(_flag("STRUCT_OTHER_PAGE_VERSION",
                                "The file still holds another version of the page, with other values", changes))
-        hidden = [words for words, ratio, _, renamed in compared if batch or renamed or not ratio]
-        hidden += [words for words, _, _, renamed in drawn if renamed]
+        hidden = [words for words, ratio, _, other in compared if batch or other or not ratio]
+        hidden += [words for words, _, other in drawn if other]
         if hidden:
             flags.append(Flag(
                 severity="critical", code="STRUCT_HIDDEN_PAGE",

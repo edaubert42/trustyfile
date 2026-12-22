@@ -98,9 +98,31 @@ def test_content_of_someone_else_is_not_an_earlier_version(tmp_path):
     """The name differs: a hidden page, counted once, not proof of modification."""
     page, other = (_lines() + [f"Attestation remise à {name} Matricule {n}"]
                    for n, name in enumerate(["Camille Durand", "Sacha Morel"]))
-    for data in (_loose(other, page, page), _defined_twice(3, "Modele Etudes", "Exemple Conseil")):
+    [flag] = _codes(tmp_path, _loose(other, page, page))
+    assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 1)
+
+
+def _two_contents(old_lines, lines) -> bytes:
+    """The page has two /Contents keys: readers follow the second one."""
+    doc = fitz.open(stream=_loose(old_lines, lines), filetype="pdf")
+    first = b"/Contents %d 0 R" % (doc.xref_length() - 1)
+    # Written over another key of the same length: the table of the file stays right.
+    spare = b"/Spare(" + b"x" * (len(first) - 8) + b")"
+    page = doc.page_xref(0)
+    doc.update_object(page, "<<" + spare.decode() + doc.xref_object(page, compressed=True)[2:])
+    data = doc.tobytes()
+    assert data.count(spare) == 1
+    return data.replace(spare, first)
+
+
+def test_name_changed_in_a_content_the_page_itself_names(tmp_path):
+    """Neither of the two contents can be the page of someone else."""
+    was, now = "Modele Etudes", "Exemple Conseil"
+    old = [line.replace(now, was) for line in _lines()]
+    for data in (_two_contents(old, _lines()), _defined_twice(3, was, now)):
         [flag] = _codes(tmp_path, data)
-        assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 1)
+        assert (flag.code, flag.details["old_value"], flag.details["new_value"]) == (
+            "STRUCT_OTHER_PAGE_VERSION", was, now)
 
 
 def test_text_only_removed_is_not_another_value(tmp_path):
@@ -266,3 +288,69 @@ def test_verdict_and_sentences(tmp_path):
         flag = next(f for m in result.modules for f in m.flags if "OTHER" in f.code and "VERSION" in f.code)
         for templates in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR):
             assert OLD in templates[flag.code](flag) and NEW in templates[flag.code](flag)
+
+
+def _cut_to_last(*pages) -> bytes:
+    """Every page is in the file, the last one alone is listed."""
+    doc = _document(*pages)
+    root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
+    doc.xref_set_key(root, "Kids", f"[{doc.page_xref(len(pages) - 1)} 0 R]")
+    doc.xref_set_key(root, "Count", "1")
+    return doc.tobytes()
+
+
+@pytest.mark.parametrize("old, new", [
+    ("Facture n° 2026-1042", "Facture n° 2026-1043"),
+    ("Date de la facture : 12/05/2026", "Date de la facture : 12/06/2026"),
+    ("Période : mai 2026", "Période : juin 2026"),
+    ("Période : mai 2026", "Période : mai 2027"),
+], ids=["number", "date", "month", "year"])
+def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new):
+    """Two invoices or payslips of one person, cut to one page: the amounts differ too."""
+    page = [*_lines()[:1], *_lines()[2 if "Facture" in old else 1:], old]
+    other = [line.replace("1 200,00", "1 350,00") for line in page[:-1]] + [new]
+    [flag] = _codes(tmp_path, _cut_to_last(other, page))
+    assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 1)
+
+
+def test_iban_group_that_looks_like_a_year_stays_a_value(tmp_path):
+    [flag] = _codes(tmp_path, _unlisted(_lines("FR76 2004 1010 0505 0001 3M02 606"),
+                                        shown=_lines("FR76 2023 1010 0505 0001 3M02 606")))
+    assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+
+
+@pytest.mark.parametrize("compress", [False, True])
+def test_earlier_invoice_attached_uncompressed_is_silent(tmp_path, compress):
+    """The objects of the attached file have the same numbers as those of this one."""
+    doc = _document(_lines())
+    stream, spec = doc.get_new_xref(), doc.get_new_xref()
+    doc.update_object(stream, "<</Type/EmbeddedFile>>")
+    doc.update_stream(stream, _pdf(_lines(NEW, number="2026-0998")), compress=compress)
+    doc.update_object(spec, f"<</Type/Filespec/F(avant.pdf)/EF<</F {stream} 0 R>>>>")
+    doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{spec} 0 R]")
+    assert _codes(tmp_path, doc.tobytes()) == []
+
+
+def test_number_with_digits_added_in_front_is_another_value(tmp_path):
+    old = [line.replace("1 200,00", "200,00") for line in _lines()]
+    [flag] = _codes(tmp_path, _unlisted(old, shown=_lines()))
+    assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+    assert (flag.details["old_value"], flag.details["new_value"]) == ("200,00", "1 200,00")
+
+
+def test_quantity_added_in_another_column_is_text_only_added(tmp_path):
+    old = [line.replace("1 200,00", "200,00") for line in _lines()]
+    page = [line.replace("200,00", "3          200,00") if "Total" in line else line for line in old]
+    assert _codes(tmp_path, _unlisted(old, shown=page)) == []
+
+
+def test_blank_pages_and_copies_are_not_hidden_pages(tmp_path):
+    assert _codes(tmp_path, _cut_to_last([], [], [], _lines())) == []
+    assert _codes(tmp_path, _cut_to_last(*[_lines()] * 4)) == []
+
+
+def test_many_versions_of_a_page_are_a_batch(tmp_path):
+    """Vouchers on one model, where neither a name nor a date nor a number tells them apart."""
+    pages = [_lines()[2:] + [f"Bon d'une valeur de {n}0,00 EUR"] for n in range(2, 6)]
+    [flag] = _codes(tmp_path, _cut_to_last(*pages))
+    assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 3)
