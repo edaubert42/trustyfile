@@ -209,6 +209,10 @@ def test_percentage_that_is_no_vat_rate(rows):
     assert check_rows([*HEAD, *rows]) is None
 
 
+def test_vat_added_to_an_exempt_invoice():
+    assert _code(vat="TVA 0 %   200,00") == RATE
+
+
 def test_rate_printed_on_the_lines_only():
     rows = [f"{item}   20 %" for item in ITEMS] + [NET, "TVA   400,00", "Total TTC   1 400,00"]
     assert check_rows([f"{HEAD[-1]}   TVA", *rows]).code == RATE
