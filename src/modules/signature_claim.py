@@ -34,7 +34,7 @@ _CHECKABLE = re.compile(
 # The sentence is a rule, or speaks of another document.
 _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
-    r"|merci|veuillez|v[ée]rifi(?:er|ez)|assurez|retourn\w*|please|ensure|return\w*|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
+    r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
 # What must stand before the claim for it to speak of THIS document: nothing, its title
 # ("Devis n° 1042 et annexes", "Le présent contrat", "Ceci est un document"), or a verb
@@ -48,10 +48,11 @@ _TITLE = (r"(?:document|contrat|avenant|bail|facture|devis|bulletin|attestation|
 _NAME = rf"(?:{_TITLE}|(?:d['’]|(?:de|du|des|of)\s+(?:la\s+)?)[\w'’-]+|et|and|n°|[\w/-]*\d[\w/-]*)"
 _THIS_DOCUMENT = re.compile(
     rf"(?:^\W*|\s(?-i:(?=[A-ZÀ-Ý])))(?:(?:ceci est une?|this is an?|cet?|cette|this|le pr[ée]sent|la pr[ée]sente)\s+)?"
-    rf"(?:{_NAME}\W+)*$"
+    rf"(?>{_NAME}\W+)*+$"          # never tried twice: the text can be hostile
     r"|^(?!\W*(?:une?|tou\w*|chaque|an?|any|every|all)\b).*\b"
-    r"(?:(?:est|sont|a [ée]t[ée]|ont [ée]t[ée]|is|are|was|were|has been|have been)(?:\s+(?:\w+ment|bien|duly))?"
-    r"|(?:a|ont|has|have)\s+\w+(?:,\s+\w+)*\s+(?:et|and))\s+$", re.I | re.S)
+    r"(?:est|sont|a|ont|[ée]t[ée]|is|are|was|were|has|have|been)(?:\s+(?:\w+ment|bien|duly))?"
+    r"(?:\s+\w+(?:,\s+\w+)*\s+(?:et|and))?\s+$", re.I | re.S)
+_REQUEST = re.compile(r"\b(?:merci|veuillez|v[ée]rifi(?:er|ez)|assurez|retourn\w*|please|ensure|return\w*)\b", re.I)
 _SIGNED_DOCUMENTS = re.compile(r"\w+\s+signed\s+(?-i:[a-z])+s\b", re.I)      # "electronically signed records"
 # The end of a sentence: not the dot of an initial ("A. Martin", "É. Martin"), nor
 # before a sentence about the certificate, which goes on with the claim.
@@ -82,7 +83,7 @@ def find_signature_claim(text: str) -> str | None:
         # One letter more, then removed: a new line is judged by its first letter.
         before = _START.split(text[max(0, claim.start() - 100):claim.start() + 1])[-1][:-1]
         said = _END.split(text[claim.start():claim.end() + 200])[0]
-        if _SIGNED_DOCUMENTS.match(said) or not (said[0].isupper() or _THIS_DOCUMENT.search(before)):
+        if _SIGNED_DOCUMENTS.match(said) or _REQUEST.search(before) or not (said[0].isupper() or _THIS_DOCUMENT.search(before)):
             continue
         # Once the proof is named, any new line ends it: "eIDAS)\nMerci de votre confiance".
         proof = _CHECKABLE.search(said)
