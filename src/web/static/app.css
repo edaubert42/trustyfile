@@ -267,7 +267,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 }
 .tf-select select:focus { outline: none; border-color: var(--accent); }
 /* Under 16px, an iPhone zooms the page in when the dropdown takes the focus. */
-@media (max-width: 640px) { .tf-select select { font-size: 16px; } }
+@media (max-width: 640px), (pointer: coarse) { .tf-select select { font-size: 16px; } }
 @media print { .tf-select { display: none; } }
 
 /* ---- Print / "Save as PDF" ----------------------------------------------
