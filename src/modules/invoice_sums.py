@@ -41,7 +41,7 @@ SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part
 MAX_VAT_RATE = 30           # the highest in Europe is 27: "100 %" on a line is something else
-MAX_ROW_LENGTH = 500        # a longer row is not read: the patterns below would be slow
+MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers too big for a float
 
 _CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
 _MONEY = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)[.,]\d{2}(?![\d.,]*\d)"

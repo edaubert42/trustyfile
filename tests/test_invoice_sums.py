@@ -143,7 +143,7 @@ def test_number_that_may_be_an_item_is_not_left_out(row):
 
 def test_endless_rows_are_not_read():
     start = time.monotonic()
-    for row in ("n°" * 20_000 + "x 5", "5 " * 20_000 + "x", "1 234" * 20_000, "1 234" * 90 + " x"):
+    for row in ("n°" * 20_000 + "x 5", "5 " * 20_000 + "x", "1 234" * 20_000, "1 234" * 90 + " x", "9" * 300, "9" * 400):
         read_row(row)
     assert time.monotonic() - start < 10         # 47 s when they were
 
