@@ -287,7 +287,7 @@ def test_honest_attachment_is_silent(tmp_path, attached):
 def test_attached_original_whose_account_changed_with_the_bank_name(tmp_path, now):
     """"Banque X IBAN Y" changes as one piece: the name does not hide the account."""
     def lines(bank, iban):
-        return _lines()[:7] + [f"Banque : {bank} IBAN : {iban}"]
+        return _lines()[:7] + [f"Banque : {bank} IBAN {iban}"]
     data = _attached(_pdf(lines("Modele Nord", OLD)), "listed", lines("Exemple Sud", now))
     [flag] = _codes(tmp_path, data)
     assert flag.code == "STRUCT_ATTACHED_OTHER_VERSION" and flag.details["old_value"].endswith(OLD[-3:])
