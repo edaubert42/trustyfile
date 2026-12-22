@@ -14,6 +14,7 @@ import struct
 import fitz
 
 from src.models import Flag, ModuleResult
+from src.modules.iban import visible_ibans, without_ibans
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.structure import find_eof_positions
 from src.modules.span_conflict import (
@@ -582,8 +583,9 @@ MIN_STABLE_FRACTION = 0.75
 # A bare number fragment ("1", "200,00", "1.250"). French amounts are split
 # into several words by the thousands space ("1 200,00" -> "1", "200,00"), so
 # when only "1" changed we widen the reported change over the neighbouring
-# fragments to show "1 200,00 -> 4 200,00" instead of "1 -> 4".
-_NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+")
+# fragments to show "1 200,00 -> 4 200,00" instead of "1 -> 4". The first group
+# of an IBAN ("fr76") counts too: the account is shown from its first letter.
+_NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+|[a-z]{2}\d{2}")
 
 # A date-shaped run ("14/03/1992", "14/03/ 1998", "2026-10-14"): used to keep
 # dates out of the money-delta computation in _revision_value_flag.
@@ -626,14 +628,17 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
     """True when BOTH sides of a change are values (amount, date, id), not prose.
 
     Both sides must carry a digit, and neither may contain a real word (3+
-    letters, currency words excepted). That keeps an address rewrite
-    ("11 allée des Peupliers" -> "27 boulevard du Port Royal") on the TEXT
-    path: it contains digits, but it is not "a value that changed".
+    letters, currency words and the bank letters of an IBAN excepted). That
+    keeps an address rewrite ("11 allée des Peupliers" -> "27 boulevard du
+    Port Royal") on the TEXT path: it contains digits, but it is not "a value
+    that changed".
 
     Examples:
         >>> _is_value_change("1 200,00", "4 200,00")
         True
         >>> _is_value_change("14/03/1992", "14/03/ 1998")
+        True
+        >>> _is_value_change("FR76 3000 6000 0112 3456 7890 189", "GB29 NWBK 6016 1331 9268 19")
         True
         >>> _is_value_change("35000 Rennes", "44000 Nantes")   # town names are words
         False
@@ -643,7 +648,7 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
     for text in (old_text, new_text):
         if not _is_value_bearing(text):
             return False
-        for word in re.findall(r"[^\W\d_]{3,}", text):     # runs of 3+ letters
+        for word in re.findall(r"[^\W\d_]{3,}", without_ibans(text)):  # runs of 3+ letters
             if word.casefold() not in CURRENCY_WORDS:
                 return False
     return True
@@ -691,6 +696,50 @@ def _closest_row(row: dict, candidates: list[dict]) -> dict | None:
     return min(near, key=lambda c: abs(c["cy"] - row["cy"]))
 
 
+def _rows_by_height(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, list]:
+    """Pair each old row with the new row printed at the same height.
+
+    Returns:
+        (number of identical pairs, the (old_row, new_row) pairs that differ).
+        A row with nothing at its height is in neither.
+    """
+    stable, differing = 0, []
+    for row in old_rows:
+        twin = _closest_row(row, new_rows)
+        if twin is None:
+            continue
+        if twin["toks"] == row["toks"]:
+            stable += 1
+        else:
+            differing.append((row, twin))
+    return stable, differing
+
+
+def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, list]:
+    """Same as _rows_by_height, for a page that moved: pair the rows by their order.
+
+    The rows are aligned like the lines of two text files, spaces ignored.
+    Neighbouring rows that differ are joined into one pair, so a line added
+    next to a changed one does not shift the pairing.
+
+    Example:
+        old ["Total : 1 200,00", "IBAN : FR76...", "Merci"], new the same 4 pt
+        lower with "IBAN : FR03..." -> (2, [("IBAN : FR76...", "IBAN : FR03...")])
+    """
+    def joined(rows: list[dict]) -> dict:
+        return {key: [item for row in rows for item in row[key]] for key in ("words", "toks")}
+
+    old_texts, new_texts = (["".join(r["toks"]) for r in rows] for rows in (old_rows, new_rows))
+    matcher = difflib.SequenceMatcher(a=old_texts, b=new_texts, autojunk=False)
+    stable, differing = 0, []
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            stable += i2 - i1
+        elif tag == "replace":
+            differing.append((joined(old_rows[i1:i2]), joined(new_rows[j1:j2])))
+    return stable, differing
+
+
 def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
     """Which words of a row were REPLACED or DELETED between two revisions.
 
@@ -708,6 +757,9 @@ def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
         old ["total", "ttc", "1", "200,00", "eur"]
         new ["total", "ttc", "4", "200,00", "eur"]
         -> one segment: (["1", "200,00"], ["4", "200,00"])
+
+    Two changes with only number fragments between them are one value: an IBAN
+    whose second group is the same in both accounts gives one segment.
     """
     a, b = old_row["toks"], new_row["toks"]
     matcher = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
@@ -723,8 +775,10 @@ def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
         while (i2 < len(a) and j2 < len(b) and a[i2] == b[j2]
                and _NUMBER_FRAGMENT_RE.fullmatch(a[i2])):
             i2, j2 = i2 + 1, j2 + 1
-        segments.append((old_row["words"][i1:i2], new_row["words"][j1:j2]))
-    return segments
+        if segments and i1 < segments[-1][1]:      # both were widened over the same fragments
+            i1, _, j1, _ = segments.pop()
+        segments.append((i1, i2, j1, j2))
+    return [(old_row["words"][i1:i2], new_row["words"][j1:j2]) for i1, i2, j1, j2 in segments]
 
 
 def _count_runs(toks: list[str], rows: list[dict]) -> int:
@@ -792,8 +846,8 @@ def _revision_value_flag(old_text: str, new_text: str, page_num: int, confirmed:
     old_v, new_v = money_value(old_text), money_value(new_text)
     # money_value() reads the DAY of a date as an amount ("14/03/1992" -> 19.0),
     # which turned a birth-year change into "a change of +0.00". A date has no
-    # money delta, so we skip it there.
-    if _DATE_RE.search(old_text) or _DATE_RE.search(new_text):
+    # money delta, so we skip it there. Nor has an account number.
+    if any(_DATE_RE.search(text) or visible_ibans(text) for text in (old_text, new_text)):
         old_v = new_v = None
     details = {"page": page_num, "old_value": old_text.strip(), "new_value": new_text.strip(),
               "bbox": tuple(nw[:4])}
@@ -863,17 +917,21 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
 
     Steps:
       1. Group both revisions' words into visual rows (visual_rows).
-      2. Pair each old row with the new row at the same height.
-         Identical token lists -> a STABLE row.
+      2. Pair each old row with the new row at the same height
+         (_rows_by_height). Identical token lists -> a STABLE row.
       3. Reflow guard: if fewer than MIN_STABLE_ROWS / MIN_STABLE_FRACTION of
          the old rows are stable, the page was re-laid-out, not edited —
-         return nothing rather than guess.
+         report nothing rather than guess.
       4. In each non-stable row, find the replaced/deleted words
          (_changed_segments), drop those that merely moved (_survives_elsewhere)
          or were placeholders ("0,00", "XXX" — template fill, not tampering).
       5. Value changes (amount, date) -> one critical flag each
          (_revision_value_flag, HARD with C2). Everything else -> one SOFT
          OVERLAY_REVISION_TEXT_CHANGED for the page.
+      6. Nothing reported: do 3-5 again with the rows paired by their order
+         (_rows_by_order), for a revision that also moved the page or its last
+         lines. Only value changes count there: an issuer that lays its page
+         out again may also reword a label.
 
     Example (corpus `redact_retype_incr`): 14 rows, 13 stable, row
     "Total TTC : 1 200,00 EUR" -> "Total TTC : 4 200,00 EUR" yields
@@ -881,43 +939,30 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     """
     old_rows = visual_rows(old_page.get_text("words"))
     new_rows = visual_rows(new_page.get_text("words"))
-    if not old_rows:
-        return []
-
-    stable = 0
-    differing: list[tuple[dict, dict]] = []
-    for row in old_rows:
-        twin = _closest_row(row, new_rows)
-        if twin is None:
-            continue                      # row vanished or moved: not counted as stable
-        if twin["toks"] == row["toks"]:
-            stable += 1
-        else:
-            differing.append((row, twin))
-
-    if not differing:
-        return []
-    if stable < MIN_STABLE_ROWS or stable < MIN_STABLE_FRACTION * len(old_rows):
-        return []                         # reflowed page: a row diff would be noise
 
     flags: list[Flag] = []
     text_changes: list[dict] = []
-    for old_row, new_row in differing:
-        for old_ws, new_ws in _changed_segments(old_row, new_row):
-            old_text, new_text = _words_text(old_ws), _words_text(new_ws)
-            if is_placeholder(old_text):
-                continue                  # "0,00" / "XXX" filled in = template, not tamper
-            if _survives_elsewhere(old_ws, old_rows, new_rows):
-                continue                  # moved down/up a row, not removed
-            bbox = _words_bbox(new_ws, old_ws)
-            if _is_value_change(old_text, new_text):
-                flags.append(_revision_value_flag(
-                    old_text, new_text, page_num, confirmed, bbox))
-            else:
-                text_changes.append({"old": old_text, "new": new_text, "bbox": bbox})
-
-    if text_changes:
-        flags.append(_revision_text_flag(text_changes, page_num))
+    for pair_rows in (_rows_by_height, _rows_by_order):
+        stable, differing = pair_rows(old_rows, new_rows)
+        if stable < MIN_STABLE_ROWS or stable < MIN_STABLE_FRACTION * len(old_rows):
+            continue                      # reflowed page: a row diff would be noise
+        for old_row, new_row in differing:
+            for old_ws, new_ws in _changed_segments(old_row, new_row):
+                old_text, new_text = _words_text(old_ws), _words_text(new_ws)
+                if is_placeholder(old_text):
+                    continue              # "0,00" / "XXX" filled in = template, not tamper
+                if _survives_elsewhere(old_ws, old_rows, new_rows):
+                    continue              # moved down/up a row, not removed
+                bbox = _words_bbox(new_ws, old_ws)
+                if _is_value_change(old_text, new_text):
+                    flags.append(_revision_value_flag(
+                        old_text, new_text, page_num, confirmed, bbox))
+                elif pair_rows is _rows_by_height:
+                    text_changes.append({"old": old_text, "new": new_text, "bbox": bbox})
+        if text_changes:
+            flags.append(_revision_text_flag(text_changes, page_num))
+        if flags:
+            break
     return flags
 
 
