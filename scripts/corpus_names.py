@@ -28,10 +28,12 @@ from pathlib import Path
 KEY_LENGTH = 12
 # Below this a name without its extension is an ordinary word or number.
 MIN_STEM_LENGTH = 10
-# Names that say nothing about anyone, used as they are in the code.
+# Names that say nothing about anyone: used as they are in the code, or files
+# the operating system adds to a folder.
 GENERIC_NAMES = frozenset({
     "code.pdf", "demo_suspicious.pdf", "id.pdf", "notice.pdf",
     "technical_spec.pdf", "test.pdf", "test_taxes.pdf",
+    ".DS_Store", "Thumbs.db", "desktop.ini",
 })
 
 

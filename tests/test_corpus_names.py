@@ -23,11 +23,12 @@ def repository(tmp_path, monkeypatch):
     (folder / "Bail Dupré 2024.pdf").write_bytes(b"private")
     (folder / "12345.pdf").write_bytes(b"private too")
     (folder / "web" / "public-reference.pdf").write_bytes(b"public")
-    (folder / "notice.pdf").write_bytes(b"generic name")
+    for generic in ("notice.pdf", ".DS_Store", "Thumbs.db"):
+        (folder / generic).write_bytes(b"generic name")
     monkeypatch.chdir(tmp_path)
     answers = {"ls-files": "code.py\0", "rev-list": "0123456789ab\n", "show": "Fix 12345.pdf"}
     monkeypatch.setattr(corpus_names, "_git", lambda command, *args: answers[command])
-    Path("code.py").write_text("x = 'notice.pdf'\n", encoding="utf-8")
+    Path("code.py").write_text("x = 'notice.pdf .DS_Store Thumbs.db'\n", encoding="utf-8")
     return tmp_path
 
 
