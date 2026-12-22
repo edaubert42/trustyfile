@@ -2233,7 +2233,7 @@ _FOREIGN_ISSUER = re.compile(
     # "0044" can also be a reference: a phone number has the exact length of its country, and
     # is no date ("0044 15/10/26"), year ("0044/2026/001") nor amounts ("0044 2 50.00 100.00").
     # "00 41" is no prefix inside a French number ("01 40 00 41 10").
-    r"|(?<![\w-])(?<!\d[.,/])00(?: (?<!\d\W00 ))?(?=(?:41|423|44|47)"
+    r"|(?<![\w-])(?<!\d[.,/])00(?: (?<!\d[^\w\n]00 ))?(?=(?:41|423|44|47)"
     r"(?!\W{0,3}(?:\d\d?[./-]\d\d?[./-](?:\d\d){1,2}(?![\d./-])|(?:19|20[0-4])\d[./-]))"
     r"(?!(?:[^\S\n]|[\d/()-]){0,12}\b\d+[.,]\d\d(?![\d.])))"
     rf"(?:(?:41{_TRUNK_ZERO}?|44{_TRUNK_ZERO}?{_PHONE_DIGIT}?){_PHONE_DIGIT}{{9}}"
