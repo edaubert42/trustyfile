@@ -132,18 +132,42 @@ def test_text_only_removed_is_not_another_value(tmp_path):
             assert _codes(tmp_path, data) == []
 
 
-def test_number_that_lost_its_first_digits_is_another_value(tmp_path):
+@pytest.mark.parametrize("amount", ["200,00", "9 200,00"])
+def test_number_whose_first_digits_changed_is_another_value(tmp_path, amount):
     """The amount 1 200,00 is two words: without the first one, it is another amount."""
-    page = [line.replace("1 200,00", "200,00") for line in _lines()]
+    page = [line.replace("1 200,00", amount) for line in _lines()]
     [flag] = _codes(tmp_path, _unlisted(_lines(), shown=page))
     assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
-    assert (flag.details["old_value"], flag.details["new_value"]) == ("1 200,00", "200,00")
+    assert (flag.details["old_value"], flag.details["new_value"]) == ("1 200,00", amount)
+
+
+def _saved_again(tmp_path, data: bytes, change) -> bytes:
+    """`data` after `change(doc)` and an incremental save."""
+    source = tmp_path / "source.pdf"
+    source.write_bytes(data)
+    with fitz.open(source) as doc:
+        change(doc)
+        doc.saveIncr()
+    return source.read_bytes()
 
 
 def test_earlier_content_nothing_leads_to(tmp_path):
     data = _loose(_lines(), _lines(NEW))
     assert [f.code for f in _codes(tmp_path, data)] == ["STRUCT_OTHER_PAGE_VERSION"]
-    # A normal revision leaves contents behind too: the revision diff reads them.
+    # A save that changes the title only does not hide it.
+    data = _saved_again(tmp_path, data, lambda doc: doc.set_metadata({"title": "Facture"}))
+    assert [f.code for f in _codes(tmp_path, data, revised=True)] == ["STRUCT_OTHER_PAGE_VERSION"]
+
+
+def test_content_replaced_by_a_normal_save_is_silent(tmp_path):
+    """The revision diff compares it: the earlier revision showed it."""
+    def replace(doc):
+        xref = doc.get_new_xref()
+        doc.update_object(xref, "<<>>")
+        doc.update_stream(xref, _document(_lines(NEW))[0].read_contents())
+        doc[0].set_contents(xref)
+    data = _saved_again(tmp_path, _pdf(_lines()), replace)
+    assert NEW in fitz.open(stream=data, filetype="pdf")[0].get_text()
     assert _codes(tmp_path, data, revised=True) == []
 
 
@@ -266,6 +290,25 @@ def test_long_run_of_digits_is_read_once(tmp_path):
     assert time.perf_counter() - start < 5
 
 
+def _unfinished_streams() -> bytes:
+    """A second definition of the content where "stream" comes back and never ends."""
+    data = _pdf(_lines())
+    xref = fitz.open(stream=data, filetype="pdf")[0].get_contents()[0]
+    return data.replace(b"\nxref\n", b"\n%d 0 obj\n<<>>\n%s\nxref\n" % (xref, b"stream\n" * 60_000), 1)
+
+
+def _one_word_repeated() -> bytes:
+    return _cut_to_last(*[[f"{'a b ' * 40}{n}"] * 25 for n in range(12)])
+
+
+@pytest.mark.parametrize("build", [_unfinished_streams, _one_word_repeated])
+def test_hostile_file_does_not_hold_the_analysis(tmp_path, build):
+    data = build()
+    start = time.perf_counter()
+    _codes(tmp_path, data)
+    assert time.perf_counter() - start < 10
+
+
 @pytest.mark.parametrize("data", [b"", b"%PDF-1.7 nothing", _pdf(_lines())[:900]])
 def test_broken_file_is_silent(tmp_path, data):
     assert _codes(tmp_path, data) == []
@@ -304,7 +347,14 @@ def _cut_to_last(*pages) -> bytes:
     ("Date de la facture : 12/05/2026", "Date de la facture : 12/06/2026"),
     ("Période : mai 2026", "Période : juin 2026"),
     ("Période : mai 2026", "Période : mai 2027"),
-], ids=["number", "date", "month", "year"])
+    ("Le 12-May-2026", "Le 12-Jun-2026"),
+    ("Reçu n° 4411", "Reçu n° 4412"),
+    ("Place 12, billet 88120", "Place 13, billet 88121"),
+    ("Camille Durand 12 rue Verte", "Sacha Morel 8 rue Verte"),
+    ("Remis à Camille, le jour même", "Remis à Sacha, le jour même"),
+    ("Camille de la Tour", "Sacha Morel"),
+    ("Votre conseiller : 01 02 03 04 05", "Votre conseiller : 01 02 03 04 06"),
+], ids=["number", "date", "month", "year", "short month", "receipt", "ticket", "address", "comma", "particle", "phone"])
 def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new):
     """Two invoices or payslips of one person, cut to one page: the amounts differ too."""
     page = [*_lines()[:1], *_lines()[2 if "Facture" in old else 1:], old]
@@ -313,19 +363,49 @@ def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new
     assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 1)
 
 
+@pytest.mark.parametrize("old, new", [
+    ("Code BIC/SWIFT : AGRIFRPP", "Code BIC/SWIFT : DEUTDEFF"),
+    ("BIC: AGRIFRPPXXX", "BIC: BNPAFRPPXXX"),
+    ("RIB 30006 00001 12345678901 89", "RIB 30004 00831 00001234567 45"),
+    ("Net à payer 950 €", "Net à payer 1 950 €"),
+    ("Soit neuf cent cinquante euros", "Soit deux mille cinquante euros"),
+], ids=["bic", "bic 11", "rib", "euros", "words"])
+def test_account_or_amount_changed_alone_is_an_earlier_version(tmp_path, old, new):
+    [flag] = _codes(tmp_path, _unlisted(_lines() + [old], shown=_lines() + [new]))
+    assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+
+
+@pytest.mark.parametrize("blank", ["{{client}}", "[NOM]", "________"])
+def test_model_to_fill_in_is_not_an_earlier_version(tmp_path, blank):
+    old = [line.replace("Exemple Conseil SARL", blank) for line in _lines()]
+    assert _codes(tmp_path, _loose(old, _lines())) == []
+
+
 def test_iban_group_that_looks_like_a_year_stays_a_value(tmp_path):
     [flag] = _codes(tmp_path, _unlisted(_lines("FR76 2004 1010 0505 0001 3M02 606"),
                                         shown=_lines("FR76 2023 1010 0505 0001 3M02 606")))
     assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
 
 
+def _mail(data: bytes) -> bytes:
+    return b"Subject: facture\r\nContent-Transfer-Encoding: binary\r\n\r\n" + data
+
+
+def _stored_zip(data: bytes) -> bytes:
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as packed:
+        packed.writestr("facture.pdf", data)
+    return archive.getvalue()
+
+
+@pytest.mark.parametrize("wrap", [bytes, _mail, _stored_zip], ids=["pdf", "mail", "zip"])
 @pytest.mark.parametrize("compress", [False, True])
-def test_earlier_invoice_attached_uncompressed_is_silent(tmp_path, compress):
+def test_earlier_invoice_attached_uncompressed_is_silent(tmp_path, compress, wrap):
     """The objects of the attached file have the same numbers as those of this one."""
     doc = _document(_lines())
     stream, spec = doc.get_new_xref(), doc.get_new_xref()
     doc.update_object(stream, "<</Type/EmbeddedFile>>")
-    doc.update_stream(stream, _pdf(_lines(NEW, number="2026-0998")), compress=compress)
+    doc.update_stream(stream, wrap(_pdf(_lines(NEW, number="2026-0998"))), compress=compress)
     doc.update_object(spec, f"<</Type/Filespec/F(avant.pdf)/EF<</F {stream} 0 R>>>>")
     doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{spec} 0 R]")
     assert _codes(tmp_path, doc.tobytes()) == []
