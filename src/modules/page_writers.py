@@ -51,6 +51,8 @@ _MARGIN = 0.06
 # Measured by typing on real documents: a wider reach adds stamps, not forged values.
 _SAME, _CLOSE = 1.5, 30.0
 _AMOUNT_RE = re.compile(r"\d[.,]\d\d(?!\d)")
+# "12.12.2026", "12.12.26", "2026.12.12": their dots are not those of an amount.
+_DOTTED_DATE_RE = re.compile(r"\b(?:\d{1,2}\.\d{1,2}\.(?:\d{4}|\d\d)|\d{4}\.\d{1,2}\.\d{1,2})\b")
 # The lines of one stamp are this close.
 _STAMP_HEIGHT = 40
 _STAMP_RE = re.compile(
@@ -132,6 +134,15 @@ def _lines(spans: Iterable[Span]) -> list[tuple[str, list[Span]]]:
     return lines
 
 
+def _has_amount(text: str) -> bool:
+    """An amount is written in the text, dotted dates aside.
+
+    Example:
+        "Net payé : 1 200,00" -> True; "Reçu le 12.12.2026" -> False.
+    """
+    return bool(_AMOUNT_RE.search(_DOTTED_DATE_RE.sub(" ", text)))
+
+
 def _follows(text: str, row: list[Span], kept: list[Span]) -> bool:
     """The line continues a line of the page, or starts or ends in one of its columns.
 
@@ -143,7 +154,7 @@ def _follows(text: str, row: list[Span], kept: list[Span]) -> bool:
     margin = Counter(round(span.start) for span in kept).most_common(1)[0][0]
     return abs(start - margin) <= _SAME or any(
         abs(span.level - level) <= _SAME
-        and (_AMOUNT_RE.search(text) or max(span.start - end, start - span.end) <= _CLOSE)
+        and (_has_amount(text) or max(span.start - end, start - span.end) <= _CLOSE)
         or abs(span.level - level) <= _CLOSE and min(abs(span.start - start), abs(span.end - end)) <= _SAME
         for span in kept)
 
@@ -163,7 +174,7 @@ def _added_lines(page: fitz.Page, added: Counter[Span], rest: Counter[Span]) -> 
             return False
         # "Net payé : 1 200,00" is a line of the page. "Bon pour accord" is not, nor the name under it.
         stamp = (any(abs(row[0].level - level) <= _STAMP_HEIGHT for level in stamps)
-                 and not _AMOUNT_RE.search(text))
+                 and not _has_amount(text))
         return bool(not stamp and _follows(text, row, kept) or extract_iban(text))
 
     lines = _lines(span for span in added if span.direction == direction)
