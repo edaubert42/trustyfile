@@ -143,12 +143,13 @@ def drawn_on_lines(added: Iterable[Drawing], ground: list[Drawing],
     for group in _groups(shape for shape in added if not _is_rule(shape)):
         bbox = union_box(shape.bbox for shape in group)
         box = _turned(bbox, direction)
-        covers = any(_is_cover(shape, ground) for shape in group)
+        others = [shape for shape in group if not _is_cover(shape, ground)]
+        covers = len(others) < len(group)
         for text, parts in lines:
             # A box in another colour, wider than a letter, shows: a highlight, a value hidden openly.
-            inks = not _SIGNED_RE.search(text) and any(
-                shape.opacity >= 0.7 and not _is_cover(shape, ground)
-                and not (shape.plain and box[2] - box[0] > parts[0][1][3] - parts[0][1][1]) for shape in group)
+            wide = box[2] - box[0] > parts[0][1][3] - parts[0][1][1]
+            inks = any(shape.opacity >= 0.7 and not (shape.plain and wide) for shape in others) \
+                and not _SIGNED_RE.search(text)
             if any(_changes(covers, inks, box, part, place) for part, place in parts):
                 found.append((text, bbox))
                 break
