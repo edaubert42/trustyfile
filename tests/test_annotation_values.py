@@ -7,6 +7,7 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
+from src.modules.annotation_values import _same_value
 from src.modules.overlay import analyze_overlay
 from src.summary import get_flag_sentence
 
@@ -67,6 +68,33 @@ def _invoice(tmp_path, over, typed, *, eraser=True, flags=fitz.PDF_ANNOT_IS_PRIN
 
 def _flags(path):
     return [f for f in analyze_overlay(extract_pdf_data(path)).flags if f.code == CODE]
+
+
+@pytest.mark.parametrize("retyped", [
+    "14.10.2026", "14 / 10 / 2026", "14-10-26", "2026-10-14", "10/14/2026",
+    "14 October 2026", "14th of October 2026", "October 14, 2026", "Oct 14, 2026",
+    "14 oct. 2026",
+])
+def test_the_same_date_written_differently_is_the_same(retyped):
+    assert _same_value("<date>", "14/10/2026", retyped)
+    assert _same_value("<date>", retyped, "14/10/2026")
+
+
+@pytest.mark.parametrize("old, new", [
+    ("Oct 14, 2026", "Oct 14, 2025"),
+    ("October 14, 2026", "14/10/2025"),
+    ("14.10.2026", "14.11.2026"),
+    ("2026-10-14", "2026-10-15"),
+    ("05/10/2026", "10/05/2026"),
+    ("14 juin 2026", "14 juillet 2026"),
+])
+def test_another_date_is_not_the_same(old, new):
+    assert not _same_value("<date>", old, new)
+
+
+def test_a_minus_sign_is_read_however_it_is_typed():
+    assert _same_value("<amount>", "−1 200,00", "-1200.00")
+    assert not _same_value("<amount>", "−1 200,00", "1200.00")
 
 
 @pytest.mark.parametrize("old, new", [

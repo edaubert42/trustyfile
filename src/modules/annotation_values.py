@@ -19,19 +19,25 @@ typed again, even written differently ("1200,00" over "1 200,00 EUR").
 
 Called by overlay (this module must not import overlay back).
 """
+import re
 from itertools import groupby
 
 import fitz  # PyMuPDF
 
 from src.models import Flag
-from src.modules.content import extract_dates_from_text
 from src.modules.form_fields import numbers
+from src.modules.payment_qr import MONTH
 from src.modules.revision_diff import _split_values
 from src.modules.span_conflict import norm
 
 # Part of the smaller of two values that the other one must cover to be typed
 # "over" it. A box one line lower, or that touches the end of a value, covers less.
 MIN_COVER = 0.5
+
+# How each month name of MONTH starts, in French and in English.
+_MONTH_STARTS = (("ja", 1), ("f", 2), ("mar", 3), ("av", 4), ("ap", 4), ("mai", 5), ("may", 5),
+                 ("juin", 6), ("jun", 6), ("juil", 7), ("jul", 7), ("ao", 8), ("au", 8),
+                 ("s", 9), ("o", 10), ("n", 11), ("d", 12))
 
 
 def _values(words: list[tuple]) -> list[tuple[str, str, fitz.Rect]]:
@@ -90,11 +96,44 @@ def _same_value(kind: str, a: str, b: str) -> bool:
     if norm(a) == norm(b):
         return True
     if kind == "<amount>":
-        return bool(numbers(a) & numbers(b))
+        # A PDF often prints the minus sign as U+2212, a keyboard types "-".
+        return bool(numbers(a.replace("−", "-")) & numbers(b.replace("−", "-")))
     if kind == "<date>":
-        dates = [{d.date for d in extract_dates_from_text(text)} for text in (a, b)]
-        return bool(dates[0] & dates[1])
+        first, second = _day_month_year(a), _day_month_year(b)
+        if not first or not second or first[:2] != second[:2]:
+            return False
+        # "26" and "2026" are one year: compare two digits when one side has no more.
+        century = 100 if min(first[2], second[2]) < 100 else 10000
+        return first[2] % century == second[2] % century
     return False
+
+
+def _day_month_year(text: str) -> tuple[int, int, int] | None:
+    """The day, month and year of a date as _split_values cuts it, None if unreadable.
+
+    Numbers are day first, unless the year leads (ISO) or only month first
+    makes sense ("10/14/2026").
+
+    Examples:
+        >>> _day_month_year("Oct 14, 2026")
+        (14, 10, 2026)
+        >>> _day_month_year("14.10.26")
+        (14, 10, 26)
+    """
+    digits = [int(n) for n in re.findall(r"\d+", text)]
+    name = re.search(rf"\b{MONTH}", text, re.I)
+    if name and len(digits) == 2:
+        word = name.group().lower()
+        month = next(number for start, number in _MONTH_STARTS if word.startswith(start))
+        return digits[0], month, digits[1]
+    if len(digits) != 3:
+        return None
+    day, month, year = digits
+    if day > 31:                 # 2026-10-14
+        day, year = year, day
+    elif month > 12:             # 10/14/2026
+        day, month = month, day
+    return day, month, year
 
 
 def check_annotation_values(page: fitz.Page) -> list[Flag]:
