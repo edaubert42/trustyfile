@@ -742,13 +742,38 @@ def _rows_by_height(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, li
     return stable, differing
 
 
+def _most_similar_pairs(old_rows: list[dict], new_rows: list[dict]) -> list[tuple[dict, dict]]:
+    """Pair the rows one to one, the most similar first; rows left over get no pair.
+
+    A new row is used only once: a removed line must not be read as the old
+    value of its neighbour.
+
+    Example:
+        old ["450,00", "1 200,00"], new ["1 300,00"] -> [("1 200,00", "1 300,00")]
+    """
+    def likeness(pair: tuple[int, int]) -> float:
+        old, new = old_rows[pair[0]], new_rows[pair[1]]
+        return difflib.SequenceMatcher(a="".join(old["toks"]), b="".join(new["toks"]),
+                                       autojunk=False).ratio()
+
+    candidates = [(i, j) for i in range(len(old_rows)) for j in range(len(new_rows))]
+    used_old, used_new, pairs = set(), set(), []
+    for i, j in sorted(candidates, key=likeness, reverse=True):
+        if i not in used_old and j not in used_new:
+            used_old.add(i)
+            used_new.add(j)
+            pairs.append((i, j))
+    return [(old_rows[i], new_rows[j]) for i, j in sorted(pairs)]   # back in page order
+
+
 def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, list]:
     """Same as _rows_by_height, for a page that moved: pair the rows by their order.
 
     The rows are aligned like the lines of two text files, spaces ignored.
     Rows that differ are still paired one to one, so a change never spans two
-    lines: in order when both sides have as many, else each old row with the
-    most similar new one, so that an added line does not shift the pairing.
+    lines: in order when both sides have as many, else the most similar first
+    (_most_similar_pairs), so that an added or removed line does not shift
+    the pairing.
 
     Example:
         old ["Total : 1 200,00", "IBAN : FR76...", "Merci"], new the same 4 pt
@@ -756,9 +781,6 @@ def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, lis
     """
     def text(row: dict) -> str:
         return "".join(row["toks"])
-
-    def likeness(old: dict, new: dict) -> float:
-        return difflib.SequenceMatcher(a=text(old), b=text(new), autojunk=False).ratio()
 
     matcher = difflib.SequenceMatcher(a=[text(r) for r in old_rows],
                                       b=[text(r) for r in new_rows], autojunk=False)
@@ -769,8 +791,7 @@ def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, lis
         elif tag == "replace" and i2 - i1 == j2 - j1:
             differing.extend(zip(old_rows[i1:i2], new_rows[j1:j2]))
         elif tag == "replace":
-            differing.extend((row, max(new_rows[j1:j2], key=lambda new: likeness(row, new)))
-                             for row in old_rows[i1:i2])
+            differing.extend(_most_similar_pairs(old_rows[i1:i2], new_rows[j1:j2]))
     return stable, differing
 
 
