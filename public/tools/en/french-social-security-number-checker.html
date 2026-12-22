@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="French NIR Key Calculator and Checker (Social Security)">
@@ -124,7 +124,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "inLanguage": "en",
         "publisher": {
                 "@type": "Organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         }
 }
@@ -137,7 +137,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/en"
                 },
                 {
@@ -158,7 +158,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/en">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Main navigation">
             <a class="tf-navlink" href="/en/guides/">Guides</a>
@@ -199,7 +199,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="cross-check-with-the-document">Cross-check with the document</h2>
     <p>On a pay slip, the decoded sex and birth year must match the person; a "female" number on a man's pay slip, or a birth year incompatible with the stated age, betrays a template filled in a hurry. The number must also be identical from one pay slip to the next and on the employer's certificate.</p>
     <h2 id="check-the-whole-pay-slip-not-just-the-number">Check the whole pay slip, not just the number</h2>
-    <p>TrustyFile examines the PDF as a whole: successive revisions, covered text, inconsistent fonts, online-generator metadata, arithmetic consistency. A modern fake pay slip almost always has a valid NIR key — and almost always one of these other defects.</p>
+    <p>trustyfile examines the PDF as a whole: successive revisions, covered text, inconsistent fonts, online-generator metadata, arithmetic consistency. A modern fake pay slip almost always has a valid NIR key — and almost always one of these other defects.</p>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>
@@ -245,7 +245,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     <script type="application/json" id="tf-i18n">{"format_iban": "Unexpected format: an IBAN starts with two letters (country) and two digits (check), followed by 11 to 30 characters.", "valid_iban": "Check digits valid (mod 97)", "invalid_iban": "Check digits invalid: this is not a well-formed IBAN — a wrong digit, a missing character or a made-up number.", "country": "Country: {country}", "length_ok": "Length matches {country} ({n} characters)", "length_ko": "Unusual length for {country}: {n} characters instead of {expected}", "length_unknown": "Length not checked: country outside the reference table", "rib_ok": "RIB key valid (French IBAN)", "rib_ko": "RIB key invalid: the last two digits do not match the account", "format_siret": "A SIRET has exactly 14 digits", "valid_siret": "Check digit valid", "invalid_siret": "Check digit invalid: this is not a well-formed SIRET", "siren_part": "SIREN {siren} · NIC {nic}", "la_poste": "La Poste establishment: specific rule applied (digit sum is a multiple of 5)", "format_siren": "A SIREN has exactly 9 digits", "valid_siren": "Check digit valid", "invalid_siren": "Check digit invalid: this is not a well-formed SIREN", "vat_hint": "Matching intra-EU VAT number: FR{key} {siren}", "format_vat": "Unexpected format: a French VAT number is FR, a two-digit key, then the 9 digits of the SIREN. Keys containing letters (rare) are not checked by this tool.", "valid_vat": "Check key valid: the key matches the SIREN", "invalid_vat": "Check key invalid: this VAT number is not self-consistent", "vat_parts": "Key {key} · SIREN {siren}", "vat_siren_ko": "The SIREN inside the number fails the Luhn formula itself: the number was miscopied or made up", "vat_key_expected": "The SIREN is well-formed but its VAT key should be {expected}", "format_nir": "Unexpected format: a French social security number is 13 digits (the département may read 2A or 2B) followed by a two-digit key — 15 characters (13 without the key, to compute it).", "valid_nir": "Check key valid", "invalid_nir": "Check key invalid: this is not a well-formed NIR — a wrong digit or a made-up number", "nir_parts": "{sex} · born {month}/{year} · département or country {dept}", "nir_male": "Male", "nir_female": "Female", "nir_temporary": "Provisional number", "nir_key_expected": "Expected key for these 13 digits: {expected}", "format_rib": "Unexpected format: a French RIB is a bank code (5 digits), a branch code (5 digits), an account number (11 digits or letters) and a key (2 digits). Leave the key out and the tool computes it.", "valid_rib": "Valid RIB key", "invalid_rib": "Invalid RIB key: the account, branch or bank code was mistyped or altered", "computed_rib": "Computed RIB key: {key}", "computed_nir": "Computed key for these 13 characters: {key}", "rib_parts": "Bank {bank} · Branch {branch} · Account {account}", "rib_key_expected": "Expected key for this account: {expected}", "rib_iban": "Matching IBAN: {iban}", "reminder_rib": "A valid key only proves the RIB is well-formed — not that the account exists, nor that it belongs to the person or company who sent it.", "format_mrz": "Format not recognised: paste the 2 lines (passport, 44 characters each; old French ID card, 36) or the 3 lines (card-size ID, 30 characters), using only letters, digits and < chevrons.", "valid_mrz": "Every check digit is valid", "invalid_mrz": "At least one check digit is wrong: the MRZ was mistyped, misread or altered", "mrz_format_TD3": "Format: passport (2 lines of 44 characters)", "mrz_format_TD1": "Format: card-size ID document (3 lines of 30 characters)", "mrz_format_TD2": "Format: ID document with 2 lines of 36 characters", "mrz_format_FR1988": "Format: French ID card issued 1988-2021 (2 lines of 36 characters)", "mrz_field_number": "Document number", "mrz_field_birth": "Date of birth", "mrz_field_expiry": "Expiry date", "mrz_field_personal": "Optional data", "mrz_field_composite": "Overall check", "mrz_expected": "expected check digit: {digit}", "reminder_mrz": "Valid check digits only prove the MRZ is consistent: the algorithm is public, and a careful forger can recompute them. Compare the MRZ with the name and dates printed on the document too.", "reminder_nir": "A valid key only proves the number is well-formed — not that it was ever assigned, nor that it belongs to the person named on the document.", "reminder": "A valid check digit only proves the number is well-formed — not that the account or company exists, nor that it belongs to whoever issued the document.", "kind": "nir"}</script>
     <script>
-// TrustyFile checksum validators. Generated by scripts/build_guides.py —
+// trustyfile checksum validators. Generated by scripts/build_guides.py —
 // mirrors src/modules/content.py; both are held to tests/fixtures/checksum_vectors.json.
 (function (root) {
   'use strict';

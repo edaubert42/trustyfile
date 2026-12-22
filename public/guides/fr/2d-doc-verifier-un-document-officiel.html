@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="fr_FR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne">
@@ -122,13 +122,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "author": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         },
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
@@ -145,7 +145,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/"
                 },
                 {
@@ -172,7 +172,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment vérifier un code 2D-Doc ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l'émetteur. TrustyFile fait ces trois étapes sur un PDF déposé ou sur une photo du code."
+                                "text": "Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l'émetteur. trustyfile fait ces trois étapes sur un PDF déposé ou sur une photo du code."
                         }
                 },
                 {
@@ -206,7 +206,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Navigation principale">
             <a class="tf-navlink" href="/guides/">Guides</a>
@@ -226,21 +226,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>Code 2D-Doc : le lire, et vérifier qu&#x27;il est authentique</h1>
     <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
-    <p class="intro">Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et TrustyFile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.</p>
+    <p class="intro">Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et trustyfile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.</p>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
             <li>Le 2D-Doc est un code DataMatrix défini par l&#x27;ANTS, imprimé sur les avis d&#x27;imposition, bulletins de salaire et attestations, qui contient les données clés du document et leur signature.</li>
             <li>Si les données du code diffèrent du texte imprimé, le visuel du document a été retouché.</li>
             <li>Une signature valide prouve que les données du code ont été émises par l&#x27;organisme signataire et n&#x27;ont pas été modifiées ; elle ne couvre pas le reste de la page.</li>
-            <li>TrustyFile décode le 2D-Doc et vérifie sa signature hors ligne, avec les certificats publiés par l&#x27;ANTS.</li>
+            <li>trustyfile décode le 2D-Doc et vérifie sa signature hors ligne, avec les certificats publiés par l&#x27;ANTS.</li>
         </ul>
     </aside>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#ce-qu-est-un-2d-doc">Ce qu&#x27;est un 2D-Doc</a></li>
         <li><a href="#pourquoi-c-est-plus-fort-que-tout-le-reste">Pourquoi c&#x27;est plus fort que tout le reste</a></li>
-        <li><a href="#ou-en-est-trustyfile">Où en est TrustyFile</a></li>
+        <li><a href="#ou-en-est-trustyfile">Où en est trustyfile</a></li>
         <li><a href="#le-controle-officiel-en-parallele">Le contrôle officiel en parallèle</a></li>
     </ol>
     <h2 id="ce-qu-est-un-2d-doc">Ce qu&#x27;est un 2D-Doc</h2>
@@ -253,16 +253,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Le code est-il lisible et cohérent ?</strong> Les données encodées correspondent-elles au texte imprimé sur le document ? Si le PDF affiche un montant et que le code en contient un autre, quelqu'un a retouché le visuel sans pouvoir toucher au code.</li>
         <li><strong>La signature est-elle valide ?</strong> Cela demande le certificat de l'émetteur et une vérification ECDSA. C'est le seul contrôle qui permet d'affirmer qu'un document est authentique, et non simplement "sans anomalie détectée".</li>
     </ul>
-    <h2 id="ou-en-est-trustyfile">Où en est TrustyFile</h2>
-    <p>TrustyFile fait les deux contrôles. Il décode le 2D-Doc et compare les données encodées au texte visible, ce qui attrape les retouches visuelles. Il vérifie ensuite la signature ECDSA, hors ligne, avec les certificats publiés par l'ANTS.</p>
-    <p>Une signature valide prouve une chose précise : les données contenues dans le code ont bien été émises par l'organisme signataire et n'ont pas été modifiées. Elle ne dit rien des parties de la page que le code ne reprend pas, ni de l'identité de la personne qui vous transmet le document. Et quand le certificat de l'émetteur est introuvable, ou le code illisible, TrustyFile le dit plutôt que de conclure.</p>
+    <h2 id="ou-en-est-trustyfile">Où en est trustyfile</h2>
+    <p>trustyfile fait les deux contrôles. Il décode le 2D-Doc et compare les données encodées au texte visible, ce qui attrape les retouches visuelles. Il vérifie ensuite la signature ECDSA, hors ligne, avec les certificats publiés par l'ANTS.</p>
+    <p>Une signature valide prouve une chose précise : les données contenues dans le code ont bien été émises par l'organisme signataire et n'ont pas été modifiées. Elle ne dit rien des parties de la page que le code ne reprend pas, ni de l'identité de la personne qui vous transmet le document. Et quand le certificat de l'émetteur est introuvable, ou le code illisible, trustyfile le dit plutôt que de conclure.</p>
     <h2 id="le-controle-officiel-en-parallele">Le contrôle officiel en parallèle</h2>
     <p>Pour un avis d'imposition, l'administration fiscale propose un service de vérification en ligne (SVAIR) où saisir le numéro fiscal et la référence de l'avis. La réponse vient de la source elle-même, ce qui est plus fort que n'importe quelle analyse de fichier.</p>
     <p>Règle générale : quand l'émetteur offre un moyen de vérifier directement auprès de lui, c'est toujours ce moyen-là qu'il faut privilégier.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment vérifier un code 2D-Doc ?</dt>
-        <dd>Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l&#x27;émetteur. TrustyFile fait ces trois étapes sur un PDF déposé ou sur une photo du code.</dd>
+        <dd>Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l&#x27;émetteur. trustyfile fait ces trois étapes sur un PDF déposé ou sur une photo du code.</dd>
         <dt>Un 2D-Doc est-il un QR code ?</dt>
         <dd>Non : c&#x27;est un DataMatrix, un autre code-barres carré. Certains lecteurs de codes-barres l&#x27;affichent, mais comme une simple suite de caractères, sans vérifier la signature ni comparer les données au document.</dd>
         <dt>Un 2D-Doc valide prouve-t-il que le document est authentique ?</dt>
@@ -324,8 +324,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Vérifier l&#x27;attestation de vigilance d&#x27;un sous-traitant : code de sécurité à 15 caractères sur urssaf.fr, validité de six mois, obligations du donneur d&#x27;ordre.</p>
     </a>
     <a class="card" href="/guides/comment-fonctionne-trustyfile">
-        <h3>Comment fonctionne TrustyFile : méthode et limites</h3>
-        <p>Ce que TrustyFile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
+        <h3>Comment fonctionne trustyfile : méthode et limites</h3>
+        <p>Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

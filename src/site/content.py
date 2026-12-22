@@ -138,7 +138,7 @@ CHROME = {
         "app_url": SITE + "/",
         "index_path": "/guides/",
         "guides_path": "/guides",
-        "index_title": "Guides - Vérifier un document PDF | TrustyFile",
+        "index_title": "Guides - Vérifier un document PDF | trustyfile",
         "index_description": (
             "Guides pratiques pour vérifier un document : facture, RIB, Kbis, "
             "attestation Urssaf, justificatif de domicile, fiche de paie, avis "
@@ -157,7 +157,7 @@ CHROME = {
         ),
         "index_outro": (
             "Ces guides décrivent la méthode. Pour l'appliquer à un document, "
-            "TrustyFile effectue ces contrôles automatiquement et gratuitement."
+            "trustyfile effectue ces contrôles automatiquement et gratuitement."
         ),
         "cta": "Analyser un document gratuitement",
         "nav_guides": "Guides",
@@ -171,7 +171,7 @@ CHROME = {
         # Landing page metadata (<head> only). The page itself is rendered by
         # the web app, see landing_head_args() and src/web/app.py.
         "landing_path": "/",
-        "landing_title": "Détecteur de faux documents PDF gratuit en ligne | TrustyFile",
+        "landing_title": "Détecteur de faux documents PDF gratuit en ligne | trustyfile",
         "landing_description": (
             "Vérifiez gratuitement l'authenticité d'un document PDF : facture, "
             "bulletin de salaire, RIB, avis d'imposition. Les retouches repérées en "
@@ -185,7 +185,7 @@ CHROME = {
             "Vérificateur de documents PDF gratuit. Déposez un PDF et obtenez un "
             "score de confiance instantané."
         ),
-        "landing_og_image_alt": "TrustyFile — détecteur de fraude documentaire",
+        "landing_og_image_alt": "trustyfile — détecteur de fraude documentaire",
         "landing_webapp_description": (
             "Détecteur de fraude documentaire gratuit en ligne. Analysez vos PDF pour "
             "détecter les modifications, falsifications et incohérences."
@@ -279,14 +279,14 @@ CHROME = {
         "faq_heading": "Questions fréquentes",
         "faq": [
             (
-                "Comment fonctionne TrustyFile ?",
+                "Comment fonctionne trustyfile ?",
                 "Déposez un PDF : il est analysé automatiquement par plus d'une "
                 "dizaine de modules de détection, et chaque indice trouvé est versé "
                 "dans un registre de preuves qui produit un score de confiance de 0 "
                 "à 100, accompagné de la liste des anomalies et de leur explication.",
             ),
             (
-                "Que vérifie TrustyFile exactement ?",
+                "Que vérifie trustyfile exactement ?",
                 "Les métadonnées du PDF (logiciel producteur, dates, convertisseurs en "
                 "ligne), la cohérence des dates et des montants, les polices, les images "
                 "embarquées (collages, résolutions, EXIF), la structure interne du "
@@ -295,24 +295,24 @@ CHROME = {
                 "identifiants d'entreprise (SIRET, SIREN, TVA, IBAN).",
             ),
             (
-                "Est-ce que TrustyFile stocke mes documents ?",
+                "Est-ce que trustyfile stocke mes documents ?",
                 "Non. Votre document est analysé, puis n'est pas conservé. Seuls le "
                 "hash du fichier et les identifiants d'entreprise (SIRET, TVA) peuvent "
                 "être envoyés à des API externes (VirusTotal, INSEE, VIES) pour "
                 "vérifier le document.",
             ),
             (
-                "TrustyFile peut-il certifier qu'un document est authentique ?",
-                "Non. TrustyFile est un outil d'aide à la décision, pas une autorité de "
+                "trustyfile peut-il certifier qu'un document est authentique ?",
+                "Non. trustyfile est un outil d'aide à la décision, pas une autorité de "
                 "certification : il calcule un score de risque à partir d'indices "
                 "techniques. Un score élevé signale peu de traces de manipulation mais "
                 "ne prouve pas l'authenticité ; un score bas mérite une vérification "
                 "manuelle. Un document scanné puis aplati fournit peu de signal : dans ce "
-                "cas TrustyFile le déclare non vérifiable plutôt que de le noter "
+                "cas trustyfile le déclare non vérifiable plutôt que de le noter "
                 "favorablement par défaut.",
             ),
             (
-                "TrustyFile est-il gratuit ?",
+                "trustyfile est-il gratuit ?",
                 "Oui, entièrement gratuit et sans inscription.",
             ),
             (
@@ -327,7 +327,7 @@ CHROME = {
         "app_url": SITE + "/en",
         "index_path": "/en/guides/",
         "guides_path": "/en/guides",
-        "index_title": "Guides - How to verify a PDF document | TrustyFile",
+        "index_title": "Guides - How to verify a PDF document | trustyfile",
         "index_description": (
             "Practical guides to verifying a document: invoices, bank details, Kbis, "
             "URSSAF certificates, proof of address, pay slips, French tax notices, "
@@ -346,7 +346,7 @@ CHROME = {
         ),
         "index_outro": (
             "These guides describe the method. To apply it to a document, "
-            "TrustyFile runs these checks automatically and for free."
+            "trustyfile runs these checks automatically and for free."
         ),
         "cta": "Analyse a document for free",
         "nav_guides": "Guides",
@@ -357,7 +357,7 @@ CHROME = {
         "key_points": "In short",
         "method_slug": "how-trustyfile-works",
         "landing_path": "/en",
-        "landing_title": "Fake Document Detector: Free PDF Fraud Check | TrustyFile",
+        "landing_title": "Fake Document Detector: Free PDF Fraud Check | trustyfile",
         "landing_description": (
             "Free online fake document detector. Upload a PDF invoice, pay slip or "
             "bank statement and see in seconds whether it was edited, and where. "
@@ -371,7 +371,7 @@ CHROME = {
             "Free online document fraud detector. Upload a PDF and get an instant "
             "trust score."
         ),
-        "landing_og_image_alt": "TrustyFile — document fraud detection",
+        "landing_og_image_alt": "trustyfile — document fraud detection",
         "landing_webapp_description": (
             "Free online PDF fraud detector. Upload a PDF and get an instant trust "
             "score. Detects metadata tampering, font inconsistencies, date anomalies, "
@@ -463,14 +463,14 @@ CHROME = {
         "faq_heading": "Frequently asked questions",
         "faq": [
             (
-                "How does TrustyFile work?",
+                "How does trustyfile work?",
                 "Upload a PDF: it is analysed automatically by more than a dozen "
                 "detection modules, and every signal found goes into an evidence ledger "
                 "that produces a trust score from 0 to 100, with the list of anomalies "
                 "and an explanation of each.",
             ),
             (
-                "What exactly does TrustyFile check?",
+                "What exactly does trustyfile check?",
                 "PDF metadata (producer software, dates, online converters), date and "
                 "amount consistency, fonts, embedded images (pasting, resolution, EXIF), "
                 "the file's internal structure (successive revisions, deleted objects, "
@@ -478,22 +478,22 @@ CHROME = {
                 "signature, and company identifiers (SIRET, SIREN, VAT, IBAN).",
             ),
             (
-                "Does TrustyFile store my documents?",
+                "Does trustyfile store my documents?",
                 "No. Your document is analysed, then not retained. Only the file hash "
                 "and company identifiers (SIRET, VAT) may be sent to external APIs "
                 "(VirusTotal, INSEE, VIES) to verify the document.",
             ),
             (
-                "Can TrustyFile certify that a document is authentic?",
-                "No. TrustyFile is a decision-support tool, not a certification "
+                "Can trustyfile certify that a document is authentic?",
+                "No. trustyfile is a decision-support tool, not a certification "
                 "authority: it computes a risk score from technical indicators. A high "
                 "score means few signs of manipulation but does not prove authenticity; "
                 "a low score deserves a manual check. A scanned, flattened document "
-                "yields little signal: in that case TrustyFile reports it as "
+                "yields little signal: in that case trustyfile reports it as "
                 "unverifiable rather than scoring it well by default.",
             ),
             (
-                "Is TrustyFile free?",
+                "Is trustyfile free?",
                 "Yes, completely free, with no registration.",
             ),
             (

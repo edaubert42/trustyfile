@@ -124,7 +124,7 @@ FR = Guide(
             "Comment voir si un PDF a été modifié ?",
             "Comptez ses révisions incrémentales, comparez les dates de "
             "création et de modification, confrontez les métadonnées Info et "
-            "XMP, et cherchez les objets orphelins. TrustyFile le fait "
+            "XMP, et cherchez les objets orphelins. trustyfile le fait "
             "automatiquement et montre ce qui a changé entre les révisions.",
         ),
         (
@@ -258,7 +258,7 @@ EN = Guide(
             "How do I check if a PDF has been modified?",
             "Count its incremental revisions, compare the creation and "
             "modification dates, check the Info metadata against the XMP "
-            "metadata, and look for orphaned objects. TrustyFile does this "
+            "metadata, and look for orphaned objects. trustyfile does this "
             "automatically and shows what changed between revisions.",
         ),
         (

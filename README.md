@@ -1,4 +1,4 @@
-# TrustyFile
+# trustyfile
 
 **Detects tampered invoices, payslips and official documents. Upload a PDF, get a trust score and the evidence behind it.**
 
@@ -9,7 +9,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Jinja-009688.svg)](https://fastapi.tiangolo.com/)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
-![TrustyFile Demo](docs/demo.gif)
+![trustyfile Demo](docs/demo.gif)
 
 *The sample invoice from the landing page ("Try it with an example", also at
 [`/demo`](https://www.trustyfile.com/demo)). Its total was retyped over the original
@@ -19,14 +19,14 @@ Regenerate the GIF and the two screenshots below with `python scripts/record_dem
 
 | The evidence, boxed on the page | The verdict |
 |---|---|
-| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the invalid VAT number are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="Trust score of 2 out of 100, critical risk, with the advice not to rely on the document and the three findings behind it" width="400"> |
+| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the invalid VAT number are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="Trust score of 0 out of 100, critical risk, with the advice not to rely on the document and the four findings behind it" width="400"> |
 
 **Contents:** [Why it exists](#why-it-exists) · [Engineering highlights](#engineering-highlights) · [Detection modules](#detection-modules) · [Quick start](#quick-start) · [Scoring](#scoring-the-evidence-ledger) · [Example output](#example-output) · [Usage as library](#usage-as-library) · [Running tests](#running-tests) · [API](#api) · [Next](#next)
 
 ## Why it exists
 
 Invoice and document fraud is cheap to commit. A PDF editor is enough to change an
-amount or an IBAN, and the result looks perfect on screen. TrustyFile reads what the
+amount or an IBAN, and the result looks perfect on screen. trustyfile reads what the
 eye cannot see: the file's revision history, text hidden under a white box, font
 subsets, producer fingerprints, checksums, and signed barcodes. It explains each
 finding in plain English or French, and draws a box around the spot on the page.
@@ -101,7 +101,7 @@ flowchart LR
 ## Quick Start
 
 > The source is public to read. Running or reusing it needs written permission
-> (see [LICENSE](LICENSE)); to try TrustyFile, use the [live site](https://www.trustyfile.com).
+> (see [LICENSE](LICENSE)); to try trustyfile, use the [live site](https://www.trustyfile.com).
 
 ### Prerequisites
 
@@ -373,7 +373,7 @@ curl -u admin:$TOKEN -X DELETE https://www.trustyfile.com/api/v1/admin/keys/1
 
 ## Disclaimer
 
-TrustyFile provides a **risk assessment**, not a definitive fraud verdict. A low score doesn't prove a document is fake, and a high score doesn't guarantee authenticity. Always combine automated analysis with human judgment for important decisions.
+trustyfile provides a **risk assessment**, not a definitive fraud verdict. A low score doesn't prove a document is fake, and a high score doesn't guarantee authenticity. Always combine automated analysis with human judgment for important decisions.
 
 ## License
 

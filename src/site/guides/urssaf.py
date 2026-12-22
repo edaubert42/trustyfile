@@ -150,7 +150,7 @@ FR = Guide(
                 "personne qui vous écrit en son nom. L'attestation se périme en "
                 "six mois : inscrivez le renouvellement dans le suivi du contrat "
                 "plutôt que de compter sur le sous-traitant pour y penser. "
-                "TrustyFile examine le fichier — révisions, retouches, clés "
+                "trustyfile examine le fichier — révisions, retouches, clés "
                 "SIRET et TVA ; le code de sécurité, lui, se vérifie sur "
                 "urssaf.fr, et rien ne remplace ce geste.",
             ],
@@ -317,7 +317,7 @@ EN = Guide(
                 "nothing about its solvency tomorrow, nor about who is actually "
                 "writing to you in its name. The certificate expires in six "
                 "months: put the renewal in the contract's follow-up rather than "
-                "relying on the subcontractor to remember. TrustyFile examines "
+                "relying on the subcontractor to remember. trustyfile examines "
                 "the file — revisions, edits, SIRET and VAT check digits; the "
                 "security code is verified on urssaf.fr, and nothing replaces "
                 "that step.",

@@ -160,6 +160,19 @@ def test_guide_has_the_site_header_and_follows_the_theme():
     assert "/assets/chrome.css?v=" in rendered and "/assets/chrome.js?v=" in rendered
     assert 'class="tf-header"' in rendered and "tf-theme-toggle" in rendered
     assert 'class="tf-footer"' in rendered and "#fff;" not in rendered
+    assert '<span>trusty<span class="tf-brand-file">file</span></span>' in rendered
+
+
+def test_the_name_is_lower_case_everywhere_it_is_read():
+    """The brand is "trustyfile", even at the start of a sentence. Only the
+    Python class TrustyFileAnalyzer keeps its capitals."""
+    files = [ROOT / "README.md", ROOT / "src/report.py"]
+    for folder in ("src/web", "src/site", "src/translations", "public"):
+        files += [f for f in (ROOT / folder).rglob("*")
+                  if f.suffix in {".py", ".html", ".css", ".js", ".json", ".txt", ".xml", ".webmanifest"}]
+    wrong = [str(f.relative_to(ROOT)) for f in files
+             if re.search(r"Trusty ?[Ff]ile(?!Analyzer)", f.read_text(encoding="utf-8"))]
+    assert not wrong
 
 
 def test_every_published_page_loads_analytics_once():
@@ -589,7 +602,7 @@ def test_llms_txt_lists_every_public_page():
     test_committed_output_matches_generator, since build() emits it.
     """
     text = hub.render_llms_txt()
-    assert text.startswith("# TrustyFile\n\n> ")
+    assert text.startswith("# trustyfile\n\n> ")
     linked = set(re.findall(r"\]\((https://[^)]+)\)", text))
     for lang in ("fr", "en"):
         chrome = content.CHROME[lang]

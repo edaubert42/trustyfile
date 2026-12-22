@@ -94,13 +94,13 @@ def render_guide(lang: str, guide: Guide) -> str:
         "author": {
             "@type": "Organization",
             "@id": f"{SITE}/#organization",
-            "name": "TrustyFile",
+            "name": "trustyfile",
             "url": SITE,
         },
         "publisher": {
             "@type": "Organization",
             "@id": f"{SITE}/#organization",
-            "name": "TrustyFile",
+            "name": "trustyfile",
             "url": SITE,
             "logo": {
                 "@type": "ImageObject",
@@ -115,7 +115,7 @@ def render_guide(lang: str, guide: Guide) -> str:
             {
                 "@type": "ListItem",
                 "position": 1,
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "item": chrome["app_url"],
             },
             {

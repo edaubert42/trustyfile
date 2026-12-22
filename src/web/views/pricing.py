@@ -126,11 +126,11 @@ COPY = {
 
 # What search engines and link previews show for the page.
 HEAD = {
-    "fr": ("Tarifs TrustyFile : analyse de PDF gratuite, packs et API",
-           "Tarifs de TrustyFile : analyse gratuite d'un PDF par jour, pack de 10 PDF à 2,99 €, "
+    "fr": ("Tarifs trustyfile : analyse de PDF gratuite, packs et API",
+           "Tarifs de trustyfile : analyse gratuite d'un PDF par jour, pack de 10 PDF à 2,99 €, "
            "abonnements avec API de 15 à 99 € HT par mois (bientôt)."),
-    "en": ("TrustyFile pricing: free PDF analysis, packs and API",
-           "TrustyFile pricing: one free PDF analysis a day, a 10-PDF pack for €2.99, "
+    "en": ("trustyfile pricing: free PDF analysis, packs and API",
+           "trustyfile pricing: one free PDF analysis a day, a 10-PDF pack for €2.99, "
            "subscriptions with API access from €15 to €99 a month excl. VAT (coming soon)."),
 }
 
@@ -168,7 +168,7 @@ def pricing_html(lang: str) -> str:
     home = "/" if lang == "fr" else "/en"
     one_off, subscriptions = _plans(lang)
     faq = "".join(f'<div class="tf-pr-faq-item"><h3>{q}</h3><p>{a}</p></div>' for q, a in copy["faq"])
-    mail = f"mailto:{CONTACT}?subject=TrustyFile%20API"
+    mail = f"mailto:{CONTACT}?subject=trustyfile%20API"
     return f"""<div class="tf-pricing">
 <div class="tf-pr-hero">
 <p class="tf-pr-eyebrow">{copy["eyebrow"]}</p>

@@ -1,4 +1,4 @@
-// TrustyFile — the theme toggle in the header every page shares (src/site/chrome.py).
+// trustyfile — the theme toggle in the header every page shares (src/site/chrome.py).
 // The choice is applied before the first paint (THEME_SCRIPT); this only
 // flips it and keeps it for the next visit. Pages without the button stay dark.
 (function () {

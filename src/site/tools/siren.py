@@ -35,7 +35,7 @@ FR = Tool(
                 "Que l'entreprise existe ou qu'elle porte le nom indiqué. "
                 'L\'<a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire '
                 "des entreprises</a> répond à cette question gratuitement ; "
-                "TrustyFile l'interroge automatiquement pendant l'analyse d'un "
+                "trustyfile l'interroge automatiquement pendant l'analyse d'un "
                 "document.",
             ],
         ),
@@ -46,7 +46,7 @@ FR = Tool(
                 "SIREN : FR, une clé à deux chiffres, puis le SIREN. La clé vaut "
                 "(12 + 3 × (SIREN modulo 97)) modulo 97. Un numéro de TVA dont "
                 "la clé ne correspond pas au SIREN imprimé à côté est un signal "
-                "d'alerte fort — l'une des incohérences que TrustyFile recherche "
+                "d'alerte fort — l'une des incohérences que trustyfile recherche "
                 "dans une facture.",
             ],
         ),
@@ -94,7 +94,7 @@ EN = Tool(
             paragraphs=[
                 "That the company exists or bears the name shown. The "
                 '<a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des '
-                "entreprises</a> answers that for free; TrustyFile queries it "
+                "entreprises</a> answers that for free; trustyfile queries it "
                 "automatically while analysing a document.",
             ],
         ),
@@ -105,7 +105,7 @@ EN = Tool(
                 "a two-digit key, then the SIREN. The key is (12 + 3 × (SIREN "
                 "mod 97)) mod 97. A VAT number whose key does not match the "
                 "SIREN printed next to it is a strong warning sign — one of the "
-                "inconsistencies TrustyFile looks for in an invoice.",
+                "inconsistencies trustyfile looks for in an invoice.",
             ],
         ),
         Section(

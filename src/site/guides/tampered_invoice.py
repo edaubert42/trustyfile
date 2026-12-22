@@ -157,7 +157,7 @@ FR = Guide(
             "Comment savoir si une facture PDF a été modifiée ?",
             "Regardez le logiciel qui a produit le fichier (champ Producer), le "
             "nombre de révisions, les changements de police sur une même ligne "
-            "et le texte caché sous un rectangle blanc. TrustyFile fait ces "
+            "et le texte caché sous un rectangle blanc. trustyfile fait ces "
             "contrôles automatiquement sur le PDF déposé.",
         ),
         (
@@ -325,7 +325,7 @@ EN = Guide(
             "How can I tell if an invoice PDF has been edited?",
             "Look at the software that produced the file (the Producer field), "
             "the number of revisions, font changes within a line and text "
-            "hidden under a white rectangle. TrustyFile runs these checks "
+            "hidden under a white rectangle. trustyfile runs these checks "
             "automatically on an uploaded PDF.",
         ),
         (

@@ -83,7 +83,7 @@ def test_report_has_the_documented_top_level_keys():
         "modules",
     }
     assert report["schema_version"] == SCHEMA_VERSION == 1
-    assert report["generator"] == {"name": "TrustyFile", "url": "https://www.trustyfile.com"}
+    assert report["generator"] == {"name": "trustyfile", "url": "https://www.trustyfile.com"}
 
 
 def test_file_block_scores_and_timing_come_from_the_result():

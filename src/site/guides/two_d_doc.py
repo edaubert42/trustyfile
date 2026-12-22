@@ -16,7 +16,7 @@ FR = Guide(
     heading="Code 2D-Doc : le lire, et vérifier qu'il est authentique",
     intro=(
         "Pour lire un code 2D-Doc, inutile d'installer une application : "
-        "déposez le PDF, ou une photo du code, et TrustyFile le décode puis "
+        "déposez le PDF, ou une photo du code, et trustyfile le décode puis "
         "vérifie sa signature. "
         "Tous les contrôles décrits dans les autres guides sont des "
         "faisceaux d'indices : ils rendent une fraude probable ou "
@@ -39,7 +39,7 @@ FR = Guide(
             "pas le reste de la page."
         ),
         (
-            "TrustyFile décode le 2D-Doc et vérifie sa signature hors ligne, avec "
+            "trustyfile décode le 2D-Doc et vérifie sa signature hors ligne, avec "
             "les certificats publiés par l'ANTS."
         ),
     ],
@@ -83,9 +83,9 @@ FR = Guide(
             ],
         ),
         Section(
-            heading="Où en est TrustyFile",
+            heading="Où en est trustyfile",
             paragraphs=[
-                "TrustyFile fait les deux contrôles. Il décode le 2D-Doc et "
+                "trustyfile fait les deux contrôles. Il décode le 2D-Doc et "
                 "compare les données encodées au texte visible, ce qui "
                 "attrape les retouches visuelles. Il vérifie ensuite la "
                 "signature ECDSA, hors ligne, avec les certificats publiés "
@@ -96,7 +96,7 @@ FR = Guide(
                 "parties de la page que le code ne reprend pas, ni de "
                 "l'identité de la personne qui vous transmet le document. "
                 "Et quand le certificat de l'émetteur est introuvable, ou le "
-                "code illisible, TrustyFile le dit plutôt que de conclure.",
+                "code illisible, trustyfile le dit plutôt que de conclure.",
             ],
         ),
         Section(
@@ -117,7 +117,7 @@ FR = Guide(
         (
             "Comment vérifier un code 2D-Doc ?",
             "Décodez-le, comparez ses données au texte imprimé, puis vérifiez "
-            "sa signature avec le certificat de l'émetteur. TrustyFile fait ces "
+            "sa signature avec le certificat de l'émetteur. trustyfile fait ces "
             "trois étapes sur un PDF déposé ou sur une photo du code.",
         ),
         (
@@ -157,7 +157,7 @@ EN = Guide(
     heading="2D-Doc: read the code, and check it is genuine",
     intro=(
         "No app is needed to read a 2D-Doc: upload the PDF, or a photo of the "
-        "code, and TrustyFile decodes it and verifies its signature. "
+        "code, and trustyfile decodes it and verifies its signature. "
         "Every check described in the other guides is circumstantial — it "
         "makes fraud more or less likely, never certain. 2D-Doc is "
         "different: it rests on cryptography, and allows a clear-cut "
@@ -179,7 +179,7 @@ EN = Guide(
             "rest of the page."
         ),
         (
-            "TrustyFile decodes the 2D-Doc and verifies its signature offline, with "
+            "trustyfile decodes the 2D-Doc and verifies its signature offline, with "
             "the certificates published by ANTS."
         ),
     ],
@@ -221,9 +221,9 @@ EN = Guide(
             ],
         ),
         Section(
-            heading="Where TrustyFile stands",
+            heading="Where trustyfile stands",
             paragraphs=[
-                "TrustyFile runs both checks. It decodes the 2D-Doc and "
+                "trustyfile runs both checks. It decodes the 2D-Doc and "
                 "compares the encoded data against the visible text, which "
                 "catches visual edits. It then verifies the ECDSA "
                 "signature, offline, with the certificates published by "
@@ -233,7 +233,7 @@ EN = Guide(
                 "not been altered. It says nothing about the parts of the "
                 "page the code does not carry, nor about who is sending you "
                 "the document. And when the issuer's certificate cannot be "
-                "found, or the code cannot be read, TrustyFile says so "
+                "found, or the code cannot be read, trustyfile says so "
                 "rather than conclude.",
             ],
         ),
@@ -254,7 +254,7 @@ EN = Guide(
         (
             "How do I verify a 2D-Doc barcode?",
             "Decode it, compare its data with the printed text, then verify its "
-            "signature against the issuer's certificate. TrustyFile runs all "
+            "signature against the issuer's certificate. trustyfile runs all "
             "three steps on an uploaded PDF or on a photo of the code.",
         ),
         (

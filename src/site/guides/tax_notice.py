@@ -99,7 +99,7 @@ FR = Guide(
                 "électroniquement par l'administration fiscale, qui reprend les "
                 "données clés du document (revenu fiscal de référence, nombre de "
                 "parts, référence de l'avis, numéro fiscal, année). Un lecteur "
-                "2D-Doc le décode et vérifie la signature ; TrustyFile le fait "
+                "2D-Doc le décode et vérifie la signature ; trustyfile le fait "
                 "pour tout PDF déposé, hors ligne, avec les certificats publiés "
                 "par l'autorité.",
                 "Si les données décodées diffèrent de celles imprimées, le "
@@ -175,7 +175,7 @@ FR = Guide(
                 "Face à un avis douteux : ne concluez pas, conservez le document "
                 "et les échanges, et gardez à l'esprit que les pièces d'un "
                 "candidat non retenu ne doivent pas être conservées au-delà du "
-                "nécessaire. TrustyFile n'archive rien : le fichier est analysé, "
+                "nécessaire. trustyfile n'archive rien : le fichier est analysé, "
                 "puis supprimé.",
             ],
         ),
@@ -185,7 +185,7 @@ FR = Guide(
             "Comment vérifier l'avis d'imposition d'un locataire ?",
             "Saisissez le numéro fiscal et la référence de l'avis sur le "
             "service de vérification des avis (SVAIR) d'impots.gouv.fr, puis "
-            "contrôlez le code 2D-Doc, qui atteste les montants. TrustyFile lit "
+            "contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit "
             "ce code et vérifie sa signature sur le PDF déposé.",
         ),
         (
@@ -300,7 +300,7 @@ EN = Guide(
                 "by the tax administration that repeats the document's key data "
                 "(reference income, number of shares, notice reference, tax "
                 "number, year). A 2D-Doc reader decodes it and verifies the "
-                "signature; TrustyFile does so for every uploaded PDF, offline, "
+                "signature; trustyfile does so for every uploaded PDF, offline, "
                 "with the certificates the authority publishes.",
                 "If the decoded data differs from what is printed, the visible "
                 "text was edited and the code tells the truth. If the signature "
@@ -374,7 +374,7 @@ EN = Guide(
                 "Faced with a doubtful notice: do not sign, keep the document "
                 "and the exchanges, and remember that an unsuccessful "
                 "applicant's documents must not be kept longer than necessary. "
-                "TrustyFile archives nothing: the file is analysed, then "
+                "trustyfile archives nothing: the file is analysed, then "
                 "deleted.",
             ],
         ),
@@ -384,7 +384,7 @@ EN = Guide(
             "How do I verify a tenant's French tax notice?",
             "Enter the tax number and the notice reference in the tax office's "
             "verification service (SVAIR) on impots.gouv.fr, then check the "
-            "2D-Doc code, which vouches for the amounts. TrustyFile reads that "
+            "2D-Doc code, which vouches for the amounts. trustyfile reads that "
             "code and verifies its signature on the uploaded PDF.",
         ),
         (

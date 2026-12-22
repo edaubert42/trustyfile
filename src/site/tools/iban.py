@@ -78,7 +78,7 @@ FR = Tool(
         Section(
             "Vérifier toute la facture, pas seulement l'IBAN",
             paragraphs=[
-                "TrustyFile fait ce contrôle sur les IBAN trouvés dans un PDF, "
+                "trustyfile fait ce contrôle sur les IBAN trouvés dans un PDF, "
                 "puis cherche ce qu'un IBAN valide ne dira jamais : un montant "
                 "recouvert, une révision ajoutée après coup, un texte masqué, un "
                 "identifiant d'entreprise inconnu du registre.",
@@ -162,7 +162,7 @@ EN = Tool(
         Section(
             "Check the whole invoice, not only the IBAN",
             paragraphs=[
-                "TrustyFile runs this check on the IBANs found in a PDF, then "
+                "trustyfile runs this check on the IBANs found in a PDF, then "
                 "looks for what a valid IBAN will never tell you: a covered "
                 "amount, a revision added afterwards, hidden text, a company "
                 "identifier the registry does not know.",

@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="How to verify a proof of address">
@@ -122,13 +122,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "author": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         },
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
@@ -145,7 +145,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/en"
                 },
                 {
@@ -180,7 +180,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Can a scanned proof of address be verified?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Not technically. A flattened scan has no text layer, no fonts and no history left, so finding no anomaly means nothing. TrustyFile marks it unverifiable rather than giving it a good score."
+                                "text": "Not technically. A flattened scan has no text layer, no fonts and no history left, so finding no anomaly means nothing. trustyfile marks it unverifiable rather than giving it a good score."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/en">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Main navigation">
             <a class="tf-navlink" href="/en/guides/">Guides</a>
@@ -252,7 +252,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="the-scanned-document-knowing-when-to-say-i-don-t-know">The scanned document: knowing when to say &quot;I don&#x27;t know&quot;</h2>
     <p>A document scanned and flattened into an image has no text layer, no fonts and no revision history left. Nearly every check described here becomes inapplicable.</p>
-    <p>This matters methodologically: the absence of anomalies means nothing when there was nothing to examine. TrustyFile therefore reports such documents as <strong>unverifiable</strong> rather than giving them a good score by default. Many tools do the opposite, which is misleading.</p>
+    <p>This matters methodologically: the absence of anomalies means nothing when there was nothing to examine. trustyfile therefore reports such documents as <strong>unverifiable</strong> rather than giving them a good score by default. Many tools do the opposite, which is misleading.</p>
     <p>Asking for the digital original instead of a scan or a photo turns an impossible verification into a possible one. It is the single best move when you are in a position to insist.</p>
     <h2 id="non-technical-consistency-checks">Non-technical consistency checks</h2>
     <p>For an ID card or passport application, a proof of address secured by a 2D-Doc code cannot be refused: see the <a href="https://www.service-public.fr/particuliers/vosdroits/F14807?lang=en">service-public.fr</a> page.</p>
@@ -267,7 +267,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <dt>How can I tell if a proof of address is fake?</dt>
         <dd>Compare the software that produced the PDF with the claimed provider, look for paste artifacts around the name and address, and check consistency: issue date within the required window, billing period before the issue date, customer number in the provider&#x27;s format.</dd>
         <dt>Can a scanned proof of address be verified?</dt>
-        <dd>Not technically. A flattened scan has no text layer, no fonts and no history left, so finding no anomaly means nothing. TrustyFile marks it unverifiable rather than giving it a good score.</dd>
+        <dd>Not technically. A flattened scan has no text layer, no fonts and no history left, so finding no anomaly means nothing. trustyfile marks it unverifiable rather than giving it a good score.</dd>
         <dt>What should I ask for to be able to verify a proof of address?</dt>
         <dd>The original PDF, downloaded from the provider&#x27;s customer account, rather than a scan or a photo.</dd>
     </dl>
@@ -325,8 +325,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Checking a French subcontractor&#x27;s attestation de vigilance: the 15-character code on urssaf.fr, the six-month validity, and what the law requires of the client.</p>
     </a>
     <a class="card" href="/en/guides/how-trustyfile-works">
-        <h3>How TrustyFile works: method and limits</h3>
-        <p>What TrustyFile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
+        <h3>How trustyfile works: method and limits</h3>
+        <p>What trustyfile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

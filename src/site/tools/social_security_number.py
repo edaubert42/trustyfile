@@ -78,7 +78,7 @@ FR = Tool(
         Section(
             "Vérifier tout le bulletin, pas seulement le numéro",
             paragraphs=[
-                "TrustyFile examine le fichier PDF dans son ensemble : révisions "
+                "trustyfile examine le fichier PDF dans son ensemble : révisions "
                 "successives, texte recouvert, polices incohérentes, métadonnées de "
                 "générateur en ligne, cohérence des montants. Un faux bulletin "
                 "moderne a presque toujours une clé NIR valide et presque toujours "
@@ -161,7 +161,7 @@ EN = Tool(
         Section(
             "Check the whole pay slip, not just the number",
             paragraphs=[
-                "TrustyFile examines the PDF as a whole: successive revisions, "
+                "trustyfile examines the PDF as a whole: successive revisions, "
                 "covered text, inconsistent fonts, online-generator metadata, "
                 "arithmetic consistency. A modern fake pay slip almost always has a "
                 "valid NIR key — and almost always one of these other defects.",

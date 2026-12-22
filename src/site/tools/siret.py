@@ -44,7 +44,7 @@ FR = Tool(
                 "le nom indiqué sur le document. Pour cela il faut interroger le "
                 'registre : l\'<a href="https://annuaire-entreprises.data.gouv.fr/">'
                 "Annuaire des entreprises</a> (gratuit, officiel) donne la raison "
-                "sociale, l'adresse et l'état de l'établissement. TrustyFile "
+                "sociale, l'adresse et l'état de l'établissement. trustyfile "
                 "effectue cette interrogation automatiquement lors de l'analyse "
                 "d'un document.",
             ],
@@ -114,7 +114,7 @@ EN = Tool(
                 "on the document. For that you need the registry: the official, "
                 'free <a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire '
                 "des entreprises</a> returns the legal name, address and status "
-                "of the establishment. TrustyFile queries it automatically while "
+                "of the establishment. trustyfile queries it automatically while "
                 "analysing a document.",
             ],
         ),

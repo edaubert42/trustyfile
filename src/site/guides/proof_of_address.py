@@ -96,7 +96,7 @@ FR = Guide(
                 "deviennent inapplicables.",
                 "C'est un point de méthode important : dans ce cas, "
                 "l'absence d'anomalie ne veut rien dire, puisqu'il n'y avait "
-                "rien à examiner. TrustyFile classe alors le document comme "
+                "rien à examiner. trustyfile classe alors le document comme "
                 "<strong>non vérifiable</strong> plutôt que de lui attribuer "
                 "un bon score par défaut. Beaucoup d'outils font l'inverse, "
                 "ce qui est trompeur.",
@@ -138,7 +138,7 @@ FR = Guide(
             "Un justificatif de domicile scanné peut-il être vérifié ?",
             "Pas techniquement. Un scan aplati ne contient plus ni texte, ni "
             "polices, ni historique : l'absence d'anomalie ne veut alors rien "
-            "dire. TrustyFile le classe non vérifiable plutôt que de lui donner "
+            "dire. trustyfile le classe non vérifiable plutôt que de lui donner "
             "un bon score.",
         ),
         (
@@ -238,7 +238,7 @@ EN = Guide(
                 "layer, no fonts and no revision history left. Nearly every "
                 "check described here becomes inapplicable.",
                 "This matters methodologically: the absence of anomalies "
-                "means nothing when there was nothing to examine. TrustyFile "
+                "means nothing when there was nothing to examine. trustyfile "
                 "therefore reports such documents as "
                 "<strong>unverifiable</strong> rather than giving them a good "
                 "score by default. Many tools do the opposite, which is "
@@ -278,7 +278,7 @@ EN = Guide(
         (
             "Can a scanned proof of address be verified?",
             "Not technically. A flattened scan has no text layer, no fonts and "
-            "no history left, so finding no anomaly means nothing. TrustyFile "
+            "no history left, so finding no anomaly means nothing. trustyfile "
             "marks it unverifiable rather than giving it a good score.",
         ),
         (
