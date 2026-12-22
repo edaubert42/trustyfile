@@ -1083,7 +1083,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         if f.details else "The PDF contains embedded files."
     ),
     "STRUCT_ATTACHMENT_REPLACED": lambda f: (
-        "A file attached to the document was replaced: its checksum or its size is still that of another one."
+        "A file attached to the document does not have the checksum or the size written next to it: "
+        "it was probably replaced."
     ),
     "STRUCT_EINVOICE_XML_MISSING": lambda f: (
         "The document says it is an electronic invoice, but its data file is gone "
@@ -1869,7 +1870,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         if f.details else "Le PDF contient des fichiers embarqués."
     ),
     "STRUCT_ATTACHMENT_REPLACED": lambda f: (
-        "Un fichier joint au document a été remplacé : son empreinte ou sa taille est encore celle d'un autre."
+        "Un fichier joint au document n'a pas l'empreinte ou la taille notée à côté de lui : "
+        "il a sans doute été remplacé."
     ),
     "STRUCT_EINVOICE_XML_MISSING": lambda f: (
         "Le document se dit facture électronique, mais son fichier de données a disparu "
