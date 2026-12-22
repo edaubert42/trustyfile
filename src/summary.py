@@ -123,6 +123,9 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_ACROBAT_TEXT_EDIT": "tampering",
     "STRUCT_EDITOR_MARKER": "tampering",
     "STRUCT_EMPTY_TEXT_OPERATOR": "tampering",
+    "STRUCT_OTHER_PAGE_VERSION": "tampering",
+    "STRUCT_HIDDEN_PAGE": "tampering",
+    "STRUCT_ATTACHED_OTHER_VERSION": "tampering",
     "STRUCT_FORM_VALUE_MISMATCH": "tampering",
     "STRUCT_FORM_BOX_MISMATCH": "tampering",
     "STRUCT_FORM_TOTAL_MISMATCH": "tampering",
@@ -506,6 +509,18 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "STRUCT_EMPTY_TEXT_OPERATOR": lambda f: (
         "Text was deleted from this document with a PDF editor: the instruction "
         "that drew it is still in the page, emptied."
+    ),
+    "STRUCT_OTHER_PAGE_VERSION": lambda f: (
+        f"The file still holds another version of the page, which no reader shows: it says "
+        f"\"{_first(f)['old']}\" where the page says \"{_first(f)['new']}\"."
+    ),
+    "STRUCT_HIDDEN_PAGE": lambda f: (
+        f"The file holds a page that no reader shows any more. It starts with: "
+        f"\"{f.details['text']}\"."
+    ),
+    "STRUCT_ATTACHED_OTHER_VERSION": lambda f: (
+        f"A PDF attached to this file is the same document with other values: it says "
+        f"\"{_first(f)['old']}\" where the page says \"{_first(f)['new']}\"."
     ),
     "STRUCT_FORM_VALUE_MISMATCH": lambda f: (
         f"The form field \"{_first(f)['name']}\" shows \"{_first(f)['shown']}\" on the page, "
@@ -1278,6 +1293,18 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "STRUCT_EMPTY_TEXT_OPERATOR": lambda f: (
         "Du texte a été supprimé de ce document avec un éditeur PDF : "
         "l'instruction qui le dessinait est encore dans la page, vidée."
+    ),
+    "STRUCT_OTHER_PAGE_VERSION": lambda f: (
+        f"Le fichier contient encore une autre version de la page, qu'aucun lecteur n'affiche : "
+        f"elle indique « {_first(f)['old']} » là où la page indique « {_first(f)['new']} »."
+    ),
+    "STRUCT_HIDDEN_PAGE": lambda f: (
+        f"Le fichier contient une page qu'aucun lecteur n'affiche plus. Elle commence par : "
+        f"« {f.details['text']} »."
+    ),
+    "STRUCT_ATTACHED_OTHER_VERSION": lambda f: (
+        f"Un PDF joint à ce fichier est le même document avec d'autres valeurs : il indique "
+        f"« {_first(f)['old']} » là où la page indique « {_first(f)['new']} »."
     ),
     "STRUCT_FORM_VALUE_MISMATCH": lambda f: (
         f"Le champ « {_first(f)['name']} » du formulaire affiche « {_first(f)['shown']} », "

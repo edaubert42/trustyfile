@@ -1,0 +1,180 @@
+"""Another version of the page, still in the file (src/modules/other_version.py, issue #196)."""
+
+import io
+import time
+import zipfile
+
+import fitz
+import pytest
+
+from src.analyzer import TrustyFileAnalyzer
+from src.modules.other_version import check_other_versions
+from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
+
+OLD, NEW = "FR76 3000 6000 0112 3456 7890 189", "DE89 3704 0044 0532 0130 00"
+
+
+def _lines(iban=OLD, number="2026-1042"):
+    return ["ATELIER MODELE SAS - 12 rue des Lilas, 21000 Dijon", f"Facture n° {number}",
+            "Date de la facture : 12/05/2026", "Client : Exemple Conseil SARL, 4 place du Marché, Lyon",
+            "Pose de menuiseries intérieures, fourniture comprise     1 000,00 EUR",
+            "TVA 20 %     200,00 EUR", "Total TTC     1 200,00 EUR",
+            f"IBAN : {iban}", "Paiement à trente jours, sans escompte pour paiement anticipé"]
+
+
+def _document(*pages) -> fitz.Document:
+    doc = fitz.open()
+    for lines in pages:
+        page = doc.new_page()
+        for row, line in enumerate(lines):
+            page.insert_text((50, 80 + 24 * row), line, fontsize=11)
+    return doc
+
+
+def _pdf(lines) -> bytes:
+    return _document(lines).tobytes()
+
+
+def _codes(tmp_path, data: bytes, revised=False):
+    path = tmp_path / "file.pdf"
+    path.write_bytes(data)
+    return check_other_versions(str(path), revised)
+
+
+def _unlisted(old_lines, tree="[{page} 0 R]") -> bytes:
+    """Two pages in the file, the second one listed alone (or as `tree` says)."""
+    doc = _document(old_lines, _lines(NEW))
+    old, page = doc.page_xref(0), doc.page_xref(1)
+    root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
+    doc.xref_set_key(root, "Kids", tree.format(old=old, page=page))
+    doc.xref_set_key(root, "Count", "1")
+    return doc.tobytes()
+
+
+def _defined_twice() -> bytes:
+    """The content of the page is in the file twice under one number.
+
+    The other one is written over a stream of the same length nothing uses, so
+    that the table of the file stays right.
+    """
+    doc = _document(_lines(NEW))
+    xref = doc[0].get_contents()[7]  # one content per line: the IBAN
+    old = doc.xref_stream(xref).replace(*(_hex(iban) for iban in (NEW, OLD)))
+    twin = b"\n%d 0 obj\n<</Length %d>>\nstream\n%s\nendstream\nendobj\n" % (xref, len(old), old)
+    room = doc.get_new_xref()
+    doc.update_object(room, "<<>>")
+    doc.update_stream(room, b"#" * len(twin), compress=False)
+    return doc.tobytes().replace(b"#" * len(twin), twin)
+
+
+def _hex(text: str) -> bytes:
+    return text.encode().hex().encode()
+
+
+def test_earlier_page_nothing_leads_to(tmp_path):
+    [flag] = _codes(tmp_path, _unlisted(_lines()))
+    assert (flag.code, flag.severity) == ("STRUCT_OTHER_PAGE_VERSION", "critical")
+    assert (flag.details["old_value"], flag.details["new_value"]) == (OLD, NEW)
+    assert flag.details["instances"][0]["page"] == 0
+
+
+def test_content_defined_twice_in_one_revision(tmp_path):
+    [flag] = _codes(tmp_path, _defined_twice())
+    assert (flag.code, flag.details["old_value"]) == ("STRUCT_OTHER_PAGE_VERSION", OLD)
+
+
+def test_earlier_content_nothing_leads_to(tmp_path):
+    doc = _document(_lines(NEW))
+    xref = doc.get_new_xref()
+    doc.update_object(xref, "<<>>")
+    doc.update_stream(xref, _document(_lines())[0].read_contents())
+    data = doc.tobytes()
+    assert [f.code for f in _codes(tmp_path, data)] == ["STRUCT_OTHER_PAGE_VERSION"]
+    # A normal revision leaves contents behind too: the revision diff reads them.
+    assert _codes(tmp_path, data, revised=True) == []
+
+
+def test_page_with_its_own_text_is_no_longer_listed(tmp_path):
+    [flag] = _codes(tmp_path, _unlisted(["Conditions particulières acceptées par le client le jour de la commande"]))
+    assert (flag.code, flag.severity) == ("STRUCT_HIDDEN_PAGE", "critical")
+    assert flag.details["text"].startswith("Conditions particulières")
+
+
+def test_batch_cut_into_files_is_not_an_earlier_version(tmp_path):
+    """One certificate per person: the pages of the others stay in the file."""
+    doc = _document(*(_lines(number=f"2026-{n}") for n in range(2001, 2005)), _lines())
+    root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
+    doc.xref_set_key(root, "Kids", f"[{doc.page_xref(4)} 0 R]")
+    doc.xref_set_key(root, "Count", "1")
+    [flag] = _codes(tmp_path, doc.tobytes())
+    assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 4)
+
+
+def test_two_different_pages_with_the_same_words_are_not_two_versions(tmp_path):
+    """Same words in another order: close by count, not the same page."""
+    [flag] = _codes(tmp_path, _unlisted(list(reversed(_lines(NEW)))))
+    assert flag.code == "STRUCT_HIDDEN_PAGE"
+
+
+def _attached(data: bytes, how: str) -> bytes:
+    doc = _document(_lines(NEW))
+    if how == "listed":
+        doc.embfile_add("facture.pdf", data)
+    elif how == "associated":
+        stream, spec = doc.get_new_xref(), doc.get_new_xref()
+        doc.update_object(stream, "<</Type/EmbeddedFile>>")
+        doc.update_stream(stream, data)
+        doc.update_object(spec, f"<</Type/Filespec/F(source.pdf)/EF<</F {stream} 0 R>>>>")
+        doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{spec} 0 R]")
+    else:
+        archive = io.BytesIO(doc.tobytes())
+        with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as packed:
+            packed.writestr("facture.pdf", data)
+        return archive.getvalue()
+    return doc.tobytes()
+
+
+@pytest.mark.parametrize("how", ["listed", "associated", "zip"])
+def test_attached_pdf_is_the_same_document_with_other_values(tmp_path, how):
+    [flag] = _codes(tmp_path, _attached(_pdf(_lines()), how))
+    assert (flag.code, flag.details["old_value"]) == ("STRUCT_ATTACHED_OTHER_VERSION", OLD)
+
+
+@pytest.mark.parametrize("attached", [_lines(NEW), _lines(OLD, number="2026-0998")],
+                         ids=["the same document", "an earlier invoice"])
+def test_honest_attachment_is_silent(tmp_path, attached):
+    assert _codes(tmp_path, _attached(_pdf(attached), "listed")) == []
+
+
+def test_honest_leftovers_are_silent(tmp_path):
+    assert _codes(tmp_path, _pdf(_lines())) == []
+    # The same text again, a page still to be filled in, a page number added afterwards.
+    for old in (_lines(NEW), _lines(NEW)[:-1] + ["Paiement à trente jours, sans escompte pour paiement"],
+                [line.replace(NEW, "-") for line in _lines(NEW)]):
+        assert _codes(tmp_path, _unlisted(old)) == []
+
+
+def test_long_run_of_digits_is_read_once(tmp_path):
+    """A signature is one run of digits: reading it again from each digit took 20 seconds."""
+    doc = _document(_lines())
+    doc.update_object(doc.get_new_xref(), f"<</Contents<{'0123456789' * 40_000}>>>")
+    start = time.perf_counter()
+    assert _codes(tmp_path, doc.tobytes()) == []
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize("data", [b"", b"%PDF-1.7 nothing", _pdf(_lines())[:900]])
+def test_broken_file_is_silent(tmp_path, data):
+    assert _codes(tmp_path, data) == []
+
+
+def test_verdict_and_sentences(tmp_path):
+    path = tmp_path / "file.pdf"
+    for data, bands in ((_defined_twice(), {"SUSPICIOUS"}),
+                        (_attached(_pdf(_lines()), "listed"), {"REVIEW", "SUSPICIOUS"})):
+        path.write_bytes(data)
+        result = TrustyFileAnalyzer(enable_external=False).analyze(str(path))
+        assert result.band in bands
+        flag = next(f for m in result.modules for f in m.flags if "OTHER" in f.code and "VERSION" in f.code)
+        for templates in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR):
+            assert OLD in templates[flag.code](flag) and NEW in templates[flag.code](flag)
