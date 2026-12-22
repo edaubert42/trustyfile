@@ -13,6 +13,7 @@ import struct
 import fitz
 
 from src.models import Flag, ModuleResult
+from src.modules.annotation_values import check_annotation_values
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.revision_diff import (
     _is_value_bearing, _signal_revision_value_changed, visual_rows,
@@ -1093,6 +1094,7 @@ def analyze_overlay(pdf_data) -> ModuleResult:
             try:
                 page = doc[page_num]
                 flags.extend(_analyze_page(page, _page_angle(page), page_num, corroboration))
+                flags.extend(check_annotation_values(page))    # last: hides the annotations
             except Exception as exc:  # one bad page must not sink the whole module
                 logger.warning("overlay: page %d analysis failed: %s", page_num, exc)
                 confidence = min(confidence, 0.5)
