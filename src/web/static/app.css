@@ -264,7 +264,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
         --bg: #fff; --card: #fff; --line: #d1d5db; --text: #000; --muted: #4b5563;
         --soft-text: #1f2937; --sunk: #f3f4f6; --chip: #f3f4f6; --sus-bg: #ffe9e2;
         --sus: #c2410c; --red: #c2410c; --amber: #b77f00; --amber-bg: #fff4d6;
-        --ok: #15803d; --ok-bg: #e3f6ea; --accent: #1f6fe5; --shadow: transparent;
+        --ok: #15803d; --ok-bg: #e3f6ea; --accent: #0068dc; --shadow: transparent;
     }
     body { background-image: none !important; }
     .tf-print-only { display: block; }
