@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import fitz
 import pytest
 
+from src.modules import overlay
 from src.modules.overlay import (
     _is_value_change,
     _signal_revision_value_changed,
@@ -240,18 +241,41 @@ def test_two_neighbouring_lines_replaced_on_a_page_that_moved(tmp_path):
     assert [f.details["old_value"] for f in flags] == ["1 200,00", bare]
 
 
-@pytest.mark.parametrize("old, new", [
-    (["450,00", "1 200,00"], ["1 300,00"]),
-    (["1 200,00", "450,00"], ["1 300,00"]),
-    (["1 200,00"], ["450,00", "1 300,00"]),
-], ids=["line above removed", "line below removed", "line added"])
-def test_removed_or_added_line_is_not_paired_with_its_neighbour(tmp_path, old, new):
+@pytest.mark.parametrize("old, new, moved, total", [
+    (["450,00", "1 200,00"], ["1 300,00"], [], "1 300,00"),
+    (["1 200,00", "450,00"], ["1 300,00"], [], "1 300,00"),
+    (["1 200,00"], ["450,00", "1 300,00"], [], "1 300,00"),
+    (["200,00", "1 200,00"], ["9 200,00"], [], "9 200,00"),
+    (["200,00", "1 200,00"], ["9 200,00", "A regler"], [], "9 200,00"),
+    (["451,00", "1 200,00"], ["9 451,50"], ["451,00"], "9 451,50"),
+], ids=["line above removed", "line below removed", "line added", "removed line inside the total",
+        "as many lines", "line moved to the end"])
+def test_replaced_total_is_not_mixed_up_with_its_neighbour(tmp_path, old, new, moved, total):
     end = ["Merci de votre confiance", "A bientot"]
-    flags = _flags(_rewritten(tmp_path / "m.pdf", [*LINES, *new, *end],
+    flags = _flags(_rewritten(tmp_path / "m.pdf", [*LINES, *new, *end, *moved],
                               original=[*LINES, *old, *end]))
 
     assert [(f.details["old_value"], f.details["new_value"]) for f in flags] == [
-        ("1 200,00", "1 300,00")]
+        ("1 200,00", total)]
+
+
+def test_as_many_amounts_replaced_are_paired_in_order(tmp_path):
+    end = ["Merci de votre confiance", "A bientot"]
+    flags = _flags(_rewritten(tmp_path / "n.pdf", [*LINES, "250,00", "180,00", *end],
+                              original=[*LINES, "100,00", "300,00", *end]))
+
+    assert [(f.details["old_value"], f.details["new_value"]) for f in flags] == [
+        ("100,00", "250,00"), ("300,00", "180,00")]
+
+
+def test_rows_of_a_rewritten_page_are_not_paired(monkeypatch):
+    # Pairing compares every old row with every new one: seconds on a dense page.
+    def fail(*args):
+        raise AssertionError("paired")
+    monkeypatch.setattr(overlay, "_replaced_pairs", fail)
+    old, new = ([{"cy": 10.0 * i, "words": [], "toks": [f"{kind}{i}"]} for i in range(9)]
+                for kind in ("a", "b"))
+    assert overlay._rows_by_order(old, new) == (0, [])
 
 
 def test_text_change_does_not_hide_an_iban_on_moved_lines(tmp_path):
