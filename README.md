@@ -261,6 +261,7 @@ trustyfile/
 │   │   ├── content.py
 │   │   ├── visual.py
 │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
+│   │   ├── kept_payment_qr.py  # payment QR code left in the file, that no page shows
 │   │   ├── iban.py           # IBANs in a text: finding, checking
 │   │   ├── fonts.py          # calls font_swaps.py (values replaced through the fonts)
 │   │   ├── font_swaps.py, font_names.py, digit_shapes.py, text_operators.py
