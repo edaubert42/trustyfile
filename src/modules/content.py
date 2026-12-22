@@ -1024,7 +1024,7 @@ def check_date_vs_creation(
     Compare document/letter dates with the PDF creation date.
 
     A letter dated "PARIS, le 12 mai 2025" should have a PDF creation
-    date close to January 6, 2026. Created long BEFORE that date is the
+    date close to May 12, 2025. Created long BEFORE that date is the
     backdating tell; created after is usually a duplicate or a re-download
     (see _date_creation_severity).
 
@@ -1847,9 +1847,9 @@ def extract_siren(text: str) -> list[tuple[str, bool, str]]:
     Extract all SIREN numbers from text.
 
     SIREN is a 9-digit French company identifier. It can appear in several formats:
-    - "SIREN: 383 960 135"
+    - "SIREN: 732 829 320"
     - "N° SIREN: 732829320"
-    - "383 960 135 RCS Créteil" (SIREN before RCS mention)
+    - "732 829 320 RCS Lyon" (SIREN before RCS mention)
 
     Args:
         text: Full document text
@@ -1865,7 +1865,7 @@ def extract_siren(text: str) -> list[tuple[str, bool, str]]:
         r"siren\s*:?\s*(\d{3}\s?\d{3}\s?\d{3})",
         r"siren\s*:?\s*(\d{9})",
         r"n[°o]\s*siren\s*:?\s*(\d{3}\s?\d{3}\s?\d{3})",
-        # SIREN before RCS: "383 960 135 RCS Créteil"
+        # SIREN before RCS: "732 829 320 RCS Lyon"
         r"(\d{3}\s\d{3}\s\d{3})\s+rcs\s",
         r"(\d{9})\s+rcs\s",
     ]
@@ -1941,8 +1941,8 @@ def extract_rcs(text: str) -> list[tuple[str, str]]:
 
     Common formats:
     - "RCS Paris 552 081 317" (RCS + City + Number)
-    - "383 960 135 RCS Créteil" (Number + RCS + City)
-    - "RCS Créteil" (RCS + City, number elsewhere)
+    - "732 829 320 RCS Lyon" (Number + RCS + City)
+    - "RCS Lyon" (RCS + City, number elsewhere)
 
     Args:
         text: Full document text
@@ -1968,7 +1968,7 @@ def extract_rcs(text: str) -> list[tuple[str, str]]:
             context = text[start:end].strip()
             results.append((rcs_string, context))
 
-    # Pattern 2: Number + RCS + city (e.g., "383 960 135 RCS Créteil")
+    # Pattern 2: Number + RCS + city (e.g., "732 829 320 RCS Lyon")
     pattern2 = r"(\d{3}\s?\d{3}\s?\d{3})\s+rcs\s+([a-zéèêëàâäùûüôöîïç\-]+)"
 
     for match in re.finditer(pattern2, text, re.IGNORECASE):

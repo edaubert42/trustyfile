@@ -978,11 +978,11 @@ class TestExtractRcs:
         assert any("Paris" in r[0] for r in results)
 
     def test_number_rcs_city(self):
-        """Format: 383 960 135 RCS Créteil — should find at least one match."""
-        text = "383 960 135 RCS Créteil"
+        """Format: 732 829 320 RCS Lyon — should find at least one match."""
+        text = "732 829 320 RCS Lyon"
         results = extract_rcs(text)
         assert len(results) >= 1
-        assert any("Créteil" in r[0] for r in results)
+        assert any("Lyon" in r[0] for r in results)
 
 
 # =============================================================================
