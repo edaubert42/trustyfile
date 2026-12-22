@@ -2225,8 +2225,10 @@ _FOREIGN_ISSUER = re.compile(
     r"\b(?i:tva|vat|ust|mwst|btw|iva|nif)\b\D{0,30}?"
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
     r"[\s.]?[A-Z]?\d{2}[\d.\s]{4}"
-    r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b|\+(?:41|423|44|47)[ .(]{0,2}\d"
-    r"|(?<![\w/-])00(?:41|423|44|47)[ (]{0,2}\d[\d ()-]{6}")
+    r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b"
+    # a phone number, not an amount ("+410,00") nor a number and a date ("0044 15/10/2026")
+    r"|(?:\+|(?<![\w/-])00)(?:41|423|44|47)"
+    r"(?! ?(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:\d\d){1,2}(?!\d))(?:[ .()-]{0,3}\d){7}")
 # At the start of its line: "Service client" and "N° client" name nobody, nor does a
 # customer number ("Client n° 1042", "Client : C-1042").
 _BUYER_LABEL = re.compile(
