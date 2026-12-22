@@ -203,6 +203,8 @@ def test_numbers_above_the_table_do_not_matter():
     ["30 % à la commande   360,00 €", *ITEMS, NET, "TVA   200,00", GROSS],
     ["Acompte 30 % sur devis   1   1 000,00   1 000,00", NET, "TVA   200,00", GROSS],
     ["Travaux   1   1 000,00   100 %   1 000,00", NET, "TVA   200,00", GROSS],
+    [*ITEMS, NET, "TVA   200,00", GROSS, "TVA acquittée sur les débits - Escompte : 0 %"],
+    [*ITEMS, NET, "TVA   200,00", GROSS, "Solde de 70 % TVA incluse   840,00 €"],
     [*(f"{item}   0 %" for item in ITEMS), NET, "TVA   200,00", GROSS],
 ])
 def test_percentage_that_is_no_vat_rate(rows):
