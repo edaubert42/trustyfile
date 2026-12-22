@@ -429,6 +429,12 @@ def test_value_replaced_on_a_line_that_changed_place(shift):
         ("100,00", "150,00")]
 
 
+@pytest.mark.parametrize("removed, added", [("Lot 3 : 45,00", "Lot 4 : 90,00"), ("12345", "67890")])
+def test_line_added_elsewhere_does_not_replace_a_removed_one(removed, added):
+    old, new = [*LINES[:3], removed, *LINES[3:]], [*LINES, added]
+    assert _found(old, [(18 * i + 4, line) for i, line in enumerate(new)]) == []
+
+
 def test_unchanged_value_does_not_explain_a_removed_line():
     # The last line lost its neighbour above and had one of its two amounts replaced.
     old = [*LINES, "Remise 50,00", "Solde 100,00 950,00"]
