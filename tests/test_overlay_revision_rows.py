@@ -354,15 +354,16 @@ def test_text_reworded_around_a_value_is_no_value_change(tmp_path, old, new):
     assert _iban_line_flags(tmp_path / "s.pdf", old, new, shift=4) == []
 
 
-def _found(old: list[str], new: list[tuple[int, str]]) -> list[tuple[str, str]]:
-    """(old value, new value) of each value change; `new` gives the height of its lines."""
+def _found(old: list, new: list[tuple[float, str]]) -> list[tuple[str, str]]:
+    """(old value, new value) of each value change, from lines or (height, line) pairs."""
     def rows(lines):
         words = [(60 + 50 * i, y, 100 + 50 * i, y + 12, word)
                  for y, line in lines for i, word in enumerate(line.split())]
         return SimpleNamespace(get_text=lambda _: words)
 
     flags = overlay._diff_revision_page(
-        rows((18 * i, line) for i, line in enumerate(old)), rows(new), 0, False)
+        rows(old if isinstance(old[0], tuple) else [(18 * i, line) for i, line in enumerate(old)]),
+        rows(new), 0, False)
     return [(f.details["old_value"], f.details["new_value"])
             for f in flags if "VALUE" in f.code]
 
@@ -380,6 +381,59 @@ def test_same_value_replaced_in_place_and_on_a_moved_line():
     new = [(18 * i, line) for i, line in enumerate([*LINES, "Solde : 950,00"])]
     new.append((new[-1][0] + 24, "Reste a payer : 950,00"))
     assert _found(old, new) == [("850,00", "950,00")] * 2
+
+
+def test_digits_of_a_number_do_not_choose_its_line():
+    # "300" looks like "1300", but the numbers were retyped where they stood.
+    old = [*LINES, "1200", "300", "Merci"]
+    new = [*LINES, "1300", "200", "Merci"]
+    assert _found(old, [(18 * i, line) for i, line in enumerate(new)]) == [
+        ("1200", "1300"), ("300", "200")]
+
+
+def test_two_old_lines_brought_together_on_one():
+    # Two columns 3.2 pt apart are two rows; retyped 1.6 pt from each, they are one.
+    y = 18 * len(LINES)
+    old = [*((18 * i, line) for i, line in enumerate(LINES)),
+           (y, "Date : 14/10/2026"), (y + 3.2, "_ _ _ _ Total : 950,00")]
+    new = [*old[:-2], (y + 1.6, "Date : 14/11/2026 _ Total : 1 800,00")]
+    assert sorted(_found(old, new)) == [("14/10/2026", "14/11/2026"), ("950,00", "1 800,00")]
+
+
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_other_spaces_are_no_change(shift):
+    old, new = [*LINES, "Lot 4 : 8 411"], [*LINES, "Lot 4: 8411"]
+    assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == []
+
+
+def test_line_that_moved_up_replaces_no_value():
+    # The fees were removed, so the total is now printed at their height.
+    old = [*LINES, "Frais : 164,82", "Solde : 857,36"]
+    assert _found(old, [(18 * i, line) for i, line in enumerate([*LINES, old[-1]])]) == []
+
+
+def test_unchanged_value_does_not_explain_a_removed_line():
+    # The last line lost its neighbour above and had one of its two amounts replaced.
+    old = [*LINES, "Remise 50,00", "Solde 100,00 950,00"]
+    new = [*LINES, "Solde 100,00 1 800,00"]
+    assert _found(old, [(18 * i, line) for i, line in enumerate(new)]) == [("950,00", "1 800,00")]
+
+
+def test_same_label_wins_over_a_line_of_the_same_length():
+    # The label is glued in the new revision: "Total:" is still closer to "Total :".
+    old = [*LINES, "Frais : 1 450,00", "Lot 3 : 7 200,00", "Lot 4 : 950,00", "Merci"]
+    new = [*LINES, "Lot 4: 1 800,00", "Merci"]
+    assert _found(old, [(18 * i + 4, line) for i, line in enumerate(new)]) == [
+        ("950,00", "1 800,00")]
+
+
+def test_tight_lines_whose_boxes_overlap_are_both_reported():
+    # Lines 8 pt apart with boxes 12 pt high: a value of one line touches the next one.
+    def page(*lines):
+        return [(8 * i, line) for i, line in enumerate([*LINES, *lines])]
+    assert _found(page("Solde 850,00", "Date 14/10/2026"),
+                  page("Solde 950,00", "Date 14/11/2026")) == [
+        ("850,00", "950,00"), ("14/10/2026", "14/11/2026")]
 
 
 @pytest.mark.parametrize("line, after", [("Total:1 200,00", "Total:1"), (IBAN_LINE, "IBAN : FR76 3000")],
