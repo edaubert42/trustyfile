@@ -354,6 +354,34 @@ def test_text_reworded_around_a_value_is_no_value_change(tmp_path, old, new):
     assert _iban_line_flags(tmp_path / "s.pdf", old, new, shift=4) == []
 
 
+def _found(old: list[str], new: list[tuple[int, str]]) -> list[tuple[str, str]]:
+    """(old value, new value) of each value change; `new` gives the height of its lines."""
+    def rows(lines):
+        words = [(60 + 50 * i, y, 100 + 50 * i, y + 12, word)
+                 for y, line in lines for i, word in enumerate(line.split())]
+        return SimpleNamespace(get_text=lambda _: words)
+
+    flags = overlay._diff_revision_page(
+        rows((18 * i, line) for i, line in enumerate(old)), rows(new), 0, False)
+    return [(f.details["old_value"], f.details["new_value"])
+            for f in flags if "VALUE" in f.code]
+
+
+def test_new_value_goes_to_the_line_with_its_label():
+    # The removed line has the same length as the new one, but another label.
+    old = [*LINES, "Frais : 1 450,00", "Total : 950,00", "Merci"]
+    new = [*LINES, "Total : 1 800,00", "Merci"]
+    assert _found(old, [(18 * i + 4, line) for i, line in enumerate(new)]) == [
+        ("950,00", "1 800,00")]
+
+
+def test_same_value_replaced_in_place_and_on_a_moved_line():
+    old = [*LINES, "Solde : 850,00", "Reste a payer : 850,00"]
+    new = [(18 * i, line) for i, line in enumerate([*LINES, "Solde : 950,00"])]
+    new.append((new[-1][0] + 24, "Reste a payer : 950,00"))
+    assert _found(old, new) == [("850,00", "950,00")] * 2
+
+
 @pytest.mark.parametrize("line, after", [("Total:1 200,00", "Total:1"), (IBAN_LINE, "IBAN : FR76 3000")],
                          ids=["amount", "IBAN"])
 @pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
