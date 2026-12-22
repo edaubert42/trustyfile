@@ -1105,7 +1105,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "no longer covers what the page shows."
     ),
     "STRUCT_SIGNATURE_REMOVED": lambda f: (
-        "The document was signed, and its signature has been emptied: it no longer protects anything."
+        "The document holds an empty digital signature, which protects nothing: either it was "
+        "erased, or the document was sent before it was signed."
         if (f.details or {}).get("trace") == "emptied"
         else "The document was signed, and its signature has been removed: the file still holds "
              "traces of it (some tools that compress or merge PDFs also lose it)."
@@ -1874,7 +1875,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "numérique ne couvre plus ce que la page affiche."
     ),
     "STRUCT_SIGNATURE_REMOVED": lambda f: (
-        "Le document a été signé, puis sa signature a été vidée : elle ne protège plus rien."
+        "Le document contient une signature numérique vide, qui ne protège rien : soit elle a été "
+        "effacée, soit le document a été envoyé avant d'être signé."
         if (f.details or {}).get("trace") == "emptied"
         else "Le document a été signé, puis sa signature a été retirée : le fichier en garde "
              "des traces (certains outils qui compressent ou fusionnent des PDF la perdent aussi)."

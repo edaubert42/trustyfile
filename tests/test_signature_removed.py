@@ -183,3 +183,12 @@ def test_verdict_and_sentences(tmp_path):
         flag = flags["STRUCT_SIGNATURE_REMOVED"]
         assert "signature" in SENTENCE_TEMPLATES[flag.code](flag)
         assert "signature" in SENTENCE_TEMPLATES_FR[flag.code](flag)
+
+
+def test_empty_signature_is_not_said_to_have_been_signed(tmp_path):
+    """A file sent before it was signed holds an empty signature too."""
+    [flag] = check_removed_signature(_file(tmp_path, FIELD, "<</Type/Sig/ByteRange[0 0 0 0]/Contents<0000>>>"))
+    english, french = SENTENCE_TEMPLATES[flag.code](flag), SENTENCE_TEMPLATES_FR[flag.code](flag)
+    assert "The document was signed" not in english and "sent before it was signed" in english
+    assert "Le document a été signé" not in french and "envoyé avant d'être signé" in french
+    assert "was emptied" not in flag.message
