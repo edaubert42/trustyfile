@@ -170,6 +170,7 @@ ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautair
     "", "Service client : 01 23 45 67 89\n", "N° client : C-1042\n", "Client : 1042\n", "Client n° 1042\n",
     "Client : C-1042\n", "Client - Réf. C1042\n", "Customer ID: 1042\n", "Customer ID\n1042\n",
     "Client n° 1042 - Commande 77\n", "Facture FA-2026-0044\n", "Facture FA-2026-0044 du 15/10/2026\n",
+    "Facture n° 0044 du 15/10/2026\n",
 ])
 @pytest.mark.parametrize("vat", ["TVA de 20 %\n", "TVA incluse, "])
 def test_french_company_paid_abroad(above, vat):
@@ -199,6 +200,7 @@ def test_foreign_iban_cut_over_lines_is_no_vat_number():
     f"Muster GmbH\nVAT number\nDE\n123456789\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster GmbH, USt-IdNr. DE 123 456 789\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster AG, CHE-123.456.789 MWST\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG, Tel.0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Acme Inc, New York\nBill to:\n{ISSUER}IBAN : {LITHUANIA}",
     f"Acme Inc, New York\nBilling address\n{ISSUER}IBAN : {LITHUANIA}",
@@ -228,6 +230,9 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Devis n° 1042 signé électroniquement (signature qualifiée eIDAS)",
     "ATELIER NOVALIS Document signé électroniquement (signature qualifiée eIDAS)",
     "Le présent contrat est signé électroniquement (eIDAS) et a la même valeur qu'un original.",
+    "Contrat de location signé électroniquement (signature qualifiée eIDAS)",
+    "Bon de commande n° 77 signé électroniquement (signature qualifiée eIDAS)",
+    "Ce document est dûment signé électroniquement (signature qualifiée eIDAS).",
     "Ceci est un document signé électroniquement (signature qualifiée eIDAS).",
     "Le client a lu et signé électroniquement (signature qualifiée eIDAS).",
     "Ce document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un original.",
@@ -251,6 +256,8 @@ def test_signature_claims(text):
     "Les documents signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",
     "Un document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un écrit.",
     "Merci de nous retourner un exemplaire signé électroniquement (signature qualifiée eIDAS).",
+    "Merci de nous retourner le contrat daté et signé électroniquement (signature qualifiée eIDAS).",
+    "Vérifiez que le contrat est signé électroniquement (signature qualifiée eIDAS).",
     "Electronically signed documents (eIDAS) are kept for ten years.",
     "Le contrat signé électroniquement (signature qualifiée eIDAS) vous sera envoyé.",
     "Nos contrats signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",

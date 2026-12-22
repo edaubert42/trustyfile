@@ -34,19 +34,24 @@ _CHECKABLE = re.compile(
 # The sentence is a rule, or speaks of another document.
 _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
-    r"|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
+    r"|merci|veuillez|v[ée]rifi(?:er|ez)|assurez|retourn\w*|please|ensure|return\w*|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
     r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
-# What must stand before the claim for it to speak of THIS document: nothing, its name
+# What must stand before the claim for it to speak of THIS document: nothing, its title
 # ("Devis n° 1042 et annexes", "Le présent contrat", "Ceci est un document"), or a verb
-# ("La facture est", "Le client a lu et"). Anything else is a rule or another document:
-# "un document signé...", "nos contrats signés...", "retournez un exemplaire signé...".
-_NAME = (r"(?:document|contrat|avenant|bail|facture|devis|bulletin|attestation|certificat|annexes?|fichier|pdf"
-         r"|contract|agreement|invoice|quote|file|de|du|paie|salaire|travail|et|and|n°|[\w/-]*\d[\w/-]*)")
+# ("La facture est dûment", "Le client a lu et"). Anything else is a rule or another
+# document: "un document signé...", "nos contrats signés...", "un exemplaire signé...".
+# A title that is not in the list is missed, on purpose.
+_TITLE = (r"(?:document|contrat|avenant|bail|facture|devis|bulletin|attestation|certificat|bon|quittance|re[çc]u"
+          r"|proposition|offre|convention|accord|acte|mandat|ordre|relev[ée]|proc[èe]s-verbal|pv|lettre|note"
+          r"|avis|rapport|dossier|annexes?|fichier|pdf|contract|agreement|invoice|quote|order|statement|receipt"
+          r"|certificate|report|letter|file)")
+_NAME = rf"(?:{_TITLE}|(?:d['’]|(?:de|du|des|of)\s+(?:la\s+)?)[\w'’-]+|et|and|n°|[\w/-]*\d[\w/-]*)"
 _THIS_DOCUMENT = re.compile(
     rf"(?:^\W*|\s(?-i:(?=[A-ZÀ-Ý])))(?:(?:ceci est une?|this is an?|cet?|cette|this|le pr[ée]sent|la pr[ée]sente)\s+)?"
     rf"(?:{_NAME}\W+)*$"
-    r"|^(?!\W*(?:une?|tou\w*|chaque|an?|any|every|all)\b)"
-    r".*\b(?:est|sont|a [ée]t[ée]|ont [ée]t[ée]|et|is|are|was|were|has been|have been|and)\s+$", re.I | re.S)
+    r"|^(?!\W*(?:une?|tou\w*|chaque|an?|any|every|all)\b).*\b"
+    r"(?:(?:est|sont|a [ée]t[ée]|ont [ée]t[ée]|is|are|was|were|has been|have been)(?:\s+(?:\w+ment|bien|duly))?"
+    r"|(?:a|ont|has|have)\s+\w+(?:,\s+\w+)*\s+(?:et|and))\s+$", re.I | re.S)
 _SIGNED_DOCUMENTS = re.compile(r"\w+\s+signed\s+(?-i:[a-z])+s\b", re.I)      # "electronically signed records"
 # The end of a sentence: not the dot of an initial ("A. Martin", "É. Martin"), nor
 # before a sentence about the certificate, which goes on with the claim.
