@@ -268,11 +268,12 @@ trustyfile/
 │   │   ├── structure.py
 │   │   ├── form_fields.py    # form fields that contradict the page
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
-│   │   ├── overlay.py        # cover-and-retype / cross-revision detector
+│   │   ├── overlay.py        # cover-and-retype detector
+│   │   ├── revision_diff.py  # values replaced between two saved revisions
 │   │   ├── outlined_total.py # grand total drawn as shapes, no text
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── provenance.py     # producer structural fingerprints
-│   │   ├── span_conflict.py  # shared span helper (overlay + invisible)
+│   │   ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)
 │   │   ├── amount_words.py   # amounts in French words vs figures
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)
 │   │   ├── bank_statement.py # operations vs totals vs balances

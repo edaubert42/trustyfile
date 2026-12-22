@@ -1,9 +1,10 @@
 import fitz
 from src.modules.overlay import (
     iou, containment, is_opaque, color_matches_bg, is_localized_fill,
-    char_class, norm, is_horizontal, span_text,
+    char_class, is_horizontal, span_text,
     OPAQUE_FILL_MIN_OPACITY, CONFLICT_IOU_MIN, CONTAINMENT_MIN,
 )
+from src.modules.span_conflict import boxes_disjoint, norm
 
 
 def test_iou_and_containment():
@@ -71,7 +72,6 @@ def test_norm_strips_no_break_spaces():
 # --- Fast paths added for performance: they must never change an answer ------
 
 def test_boxes_disjoint_is_only_true_when_the_boxes_share_no_area():
-    from src.modules.overlay import boxes_disjoint
     assert boxes_disjoint((0, 0, 10, 10), (20, 0, 30, 10))       # far apart
     assert boxes_disjoint((0, 0, 10, 10), (10, 0, 20, 10))       # touching edge: no area
     assert not boxes_disjoint((0, 0, 10, 10), (5, 5, 15, 15))    # real overlap
@@ -81,7 +81,6 @@ def test_boxes_disjoint_is_only_true_when_the_boxes_share_no_area():
 def test_boxes_disjoint_agrees_with_iou_and_containment():
     """Whenever the shortcut says "disjoint", the real maths says 0."""
     import random
-    from src.modules.overlay import boxes_disjoint
     rng = random.Random(42)
     for _ in range(5000):
         a = sorted(rng.randint(0, 12) for _ in range(2)) + sorted(rng.randint(0, 12) for _ in range(2))
