@@ -16,10 +16,12 @@ ANNOUNCED = ("<pdfaProperty:name>DocumentFileName</pdfaProperty:name>"
 MISSING, REPLACED = "STRUCT_EINVOICE_XML_MISSING", "STRUCT_ATTACHMENT_REPLACED"
 
 
-def _file(tmp_path, attached=XML, params=None, xmp=ANNOUNCED, listed=True, name="factur-x.xml", apart=False) -> str:
+def _file(tmp_path, attached=XML, params=None, xmp=ANNOUNCED, listed=True, name="factur-x.xml", apart=False,
+          linked=False) -> str:
     """An invoice with one attached file, `params` being what is written next to it.
 
     Not listed: only linked to by /AF. Apart: its /EF is an object of its own.
+    Linked: listed and linked to by /AF, the Factur-X layout.
     """
     doc = fitz.open()
     page = doc.new_page()
@@ -31,6 +33,9 @@ def _file(tmp_path, attached=XML, params=None, xmp=ANNOUNCED, listed=True, name=
                       and doc.xref_is_stream(x))
         if params is not None:
             doc.xref_set_key(stream, "Params", params)
+        if linked:
+            spec = next(x for x in range(1, doc.xref_length()) if f"{stream} 0 R" in doc.xref_object(x))
+            doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{spec} 0 R]")
         if not listed:
             doc.xref_set_key(doc.pdf_catalog(), "Names", "null")
             files = f"<</F {stream} 0 R>>"
@@ -63,9 +68,10 @@ def test_xml_announced_and_absent(tmp_path, case):
 @pytest.mark.parametrize("rewrite", [
     dict(garbage=0), dict(garbage=3), dict(incremental=True, encryption=fitz.PDF_ENCRYPT_KEEP)],
     ids=["save", "full rewrite", "incremental"])
-def test_xml_removed_with_a_library(tmp_path, rewrite):
-    """The removed file stays in the PDF, where nothing leads to it."""
-    path = _file(tmp_path)
+@pytest.mark.parametrize("linked", [False, True], ids=["listed", "listed and /AF"])
+def test_xml_removed_with_a_library(tmp_path, rewrite, linked):
+    """The removed file stays in the PDF, out of the list; /AF may still lead to it."""
+    path = _file(tmp_path, linked=linked)
     with fitz.open(path) as doc:
         doc.embfile_del("factur-x.xml")
         target = path if "incremental" in rewrite else str(tmp_path / "removed.pdf")
@@ -76,14 +82,15 @@ def test_xml_removed_with_a_library(tmp_path, rewrite):
 @pytest.mark.parametrize("params", [
     f"<</CheckSum<{'0' * 31}1>>>", f"<</CheckSum({'0' * 31}1)>>", "<</Size 12>>",
 ], ids=["checksum", "checksum as a text", "size"])
-@pytest.mark.parametrize("link", [dict(), dict(listed=False), dict(listed=False, apart=True)],
-                         ids=["listed", "associated only", "/EF apart"])
+@pytest.mark.parametrize("link", [dict(), dict(linked=True), dict(listed=False), dict(listed=False, apart=True)],
+                         ids=["listed", "listed and /AF", "associated only", "/EF apart"])
 def test_attached_file_replaced(tmp_path, params, link):
     assert _codes(_file(tmp_path, params=params, **link)) == [REPLACED]
 
 
 @pytest.mark.parametrize("case", [
     dict(),
+    dict(linked=True),
     dict(listed=False),
     dict(listed=False, apart=True),
     dict(attached=XML.decode().encode("utf-16")),
@@ -94,7 +101,7 @@ def test_attached_file_replaced(tmp_path, params, link):
     dict(params="9999 0 R"),
     dict(attached=None, xmp=None),
     dict(attached=None, xmp=ANNOUNCED.split("<fx:")[0]),
-], ids=["attached", "associated only", "/EF apart", "utf-16", "right checksum", "checksum as a text", "size in letters",
+], ids=["attached", "listed and /AF", "associated only", "/EF apart", "utf-16", "right checksum", "checksum as a text", "size in letters",
         "empty checksum", "values not in the file", "no e-invoice", "property described only"])
 def test_silent(tmp_path, case):
     assert _codes(_file(tmp_path, **case)) == []

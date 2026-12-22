@@ -38,7 +38,12 @@ def _attached_files(doc: fitz.Document) -> list[tuple[bytes, bytes, str] | None]
 
     None for one that is not read: over the limit, or packed in an unusual way.
     A file taken out of the list stays in the PDF until a full rewrite: left out.
+    Where there is a list, /AF alone does not keep a file in it: a Factur-X links
+    its XML both ways, and removing the attachment may leave /AF behind.
     """
+    catalog = doc.pdf_catalog()
+    if doc.xref_get_key(catalog, "Names/EmbeddedFiles")[0] != "null":
+        doc.xref_set_key(catalog, "AF", "null")  # in memory only: never saved
     objects = read_objects(doc)
     reached = reachable(objects, doc.xref_object(-1, compressed=True))
     found = {xref for number in reached for files in _FILES_RE.findall(objects[number]) for xref in references(files)}
