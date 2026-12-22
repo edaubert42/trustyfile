@@ -180,6 +180,32 @@ def visible_ibans(text: str) -> set[str]:
     return out
 
 
+# What may be printed against an IBAN, before it: "IBAN:FR76...", "(FR76...".
+_GLUED_LABEL_RE = re.compile(r"(?:.*\W)?(?:iban)?(?=[a-z]{2}\d{2})", re.I)
+
+
+def iban_at(words: list[str], start: int) -> tuple[str, int] | None:
+    """The IBAN that starts in words[start], and the index after its last word.
+
+    Known by its country and length only: a forged account may have wrong
+    control digits. It must end where a word or its letters and digits end.
+
+    Example:
+        >>> iban_at(["IBAN:NL91", "ABNA", "0417", "1643", "00", "BIC"], 0)
+        ('NL91ABNA0417164300', 5)
+    """
+    label = _GLUED_LABEL_RE.match(words[start])
+    if label is None:
+        return None
+    account, end = words[start][label.end():], start + 1
+    size = IBAN_LENGTHS.get(account[:2].upper(), 0)
+    while end < len(words) and account.isalnum() and len(account) < size:
+        account += words[end]
+        end += 1
+    number = re.split(r"\W", account)[0].upper()
+    return (number, end) if len(number) == size else None
+
+
 def without_ibans(text: str) -> str:
     """The text with a ";" in place of each valid IBAN: its digits are no amount
     and its first letters no VAT number.

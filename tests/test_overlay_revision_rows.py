@@ -10,6 +10,7 @@ import fitz
 import pytest
 
 from src.modules import overlay
+from src.modules.iban import iban_at
 from src.modules.overlay import (
     _is_value_change,
     _signal_revision_value_changed,
@@ -296,6 +297,45 @@ def test_iban_of_the_same_bank_is_one_change(tmp_path, shift):
     flags = _flags(_rewritten(tmp_path / "l.pdf", lines, shift=shift, original=invoice))
 
     assert [(f.details["old_value"], f.details["new_value"]) for f in flags] == [(old, new)]
+
+
+OLD_IBAN, NEW_IBAN = "FR76 3000 6000 0112 3456 7890 189", "FR03 3000 4028 3700 0105 4321 944"
+
+
+def _iban_line_flags(path, old, new, shift):
+    end = ["Merci de votre confiance", "A bientot"]
+    return _flags(_rewritten(path, [*LINES, new, *end], shift=shift, original=[*LINES, old, *end]))
+
+
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+@pytest.mark.parametrize("old, new", [
+    (f"IBAN:{OLD_IBAN}".replace(" ", ""), f"IBAN:{NEW_IBAN}".replace(" ", "")),
+    (f"IBAN:{OLD_IBAN}", f"IBAN:{NEW_IBAN}"),
+    (f"{OLD_IBAN} AAAAFRPP", f"{NEW_IBAN} BBBBFRPP"),
+    (f"({OLD_IBAN}) Atelier Exemple", f"({NEW_IBAN}) Garage Modele"),
+    ("IBAN : GB29 NWBK 6016 1331 9268 19", "IBAN : GB11 ABCD 6016 1331 9268 77"),
+    ("IBAN : NL91 ABNA 0417 1643 00", "IBAN : 1234 5678 9012"),
+], ids=["label glued", "label glued, spaced", "BIC too", "holder too", "wrong control digits",
+        "account without IBAN"])
+def test_iban_replaced_with_letters_around_it(tmp_path, old, new, shift):
+    flags = _iban_line_flags(tmp_path / "o.pdf", old, new, shift)
+
+    assert [f.code for f in flags] == ["OVERLAY_REVISION_VALUE_CHANGED"]
+    assert "delta" not in flags[0].details
+
+
+@pytest.mark.parametrize("old, new", [
+    (f"{OLD_IBAN} AAAAFRPP", f"{OLD_IBAN} BBBBFRPP"),
+    (f"IBAN:{OLD_IBAN}", f"IBAN:{OLD_IBAN}".replace(" ", "")),
+], ids=["BIC reworded", "respaced"])
+def test_same_iban_on_a_page_that_moved_is_not_reported(tmp_path, old, new):
+    assert _iban_line_flags(tmp_path / "p.pdf", old, new, shift=4) == []
+
+
+def test_iban_at_needs_the_length_of_the_country():
+    assert iban_at("NL91 ABNA 0417 1643 00 BIC".split(), 0) == ("NL91ABNA0417164300", 5)
+    assert iban_at("SE20 8DT London".split(), 0) is None     # a postcode
+    assert iban_at("NL91 ABNA 0417 1643".split(), 0) is None
 
 
 @pytest.mark.parametrize("lines", [
