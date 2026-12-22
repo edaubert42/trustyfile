@@ -76,7 +76,7 @@ jobs:
           prompt: |
             You are the reviewer agent of ${{ github.repository }}. Review PR #${{ github.event.pull_request.number }}.
             You did not write it; judge it only by what is in the repository and the PR description.
-            ${{ steps.scope.outputs.mode == 'delta' && format('You reviewed this PR at commit {0}. Review only its commits since: `git log -p --no-merges {0}..{1}`. Check that the findings of your last verdict are fixed, and report only findings in those commits: the rest was already accepted.', steps.scope.outputs.previous, github.event.pull_request.head.sha) || 'Review the whole PR.' }}
+            ${{ steps.scope.outputs.mode == 'delta' && format('You reviewed this PR at commit {0}. Review only its commits since: `git log -p --no-merges {0}..{1}`. Block only on a finding of your last verdict that is not fixed and still blocks under the rules below, or on something these commits broke, by the same rules. The rest was already accepted.', steps.scope.outputs.previous, github.event.pull_request.head.sha) || 'Review the whole PR.' }}
 
             Read the diff, the PR description, CLAUDE.md and what it points to. Check, in this order:
             1. Spec: the change does what the PR description says, and nothing outside it.
@@ -100,8 +100,15 @@ jobs:
             `Verdict: changes needed` (only if a finding blocks), followed by at most 5 lines: the blocking findings,
             most severe first, one line each, and at most one line marked `non-blocking` for minor points.
             End it with this exact last line: `Reviewed: ${{ github.event.pull_request.head.sha }}`
-            A bug blocks, even a rare one: anything a test could show behaving wrongly (a crash, a wrong verdict,
-            a lost write). `non-blocking` is only for naming, style, or a missing test of code that works.
+            What blocks:
+            - always: a crash, a lost write, a security hole, a failure that reads as success, a known forgery that
+              leaves the SUSPICIOUS band, a change that does not do what the PR says;
+            - outside detection rules: any wrong behaviour a test could show;
+            - in a detection rule: a wrong or missed flag on a plausible document, one that a real issuer, or a forger
+              changing one value, would produce. Give an invented example and its wrong result.
+            A detection rule reads free text, so one more rare wording can always be found. A case that needs an unusual
+            layout or several coincidences at once, or that the PR description lists as a known limit, is `non-blocking`,
+            like naming, style, or a missing test of code that works. If you hesitate between the two, it is `non-blocking`.
             Say nothing about what is fine. Report only findings you can point to in the code.
 
       - name: The verdict on this head is ready to merge
