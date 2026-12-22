@@ -16,30 +16,39 @@ Not read here:
 
 import logging
 import re
+from collections import Counter
 from collections.abc import Iterator
 from decimal import Decimal
+from functools import cached_property
+from itertools import islice
 
 import fitz
 
 from src.models import Flag
-from src.modules.acrobat_edit import MAX_PAGES, content_streams, tokenize
+from src.modules.acrobat_edit import MAX_PAGES, MAX_STREAM_BYTES, content_streams, tokenize
 from src.modules.content import extract_all_invoice_references
 from src.modules.form_fields import numbers
 from src.modules.payslip import visual_lines
 from src.modules.pdf_objects import reachable, read_objects, references
 from src.modules.text_operators import string_bytes
-from src.modules.visible_total import Reading, read_totals
+from src.modules.visible_total import read_totals
 
 logger = logging.getLogger(__name__)
 
 # Above it, comparing with every page is slow, and a value has too many places to be.
 MAX_COMPARED_PAGES = 50
+# Different fields of a form, or properties. A real form has a few hundred.
+MAX_STORED_VALUES = 5_000
 
 _SHOW_TEXT = (b"Tj", b"TJ", b"'", b'"')
-# "3 400,00", "15/10/2026", "21000": three digits or more, else it is everywhere.
-_VALUE_RE = re.compile(r"(?<!\d)\d{1,3}(?:[\s.,']\d{3})+(?:[.,]\d\d)?(?!\d)|\d+(?:[-./,]\d+)*")
+# "3 400,00", "1'200.00", "15/10/2026", "21000". Not across lines: those are two cells.
+_VALUE_RE = re.compile(
+    "(?<!\\d)\\d{1,3}(?:[ \u00a0\u2009\u202f.,']\\d{3})+(?:[.,]\\d\\d)?(?!\\d)|\\d+(?:[-./,]\\d+)*")
 _WORD_RE = re.compile(r"\w+(?:[-/.]\w+)*")
+_SCAN_DATE_RE = re.compile(r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
+# <pdfx:MontantTTC>1200</pdfx:MontantTTC>, or the same thing as pdfx:MontantTTC="1200".
 _XML_VALUE_RE = re.compile(r"<(?:[\w-]{1,40}:)?([\w.-]{1,60})(?:\s[^<>]{0,200})?>([^<]{1,40})</")
+_XML_ATTRIBUTE_RE = re.compile(r"\s(?:[\w-]{1,40}:)?([\w.-]{1,60})=[\"']([^\"'<]{1,40})[\"']")
 # "MontantTTC" is two words, "NetAPayer" three.
 _WORD_START_RE = re.compile(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[\W_]+")
 
@@ -47,6 +56,62 @@ _WORD_START_RE = re.compile(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[\W_]
 def _plain(text: str) -> str:
     """Letters and digits only: "1 200,00" and "1200.00" become the same."""
     return "".join(c for c in text.lower() if c.isalnum())
+
+
+def _values(text: str) -> list[str]:
+    """The numbers, dates and references of three digits or more: shorter, they are everywhere."""
+    return [value for value in _VALUE_RE.findall(text.replace("\u2019", "'")) if len(_plain(value)) >= 3]
+
+
+def _readings(value: str) -> set[str | Decimal]:
+    """The ways to compare a value: its characters, and its amount when it is one.
+
+    Example:
+        >>> _readings("1'200.00") & _readings("1 200")
+        {Decimal('1200')}
+    """
+    return {_plain(value), *(round(abs(number), 2) for number in numbers(value))}
+
+
+class _Pages:
+    """What a reader sees on all the pages."""
+
+    def __init__(self, doc: fitz.Document, path: str):
+        self.path = path
+        self.text = "\n".join(page.get_text() for page in doc)
+        self.plain = _plain(self.text)
+
+    @cached_property
+    def rows(self) -> list[str]:
+        """The visual rows: a label and its amount are often two cells."""
+        return visual_lines(self.path) or []
+
+    @cached_property
+    def values(self) -> set[str | Decimal]:
+        found = set(re.findall(r"\d+", self.text))
+        for value in _values(self.text) + _values("\n".join(self.rows)):
+            # "3 200,00" may be a quantity, then a price.
+            found |= _readings(value) | _readings(re.sub(r"^\d+\D", "", value))
+        return found
+
+    def show(self, text: str) -> bool:
+        """The words and the values are on the page. "1 200,00" is not in "11 200,00"."""
+        return _plain(text) in self.plain and self.show_values(text)
+
+    def show_values(self, text: str) -> bool:
+        # Long numbers are cut anywhere: "FR7630006000...", "FR76 3000 6000 ...".
+        return all(_readings(value) & self.values or (len(_plain(value)) > 8 and _plain(value) in self.plain)
+                   for value in _values(text))
+
+    def total_differs(self, label: str, amounts: set[Decimal]) -> bool:
+        """The page prints a total to pay, and it is not the one stored under this label."""
+        to_pay = [row.lower() for row in self.rows if any(one.kind == "to pay" for one in read_totals(row))]
+        if not to_pay or not amounts & self.values:
+            return bool(to_pay)
+        # Printed somewhere, maybe as a deposit or a line: only the same label can tell.
+        word = next((word for word in ("ttc", "payer", "due") if word in label.lower().split()), None)
+        same = [row for row in to_pay if word and word in row]
+        return bool(same) and not any(amounts & _readings(value) for row in same for value in _values(row))
 
 
 def _switched_off(stream: bytes) -> Iterator[str | None]:
@@ -65,17 +130,17 @@ def _switched_off(stream: bytes) -> Iterator[str | None]:
     for (word, end), start in zip(edges, starts):
         if b"%" not in stream[end:start] or word == b"ID":
             continue
-        comment = re.sub(rb"(?m)^\s*%+", b"", stream[end:start].replace(b"\r", b"\n"))
-        text = b""
+        comment = b"\n".join(line.lstrip(b"% \t") for line in stream[end:start].splitlines() if line.strip())
+        text = bytearray()
         for token in tokenize(comment):
             piece = comment[token.start:token.end]
             if token.kind == "string":
                 text += string_bytes(piece)
             elif piece in _SHOW_TEXT:
-                shown = text.decode("latin-1")
+                shown = text.decode("cp1252", "replace")
                 if text:
-                    yield shown if shown.isprintable() else None
-                text = b""
+                    yield shown if shown.isprintable() and "\ufffd" not in shown else None
+                text = bytearray()
 
 
 def _unlinked_texts(doc: fitz.Document, objects: list[str]) -> Iterator[str]:
@@ -88,44 +153,51 @@ def _unlinked_texts(doc: fitz.Document, objects: list[str]) -> Iterator[str]:
                 yield text
 
 
+def _xml_values(xml: str) -> Iterator[tuple[str, str]]:
+    xml = xml.replace("<![CDATA[", "").replace("]]>", "")
+    yield from _XML_VALUE_RE.findall(xml)
+    yield from _XML_ATTRIBUTE_RE.findall(xml)
+
+
 def _stored_values(doc: fitz.Document) -> Iterator[tuple[str, str, str]]:
     """Place, name and value of the custom properties and of the XFA form's data."""
     kind, info = doc.xref_get_key(-1, "Info")
     if kind == "xref":
         xref = int(info.split()[0])
         for name in doc.xref_get_keys(xref):
-            yield "property", name, doc.xref_get_key(xref, name)[1]
-    for name, value in _XML_VALUE_RE.findall(doc.get_xml_metadata() or ""):
+            kind, value = doc.xref_get_key(xref, name)
+            if kind == "xref":
+                value = doc.xref_object(int(value.split()[0])).strip("()")
+            yield "property", name, value
+    for name, value in _xml_values(doc.get_xml_metadata() or ""):
         yield "property", name, value
     kind, xfa = doc.xref_get_key(doc.pdf_catalog(), "AcroForm/XFA")
     if kind == "xref" and not doc.xref_is_stream(int(xfa.split()[0])):
         xfa = doc.xref_object(int(xfa.split()[0]))
     for xref in references(xfa):
         data = (doc.xref_stream(xref) or b"") if doc.xref_is_stream(xref) else b""
+        if len(data) > MAX_STREAM_BYTES:
+            continue
         # The template holds the default values, only the data is what was typed.
-        _, found, typed = data.decode("utf-8", "ignore").partition("datasets")
-        for name, value in _XML_VALUE_RE.findall(typed if found else ""):
+        xml = data.replace(b"\x00", b"").decode("utf-8", "ignore")     # UTF-16 too
+        _, found, typed = xml.partition("datasets")
+        for name, value in _xml_values(typed if found else ""):
             yield "form data", name, value
 
 
-def _other_totals(doc: fitz.Document, path: str, page: str) -> Iterator[tuple[str, str]]:
+def _other_totals(doc: fitz.Document, pages: _Pages) -> Iterator[tuple[str, str]]:
     """Stored amounts named as the total to pay, when the page prints another one."""
-    printed: set[Reading] | None = None
-    for place, name, value in _stored_values(doc):
+    stored = list(islice(dict.fromkeys(_stored_values(doc)), MAX_STORED_VALUES))
+    times = Counter(name for _, name, _ in stored)
+    for place, name, value in stored:
+        amounts = {round(abs(number), 2) for number in numbers(value)} - {0}
         label = _WORD_START_RE.sub(" ", name).strip()
-        for amount in sorted(numbers(value))[:1]:
-            kinds = {reading.kind for reading in read_totals(f"{label} : {amount:.2f}")}
-            if not amount or not kinds & {"to pay", "total"}:
-                continue
-            if printed is None:
-                printed = read_totals("\n".join(visual_lines(path) or []))
-            same = {reading for reading in printed
-                    if any(abs(abs(Decimal(str(reading.value))) - abs(one)) < Decimal("0.01")
-                           for one in numbers(value))}
-            # A bare "total" may be the net one, which is not among the totals read.
-            elsewhere = kinds == {"total"} and _plain(f"{amount:.2f}") in page
-            if any(reading.kind == "to pay" for reading in printed) and not same and not elsewhere:
-                yield place, f"{label} {value.strip()}"
+        kinds = {reading.kind for reading in read_totals(f"{label} : 1.00")} if amounts else set()
+        # A bare "total" is also the total of each line, or a number of articles.
+        if kinds == {"total"} and (times[name] > 1 or not re.search(r"[.,]\d\d", value)):
+            continue
+        if kinds & {"to pay", "total"} and pages.total_differs(label, amounts):
+            yield place, f"{label} {value.strip()}"
 
 
 def _earlier_titles(doc: fitz.Document, objects: list[str]) -> Iterator[str]:
@@ -153,31 +225,29 @@ def _other_invoices(title: str, printed: set[str]) -> list[str]:
         return re.sub(r"[A-Za-z]", "A", re.sub(r"\d", "9", number))
 
     shapes = {shape(number) for number in printed}
-    return [word for word in _WORD_RE.findall(title) if shape(word) in shapes]
+    return [word for word in _WORD_RE.findall(title)
+            if shape(word) in shapes and not _SCAN_DATE_RE.fullmatch(word)]
 
 
 def _contradictions(doc: fitz.Document, path: str) -> Iterator[tuple[str, str | None]]:
     """Place and text of everything the file keeps and the page does not show."""
-    texts = [page.get_text() for page in doc]
-    page = _plain(" ".join(texts))
-    if not page:        # a scan: nothing to compare with
+    pages = _Pages(doc, path)
+    if not pages.plain:        # a scan: nothing to compare with
         return
     for number in range(min(len(doc), MAX_PAGES)):
         for _, stream in content_streams(doc, doc[number]):
             for text in _switched_off(stream):
-                if text is None or _plain(text) not in page:
+                if text is None or not pages.show(text):
                     yield "drawing", text
     objects = read_objects(doc)
     for text in _unlinked_texts(doc, objects):
-        values = [value for value in _VALUE_RE.findall(text) if len(_plain(value)) >= 3]
-        if any(_plain(value) not in page for value in values):
+        if not pages.show_values(text):
             yield "screen reader text", text
-    yield from _other_totals(doc, path, page)
-    printed = {number for number, _, family in extract_all_invoice_references(" ".join(texts))
-               if family == "invoice"}
+    yield from _other_totals(doc, pages)
+    printed = {number for number, _, family in extract_all_invoice_references(pages.text) if family == "invoice"}
     current = _plain((doc.metadata.get("title") or "") + (doc.get_xml_metadata() or ""))
     for title in _earlier_titles(doc, objects) if printed else ():
-        if any(_plain(number) not in page + " " + current for number in _other_invoices(title, printed)):
+        if any(_plain(number) not in pages.plain + " " + current for number in _other_invoices(title, printed)):
             yield "earlier title", title
 
 
@@ -202,6 +272,6 @@ def check_kept_text(pdf_path: str) -> list[Flag]:
     return [Flag(
         severity="critical",    # soft: takes the document out of GENUINE, no further
         code="STRUCT_KEPT_TEXT_DIFFERS",
-        message=f"The file keeps a text the page does not show ({place}): {text or 'not readable'}",
+        message=f"The file keeps a text that does not match the page ({place}): {text or 'not readable'}",
         details={"place": place, "text": text},
     )]
