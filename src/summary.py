@@ -1150,6 +1150,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "file's XMP metadata."
     ),
     "STRUCT_PAGE_TWO_WRITERS": lambda f: (
+        f"Two programs wrote page {f.details['page_number']}: a drawing on the line \"{f.details['text']}\" "
+        "does not come from the same one as the rest of the page. A value hidden or drawn again "
+        "leaves this, and so does a small image that software adds."
+        if f.details.get("drawn") else
         f"Two programs wrote page {f.details['page_number']}: \"{f.details['text']}\" does not come "
         "from the same one as the rest of the page. A text typed over a document leaves this, "
         "and so does a mention that software adds to it."
@@ -1976,6 +1980,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "enregistrée dans les métadonnées XMP du fichier."
     ),
     "STRUCT_PAGE_TWO_WRITERS": lambda f: (
+        f"Deux programmes ont écrit la page {f.details['page_number']} : un dessin posé sur la ligne "
+        f"« {f.details['text']} » ne vient pas du même que le reste de la page. C'est ce que laisse une "
+        "valeur cachée ou redessinée, ou une petite image ajoutée par un logiciel."
+        if f.details.get("drawn") else
         f"Deux programmes ont écrit la page {f.details['page_number']} : « {f.details['text']} » ne vient "
         "pas du même que le reste de la page. C'est ce que laisse un texte retapé sur un document, "
         "ou une mention ajoutée par un logiciel."

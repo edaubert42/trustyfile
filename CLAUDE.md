@@ -194,6 +194,7 @@ trustyfile/
 │   │   │                     # earlier title) that the page contradicts
 │   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save
 │   │   ├── page_writers.py   # A text that comes from another program than the rest of its page
+│   │   ├── page_drawings.py  # What this other program draws on a line of the page (page_writers)
 │   │   ├── einvoice_traces.py # E-invoice XML announced and absent, or replaced (checksum, size)
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
@@ -298,7 +299,8 @@ were specified below but never built — see Analysis Modules.
 - A signature removed or emptied: what it leaves in the file (`signature_removed.py`)
 - A date in the file later than its last recorded save (`later_dates.py`)
 - A text the file keeps out of sight and the page contradicts (`kept_text.py`)
-- A text that comes from another program than the rest of its page (`page_writers.py`)
+- A text, or a drawing on a line, that comes from another program than the rest of its page
+  (`page_writers.py`, `page_drawings.py`)
 - E-invoice XML announced by the metadata and absent, or replaced (`einvoice_traces.py`)
 
 ### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
