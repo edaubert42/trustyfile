@@ -179,10 +179,12 @@ trustyfile/
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields,
-│   │   │                     # signature_claim, signature_removed, later_dates, einvoice_traces)
+│   │   │                     # signature_claim, signature_removed, later_dates, einvoice_traces,
+│   │   │                     # other_version)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
+│   │   ├── other_version.py  # Another version of the page, still in the file (old page, attached original)
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save
@@ -285,6 +287,7 @@ were specified below but never built — see Analysis Modules.
 - Check for JavaScript (suspicious in invoices)
 - Analyze object stream for anomalies
 - Compare what a form field shows with what it stores (`form_fields.py`)
+- Another version of the page still in the file, with other values (`other_version.py`)
 - "Signed electronically (eIDAS, PAdES)" on the page, no signature in the file
   (`signature_claim.py`)
 - A signature removed or emptied: what it leaves in the file (`signature_removed.py`)

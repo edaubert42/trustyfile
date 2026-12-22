@@ -102,6 +102,8 @@ MODIFICATION_PROOF_CODES: frozenset[str] = frozenset({
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING",  # signed bytes changed, or a
                                        # revision appended after signing changed
                                        # the content (pyHanko diff analysis)
+    "STRUCT_OTHER_PAGE_VERSION",       # the file still holds the page with other
+                                       # values. 0 of 228 legit files, 2026-12-22
     # Not STRUCT_HIDDEN_MODIFICATION: legit Factur-X toolkits (Symtrax) append
     # the XML without touching ModDate — measured on the ZUGFeRD corpus.
 })
