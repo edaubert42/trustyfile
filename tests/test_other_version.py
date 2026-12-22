@@ -290,6 +290,11 @@ def test_long_run_of_digits_is_read_once(tmp_path):
     assert time.perf_counter() - start < 5
 
 
+def test_copy_is_not_a_hidden_page_once_the_budget_is_spent(tmp_path, monkeypatch):
+    monkeypatch.setattr("src.modules.other_version.MAX_WORK", 0)
+    assert _codes(tmp_path, _cut_to_last(_lines(), _lines())) == []
+
+
 def _unfinished_streams() -> bytes:
     """A second definition of the content where "stream" comes back and never ends."""
     data = _pdf(_lines())
@@ -354,7 +359,12 @@ def _cut_to_last(*pages) -> bytes:
     ("Remis à Camille, le jour même", "Remis à Sacha, le jour même"),
     ("Camille de la Tour", "Sacha Morel"),
     ("Votre conseiller : 01 02 03 04 05", "Votre conseiller : 01 02 03 04 06"),
-], ids=["number", "date", "month", "year", "short month", "receipt", "ticket", "address", "comma", "particle", "phone"])
+    ("Présence à la séance du 12.05", "Présence à la séance du 13.05"),
+    ("Billet 88120 · Placement libre", "Billet 88121 · Placement libre"),
+    ("IBAN BE68 5390 0754 7034 DURAND CAMILLE", "IBAN BE68 5390 0754 7034 MOREL SACHA"),
+    ("IBAN AT61 1904 3002 3457 3201 DURAND", "IBAN AT61 1904 3002 3457 3201 MOREL"),
+], ids=["number", "date", "month", "year", "short month", "receipt", "ticket", "address", "comma", "particle", "phone", "day", "dot",
+        "name after an IBAN", "short name after an IBAN"])
 def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new):
     """Two invoices or payslips of one person, cut to one page: the amounts differ too."""
     page = [*_lines()[:1], *_lines()[2 if "Facture" in old else 1:], old]
@@ -368,8 +378,12 @@ def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new
     ("BIC: AGRIFRPPXXX", "BIC: BNPAFRPPXXX"),
     ("RIB 30006 00001 12345678901 89", "RIB 30004 00831 00001234567 45"),
     ("Net à payer 950 €", "Net à payer 1 950 €"),
+    ("Total due 200.00 USD", "Total due 900.00 USD"),
+    ("Total due $ 200.00", "Total due $ 900.00"),
+    ("Total due 1,200.00", "Total due 9,200.00"),
     ("Soit neuf cent cinquante euros", "Soit deux mille cinquante euros"),
-], ids=["bic", "bic 11", "rib", "euros", "words"])
+    ("Soit neuf euros et vingt centimes", "Soit neuf euros et trente centimes"),
+], ids=["bic", "bic 11", "rib", "euros", "currency after", "currency before", "thousands", "words", "cents"])
 def test_account_or_amount_changed_alone_is_an_earlier_version(tmp_path, old, new):
     [flag] = _codes(tmp_path, _unlisted(_lines() + [old], shown=_lines() + [new]))
     assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
