@@ -9,6 +9,7 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.modules.other_version import check_other_versions
+from src.modules.page_compare import MAX_WORK, page_changes
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 OLD, NEW = "FR76 3000 6000 0112 3456 7890 189", "DE89 3704 0044 0532 0130 00"
@@ -253,6 +254,14 @@ def _attached(data: bytes, how: str, shown=None) -> bytes:
         doc.update_stream(stream, data)
         doc.update_object(spec, f"<</Type/Filespec/F(source.pdf)/EF<</F {stream} 0 R>>>>")
         doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{spec} 0 R]")
+    elif how == "other key":  # /UF alone, the file stored as it is
+        stream, spec = doc.get_new_xref(), doc.get_new_xref()
+        doc.update_object(stream, "<</Type/EmbeddedFile>>")
+        doc.update_stream(stream, data, compress=False)
+        doc.update_object(spec, f"<</Type/Filespec/UF(source.pdf)/EF<</UF {stream} 0 R>>>>")
+        doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{spec} 0 R]")
+    elif how == "annotation":
+        doc[0].add_file_annot((500, 60), data, "facture.pdf")
     else:
         archive = io.BytesIO(doc.tobytes())
         with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as packed:
@@ -261,7 +270,7 @@ def _attached(data: bytes, how: str, shown=None) -> bytes:
     return doc.tobytes()
 
 
-@pytest.mark.parametrize("how", ["listed", "associated", "zip"])
+@pytest.mark.parametrize("how", ["listed", "associated", "other key", "annotation", "zip"])
 def test_attached_pdf_is_the_same_document_with_other_values(tmp_path, how):
     [flag] = _codes(tmp_path, _attached(_pdf(_lines()), how))
     assert (flag.code, flag.details["old_value"]) == ("STRUCT_ATTACHED_OTHER_VERSION", OLD)
@@ -270,7 +279,36 @@ def test_attached_pdf_is_the_same_document_with_other_values(tmp_path, how):
 @pytest.mark.parametrize("attached", [_lines(NEW), _lines(OLD, number="2026-0998")],
                          ids=["the same document", "an earlier invoice"])
 def test_honest_attachment_is_silent(tmp_path, attached):
-    assert _codes(tmp_path, _attached(_pdf(attached), "listed")) == []
+    for how in ("listed", "other key", "annotation"):
+        assert _codes(tmp_path, _attached(_pdf(attached), how)) == []
+
+
+def test_attached_copy_with_another_stamp_is_silent(tmp_path):
+    """The same invoice attached as its original: no amount nor account changed."""
+    data = _attached(_pdf(_lines(NEW) + ["ORIGINAL"]), "listed", _lines(NEW) + ["DUPLICATA"])
+    assert _codes(tmp_path, data) == []
+
+
+def test_batch_left_as_loose_contents_is_not_an_earlier_version(tmp_path):
+    """Three vouchers that differ by the amount alone, their page objects gone."""
+    doc = _document(_lines())
+    for amount in ("1 300,00", "1 400,00", "1 500,00"):
+        xref = doc.get_new_xref()
+        doc.update_object(xref, "<<>>")
+        voucher = [line.replace("1 200,00", amount) for line in _lines()]
+        doc.update_stream(xref, _document(voucher)[0].read_contents())
+    [flag] = _codes(tmp_path, doc.tobytes())
+    assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 3)
+
+
+def test_copies_of_one_earlier_content_are_one_leftover(tmp_path):
+    doc = _document(_lines(NEW))
+    for _ in range(3):
+        xref = doc.get_new_xref()
+        doc.update_object(xref, "<<>>")
+        doc.update_stream(xref, _document(_lines())[0].read_contents())
+    [flag] = _codes(tmp_path, doc.tobytes())
+    assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
 
 
 def test_honest_leftovers_are_silent(tmp_path):
@@ -293,6 +331,18 @@ def test_long_run_of_digits_is_read_once(tmp_path):
 def test_copy_is_not_a_hidden_page_once_the_budget_is_spent(tmp_path, monkeypatch):
     monkeypatch.setattr("src.modules.other_version.MAX_WORK", 0)
     assert _codes(tmp_path, _cut_to_last(_lines(), _lines())) == []
+
+
+def test_page_not_compared_with_every_shown_page_is_silent(tmp_path, monkeypatch):
+    """The draft of page 2 looks like page 1 with another number, until page 2 is tried."""
+    first, second = _lines(number="2026-1041"), _lines()
+    doc = _document(second + ["Projet"], first, second)
+    root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
+    doc.xref_set_key(root, "Kids", f"[{doc.page_xref(1)} 0 R {doc.page_xref(2)} 0 R]")
+    doc.xref_set_key(root, "Count", "2")
+    assert _codes(tmp_path, doc.tobytes()) == []
+    monkeypatch.setattr("src.modules.other_version.MAX_WORK", 2_000)  # one comparison costs about 1 400
+    assert _codes(tmp_path, doc.tobytes()) == []
 
 
 def _unfinished_streams() -> bytes:
@@ -387,8 +437,32 @@ def _cut_to_last(*pages) -> bytes:
     ("Billet 88120 · Placement libre", "Billet 88121 · Placement libre"),
     ("IBAN BE68 5390 0754 7034 DURAND CAMILLE", "IBAN BE68 5390 0754 7034 MOREL SACHA"),
     ("IBAN AT61 1904 3002 3457 3201 DURAND", "IBAN AT61 1904 3002 3457 3201 MOREL"),
+    ("TVA BE0403170701 DURA", "TVA BE0403170701 NOEL"),
+    ("Billet 88120 EUR 30.00", "Billet 88121 EUR 30.00"),
+    ("Surface 45,50 m2", "Surface 62,00 m2"),
+    ("Colis 12,50 € 3,00 kg", "Colis 12,50 € 4,00 kg"),
+    ("Billet 88120 EUR 30.00", "Billet 88120 EUR 90.00"),
+    ("Billet 88120 ·", "Billet 88121 ·"),
+    ("Durée 151,67 H", "Durée 140,00 H"),
+    ("Séjour 2,50 nuits", "Séjour 3,50 nuits"),
+    ("Versé 30.00 EUR 12.05", "Versé 30.00 EUR 13.05"),
+    ("Dossier 88120 34000 MONTPELLIER 12", "Dossier 88121 34000 MONTPELLIER 12"),
+    ("BIC : BERTRAND", "BIC : ISABELLE"),
+    ("Billet No42 12.05.2026 20h", "Billet No43 12.05.2026 20h"),
+    ("TVA FR40 303 265 045 DURAND LEA 88120", "TVA FR40 303 265 045 MOREAU LEO 88121"),
+    ("BIC :          CAROLINE DURAND", "BIC :          NATHALIE DURAND"),
+    ("88120 21000 33612345678 12", "88121 34000 33698765432 14"),
+    ("Client : Camille Durand", "Client : Camille"),
+    ("Client : Camille", "Client : Camille Durand"),
+    ("Retour : -", "Retour : 12/06/2026"),
+    ("Remis à [Camille Durand]", "Remis à [Sacha Morel]"),
 ], ids=["number", "date", "month", "year", "short month", "receipt", "ticket", "address", "comma", "particle", "phone", "day", "dot",
-        "name after an IBAN", "short name after an IBAN"])
+        "name after an IBAN", "short name after an IBAN",
+        "name after a VAT number", "number before the currency", "surface", "weight after a price",
+        "currency between two numbers", "dot after a number", "hours", "nights", "day after a price", "town",
+        "name after BIC", "No for number", "VAT number in groups", "name in the column after BIC",
+        "row of numbers", "name cut short", "name longer",
+        "blank filled in", "name in brackets"])
 def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new):
     """Two invoices or payslips of one person, cut to one page: the amounts differ too."""
     page = [*_lines()[:1], *_lines()[2 if "Facture" in old else 1:], old]
@@ -401,17 +475,43 @@ def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new
     ("Code BIC/SWIFT : AGRIFRPP", "Code BIC/SWIFT : DEUTDEFF"),
     ("BIC: AGRIFRPPXXX", "BIC: BNPAFRPPXXX"),
     ("TVA FR40303265045 IBAN BE68 5390 0754 7034", "TVA FR40303265045 IBAN BE71 0961 2345 6769"),
-    ("RIB 30006 00001 12345678901 89", "RIB 30004 00831 00001234567 45"),
-    ("Net à payer 950 €", "Net à payer 1 950 €"),
+    ("RIB 30006 00001 12345678901 89", "RIB 30004 00831 00001234567 55"),
+    ("Net à payer 950,00 €", "Net à payer 1 950,00 €"),
     ("Total due 200.00 USD", "Total due 900.00 USD"),
     ("Total due $ 200.00", "Total due $ 900.00"),
     ("Total due 1,200.00", "Total due 9,200.00"),
+    ("Montant 950,00 HT", "Montant 990,00 HT"),
+    ("Net 950,00 Euros", "Net 990,00 Euros"),
+    ("Net 950,00 EUR 12/06/2026", "Net 990,00 EUR 12/06/2026"),
+    ("Remise -150,00 EUR", "Remise -950,00 EUR"),
+    ("IBAN FR76-3000-6000-0112-3456-7890-189", "IBAN DE89-3704-0044-0532-0130-00"),
+    ("FR76    3000    6000    0112    3456    7890    189", "DE89    3704    0044    0532    0130    00"),
     ("Soit neuf cent cinquante euros", "Soit deux mille cinquante euros"),
     ("Soit neuf euros et vingt centimes", "Soit neuf euros et trente centimes"),
-], ids=["bic", "bic 11", "iban after a VAT number", "rib", "euros", "currency after", "currency before", "thousands", "words", "cents"])
+], ids=["bic", "bic 11", "iban after a VAT number", "rib", "euros", "currency after", "currency before",
+        "thousands", "no currency", "currency in full", "date after the currency", "negative",
+        "iban with dashes", "iban in boxes", "words", "cents"])
 def test_account_or_amount_changed_alone_is_an_earlier_version(tmp_path, old, new):
     [flag] = _codes(tmp_path, _unlisted(_lines() + [old], shown=_lines() + [new]))
     assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+
+
+@pytest.mark.parametrize("old, new", [
+    (["Prime 0,00 EUR", "Net 1 250,00 EUR"], ["Prime 500,00 EUR", "Net 1 750,00 EUR"]),
+    (["Net 350,00 EUR", "Soit cent euros"], ["Net 950,00 EUR", "Soit neuf cent euros"]),
+], ids=["zero", "words"])
+def test_amount_filled_in_or_made_longer_is_still_an_amount(tmp_path, old, new):
+    [flag] = _codes(tmp_path, _unlisted(_lines() + old, shown=_lines() + new))
+    assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+
+
+def test_amount_with_a_no_break_space_is_read():
+    """French invoices write the thousands with U+202F, which Python calls not printable."""
+    def words(total):
+        line = ["Facture", "du", "mois", "de", "mai", "Total", "TTC", total, "EUR"]
+        return [(40 * place, 0, 40 * place + 30, 10, text) for place, text in enumerate(line)]
+    _, found, other, _ = page_changes(words("1\u202f200,00"), [words("9\u202f200,00")], [MAX_WORK])
+    assert not other and [(change["old"], change["new"]) for change in found] == [("1\u202f200,00", "9\u202f200,00")]
 
 
 @pytest.mark.parametrize("blank", ["{{client}}", "[NOM]", "________"])
@@ -421,9 +521,15 @@ def test_model_to_fill_in_is_not_an_earlier_version(tmp_path, blank):
 
 
 def test_iban_group_that_looks_like_a_year_stays_a_value(tmp_path):
-    [flag] = _codes(tmp_path, _unlisted(_lines("FR76 2004 1010 0505 0001 3M02 606"),
-                                        shown=_lines("FR76 2023 1010 0505 0001 3M02 606")))
+    [flag] = _codes(tmp_path, _unlisted(_lines("FR14 2004 1010 0505 0001 3M02 606"),
+                                        shown=_lines("FR07 2023 1010 0505 0001 3M02 606")))
     assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+
+
+def test_account_with_wrong_control_digits_is_not_read_as_an_account(tmp_path):
+    """Nothing tells it from a reference of the same length: no proof, the page is still reported."""
+    [flag] = _codes(tmp_path, _unlisted(_lines(), shown=_lines("FR76 3000 6000 0112 3456 7890 180")))
+    assert flag.code == "STRUCT_HIDDEN_PAGE"
 
 
 def _mail(data: bytes) -> bytes:

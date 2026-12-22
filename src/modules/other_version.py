@@ -216,10 +216,12 @@ def _attachments(doc: fitz.Document, raw: bytes, objects: list[str]) -> list[byt
     except Exception as error:  # a broken list of attachments
         logger.info("Unreadable list of attachments: %s", error)
     for xref, body in enumerate(objects):
-        if "/EF" in body:
-            kind, value = doc.xref_get_key(xref, "EF/F")
-            if kind == "xref":
-                reads.append(partial(doc.xref_stream, int(value.split()[0])))
+        # The file under any key (/F, /UF), written in the object or in one it names.
+        for files in re.findall(r"/EF\s*<<([^>]*)>>", body):
+            reads += [partial(doc.xref_stream, number) for number in references(files)]
+        for number in re.findall(r"/EF (\d{1,8}) \d{1,5} R", body):
+            if int(number) < len(objects):
+                reads += [partial(doc.xref_stream, n) for n in references(objects[int(number)])]
     found = _readable(reads)
     if raw.rfind(b"PK\x05\x06") > raw.rfind(b"%%EOF"):
         try:
@@ -273,27 +275,36 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
             pages, templates, contents = _leftovers(doc, raw, objects, revised)
 
         compare = partial(page_changes, shown=shown, budget=[MAX_WORK])
-        compared = [(words, *compare(words)) for words in pages if len(words) >= MIN_WORDS]
-        # Another text, or other values: the copy of a shown page says nothing.
-        compared = [read for read in compared if read[2] or read[3] or not read[1]]
-        batch = len(compared) > MAX_EARLIER_PAGES
-        # The page of another document is not an earlier version of this one.
-        versions = [] if batch else [found for _, _, found, other in compared if not other]
-        versions += [found for _, found, other in (compare(words) for words in templates)
-                     if not other]
+
+        def tried(words: list[tuple]) -> tuple:
+            """(words, share of common words, values that changed, more than amounts and accounts)."""
+            return (words, *compare(words)[:3])
+
+        compared = [tried(words) for words in pages if len(words) >= MIN_WORDS]
+        # Another text, or other values: the copy of a shown page says nothing, nor
+        # does a page the budget left uncompared (None is not 0).
+        compared = [read for read in compared if read[2] or read[3] or read[1] == 0]
+        named = [tried(words) for words in templates]
         # Of the readings of one content, the closest to a shown page has its fonts.
-        drawn = [(own, *max(((words, *compare(words)) for words in readings), key=lambda read: read[1]))
+        drawn = [(own, *max((tried(words) for words in readings), key=lambda read: read[1] or 0))
                  for own, readings in contents]
-        # Its own page names it: an earlier version, whatever changed.
-        drawn = [(words, found, other and not own) for own, words, _, found, other in drawn
-                 if len(words) >= MIN_WORDS]
-        versions += [found for _, found, other in drawn if not other]
+        drawn = [read for read in drawn if len(read[1]) >= MIN_WORDS]
+        # Many leftovers that differ are a batch cut into files, whatever they are
+        # left as: copies of one leftover count once. Not the content its own page
+        # names: that one is an earlier version, whatever changed.
+        loose = [read[1:] for read in drawn if not read[0]]
+        differ = [words for words, *_ in compared] + [words for words, _, found, other in loose if found or other]
+        batch = len({tuple(word[4] for word in words) for words in differ}) > MAX_EARLIER_PAGES
+        # The page of another document is not an earlier version of this one.
+        versions = [found for own, _, _, found, _ in drawn if own]
+        versions += [found for _, _, found, other in named if not other]
+        versions += [found for _, _, found, other in [*compared, *loose] if not other and not batch]
         changes = next((found for found in versions if found), None)
         if changes:
             flags.append(_flag("STRUCT_OTHER_PAGE_VERSION",
                                "The file still holds another version of the page, with other values", changes))
-        hidden = [words for words, ratio, _, other in compared if batch or other or not ratio]
-        hidden += [words for words, _, other in drawn if other]
+        hidden = [words for words, ratio, _, other in compared if batch or other or ratio == 0]
+        hidden += [words for words, _, found, other in loose if other or batch and found]
         if hidden:
             flags.append(Flag(
                 severity="critical", code="STRUCT_HIDDEN_PAGE",
@@ -315,7 +326,7 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
                             "\n".join(other[n].get_text() for n in range(count)))[0] != reference:
                         continue
                     changes = next((found for n in range(count)
-                                    if (found := compare(other[n].get_text("words"))[1])), None)
+                                    if (found := compare(other[n].get_text("words"))[3])), None)
             except Exception as error:
                 logger.info("Unreadable attached PDF: %s", error)
                 continue
