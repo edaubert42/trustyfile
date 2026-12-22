@@ -15,7 +15,7 @@ import struct
 import fitz
 
 from src.models import Flag, ModuleResult
-from src.modules.iban import IBAN_LENGTHS, visible_ibans, without_ibans
+from src.modules.iban import iban_at
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.structure import find_eof_positions
 from src.modules.span_conflict import (
@@ -624,11 +624,31 @@ def _is_value_bearing(text: str) -> bool:
     return bool(text) and bool(_VALUE_BEARING_RE.search(text))
 
 
+def _split_accounts(text: str) -> tuple[set[str], str]:
+    """The IBANs of a text, and the text without them.
+
+    Example:
+        >>> _split_accounts("IBAN:NL91 ABNA 0417 1643 00 Dupont")
+        ({'NL91ABNA0417164300'}, 'Dupont')
+    """
+    words, accounts, others, i = text.split(), set(), [], 0
+    while i < len(words):
+        found = iban_at(words, i)
+        if found:
+            accounts.add(found[0])
+            i = found[1]
+        else:
+            others.append(words[i])
+            i += 1
+    return accounts, " ".join(others)
+
+
 def _is_value_change(old_text: str, new_text: str) -> bool:
     """True when BOTH sides of a change are values (amount, date, id), not prose.
 
-    Both sides must carry a digit, and neither may contain a real word (3+
-    letters, currency words and the bank letters of an IBAN excepted). That
+    An IBAN replaced by another is one, whatever else changed next to it (BIC,
+    holder). Otherwise both sides must carry a digit, and neither may contain a
+    real word (3+ letters, currency words and IBANs excepted). That
     keeps an address rewrite ("11 allée des Peupliers" -> "27 boulevard du
     Port Royal") on the TEXT path: it contains digits, but it is not "a value
     that changed".
@@ -645,10 +665,14 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
         >>> _is_value_change("Alice", "Bernard")              # no digit at all
         False
     """
-    for text in (old_text, new_text):
+    old_accounts, old_rest = _split_accounts(old_text)
+    new_accounts, new_rest = _split_accounts(new_text)
+    if old_accounts - new_accounts and new_accounts - old_accounts:
+        return True
+    for text, rest in ((old_text, old_rest), (new_text, new_rest)):
         if not _is_value_bearing(text):
             return False
-        for word in re.findall(r"[^\W\d_]{3,}", without_ibans(text)):  # runs of 3+ letters
+        for word in re.findall(r"[^\W\d_]{3,}", rest):          # runs of 3+ letters
             if word.casefold() not in CURRENCY_WORDS:
                 return False
     return True
@@ -692,8 +716,7 @@ def _join_ibans(row: dict) -> dict:
     """The row with the words of each printed IBAN joined into one word.
 
     An IBAN is one value: compared group by group, two accounts of the same bank
-    ("GB29 NWBK ...") would differ twice. The length of the country is enough,
-    the control digits are not checked: a forged account may have wrong ones.
+    ("GB29 NWBK ...") would differ twice.
 
     Example:
         toks ["iban", "fr76", "3000", ..., "189"] -> ["iban", "fr763000...189"]
@@ -701,17 +724,11 @@ def _join_ibans(row: dict) -> dict:
     words, toks = [], []
     i = 0
     while i < len(row["toks"]):
-        end, account = i + 1, row["toks"][i]
-        size = IBAN_LENGTHS.get(account[:2].upper())
-        if size and account[2:4].isdigit():
-            while end < len(row["toks"]) and len(account.rstrip(".,;")) < size:
-                account += row["toks"][end]
-                end += 1
-        if len(account.rstrip(".,;")) != size:            # not an IBAN: keep the word
-            end, account = i + 1, row["toks"][i]
+        found = iban_at(row["toks"], i)
+        end = found[1] if found else i + 1
         group = row["words"][i:end]
         words.append((*_words_bbox(group, group), _words_text(group)))
-        toks.append(account)
+        toks.append("".join(row["toks"][i:end]))
         i = end
     return {"cy": row["cy"], "words": words, "toks": toks}
 
@@ -926,7 +943,7 @@ def _revision_value_flag(old_text: str, new_text: str, page_num: int, confirmed:
     # money_value() reads the DAY of a date as an amount ("14/03/1992" -> 19.0),
     # which turned a birth-year change into "a change of +0.00". A date has no
     # money delta, so we skip it there. Nor has an account number.
-    if any(_DATE_RE.search(text) or visible_ibans(text) for text in (old_text, new_text)):
+    if any(_DATE_RE.search(text) or _split_accounts(text)[0] for text in (old_text, new_text)):
         old_v = new_v = None
     details = {"page": page_num, "old_value": old_text.strip(), "new_value": new_text.strip(),
               "bbox": tuple(nw[:4])}
