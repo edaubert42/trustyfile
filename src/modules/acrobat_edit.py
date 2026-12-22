@@ -489,8 +489,8 @@ def find_acrobat_text_edits(file_path: str) -> AcrobatTextEdits:
     Example:
         An invoice whose recipient was retyped in Acrobat:
             marker_count = 2
-            lines = [TouchedLine(page=0, text="Destinataire : EDOUARD AUBERT", ...),
-                     TouchedLine(page=0, text="ROUTE DU PAVE DES GARDES", ...), ...]
+            lines = [TouchedLine(page=0, text="Destinataire : JEAN DUPONT", ...),
+                     TouchedLine(page=0, text="12 RUE DES LILAS", ...), ...]
         A file Acrobat never edited: marker_count = 0, lines = [].
     """
     found = AcrobatTextEdits()

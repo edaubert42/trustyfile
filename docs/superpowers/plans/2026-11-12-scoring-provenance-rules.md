@@ -48,7 +48,7 @@ UNVERIFIABLE only when nothing was found. It must never mask proven evidence.
 - After each step: re-run both corpus tests and the editor table.
 
 ### 1. Proven-modification band rule — DONE (uncommitted)
-Result: suspicious docs scored GENUINE went from 17 to 9. Legit cost: `45654.pdf`
+Result: suspicious docs scored GENUINE went from 17 to 9. Legit cost: `b00195e97f8c`
 (Word invoice re-saved in Acrobat a day later) goes from GENUINE 85 to SUSPICIOUS 49.
 Measured findings that changed the design:
 - `tests/test_corpus_bands.py` legit gate reads `samples/legitimate/real/`, which
@@ -62,7 +62,7 @@ Measured findings that changed the design:
 - 119/126 German invoices are classified `unknown`: add German keywords in step 3.
 
 Follow-up (same day): the 9 remaining misses are all SUSPICIOUS now, with
-0 suspicious docs in GENUINE. Legit local: only `45654.pdf` changed; web: 124/126
+0 suspicious docs in GENUINE. Legit local: only `b00195e97f8c` changed; web: 124/126
 GENUINE (unchanged), 0 rule trips. Added:
 - `FONTS_MIDWORD_CHANGE` now also checks spans of the same line, and its overlap
   tolerance scales with font size (LightPDF `N°g` + Arimo). Proof code.
@@ -76,7 +76,7 @@ GENUINE (unchanged), 0 rule trips. Added:
   from unknown to invoice, no other type flipped.
 - Fixture `legit_form_field.pdf` is a real AcroForm widget now, not FreeText.
 Still not SUSPICIOUS: 3 scans in UNVERIFIABLE (date gaps under 30 min) and
-`avis_de_situation.pdf` (REVIEW).
+`8521e0ac702c` (REVIEW).
 
 Shipped: commit a0c4df9 is live on staging and prod (prod verified 2026-11-12:
 `unknown-b-ink.pdf` → SUSPICIOUS 49).
@@ -88,7 +88,7 @@ entry allows GENUINE + its current band. A new test fails on a stale exception.
 The two web samples whose XML contradicts the page (Mustang RE-20150613_503,
 PHP sample_inofficial) moved to `samples/not_sure/zugferd-inconsistent/`.
 Result: 186 passed (legit + tamper gates).
-`45654.pdf` (2026-11-12): a law firm's invoice from a Word template, re-saved by an
+`b00195e97f8c` (2026-11-12): a law firm's invoice from a Word template, re-saved by an
 unknown tool 26 h after export. Softening the date rule to REVIEW was measured and
 rejected: 5 forged editor files have the same lone date signal and would leave
 SUSPICIOUS. User rule: a real forgery never lands in an intermediate band. The file

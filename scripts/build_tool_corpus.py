@@ -66,8 +66,8 @@ INVOICE_LINES = [
     ("text", f"TVA intracommunautaire : {VAT}"),
     ("gap", ""),
     ("text", "Client :"),
-    ("text", "Louise Martin"),                      # name_change target
-    ("text", "11 allée des Peupliers, 92380 Garches"),  # name_change target
+    ("text", "Alice Martin"),                      # name_change target
+    ("text", "11 allée des Peupliers, 35000 Rennes"),  # name_change target
     ("gap", ""),
     ("text", "Date : 14/10/2026"),
     ("text", "Prestation de maintenance (5 jours)"),
@@ -82,7 +82,7 @@ ATTESTATION_LINES = [
     ("gap", ""),
     ("text", "Je soussigné, Paul Bernard, gérant de la société Atelier Exemple SAS,"),
     ("text", f"SIRET {SIRET}, atteste que Madame Claire Durand,"),
-    ("bold", "Date de naissance : 19/08/1992"),     # font_midline_year target
+    ("bold", "Date de naissance : 14/03/1992"),     # font_midline_year target
     ("text", "est employée en contrat à durée indéterminée depuis le 01/03/2021,"),
     ("text", "au poste de comptable, pour un salaire brut mensuel de 2 450,00 EUR."),
     ("gap", ""),
@@ -92,8 +92,8 @@ ATTESTATION_LINES = [
 DOCS = {"invoice": INVOICE_LINES, "attestation": ATTESTATION_LINES}
 
 AMOUNT_OLD, AMOUNT_NEW = "1 200,00 EUR", "4 200,00 EUR"
-NAME_OLD = ["Louise Martin", "11 allée des Peupliers, 92380 Garches"]
-NAME_NEW = ["Philippe Martin", "26 avenue de la Grande Armée, 75017 Paris"]
+NAME_OLD = ["Alice Martin", "11 allée des Peupliers, 35000 Rennes"]
+NAME_NEW = ["Bernard Martin", "27 boulevard du Port Royal, 44000 Nantes"]
 YEAR_OLD, YEAR_NEW = "1992", "1998"
 
 

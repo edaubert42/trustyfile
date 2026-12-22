@@ -46,11 +46,11 @@ def _midword(path):
 
 
 def test_retyped_year_in_other_font_is_critical(tmp_path):
-    flags = _midword(_two_part_line(tmp_path, "Date de naissance : 19/08/", "1998"))
+    flags = _midword(_two_part_line(tmp_path, "Date de naissance : 14/03/", "1998"))
     assert len(flags) == 1
     assert flags[0].severity == "critical"          # the cut goes through a date
     hit = flags[0].details["suspicious_lines"][0]
-    assert hit["text"] == "Date de naissance : 19/08/1998"
+    assert hit["text"] == "Date de naissance : 14/03/1998"
     assert set(hit["families"]) == {"helvetica", "times"}
 
 
@@ -65,7 +65,7 @@ def test_cents_retyped_in_other_font_is_critical(tmp_path):
 
 
 def test_letters_split_is_high_not_critical(tmp_path):
-    flags = _midword(_two_part_line(tmp_path, "- EASY", "MONNERET"))
+    flags = _midword(_two_part_line(tmp_path, "- PETIT", "MOULIN"))
     assert [f.severity for f in flags] == ["high"]
 
 
@@ -104,13 +104,13 @@ def test_lone_accented_letter_fallback_is_not_flagged(tmp_path):
 
 
 @pytest.mark.parametrize("left, right, expected", [
-    ("19/08/", "1998", True),
+    ("14/03/", "1998", True),
     ("1 2", "50,00", True),
     ("Total : ", "1998", False),     # a space before: a new word, not a split
     ("17", ".01", True),             # cents retyped: cut before the decimal separator
     ("260", ",01", True),
     ("Total", ".01", False),         # a separator after a letter is not inside a number
-    ("EASY", "MONNERET", False),
+    ("PETIT", "MOULIN", False),
 ])
 def test_junction_splits_number(left, right, expected):
     assert _junction_splits_number(left, right) is expected

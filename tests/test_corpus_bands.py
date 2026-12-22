@@ -23,6 +23,7 @@ import os
 import pytest
 
 import src.analyzer as analyzer_module
+from scripts.corpus_names import sample_key
 from src.analyzer import TrustyFileAnalyzer
 
 # Local legit documents at the top of samples/legitimate/, plus downloaded
@@ -35,7 +36,8 @@ CORPUS = sorted(
     + glob.glob(os.path.join(LEGIT_DIR, "web", "**", "*.pdf"), recursive=True)
 )
 
-# Documented exceptions: doc basename -> (allowed bands, reason).
+# Documented exceptions: sample_key of the document -> (allowed bands, reason).
+# Never its file name: this repository is public (scripts/corpus_names.py).
 # Each entry also allows GENUINE, so a fix that improves the doc never fails.
 _SCAN = "image-only scan: no text layer, the coverage gate says UNVERIFIABLE by design"
 _INTARSYS = ("Intarsys sample invoice whose text was retouched by hand in Acrobat "
@@ -43,58 +45,58 @@ _INTARSYS = ("Intarsys sample invoice whose text was retouched by hand in Acroba
              "5 forged invoices carry the same lone signal once their file "
              "history is wiped, and they must stay SUSPICIOUS")
 _RESAVED = ("received invoice re-saved in Acrobat after it was issued (XMP says so). "
-            "Rule cost accepted (2026-12-14): the forgeries FACA3322030235.pdf and "
-            "Receipt_29Jun2022_001045.pdf carry the very same two signals and must "
-            "stay SUSPICIOUS")
+            "Rule cost accepted (2026-12-14): the forgeries ccb70c60e835 and "
+            "12722691790c carry the very same two signals and must stay SUSPICIOUS")
 _PRINTER = "virtual printer: origin unverifiable, REVIEW is the ceiling"
 BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
-    "45654.pdf": ({"GENUINE", "SUSPICIOUS"},
+    "b00195e97f8c": ({"GENUINE", "SUSPICIOUS"},
         "law firm invoice from a Word template, re-saved by an unknown tool 26 h "
         "after export. Rule cost accepted (2026-11-12): 5 forged editor files "
         "have the same lone date signal, and they must stay SUSPICIOUS"),
-    "notice.pdf": ({"GENUINE", "SUSPICIOUS"},
+    "8dfb1192c9c0": ({"GENUINE", "SUSPICIOUS"},
         "ministry notice (DALO appeal), classified unknown: a high mid-line font "
         "change, an Acrobat XMP edit and a ModDate long after creation add up "
         "below 50. The OCR no longer reads its body text as an MRZ (2026-11-12)"),
-    "Facture 5052463594.pdf": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
-    "Ordonnance Valaciclovir Solupred Amoxicilline.pdf": (
-        {"GENUINE", "UNVERIFIABLE"}, _SCAN),
+    "f5d036492d9f": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
+    "2d93a821cc28": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
     # These two invoices went through a virtual printer, so REVIEW is their
     # ceiling (scoring.UNVERIFIED_ORIGIN_CODES): GENUINE is no longer reachable.
-    "Costumes Facture - FA5237 - Salon rétro mobile.pdf": ({"REVIEW"},
+    "ac6b7cff261d": ({"REVIEW"},
         "Microsoft Print To PDF: origin unverifiable"),
-    "FACA3322120235.pdf": ({"REVIEW"},
+    "758f2690c2b1": ({"REVIEW"},
         "PDFCreator, the issuer's own pipeline: origin unverifiable"),
-    "FA 2001 0088.pdf": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
-    "FACTURE 9790896.pdf": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
-    "Facture 202000287.pdf": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
-    "Facture 20221105.pdf": ({"REVIEW"}, _PRINTER + " (Microsoft Print To PDF)"),
-    "Facture 8000213107-34423.pdf": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
-    "FRINV22000001568542.pdf": ({"GENUINE", "SUSPICIOUS"}, _RESAVED),
-    "MONNERET FORMATION 02-03T2021.pdf": ({"GENUINE", "REVIEW", "SUSPICIOUS"}, _RESAVED),
-    "facture-2059303029.pdf": ({"GENUINE", "SUSPICIOUS"},
+    "a273053c58ac": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
+    "f352ed137132": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
+    "08d514685557": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
+    "53e766242184": ({"REVIEW"}, _PRINTER + " (Microsoft Print To PDF)"),
+    "54f943609994": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
+    "d2f941c8c54e": ({"GENUINE", "SUSPICIOUS"}, _RESAVED),
+    "9f3b1a1635d2": ({"GENUINE", "REVIEW", "SUSPICIOUS"}, _RESAVED),
+    "b42a6005af09": ({"GENUINE", "SUSPICIOUS"},
         "the client name was retyped in Acrobat (STRUCT_ACROBAT_TEXT_EDIT is true); "
         "the same file also sits in samples/suspicious/"),
-    "9422190664 - Tshirt EasyMonneret.pdf": ({"GENUINE", "SUSPICIOUS"},
+    "ec64ef68d83a": ({"GENUINE", "SUSPICIOUS"},
         "web order printed to the Adobe PDF printer, then re-saved in Acrobat 31 s "
         "later. " + _RESAVED),
-    "20200702 - Easymonneret - Facture 2020 - 003.pdf": ({"GENUINE", "SUSPICIOUS"},
+    "6931ca370401": ({"GENUINE", "SUSPICIOUS"},
         "invoice drawn in Illustrator, saved again 1 h 47 after creation. Same lone "
-        "date signal as 45654.pdf, same accepted cost"),
-    "facture_9072951384_2023-12-05.pdf": ({"GENUINE", "SUSPICIOUS"},
+        "date signal as b00195e97f8c, same accepted cost"),
+    "908e17861007": ({"GENUINE", "SUSPICIOUS"},
         "Orange invoice made by OpenPDF without a CreationDate. User rule "
         "(2026-11-12): a missing CreationDate is very suspect"),
-    "CV_AUBERT_FR_2026_P.pdf": ({"GENUINE", "REVIEW"},
+    "56a2e87aa6b8": ({"GENUINE", "REVIEW"},
         "a CV edited over several sessions: not an issued document"),
-    "ProtocoleTechniqueFicoba3 v11.pdf": ({"GENUINE", "REVIEW"},
+    "95e4c5e1ad44": ({"GENUINE", "REVIEW"},
         "long technical spec, not an issued document"),
-    "en.subject.pdf": ({"GENUINE", "REVIEW"},
+    "c693d79f5b0e": ({"GENUINE", "REVIEW"},
         "school exercise subject, not an issued document"),
-    "ZUGFeRDv2__correct__intarsys__EN16931__zugferd_2p0_EN16931_ElektronischeAdresse.pdf":
+    # Public files, web/zugferd: EN16931 ElektronischeAdresse, EN16931
+    # RechnungsUebertragung, EXTENDED Fremdwaehrung
+    "c0aaa3578c26":
         ({"GENUINE", "SUSPICIOUS"}, _INTARSYS),
-    "ZUGFeRDv2__correct__intarsys__EN16931__zugferd_2p0_EN16931_RechnungsUebertragung.pdf":
+    "d008b85fafe0":
         ({"GENUINE", "SUSPICIOUS"}, _INTARSYS),
-    "ZUGFeRDv2__correct__intarsys__EXTENDED__zugferd_2p0_EXTENDED_Fremdwaehrung.pdf":
+    "c84b02534504":
         ({"GENUINE", "SUSPICIOUS"}, _INTARSYS),
 }
 
@@ -107,7 +109,7 @@ def test_legit_corpus_doc_reaches_expected_band(pdf_path):
     """Each legitimate document must be GENUINE through the full pipeline."""
     result = TrustyFileAnalyzer(enable_external=False).analyze(pdf_path)
     name = os.path.basename(pdf_path)
-    allowed, reason = BAND_EXCEPTIONS.get(name, ({"GENUINE"}, ""))
+    allowed, reason = BAND_EXCEPTIONS.get(sample_key(pdf_path), ({"GENUINE"}, ""))
     flags = [
         f"{f.severity}:{f.code}" for m in result.modules for f in m.flags
     ]
@@ -127,9 +129,8 @@ def test_corpus_is_nonempty_when_present():
 
 @pytest.mark.skipif(not CORPUS, reason="legit corpus not present (gitignored)")
 def test_band_exceptions_name_existing_files():
-    """A stale exception (file renamed or removed) must not linger unnoticed."""
-    names = {os.path.basename(p) for p in CORPUS}
-    stale = sorted(set(BAND_EXCEPTIONS) - names)
+    """A stale exception (file changed or removed) must not linger unnoticed."""
+    stale = sorted(set(BAND_EXCEPTIONS) - {sample_key(p) for p in CORPUS})
     assert not stale, f"BAND_EXCEPTIONS names files absent from the corpus: {stale}"
 
 

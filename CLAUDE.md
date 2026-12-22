@@ -216,6 +216,7 @@ trustyfile/
 │   ├── sitemap.xml, llms.txt (generated), robots.txt
 │   └── <key>.txt             # IndexNow ownership key (see scripts/indexnow.py)
 ├── scripts/                  # build_corpus, generate_tampered, eval_harness,
+│                             # corpus_names (no name of a private sample in the repository),
 │                             # run_analysis (one file from the CLI), fetch_*_certs,
 │                             # generate_demo_pdf / make_demo_invoice (the /demo PDF),
 │                             # build_guides (writes what src/site renders),
@@ -395,6 +396,9 @@ scoring well by default (the coverage gate).
 - The brand is written `trustyfile`, in lower case, even at the start of a sentence
   (a test in `tests/test_guides.py` checks it); only the class `TrustyFileAnalyzer`
   keeps its capitals
+- The repository is public, samples/ is private: never write a sample's file name (tests
+  use `sample_key` from `scripts/corpus_names.py`, CI checks it), nor a name, address,
+  number or date read in one, not even in a docstring, a commit or a PR. Invent them.
 - Use type hints everywhere
 - Docstrings in Google format
 - Functions should be pure when possible (no side effects)
@@ -523,7 +527,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   and runs them, printing only the counts line (the logs are public). It is
   split over 3 runners (`corpus part N`, `TRUSTYFILE_SHARD` in
   `tests/conftest.py`); `corpus` is green only if all three are. A PR
-  that only touches the site, docs or translations skips them.
+  that only touches the site, docs or translations skips them. `corpus` also
+  needs `corpus names`, on every PR: no private file name in the repository.
 - `src/scoring.py` still carries an in-place mutation flagged as a smell from
   the pre-ledger engine.
 

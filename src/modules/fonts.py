@@ -379,11 +379,11 @@ def _junction_splits_number(left: str, right: str) -> bool:
     weighs more than a letter split (see check_midline_font_changes).
 
     Examples:
-        >>> _junction_splits_number("19/08/", "1998")   # retyped birth year
+        >>> _junction_splits_number("14/03/", "1998")   # retyped birth year
         True
         >>> _junction_splits_number("1 2", "50,00")
         True
-        >>> _junction_splits_number("EASY", "MONNERET")  # letters: no
+        >>> _junction_splits_number("PETIT", "MOULIN")  # letters: no
         False
     """
     # No stripping: a space at the junction means two words, not a split one
@@ -411,7 +411,7 @@ def _is_number_separator_junction(left: str, right: str) -> bool:
 def _continues_word(left: str, right: str) -> bool:
     """Does `right` continue the word `left` ends with (no break between them)?
 
-    Yes when `right` starts with a letter or digit ("19/08/" + "1998"), or
+    Yes when `right` starts with a letter or digit ("14/03/" + "1998"), or
     with a decimal separator between digits ("17" + ".01").
     """
     return right[0].isalnum() or _is_number_separator_junction(left, right)
@@ -423,7 +423,7 @@ def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
     Why a separate pass: when an editor retypes "1992" as "1998", the new
     digits are a new text object, which PyMuPDF puts in its own block. The
     per-line check only compares spans of one line of one block, so it never
-    sees "Date de naissance : 19/08/" (block 3) next to "1998" (block 8).
+    sees "Date de naissance : 14/03/" (block 3) next to "1998" (block 8).
 
     Why only INSIDE a word, not anywhere on the line: a form filled by
     software legitimately prints the label in one font and the value in
@@ -442,7 +442,7 @@ def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
         (|gap| ≤ MIDWORD_MAX_GAP_FRAC × size — glyph boxes include side
         bearings, so touching letters overlap ~1 pt at 18 pt);
       - no whitespace at the junction, and the right one starts with a letter
-        or digit (the left may end with "/", "." etc.: "19/08/" + "1998");
+        or digit (the left may end with "/", "." etc.: "14/03/" + "1998");
       - different real families (no CID names, no lone fallback glyphs).
 
     Args:
@@ -453,9 +453,9 @@ def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
         Entries shaped like the per-line check's `suspicious_lines` items.
 
     Example:
-        "Date de naissance : 19/08/" (Helvetica-Bold, x1=196.3)
+        "Date de naissance : 14/03/" (Helvetica-Bold, x1=196.3)
         + "1998" (Times-Roman, x0=196.3, baseline 0.04 pt off)
-        -> [{"page": 1, "text": "Date de naissance : 19/08/1998", ...}]
+        -> [{"page": 1, "text": "Date de naissance : 14/03/1998", ...}]
     """
     spans = []
     for block in text_dict.get("blocks", []):
@@ -530,8 +530,8 @@ def check_midline_font_changes(pdf_path: str) -> list[Flag]:
         List of flags for mid-line font switches
 
     Example:
-        A line like "Date de naissance : 19/08/2001" where
-        "Date de naissance : 19/08/" is in NimbusSans-Bold and
+        A line like "Date de naissance : 14/03/2001" where
+        "Date de naissance : 14/03/" is in NimbusSans-Bold and
         "2001" is in NimbusSanL-Bol → flagged as suspicious
     """
     flags = []

@@ -46,37 +46,28 @@ otherwise this gate would measure nothing.
 import glob
 import logging
 import os
-import unicodedata
 
 import fitz
 import pytest
 
+from scripts.corpus_names import sample_key
 from scripts.corpus_rewrite import REWRITERS
 from src.analyzer import TrustyFileAnalyzer
 
 logging.disable(logging.CRITICAL)
 
-def _name(path: str) -> str:
-    """Basename in NFC, so an accent typed here equals the one on disk.
 
-    "volé" can be stored as one character (NFC) or as "e" + a combining accent
-    (NFD, the form a file copied from macOS keeps). Both look identical and
-    compare unequal.
-    """
-    return unicodedata.normalize("NFC", os.path.basename(path))
-
-
-# Forged documents that come out GENUINE after the rewrite -> what was forged
-# and which file trace was the only thing catching it.
+# Forged documents (sample_key, never the file name: this repository is public)
+# that come out GENUINE after the rewrite -> what was forged and which file
+# trace was the only thing catching it.
 MISS_REASONS: dict[str, str] = {
-    "Facture ordi volé.pdf":
-        "one line DELETED between two revisions (\"MISE EN SERVICE PAR "
-        "Boulanger (art 3): NON ...\"); a deletion leaves nothing on the page, "
-        "caught only by the revision diff",
-    "Receipt_29Jun2022_001045.pdf":
+    "f39fbcf33412":
+        "one line DELETED between two revisions; a deletion leaves nothing on "
+        "the page, caught only by the revision diff",
+    "12722691790c":
         "saved in Acrobat 22 minutes after its export, what changed is not "
         "known; caught only by the Acrobat XMP",
-    "smallpdf-compress.pdf":
+    "0505cff6445b":
         "compressed by Smallpdf, no content changed; caught only by the "
         "missing CreationDate",
 }
@@ -99,12 +90,12 @@ TAMPER_CORPUS = sorted(
 def _params() -> list:
     """One case per (rewriter, forged document), known misses xfail(strict)."""
     params = []
-    for rewriter in REWRITERS:
-        for path in TAMPER_CORPUS:
-            name = _name(path)
+    for path in TAMPER_CORPUS:
+        key, name = sample_key(path), os.path.basename(path)
+        for rewriter in REWRITERS:
             marks = []
-            if name in KNOWN_MISSES[rewriter]:
-                marks.append(pytest.mark.xfail(strict=True, reason=MISS_REASONS[name]))
+            if key in KNOWN_MISSES[rewriter]:
+                marks.append(pytest.mark.xfail(strict=True, reason=MISS_REASONS[key]))
             params.append(pytest.param(rewriter, path, id=f"{rewriter}:{name}", marks=marks))
     return params
 
@@ -120,17 +111,16 @@ def test_rewritten_forgery_never_genuine(rewriter, pdf_path, tmp_path):
 
     flags = [f"{f.severity}:{f.code}" for m in result.modules for f in m.flags]
     assert result.band != "GENUINE", (
-        f"{_name(pdf_path)}: forgery rewritten with {rewriter} scored "
+        f"{os.path.basename(pdf_path)}: forgery rewritten with {rewriter} scored "
         f"{result.trust_score}/GENUINE; flags: {flags}"
     )
 
 
 @pytest.mark.skipif(not TAMPER_CORPUS, reason="tamper corpus not present (gitignored)")
 def test_known_misses_name_existing_files():
-    """A stale entry (file renamed or removed) must not linger unnoticed."""
-    names = {_name(p) for p in TAMPER_CORPUS}
+    """A stale entry (file changed or removed) must not linger unnoticed."""
     listed = set(MISS_REASONS).union(*KNOWN_MISSES.values())
-    stale = sorted(listed - names)
+    stale = sorted(listed - {sample_key(p) for p in TAMPER_CORPUS})
     assert not stale, f"known misses name files absent from the corpus: {stale}"
 
 

@@ -5,6 +5,7 @@ import time
 
 import pytest
 
+from scripts.corpus_names import sample_key
 from src.modules.provenance import ObservedSignature, extract_signature
 
 
@@ -424,10 +425,11 @@ _CORPUS = sorted(
     + glob.glob(os.path.join("samples", "legitimate", "web", "**", "*.pdf"), recursive=True)
 )
 
-# Legit files whose provenance flag is TRUE, file name -> (allowed codes, why).
+# Legit files whose provenance flag is TRUE, sample_key -> (allowed codes, why).
+# Never the file name: this repository is public (scripts/corpus_names.py).
 # Each entry must say why the flag costs nothing on that file.
 PROVENANCE_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
-    "Notice-congé-bailleur.pdf": (
+    "c3eed70ac909": (
         {"PROVENANCE_WRITER_UNVERIFIED"},
         "really written by qpdf under a Skia Producer (the only qpdf file of the "
         "legit corpus). A notice, not an issued document: the low flag is a hint "
@@ -446,7 +448,7 @@ def test_provenance_no_false_positive_on_corpus(pdf_path):
     res = analyze_provenance(_PdfData(pdf_path,
                                       producer=meta.get("producer"),
                                       creator=meta.get("creator")))
-    allowed, _why = PROVENANCE_EXCEPTIONS.get(os.path.basename(pdf_path), (set(), ""))
+    allowed, _why = PROVENANCE_EXCEPTIONS.get(sample_key(pdf_path), (set(), ""))
     unexpected = [f.code for f in res.flags if f.code not in allowed]
     assert unexpected == [], (
         f"unexpected provenance flags on {os.path.basename(pdf_path)}: {unexpected}"
@@ -455,9 +457,8 @@ def test_provenance_no_false_positive_on_corpus(pdf_path):
 
 @pytest.mark.skipif(not _CORPUS, reason="legit corpus not present (gitignored)")
 def test_provenance_exceptions_name_existing_files():
-    """A stale exception (file renamed or removed) must not linger."""
-    names = {os.path.basename(p) for p in _CORPUS}
-    stale = sorted(set(PROVENANCE_EXCEPTIONS) - names)
+    """A stale exception (file changed or removed) must not linger."""
+    stale = sorted(set(PROVENANCE_EXCEPTIONS) - {sample_key(p) for p in _CORPUS})
     assert not stale, f"PROVENANCE_EXCEPTIONS names files absent from the corpus: {stale}"
 
 
