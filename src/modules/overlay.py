@@ -796,9 +796,22 @@ def _row_label(row: dict) -> str:
 
 
 def _rows_by_unique_label(rows: list[dict], changed: list[dict]) -> dict[str, dict]:
-    """The changed rows of a page whose label (_around_values) no other row of it has."""
+    """The changed rows of a page whose label (_around_values) no other row of it has.
+
+    A row without a word around its values has no label: "45,00 EUR" removed
+    here and "90,00 EUR" added there are two lines, "Frais : 45,00" and
+    "Frais : 90,00" are one.
+    """
     count = Counter(map(_around_values, rows))
-    return {_around_values(row): row for row in changed if count[_around_values(row)] == 1}
+    return {_around_values(row): row for row in changed
+            if count[_around_values(row)] == 1 and _has_label(row)}
+
+
+def _has_label(row: dict) -> bool:
+    """True if a word of 3+ letters, currencies apart, stands around the values of the row."""
+    return any(word.casefold() not in CURRENCY_WORDS
+               for part in row["words"] if not part[6]
+               for word in re.findall(r"[^\W\d_]{3,}", part[4]))
 
 
 def _moved_in(old_row: dict, new_row: dict, old_rows: list[dict],
