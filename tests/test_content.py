@@ -49,6 +49,8 @@ from src.modules.content import (
     analyze_content,
 )
 from src.extractors.pdf_extractor import PDFData, PDFMetadata
+from src.models import Flag
+from src.summary import get_flag_sentence
 
 
 # =============================================================================
@@ -688,6 +690,18 @@ class TestCheckReferenceConsistency:
         assert len(flags) == 1
         assert flags[0].code == "CONTENT_INCONSISTENT_REFERENCES"
         assert flags[0].severity == "high"
+
+    def test_sentence_names_five_numbers_at_most(self):
+        text = "".join(f"Facture n° INV-2026-{n:03d}\n" for n in range(12, 0, -1))
+        flag, = check_reference_consistency(text)
+        assert get_flag_sentence(flag, "fr") == (
+            "Le document contient 12 numéros de référence différents (INV-2026-001, INV-2026-002, "
+            "INV-2026-003, INV-2026-004, INV-2026-005, …), ce qui est suspect.")
+
+    def test_sentence_without_the_numbers(self):
+        flag = Flag("high", "CONTENT_INCONSISTENT_REFERENCES", "m", {"references_found": []})
+        assert get_flag_sentence(flag, "fr") == (
+            "Le document contient plusieurs numéros de référence différents, ce qui est suspect.")
 
     def test_same_reference_everywhere_not_flagged(self):
         text = (

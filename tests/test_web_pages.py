@@ -259,6 +259,18 @@ def test_results_page_follows_the_language(client):
     assert french != english
 
 
+def test_two_invoice_numbers_read_as_a_sentence(client):
+    """The page showed the raw list: "contient ['INV-2026-001', ...] numéros" (#175)."""
+    with fitz.open() as doc:
+        for number in ("INV-2026-002", "INV-2026-001"):
+            doc.new_page().insert_text((72, 72), f"Facture n° {number}, total 100,00 EUR")
+        path = _analysed(client, doc.tobytes())
+    assert ("Le document contient 2 numéros de référence différents (INV-2026-001, INV-2026-002), "
+            "ce qui est suspect.") in client.get(path + "?lang=fr").text
+    assert ("The document contains 2 different reference numbers (INV-2026-001, INV-2026-002), "
+            "which is suspicious.") in client.get(path + "?lang=en").text
+
+
 def test_file_name_is_escaped(client):
     path = _analysed(client, name="<script>alert(1)</script>.pdf")
     assert "<script>alert(1)</script>" not in client.get(path).text
