@@ -268,6 +268,7 @@ trustyfile/
 │   │   ├── structure.py
 │   │   ├── form_fields.py    # form fields that contradict the page
 │   │   ├── other_version.py  # another version of the page still in the file
+│   │   ├── page_compare.py   # two versions of one page: what differs (other_version)
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── later_dates.py    # dates in the file after its last recorded save

@@ -42,15 +42,15 @@ _VALUES |= {"une": 1, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "
             "soixante": 60, "septante": 70, "huitante": 80, "nonante": 90}
 _SCALES = {"mille": 1_000, "million": 1_000_000, "millions": 1_000_000}
 _WORD = "(?:" + "|".join(sorted([*_VALUES, *_SCALES, "cents?", "et"], key=len, reverse=True)) + ")"
-_NUMBER_WORDS = rf"{_WORD}(?:[\s-]+{_WORD}){{0,20}}"     # bounded: a hostile page may repeat "un" forever
+NUMBER_WORDS = rf"{_WORD}(?:[\s-]+{_WORD}){{0,20}}"     # bounded: a hostile page may repeat "un" forever
 
 # What may stand just before a number written in front of brackets. Anything else
 # could be a misread or unsupported part of it ("cemt", "milliards"): skip.
 _BEFORE_A_NUMBER = re.compile(r"(?:^|[:;,.(=\"«]|\b(?:de|a|entre|soit|montant|somme)|\bd')$")
 
 # "cent vingt euros", "un million d'euros", "douze euros et cinquante centimes"
-_SUM = (rf"\b(?P<euros>{_NUMBER_WORDS})\s+(?:d')?euros?\b"
-        rf"(?:\s+(?:et\s+)?(?P<cents>{_NUMBER_WORDS})\s+(?:centimes?|cents?)\b)?")
+_SUM = (rf"\b(?P<euros>{NUMBER_WORDS})\s+(?:d')?euros?\b"
+        rf"(?:\s+(?:et\s+)?(?P<cents>{NUMBER_WORDS})\s+(?:centimes?|cents?)\b)?")
 # "1 200,50", "1.200,50", "1200.50", "1,200.50". A thousands separator is never a
 # line break: "1" above "120,00" is a quantity and a price.
 _FIGURES = (r"(?<![\d.,])(?P<units>\d{1,3}(?:,\d{3})+(?=\.\d{2})|\d{1,3}(?:[ .]\d{3})+|\d+)"
@@ -63,7 +63,7 @@ _CLOSING_FORMULA = re.compile(
 # What may be the rest of a sum: on the same line any number or "et"; on the next
 # one only a number of cents ("50 cts"), because "150,00" is something else.
 _MORE_ON_THE_LINE = re.compile(rf" ?,? ?(?:et\b|\d|{_WORD}\b)")
-_CENTS_NEXT_LINE = re.compile(rf"\s*,?\s*(?:et\s+)?(?:[\do]{{1,2}}|{_NUMBER_WORDS})\s*c(?:en)?ts?\b")
+_CENTS_NEXT_LINE = re.compile(rf"\s*,?\s*(?:et\s+)?(?:[\do]{{1,2}}|{NUMBER_WORDS})\s*c(?:en)?ts?\b")
 _AMOUNT_NEXT_LINE = re.compile(r"\s*\d[\d .]*[.,]\d{2}\b")
 _ANY_FIGURES = re.compile(_FIGURES)
 
