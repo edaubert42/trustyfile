@@ -1337,6 +1337,8 @@ def check_xmp_info_date_mismatch(
             },
         )]
 
+    if info_creation_date and info_mod_date and info_mod_date < info_creation_date:
+        return []  # a stale /ModDate, already reported as META_IMPOSSIBLE_DATES
     found = _xmp_date_gap(xmp_text, _XMP_MODIFY_DATE_RE, info_mod_date)
     if found:
         info_date, xmp_date, xmp_raw = found
