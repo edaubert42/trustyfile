@@ -272,6 +272,7 @@ trustyfile/
 │   │   ├── bank_statement.py # operations vs totals vs balances
 │   │   ├── invoice_sums.py   # printed sums of an invoice: net + VAT, rate, lines
 │   │   ├── visible_total.py  # reads the grand total printed on the page
+│   │   ├── total_labels.py   # the words that name a net, VAT, total, discount
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums

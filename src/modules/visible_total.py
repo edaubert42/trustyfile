@@ -15,6 +15,10 @@ from typing import NamedTuple
 from src.modules.overlay import CURRENCY_WORDS
 from src.modules.payslip import visual_lines
 from src.modules.span_conflict import money_value
+from src.modules.total_labels import (
+    BARE_TOTAL_LABELS, DISCOUNT_WORDS, DUE_WORDS, GRAND_TOTAL_LABELS, NET_LABELS,
+    TAX_INCLUDED_WORDS, VAT_NAMES, VAT_WORDS,
+)
 
 # --- Grand-total anchors (lower-cased; matched as substrings of a text line) ----
 # We deliberately do NOT re-derive the totals-block identity (HT + VAT = TTC) from
@@ -27,20 +31,14 @@ from src.modules.span_conflict import money_value
 # total, used ONLY for the XML cross-check (set membership, which tolerates the
 # deposit case). See the design spec's "Deferred" note (VAT-rate consistency is
 # the charge-immune way to revive a visible-text check later).
-_GRAND_ANCHORS = (
-    "total ttc", "montant ttc", "total \u00e0 payer", "total a payer", "net \u00e0 payer",
-    "net a payer", "amount due", "grand total", "gesamtbetrag", "bruttobetrag",
-    "total", "montant total",
-)
+_GRAND_ANCHORS = GRAND_TOTAL_LABELS + BARE_TOTAL_LABELS
 
 # A line that carries one of these NET/subtotal markers is NOT the grand total,
 # even if it also contains the greedy bare "total" anchor ("Total HT",
 # "Sous-total", "Nettobetrag"). Disqualifying them keeps the grand-total
 # extraction from collapsing to "ambiguous" on every invoice that shows a
 # subtotal line alongside the total.
-_NOT_GRAND_MARKERS = (
-    "total ht", "montant ht", "sous-total", "sous total", "subtotal",
-    "net amount", "nettobetrag", "zwischensumme",
+_NOT_GRAND_MARKERS = NET_LABELS + (
     # German document-level charge / allowance sums ("Gesamtbetrag der
     # Zuschläge"): they start with the grand-total word but are not the total.
     "zuschläge", "abschläge",
@@ -63,38 +61,23 @@ def _label_re(label: str) -> re.Pattern:
 _GRAND_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS)
 _NOT_GRAND_RES = tuple(_label_re(m) for m in _NOT_GRAND_MARKERS)
 _NET_DUE_RE = _label_re("net amount due")       # to pay, although it says "net amount"
-# The two anchors that say nothing about WHICH total. They are trusted only when
-# the label says no more than that: "Total commande" may be another total.
-_BARE_ANCHORS = ("total", "montant total")
-_BARE_RES = tuple(_label_re(a) for a in _BARE_ANCHORS)
-_SPECIFIC_RES = tuple(_label_re(a) for a in _GRAND_ANCHORS if a not in _BARE_ANCHORS)
+# The bare ones are trusted only when the label says no more than that.
+_BARE_RES = tuple(_label_re(a) for a in BARE_TOTAL_LABELS)
+_SPECIFIC_RES = tuple(_label_re(a) for a in GRAND_TOTAL_LABELS)
 
-# Words a bare anchor may carry and still name the grand total ("Total général
-# TTC", "Total de la facture"). Any other word means another total.
-_TAX_INCLUDED_WORDS = frozenset({
-    "ttc", "with", "avec", "incl", "inc", "inkl", "including", "included",
-    "compris", "comprise", "comprises", "inclus", "incluse", "incluses",
-    "mit", "inklusive", "enthält", "enthalten", "einschliesslich", "einschl", "brutto",   # casefold: ß is ss
-})
-_VAT_WORDS = frozenset({
-    "tva", "vat", "tax", "taxes",
-    "mwst", "ust", "mehrwertsteuer", "umsatzsteuer", "steuer", "steuern",
-})
 # These name another sum (the VAT, the net) unless the label also says "tax
 # included": "Total net TTC" is the grand total, "Total net" is not.
-_TAX_OR_NET_WORDS = _VAT_WORDS | {"net"}
-_TOTAL_LABEL_WORDS = CURRENCY_WORDS | _TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | {
+_TAX_OR_NET_WORDS = VAT_WORDS | {"net"}
+# Words a bare anchor may carry and still name the grand total ("Total général
+# TTC", "Total de la facture"). Any other word means another total.
+_TOTAL_LABEL_WORDS = CURRENCY_WORDS | TAX_INCLUDED_WORDS | _TAX_OR_NET_WORDS | DUE_WORDS | {
     "en", "de", "la", "général", "general", "amount", "facture", "invoice",
-    "toutes", "due", "dû", "à", "a", "régler", "regler", "payable",
+    "toutes", "dû", "à", "a",
 }
 # Taxes do not take half of an invoice: the highest VAT rate of the EU is 27 %, half
 # leaves room for the other taxes of an energy bill. A larger amount is a total,
 # whatever words surround it ("after all taxes", "+ VAT"). A discount has no limit.
 _MAX_TAX_SHARE = 0.5
-_DISCOUNT_WORDS = frozenset({
-    "remise", "remises", "rabais", "ristourne", "ristournes", "escompte", "escomptes",
-    "discount", "discounts",
-})
 # "Total remise déduite" is the grand total, "Total remise" is not.
 _DEDUCTED_WORDS = frozenset({
     "déduit", "déduite", "déduites", "après", "after", "less", "moins", "net", "nette",
@@ -106,7 +89,6 @@ _WORD_RE = re.compile(r"[^\W\d_]+")
 # Written after an amount, these qualify it ("Total 3 000,00 EUR HT"); written
 # before one, they are its label ("HT : 3 000,00").
 _TAX_QUALIFIERS = frozenset({"ht", "ttc"})
-_VAT_NAMES = frozenset({"tva", "vat", "mwst", "ust"})
 # Short words that start a label. Any other word of three letters or less after
 # an amount is a unit or a preposition ("12,50 h", "120,00 le 15/10").
 _SHORT_LABELS = frozenset({"tax", "net"})
@@ -180,17 +162,17 @@ def _label_words(line: str) -> tuple[set[int], set[int]]:
         name = word.group().casefold()
         if name in CURRENCY_WORDS or name in _LONG_UNITS:
             is_label = False
-        elif name not in _TAX_QUALIFIERS | _VAT_NAMES:
+        elif name not in _TAX_QUALIFIERS | VAT_NAMES:
             is_label = len(name) > 3 or name in _SHORT_LABELS
         elif _COLON_RE.match(line, word.end()):
             is_label = True
         elif own := _NEXT_AMOUNT_RE.match(line, word.end()):
             is_label = own.end() not in qualifiers
         else:
-            is_label = name in _VAT_NAMES and not last  # "TVA comprise", "TVA à 20 %"
+            is_label = name in VAT_NAMES and not last  # "TVA comprise", "TVA à 20 %"
         if is_label:
             labels.add(word.start())
-        elif name in _TAX_QUALIFIERS | _VAT_NAMES:
+        elif name in _TAX_QUALIFIERS | VAT_NAMES:
             qualifiers.add(word.start())
         last = False
     return labels, qualifiers
@@ -312,7 +294,7 @@ def _is_plain_total_label(piece: str) -> bool:
         after = piece[match.end():].split(_COLUMN_GAP)[0]
         words = _words(f"{before} {after}")
         if words <= _TOTAL_LABEL_WORDS and (
-                not words & _TAX_OR_NET_WORDS or words & _TAX_INCLUDED_WORDS):
+                not words & _TAX_OR_NET_WORDS or words & TAX_INCLUDED_WORDS):
             return True
     return False
 
@@ -331,12 +313,12 @@ def _names_other_sum(piece: str, may_be_tax: bool = True) -> bool:
         False
     """
     words = _words(piece)
-    included = words & _TAX_INCLUDED_WORDS
-    if words & _DISCOUNT_WORDS and not words & _DEDUCTED_WORDS:
+    included = words & TAX_INCLUDED_WORDS
+    if words & DISCOUNT_WORDS and not words & _DEDUCTED_WORDS:
         # "Remise incluse" is a total. "Remises, TVA incluse" is still a discount.
-        if not included or words & (_VAT_WORDS | {"ttc"}):
+        if not included or words & (VAT_WORDS | {"ttc"}):
             return True
-    return not included and bool("ht" in words or (may_be_tax and words & _VAT_WORDS))
+    return not included and bool("ht" in words or (may_be_tax and words & VAT_WORDS))
 
 
 def _all_amounts(piece: str) -> set[float]:
@@ -405,7 +387,7 @@ def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
         # "Gesamtbetrag der Umsatzsteuer", "VAT amount due"
         words = _words(label)
-        is_tax = may_be_tax and words & _VAT_WORDS and not words & _TAX_INCLUDED_WORDS
+        is_tax = may_be_tax and words & VAT_WORDS and not words & TAX_INCLUDED_WORDS
         return ("other" if is_tax else "to pay"), value
     if _names_other_sum(label, may_be_tax):
         return "other", value

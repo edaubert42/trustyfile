@@ -23,7 +23,9 @@ line of the table, where it could count, silences the check. An e-invoice with
 its XML is not read here, arithmetic.py compares the two.
 
 shortcut: French and English labels, one label and its amount per visual row.
-Extend when documents laid out otherwise are analysed.
+Extend when documents laid out otherwise are analysed. A German net ("Nettobetrag")
+is left unknown on purpose: read without the German words for shipping, deposit...
+(_CHARGE), honest invoices would be accused.
 """
 
 import logging
@@ -33,6 +35,7 @@ from typing import NamedTuple
 from src.models import Flag
 from src.modules.identity import _is_digital_native_page
 from src.modules.payslip import _normalize, line_percents, visual_lines
+from src.modules.total_labels import DISCOUNT_WORDS, DUE_WORDS, NET_WORDS, TAX_INCLUDED_WORDS, VAT_WORDS
 
 logger = logging.getLogger(__name__)
 
@@ -64,8 +67,9 @@ _REFERENCE = re.compile(
     r"(?:(?:no|num|numero|number|votre|notre|your|our|de|du|ref|reference|siren|siret|client|customer|"
     r"facture|invoice|commande|order|devis|quote|contrat|contract|dossier)\b|n°|[ .:'])+")
 _PERCENT = re.compile(r"\(?\d+(?:[.,]\d+)?\s*%\)?")
+_VAT = rf"(?:{'|'.join(sorted(VAT_WORDS))})"
 # The title of the column that holds the VAT rate of each line.
-_VAT_COLUMN = re.compile(r"(?:taux |% )?(?:de )?(?:tva|vat)(?: rate| ?%| ?\(%\))?")
+_VAT_COLUMN = re.compile(rf"(?:taux |% )?(?:de )?{_VAT}(?: rate| ?%| ?\(%\))?")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
@@ -74,23 +78,20 @@ _NUMBER_CELL = re.compile(
     rf"\s*(?:{_CURRENCY}|[a-z]{{1,8}}\.?)?")
 
 # --- Labels, as sets of words. A label with any other word is not one of ours.
-_NET_WORDS = frozenset({"ht", "hors", "excl", "excluding", "subtotal", "sous"})
-_GROSS_WORDS = frozenset({"ttc", "incl", "including", "comprise", "comprises", "incluse", "incluses", "grand"})
-# What is left to pay: honestly lower than the total after a deposit.
-_DUE_WORDS = frozenset({"payer", "regler", "due"})
-_VAT_WORDS = frozenset({"tva", "vat"})
+# DUE_WORDS name what is left to pay: honestly lower than the total after a deposit.
+_GROSS_WORDS = TAX_INCLUDED_WORDS | {"grand"}
 _NEUTRAL_WORDS = frozenset({
-    "total", "montant", "amount", "net", "general", "toutes", "taxe", "taxes", "tax", "de", "la", "du", "a",
-    "au", "taux", "at", "of", "en", "facture", "invoice", "eur", "euro", "euros",
+    "total", "montant", "amount", "net", "general", "toutes", "de", "la", "du", "a", "au", "taux",
+    "at", "of", "en", "facture", "invoice", "eur", "euro", "euros",
 })
-_LABEL_WORDS = _NET_WORDS | _GROSS_WORDS | _DUE_WORDS | _VAT_WORDS | _NEUTRAL_WORDS
+_LABEL_WORDS = NET_WORDS | _GROSS_WORDS | DUE_WORDS | VAT_WORDS | _NEUTRAL_WORDS
 
 # Something was added to the net, or taken from the total. Whole words only:
 # "support" is not "port".
 _CHARGE = re.compile(
-    r"\b(?:acomptes?|arrhes|remises?|escomptes?|rabais|ristournes?|avoirs?|frais|port|livraison|transport"
+    rf"\b(?:{'|'.join(sorted(DISCOUNT_WORDS))}|acomptes?|arrhes|avoirs?|frais|port|livraison|transport"
     r"|timbres?|retenue|caution|consigne|participation|contribution|deja|regle|debours"
-    r"|shipping|discounts?|deposit|handling|allowance|charges?|freight|delivery|paid|credit|tip)\b")
+    r"|shipping|deposit|handling|allowance|charges?|freight|delivery|paid|credit|tip)\b")
 # Legal notices quote these words and an amount without charging anything.
 _NOTICE = re.compile(r"\b(?:recouvrement|retard|penalites?|anticipe|comptant|capital|late payment|recovery)\b")
 # Part of the net pays no VAT, or the VAT is on something else.
@@ -128,18 +129,23 @@ def _label_kind(label: str) -> str:
         ['net', 'vat', 'gross', 'due', 'total']
         >>> _label_kind("total ht lot 2"), _label_kind("total ht / ttc")
         ('other', 'other')
+        >>> _label_kind("total tva incluse"), _label_kind("tva incluse")        # the second may be the VAT
+        ('gross', 'other')
     """
-    words = set(re.findall(r"[^\W_]+", label.replace("h.t", "ht").replace("t.t.c", "ttc").replace("t.v.a", "tva")))
+    listed = re.findall(r"[^\W_]+", label.replace("h.t", "ht").replace("t.t.c", "ttc").replace("t.v.a", "tva"))
+    words = set(listed)
     if not words or not words <= _LABEL_WORDS:
         return "other"
-    net, gross = words & _NET_WORDS, words & _GROSS_WORDS
-    if words & _DUE_WORDS:
+    net, gross = words & NET_WORDS, words & _GROSS_WORDS
+    if words & DUE_WORDS:
         return "other" if net else "due"
     if net and gross:
         return "other"
+    if gross and words & VAT_WORDS and listed[0] in TAX_INCLUDED_WORDS | VAT_WORDS:
+        return "other"                  # "TVA incluse", "incl. VAT": the total, or the VAT in it?
     if net or gross:
         return "net" if net else "gross"
-    if words & _VAT_WORDS:
+    if words & VAT_WORDS:
         return "vat"
     return "total" if "total" in words else "other"
 
@@ -324,7 +330,7 @@ def _vat_rate(rows: list[Row]) -> float | None:
         if row.kind == "vat" or (
                 row.kind == "line" and column and all(0 < rate <= MAX_VAT_RATE for rate in row.rates)):
             rates.update(row.rates)
-        elif (row.kind or re.search(r"\b(?:tva|vat)\b", row.text)) and not _NOTICE.search(row.text):
+        elif (row.kind or re.search(rf"\b{_VAT}\b", row.text)) and not _NOTICE.search(row.text):
             others.update(row.rates)
     return rates.pop() if len(rates) == 1 and others <= rates else None
 
