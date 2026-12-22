@@ -202,6 +202,23 @@ def test_left_to_pay_with_tax_is_not_the_total(tmp_path):
     assert _found(_file(tmp_path, _property("NetAPayerTTC", "1200.00"), lines)) == []
 
 
+@pytest.mark.parametrize("title", [
+    "Microsoft Word - FA-2026-0987.docx", "Facture_FA-2026-0987.pdf", "FA-2026-0987_v2.pdf", "facture (FA-2026-0987)",
+])
+def test_earlier_title_is_a_file_name(tmp_path, title):
+    assert _found(_file(tmp_path, _earlier(title))) == [("earlier title", title)]
+
+
+@pytest.mark.parametrize("title, found", [
+    ("Modele facture 2024", False), ("Facture_2019.docx", False), ("Facture 1041", True), ("Lot 21041", False),
+    ("Facture 1041-3", False), ("Le 15-10-1041", False),
+])
+def test_short_invoice_number(tmp_path, title, found):
+    """A year has the shape of a four-digit invoice number."""
+    lines = ["Facture N° 1042"] + LINES[2:]
+    assert bool(_found(_file(tmp_path, _earlier(title), lines))) == found
+
+
 def test_scan_date_is_not_an_invoice_number(tmp_path):
     lines = ["Facture N° 20261042"] + LINES[2:]
     assert _found(_file(tmp_path, _earlier("Scan 20261015"), lines)) == []
