@@ -149,7 +149,8 @@ def _embeds(path, embeds):
     page.insert_text(fitz.Point(40, 50), "ACME SOLUTIONS SAS  -  FACTURE", fontname="helv", fontsize=12)
     for name, data in embeds:
         doc.embfile_add(name, data)
-    doc.set_metadata({"producer": "ReportLab PDF Library", "creationDate": "D:20250115103000"})
+    # Created when its files are attached: PyMuPDF dates them now.
+    doc.set_metadata({"producer": "ReportLab PDF Library", "creationDate": fitz.get_pdf_now()})
     doc.save(path)
     doc.close()
     stamp_issuer_header(path)   # the fixture stands for ReportLab's own file

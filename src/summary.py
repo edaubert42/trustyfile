@@ -1107,7 +1107,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
         f"The file says it was last saved on {f.details['last_save']}, but it holds "
-        f"a later date ({f.details['date']}): it was changed since."
+        f"a later date ({f.details['date']}): it was probably changed since "
+        f"(some tools also rebuild an old document and keep its dates)."
         if f.details else "The file holds a date later than its last recorded save."
     ),
     # --- signature (negative findings only; positive codes never bullet) ---
@@ -1885,7 +1886,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
         f"Le fichier indique un dernier enregistrement le {_date_fr(f.details['last_save'])}, mais il "
-        f"contient une date postérieure ({_date_fr(f.details['date'])}) : il a été modifié depuis."
+        f"contient une date postérieure ({_date_fr(f.details['date'])}) : il a sans doute été modifié "
+        f"depuis (certains outils régénèrent aussi un ancien document en gardant ses dates)."
         if f.details else "Le fichier contient une date postérieure à son dernier enregistrement."
     ),
     # --- signature (constats négatifs uniquement ; les codes positifs ne

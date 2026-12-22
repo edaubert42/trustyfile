@@ -1,5 +1,7 @@
 """Dates in the file after its last recorded save (src/modules/later_dates.py)."""
 
+import time
+
 import fitz
 import pytest
 
@@ -83,6 +85,26 @@ def _note(doc, page):
 ], ids=["nothing", "next day", "note of a reader", "signature", "earlier", "save recorded in the XMP", "not a date"])
 def test_silent(tmp_path, change):
     assert _found(_file(tmp_path, change)) == []
+
+
+def test_stale_modification_date_is_one_finding(tmp_path):
+    """A template's /ModDate left behind: the XMP says the same thing, once is enough."""
+    def change(doc, page):
+        doc.set_metadata({"producer": "Test", "creationDate": SAVED, "modDate": "D:20250110100000Z"})
+        doc.set_xml_metadata("<xmp:CreateDate>2026-01-05T09:00:00Z</xmp:CreateDate>"
+                             "<xmp:ModifyDate>2026-01-05T09:00:00Z</xmp:ModifyDate>")
+    result = TrustyFileAnalyzer(enable_external=False).analyze(_file(tmp_path, change))
+    codes = {f.code for m in result.modules for f in m.flags}
+    assert "META_IMPOSSIBLE_DATES" in codes and "STRUCT_XMP_DATE_MISMATCH" not in codes
+    assert result.band == "REVIEW"
+
+
+def test_thousands_of_dates_in_one_object(tmp_path):
+    many = "".join(f"<</ModDate(D:2025{n})>>" for n in range(20_000))
+    path = _file(tmp_path, lambda doc, page: _object(doc, f"[{many}]"))
+    start = time.perf_counter()
+    check_later_dates(path)
+    assert time.perf_counter() - start < 10  # took 33 seconds
 
 
 @pytest.mark.parametrize("saved", ["", "D:19700101000000Z"], ids=["no date", "clock never set"])

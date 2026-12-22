@@ -36,17 +36,13 @@ _XMP_SAVED_RE = re.compile(r"\b(?:xmp|xap):(?:Create|Modify|Metadata)Date\b[\s=>
 _XMP_STEP_RE = re.compile(r"\bstEvt:when\b[\s=>\"']+([^<\"']{10,40})")
 
 
-def _place(key: str, body: str) -> str | None:
-    """Where a date is kept, from its key and the object that holds it. None: not read.
+def _place(body: str) -> str | None:
+    """What the /ModDate or /CreationDate of an object is about. None: not read.
 
     Example:
-        >>> _place("ModDate", "<</Type/EmbeddedFile/Params<</Size 9/ModDate(D:2026)>>>>")
+        >>> _place("<</Type/EmbeddedFile/Params<</Size 9/ModDate(D:2026)>>>>")
         'attachment'
     """
-    if key == "LastModified":
-        return "page"
-    if key == "SourceModified":
-        return "source"
     if "/Rect" in body:  # a note, a link, a form field
         return None
     return "attachment" if "/Size" in body or "/EF" in body or "/EmbeddedFile" in body else "old information"
@@ -57,11 +53,13 @@ def _dates_inside(doc: fitz.Document, xmp: str) -> Iterator[tuple[datetime, str]
     kind, info = doc.xref_get_key(-1, "Info")
     current = int(info.split()[0]) if kind == "xref" else 0
     for xref, body in enumerate(read_objects(doc)):
-        for key, value in _DATE_RE.findall(body):
-            place = _place(key, body)
-            if place and not (xref == current and key in ("ModDate", "CreationDate")):
-                if date := parse_pdf_date(value):
-                    yield date, place
+        found = set(_DATE_RE.findall(body))
+        places = {"LastModified": "page", "SourceModified": "source"}
+        if found and xref != current:
+            places["ModDate"] = places["CreationDate"] = _place(body)
+        for key, value in found:
+            if places.get(key) and (date := parse_pdf_date(value)):
+                yield date, places[key]
     for value in _XMP_STEP_RE.findall(xmp):
         if date := parse_xmp_date(value):
             yield date, "history"

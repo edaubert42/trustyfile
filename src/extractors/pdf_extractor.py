@@ -180,7 +180,7 @@ def parse_pdf_date(date_string: str | None) -> datetime | None:
     # Fill missing components with their spec defaults: year required, then
     # month=01, day=01, hour=00, min=00, sec=00.
     if len(s) < 4 or not s[:4].isdigit():
-        logger.warning(f"Could not parse PDF date '{date_string}'")
+        logger.debug("not a PDF date: %r", date_string)  # a file can hold thousands
         return None
     fields = [s[0:4], s[4:6], s[6:8], s[8:10], s[10:12], s[12:14]]
     try:
@@ -193,7 +193,7 @@ def parse_pdf_date(date_string: str | None) -> datetime | None:
         dt = datetime(year, month, day, hour, minute, second, tzinfo=timezone(offset))
         return dt.astimezone(timezone.utc)
     except (ValueError, TypeError, OverflowError):  # "+99'99'", or year 1 moved before itself
-        logger.warning(f"Could not parse PDF date '{date_string}'")
+        logger.debug("not a PDF date: %r", date_string)  # a file can hold thousands
         return None
 
 
