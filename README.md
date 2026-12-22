@@ -42,9 +42,12 @@ payslips and tax notices, and insurers checking claims.
   document cannot buy its way to a good score.
 - **Fails closed.** A document the analyzer cannot actually see (no text layer,
   crashed modules) is reported as UNVERIFIABLE instead of passing by default.
-- **Cryptography, not only heuristics.** French 2D-Doc barcodes are verified
-  with ECDSA against government certificates bundled offline. A valid signature
-  is the only finding allowed to guarantee a high score.
+- **Cryptography, not only heuristics.** PDF signatures (PAdES) are verified
+  against the certificate authorities of the EU trusted list, and French 2D-Doc
+  barcodes with ECDSA against government certificates. Both checks run offline, so
+  revocation is not covered. Only two findings can guarantee a high score: a valid
+  2D-Doc whose fields match the page, or a PDF untouched since the company named
+  on the page signed it.
 - **Built for hostile input.** Every page render is clamped against crafted page
   geometry (`render_safety.py`). Embedded XML goes through `defusedxml`, which
   blocks XXE attacks. A broken PDF degrades to a partial result instead of crashing.
@@ -96,6 +99,9 @@ flowchart LR
 - **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch
 
 ## Quick Start
+
+> The source is public to read. Running or reusing it needs written permission
+> (see [LICENSE](LICENSE)); to try TrustyFile, use the [live site](https://www.trustyfile.com).
 
 ### Prerequisites
 
