@@ -35,7 +35,7 @@ _CHECKABLE = re.compile(
 _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
     r"|(?:retourn|renvoy|return)\w*|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
-    r"|may|can|will|shall|must|should|if|when|your|agree\w*|not|detached)\b", re.I)
+    r"|may|can|will|shall|must|should|if|when|your|agree[ds]?|not|detached)\b", re.I)
 # What must stand before the claim for it to speak of THIS document: nothing, its title
 # ("Devis n° 1042 et annexes", "Le présent contrat", "Ceci est un document"), or a verb
 # ("La facture est dûment", "Le client a lu et"). Anything else is a rule or another
@@ -53,11 +53,12 @@ _THIS_DOCUMENT = re.compile(
     r"(?:est|sont|a|ont|[ée]t[ée]|is|are|was|were|has|have|been)(?:\s+(?:\w+ment|bien|duly))?"
     r"(?:\s+\w+(?:,\s+\w+)*\s+(?:et|and))?\s+$", re.I | re.S)
 _REQUEST = re.compile(r"\b(?:merci|veuillez|v[ée]rifi(?:er|ez)|assurez|please|ensure)\b", re.I)
-# "Electronically signed records", "a digitally signed copy": English puts the claim
-# before the document. Only "this is an electronically signed document" is about this one.
+# English can put the claim before a document: "electronically signed records", "a digitally
+# signed copy". It is about this one only after "this" or a verb ("is digitally signed to...").
 _SIGNED_THING = re.compile(
-    r"\w+\s+signed\s+(?!(?:by|with|under|on|using|via|and|in|at|through|for|pursuant|according)\b)(?-i:[a-z]+)", re.I)
-_THIS_IS = re.compile(r"\bthis is an?\s+$", re.I)
+    r"\w+\s+signed\s+(?!(?:by|with|under|on|using|via|and|in|at|through|for|to|as|pursuant|according)\b)"
+    r"(?-i:[a-z]+)", re.I)
+_THIS_IS = re.compile(r"\b(?:this(?:\s+is\s+an?)?|is|are|was|were|been)(?:\s+(?:\w+ly))?\s+$", re.I)
 # The end of a sentence: not the dot of an initial ("A. Martin", "É. Martin"), nor
 # before a sentence about the certificate, which goes on with the claim.
 # [^\W\d_a-zà-ÿ] reads: a letter that is not lowercase, accented or not.
