@@ -15,6 +15,8 @@ Users may want to skip it for privacy or speed reasons.
 
 import re
 import logging
+import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Optional
 from src.models import Flag, ModuleResult
@@ -115,6 +117,37 @@ def extract_potential_sirens(text: str) -> list[tuple[str, str]]:
 
 ANNUAIRE_API_BASE = "https://recherche-entreprises.api.gouv.fr"
 
+# One registry call, and all the calls of one analysis together. A whole
+# analysis is stopped after 60 s (src/web/limited.py): without a shared budget,
+# a slow registry would make a normal document "too complex".
+CALL_TIMEOUT_S = 10
+REGISTRY_BUDGET_S = 15
+# time.monotonic() at which the running analysis's budget ends; None outside one.
+_registry_deadline: ContextVar[float | None] = ContextVar("registry_deadline", default=None)
+
+
+def _registry_get(url: str, **kwargs):
+    """
+    ``requests.get`` within what is left of the analysis's registry budget.
+
+    Example:
+        >>> _registry_get(f"{ANNUAIRE_API_BASE}/search", params={"q": "732829320"})
+        <Response [200]>
+
+    Raises:
+        requests.Timeout: the budget is spent (no request is sent), or this
+            request was too slow. The callers report the number as unverified.
+    """
+    import requests
+
+    timeout = CALL_TIMEOUT_S
+    deadline = _registry_deadline.get()
+    if deadline is not None:
+        timeout = min(timeout, deadline - time.monotonic())
+        if timeout <= 0:
+            raise requests.Timeout("registry time budget spent")
+    return requests.get(url, timeout=timeout, **kwargs)
+
 
 def _company_status(company: dict, establishment: dict) -> str:
     """
@@ -168,7 +201,7 @@ def verify_siret_annuaire(siret: str) -> tuple[CompanyInfo | None, str | None]:
         url = f"{ANNUAIRE_API_BASE}/search"
         params = {"q": siret}
 
-        response = requests.get(url, params=params, timeout=10)
+        response = _registry_get(url, params=params)
 
         if response.status_code == 200:
             data = response.json()
@@ -262,7 +295,7 @@ def verify_siren_annuaire(siren: str) -> tuple[CompanyInfo | None, str | None]:
         url = f"{ANNUAIRE_API_BASE}/search"
         params = {"q": siren}
 
-        response = requests.get(url, params=params, timeout=10)
+        response = _registry_get(url, params=params)
 
         if response.status_code == 200:
             data = response.json()
@@ -346,7 +379,7 @@ def verify_vat_vies(vat_number: str) -> tuple[dict | None, str | None]:
         # VIES is notoriously flaky — retry once if it returns invalid
         import time
         for attempt in range(2):
-            response = requests.get(url, timeout=10)
+            response = _registry_get(url)
 
             if response.status_code == 200:
                 data = response.json()
@@ -582,6 +615,9 @@ def analyze_external(
     Returns:
         ModuleResult with score, flags, and confidence
     """
+    # Starts the budget that every registry call below shares (_registry_get).
+    _registry_deadline.set(time.monotonic() + REGISTRY_BUDGET_S)
+
     all_flags = []
     verified_companies = []  # Collect verified CompanyInfo for display
     verifications_attempted = 0
