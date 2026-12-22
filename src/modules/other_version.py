@@ -26,6 +26,7 @@ import fitz
 from src.models import Flag
 from src.modules.content import extract_invoice_reference
 from src.modules.page_compare import MAX_WORK, page_changes
+from src.modules.pdf_objects import reachable, read_objects, references
 
 logger = logging.getLogger(__name__)
 
@@ -36,40 +37,16 @@ MAX_EARLIER_PAGES = 2
 MIN_WORDS = 8
 # shortcut: a file can hold any number of leftovers; raise if a real one is missed.
 MAX_PAGES, MAX_LEFTOVERS = 30, 20
+MAX_ATTACHED_PAGES = 60  # in all the attached PDFs together
 MAX_ATTACHMENT_BYTES, MAX_CONTENT_BYTES = 20_000_000, 2_000_000
 
-# Bounded: a signature is one run of thousands of digits, read again from each one.
-_REF_RE = re.compile(r"(?<!\d)(\d{1,8}) \d{1,5} R\b")
 _PAGE_RE = re.compile(r"/Type\s*/(?:Page|Template)\b")
 _CONTENTS_RE = re.compile(rb"/Contents[\s\[]*(\d{1,8})\s")
 _OBJ_RE = re.compile(rb"(?<!\d)(\d{1,8})\s+\d{1,5}\s+$")
 
 
-def _objects(doc: fitz.Document) -> list[str]:
-    """The source of every object, at its number ("" when it cannot be read)."""
-    found = [""]
-    for xref in range(1, doc.xref_length()):
-        try:
-            found.append(doc.xref_object(xref, compressed=True))
-        except Exception:  # a broken object is not a leftover
-            found.append("")
-    return found
-
-
 def _writes_text(content: bytes | None) -> bool:
     return bool(content) and b"BT" in content and (b"Tj" in content or b"TJ" in content)
-
-
-def _reachable(objects: list[str], trailer: str) -> set[int]:
-    """Object numbers a reader can reach from the trailer."""
-    seen: set[int] = set()
-    todo = [int(n) for n in _REF_RE.findall(trailer)]
-    while todo:
-        xref = todo.pop()
-        if xref not in seen and 0 < xref < len(objects):
-            seen.add(xref)
-            todo += [int(n) for n in _REF_RE.findall(objects[xref])]
-    return seen
 
 
 def _other_contents(doc: fitz.Document, raw: bytes) -> list[tuple[int, int, bytes]]:
@@ -133,14 +110,14 @@ def _named_first(raw: bytes) -> set[int]:
 def _named_templates(doc: fitz.Document, objects: list[str]) -> set[int]:
     """Object numbers of the pages a form keeps by name, to add them on demand."""
     value = doc.xref_get_key(doc.pdf_catalog(), "Names/Templates")[1]
-    todo = [int(n) for n in _REF_RE.findall(value)]
+    todo = references(value)
     seen: set[int] = set()
     while todo:
         xref = todo.pop()
         if xref not in seen and 0 < xref < len(objects):
             seen.add(xref)
             if not _PAGE_RE.search(objects[xref]):  # a node of the name tree
-                todo += [int(n) for n in _REF_RE.findall(objects[xref])]
+                todo += references(objects[xref])
     return {xref for xref in seen if _PAGE_RE.search(objects[xref])}
 
 
@@ -158,7 +135,7 @@ def _earlier_revisions(raw: bytes) -> tuple[set[int], set[int]] | None:
         try:
             with fitz.open(stream=raw[:end], filetype="pdf") as earlier:
                 pages.update(earlier.page_xref(number) for number in range(len(earlier)))
-                reached |= _reachable(_objects(earlier), earlier.xref_object(-1, compressed=True))
+                reached |= reachable(read_objects(earlier), earlier.xref_object(-1, compressed=True))
         except Exception as error:  # the first part of a linearized file, for one
             logger.info("Unreadable earlier revision: %s", error)
     return pages, reached
@@ -180,7 +157,7 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
     """
     pages, templates, contents = [], [], []
     shown = [doc.page_xref(number) for number in range(len(doc))]
-    reachable = _reachable(objects, doc.xref_object(-1, compressed=True))
+    used = reachable(objects, doc.xref_object(-1, compressed=True))
 
     def read(number: int, **keys: str) -> list[tuple]:
         """The words of a shown page, once some of its keys are replaced."""
@@ -204,7 +181,7 @@ def _leftovers(doc: fitz.Document, raw: bytes, objects: list[str], revised: bool
                 # A blank page has no content: not the one of the page it is read on.
                 read(0, **{k: v[1] for k, v in keys.items() if k == "Contents" or v[0] != "null"}))
         # What an unlisted page draws was read with it.
-        known = _reachable(objects, " ".join(objects[xref] for xref in unlisted)) | reachable | reached
+        known = reachable(objects, " ".join(objects[xref] for xref in unlisted)) | used | reached
         loose = [xref for xref, body in enumerate(objects)
                  if body and xref not in known and "/Subtype" not in body
                  and doc.xref_is_stream(xref) and _writes_text(doc.xref_stream(xref))]
@@ -283,7 +260,7 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
             if not len(doc) or doc.needs_pass:
                 return []
             shown = [doc[n].get_text("words") for n in range(min(len(doc), MAX_PAGES))]
-            objects = _objects(doc)
+            objects = read_objects(doc)
             attachments = _attachments(doc, raw, objects)
             attached = [data for data in attachments if data[:1024].lstrip().startswith(b"%PDF")]
             text = "\n".join(doc[n].get_text() for n in range(len(shown))) if attached else ""
@@ -324,14 +301,21 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
                 details={"count": len(hidden), "text": " ".join(w[4] for w in hidden[0])[:120]}))
 
         reference = extract_invoice_reference(text)[0]
-        for data in attached if reference else []:
+        left = MAX_ATTACHED_PAGES if reference else 0
+        for data in attached:
+            if left <= 0:
+                break
             try:
                 with fitz.open(stream=data, filetype="pdf") as other:
-                    if other.needs_pass or extract_invoice_reference(
-                            "\n".join(page.get_text() for page in other.pages(0, MAX_PAGES)))[0] != reference:
+                    if other.needs_pass:
                         continue
-                    changes = next((found for page in other.pages(0, MAX_PAGES)
-                                    if (found := compare(page.get_text("words"))[1])), None)
+                    count = min(len(other), MAX_PAGES, left)
+                    left -= count
+                    if extract_invoice_reference(
+                            "\n".join(other[n].get_text() for n in range(count)))[0] != reference:
+                        continue
+                    changes = next((found for n in range(count)
+                                    if (found := compare(other[n].get_text("words"))[1])), None)
             except Exception as error:
                 logger.info("Unreadable attached PDF: %s", error)
                 continue
