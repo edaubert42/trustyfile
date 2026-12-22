@@ -421,6 +421,14 @@ def test_line_copied_over_another_replaces_its_value(shift):
         ("800,00", "1 000,00")]
 
 
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_value_replaced_on_a_line_that_changed_place(shift):
+    old = [*LINES, "Frais : 100,00", "Solde : 900,00", "Merci"]
+    new = [*LINES, "Solde : 900,00", "Frais : 150,00", "Merci"]
+    assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == [
+        ("100,00", "150,00")]
+
+
 def test_unchanged_value_does_not_explain_a_removed_line():
     # The last line lost its neighbour above and had one of its two amounts replaced.
     old = [*LINES, "Remise 50,00", "Solde 100,00 950,00"]
