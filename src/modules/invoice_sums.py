@@ -107,7 +107,8 @@ _SHARE_CAPITAL = re.compile(r"\b(?:au capital|capital social|share capital)\b")
 
 class Row(NamedTuple):
     """One visual row. `rates`: its percentages. `kind`: "net", "vat", "gross",
-    "due" (left to pay), "total" (the word alone), "line" (quantity x price =
+    "due" (left to pay), "total" (the word alone), "included" ("TVA incluse": the
+    total or the VAT in it, told apart by _name_the_total), "line" (quantity x price =
     amount), "other" (holds money, not explained), "number" (ends with a number
     that may be an amount) or "" (none of these).
     """
@@ -129,8 +130,8 @@ def _label_kind(label: str) -> str:
         ['net', 'vat', 'gross', 'due', 'total']
         >>> _label_kind("total ht lot 2"), _label_kind("total ht / ttc")
         ('other', 'other')
-        >>> _label_kind("total tva incluse"), _label_kind("tva incluse")        # the second may be the VAT
-        ('gross', 'other')
+        >>> _label_kind("ttc (tva incluse)"), _label_kind("tva incluse")        # the second may be the VAT
+        ('gross', 'included')
     """
     listed = re.findall(r"[^\W_]+", label.replace("h.t", "ht").replace("t.t.c", "ttc").replace("t.v.a", "tva"))
     words = set(listed)
@@ -141,8 +142,8 @@ def _label_kind(label: str) -> str:
         return "other" if net else "due"
     if net and gross:
         return "other"
-    if gross and words & VAT_WORDS and listed[0] in TAX_INCLUDED_WORDS | VAT_WORDS:
-        return "other"                  # "TVA incluse", "incl. VAT": the total, or the VAT in it?
+    if gross and words & VAT_WORDS and not words & {"ttc", "grand"} and listed[0] in TAX_INCLUDED_WORDS | VAT_WORDS:
+        return "included"               # "TVA incluse", "incl. VAT": the total, or the VAT in it?
     if net or gross:
         return "net" if net else "gross"
     if words & VAT_WORDS:
@@ -270,10 +271,22 @@ def _same(a: float, b: float, slack: float = TOLERANCE) -> bool:
 
 
 def _name_the_total(rows: list[Row]) -> list[Row]:
-    """Read "Total" alone as the total to pay, or as the net when it equals it."""
+    """Read "Total" alone as the total to pay, or as the net when it equals it.
+
+    "TVA incluse" is the total when its amount is too large to be the VAT of the
+    net. Otherwise it stays unexplained, which silences the totals check.
+    """
     nets = {row.amount for row in rows if row.kind == "net"}
-    return [row._replace(kind="net" if row.amount in nets else "gross") if row.kind == "total" else row
-            for row in rows]
+    largest_vat = max(nets, default=float("inf")) * MAX_VAT_RATE / 100 + TOLERANCE
+
+    def name(row: Row) -> str:
+        if row.kind == "total":
+            return "net" if row.amount in nets else "gross"
+        if row.kind == "included":
+            return "gross" if row.amount > largest_vat else "other"
+        return row.kind
+
+    return [row._replace(kind=name(row)) for row in rows]
 
 
 def _totals_block(rows: list[Row]) -> list[Row]:

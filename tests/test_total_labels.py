@@ -52,6 +52,17 @@ def test_words_only_visible_total_knew_are_read(vat, gross):
     assert check_rows([*rows, f"{gross}   9,200.00"]).code == TOTALS
 
 
+@pytest.mark.parametrize("label", [
+    "TTC (TVA incluse)", "TTC, toutes taxes comprises", "TVA comprise", "TVA incluse", "incl. VAT",
+])
+@pytest.mark.parametrize("forged", ["9 200,00", "1 000,00", "500,00"])
+def test_forged_total_under_a_tax_included_label_is_caught(label, forged):
+    """Too large to be the VAT of the net: it is the total."""
+    rows = [*LINES, "Total HT   1 000,00", "TVA 20 %   200,00"]
+    assert check_rows([*rows, f"{label}   1 200,00"]) is None
+    assert check_rows([*rows, f"{label}   {forged}"]).code == TOTALS
+
+
 def test_german_shipping_above_the_net_accuses_nobody():
     rows = ["Versandkosten   10,00", "Zwischensumme   1.000,00", "MwSt 20 %   202,00", "Gesamtbetrag   1.212,00"]
     assert check_rows(rows) is None
