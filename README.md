@@ -269,9 +269,10 @@ trustyfile/
 │   │   ├── form_fields.py    # form fields that contradict the page
 │   │   ├── other_version.py  # another version of the page still in the file
 │   │   ├── page_compare.py   # two versions of one page: what differs (other_version)
-│   │   ├── pdf_objects.py    # reads the objects of a PDF, follows their references (shared)
+│   │   ├── pdf_objects.py    # reads the objects of a PDF, follows their references, finds its versions (shared)
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
+│   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
 │   │   ├── later_dates.py    # dates in the file after its last recorded save
 │   │   ├── einvoice_traces.py  # e-invoice XML announced and absent, or replaced
 │   │   ├── overlay.py        # cover-and-retype detector

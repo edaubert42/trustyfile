@@ -19,7 +19,7 @@ from src.modules.payment_qr import MONTH
 from src.modules.span_conflict import (
     boxes_disjoint, is_interactive_editor, is_placeholder, money_value, norm,
 )
-from src.modules.structure import find_eof_positions
+from src.modules.pdf_objects import find_eof_positions
 
 logger = logging.getLogger(__name__)
 

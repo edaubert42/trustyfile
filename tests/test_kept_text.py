@@ -1,0 +1,176 @@
+"""A text the file keeps out of sight, that the page contradicts (src/modules/kept_text.py)."""
+
+import time
+
+import fitz
+import pytest
+
+from src.analyzer import TrustyFileAnalyzer
+from src.modules.kept_text import check_kept_text
+from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
+
+LINES = ["ATELIER NOVALIS SAS - SIRET 732 829 320 00074 - TVA FR44732829320", "Facture N° FA-2026-1042", "Client : Horizon Conseil SARL", "69003 Lyon",
+         "Acompte 1 200,00 EUR", "Total HT : 2 000,00 EUR", "TVA (20 %) : 400,00 EUR", "Total TTC : 2 400,00 EUR"]
+XMP = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF>{}</rdf:RDF></x:xmpmeta>'
+
+
+def _file(tmp_path, change=None, lines=LINES) -> str:
+    doc = fitz.open()
+    page = doc.new_page()
+    for row, line in enumerate(lines):
+        page.insert_text((60, 80 + 20 * row), line)
+    doc.set_metadata({"producer": "PyMuPDF", "title": "Facture", "creationDate": "D:20261015103000Z"})
+    if change:
+        change(doc, page)
+    path = tmp_path / "file.pdf"
+    doc.save(path)
+    return str(path)
+
+
+def _found(path) -> list[tuple[str, str]]:
+    return [(f.details["place"], f.details["text"]) for f in check_kept_text(path)]
+
+
+def _object(doc, source, stream=None) -> int:
+    xref = doc.get_new_xref()
+    doc.update_object(xref, source)
+    if stream is not None:
+        doc.update_stream(xref, stream)
+    return xref
+
+
+def _drawn(extra: bytes):
+    def change(doc, page):
+        page.clean_contents()
+        xref = page.get_contents()[0]
+        doc.update_stream(xref, doc.xref_stream(xref) + b"\n" + extra)
+    return change
+
+
+def _spoken(text, more=""):
+    def change(doc, page):
+        root = _object(doc, "<</Type/StructTreeRoot>>")
+        item = _object(doc, f"<</S/P/P {root} 0 R/ActualText{fitz.get_pdf_str(text)}{more}>>")
+        doc.xref_set_key(root, "K", f"{item} 0 R")
+        doc.xref_set_key(doc.pdf_catalog(), "StructTreeRoot", f"{root} 0 R")
+    return change
+
+
+def _property(name, value):
+    def change(doc, page):
+        info = int(doc.xref_get_key(-1, "Info")[1].split()[0])
+        doc.xref_set_key(info, name, fitz.get_pdf_str(value))
+    return change
+
+
+def _xfa(fields, part="datasets", listed=True):
+    def change(doc, page):
+        data = _object(doc, "<<>>", f"<xfa:{part}><xfa:data>{fields}</xfa:data></xfa:{part}>".encode())
+        parts = f"[({part}) {data} 0 R]" if listed else f"{data} 0 R"
+        doc.xref_set_key(doc.pdf_catalog(), "AcroForm", f"<</Fields[]/XFA {parts}>>")
+    return change
+
+
+def _earlier(title, current="Facture"):
+    def change(doc, page):
+        _object(doc, "<</Type/Metadata/Subtype/XML>>",
+                XMP.format(f"<dc:title><rdf:Alt><rdf:li>{title}</rdf:li></rdf:Alt></dc:title>").encode())
+        doc.set_metadata({"producer": "PyMuPDF", "title": current})
+    return change
+
+
+@pytest.mark.parametrize("change, place, text", [
+    (_drawn(b"% BT /helv 10 Tf (Dupont Renovation SARL) Tj ET"), "drawing", "Dupont Renovation SARL"),
+    (_drawn(b"q % (Total 800,00) Tj\nQ"), "drawing", "Total 800,00"),
+    (_drawn(b"%BT\r%[(Dup) -20 (ont)] TJ\r%ET"), "drawing", "Dupont"),
+    (_drawn(b"% BT <00120034> Tj ET"), "drawing", ""),
+    (_spoken("Client : Dupont, 21000 Dijon"), "screen reader text", "Client : Dupont, 21000 Dijon"),
+    (_spoken("Total TTC : 1 400,00 EUR"), "screen reader text", "Total TTC : 1 400,00 EUR"),
+    (_property("MontantTTC", "1200.00"), "property", "Montant TTC 1200.00"),
+    (_property("Net_a_payer", "1 200,00 EUR"), "property", "Net a payer 1 200,00 EUR"),
+    (lambda doc, page: doc.set_xml_metadata(XMP.format("<pdfx:MontantTTC>1200</pdfx:MontantTTC>")),
+     "property", "Montant TTC 1200"),
+    (_xfa("<facture><total>780.00000000</total></facture>"), "form data", "total 780.00000000"),
+    (_xfa("<NetAPayer>780.00</NetAPayer>", listed=False), "form data", "Net A Payer 780.00"),
+    (_earlier("Facture FA-2026-0987 - Dupont"), "earlier title", "Facture FA-2026-0987 - Dupont"),
+], ids=["comment", "comment after an instruction", "comment on several lines", "comment in glyph numbers",
+        "screen reader, address", "screen reader, total", "property", "property with underscores",
+        "XMP property", "form data", "form data in one stream", "earlier title"])
+def test_other_text_is_found(tmp_path, change, place, text):
+    assert _found(_file(tmp_path, change)) == [(place, text)]
+
+
+@pytest.mark.parametrize("change", [
+    None,
+    _drawn(b"% made by hand, see Tj in the PDF reference"),
+    _drawn(b"% BT (Horizon Conseil) Tj ET"),
+    _drawn(b"BT /helv 1 Tf (Remise 10 % \\(promo\\) Tj) Tj ET"),
+    _drawn(b"q BI /W 2 /H 2 /BPC 8 /CS /G ID % (Total 800,00) Tj EI Q"),
+    _spoken("Client : Horizon Conseil SARL, 69003 Lyon"),
+    _spoken("Total TTC : 2400.00"),
+    _spoken("NOVALIS depuis 1987", "/K 0"),
+    _property("MontantTTC", "2400.00"),
+    _property("MontantTTC", "0.00"),
+    _property("MontantTTC", "a calculer"),
+    _property("MontantHT", "1999.00"),
+    _property("Total", "2000.00"),
+    _property("Version", "1200.00"),
+    _xfa("<total>2400.00000000</total><ligne>77.00</ligne>"),
+    _xfa("<total>780.00</total>", part="template"),
+    _earlier("Facture FA-2026-1042"),
+    _earlier("Microsoft Word - modele 2024.docx"),
+    _earlier("Facture FA-2026-0987", current="Facture FA-2026-0987 bis"),
+], ids=["nothing kept", "remark", "comment that repeats the page", "percent in a text", "percent in an image",
+        "same address", "same total", "outlined logo", "property, same total", "property, zero",
+        "property, no number", "property, net", "property, bare total that is the net", "property, no total",
+        "form data, same total", "form template", "title, same number", "title, no number",
+        "title still in use"])
+def test_silent(tmp_path, change):
+    assert _found(_file(tmp_path, change)) == []
+
+
+def test_page_without_a_total_says_nothing(tmp_path):
+    """One page taken out of a longer invoice keeps its properties, not its total."""
+    assert _found(_file(tmp_path, _property("MontantTTC", "1200.00"), LINES[:5])) == []
+
+
+def test_scan_says_nothing(tmp_path):
+    assert _found(_file(tmp_path, _spoken("Total 1 400,00"), lines=[])) == []
+
+
+@pytest.mark.parametrize("change", [
+    _drawn(b"%" * 2_000_000 + b"T"),
+    _drawn(b"% (" * 300_000 + b"Tj"),
+    _xfa("<a" * 500_000),
+    _xfa("<total>1" * 200_000),
+    _earlier("<dc:title>" * 100_000),
+], ids=["percents", "open texts", "open tags", "open totals", "open titles"])
+def test_hostile_files_do_not_block(tmp_path, change):
+    path = _file(tmp_path, change)
+    start = time.perf_counter()
+    check_kept_text(path)
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize("content", [b"", b"%PDF-1.7\nnothing"])
+def test_broken_file(tmp_path, content):
+    (tmp_path / "file.pdf").write_bytes(content)
+    assert check_kept_text(str(tmp_path / "file.pdf")) == []
+
+
+def test_document_is_to_check(tmp_path):
+    """A file written by PyMuPDF is never GENUINE: only the score can show the drop."""
+    clean = TrustyFileAnalyzer(enable_external=False).analyze(_file(tmp_path))
+    result = TrustyFileAnalyzer(enable_external=False).analyze(_file(tmp_path, _property("MontantTTC", "1200.00")))
+    assert result.band == "REVIEW"
+    assert result.trust_score < clean.trust_score
+
+
+@pytest.mark.parametrize("change", [_drawn(b"% <0012> Tj"), _spoken("21000 Dijon"), _xfa("<total>780.00</total>"),
+                                    _property("MontantTTC", "1200.00"), _earlier("Facture FA-2026-0987")],
+                         ids=["drawing", "screen reader", "form", "property", "title"])
+def test_sentences(tmp_path, change):
+    flag, = check_kept_text(_file(tmp_path, change))
+    for templates in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR):
+        sentence = templates[flag.code](flag)
+        assert flag.details["text"] in sentence and "None" not in sentence

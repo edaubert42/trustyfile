@@ -46,8 +46,10 @@ from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
 from src.modules.einvoice_traces import check_einvoice_traces
 from src.modules.form_fields import check_form_fields
+from src.modules.kept_text import check_kept_text
 from src.modules.later_dates import check_later_dates
 from src.modules.other_version import check_other_versions
+from src.modules.pdf_objects import find_eof_positions
 from src.modules.signature_claim import check_signature_claim
 from src.modules.signature_removed import check_removed_signature
 
@@ -78,92 +80,6 @@ def is_einvoice_attachment(name: str) -> bool:
 # =============================================================================
 # PDF MODIFICATION HISTORY FUNCTIONS
 # =============================================================================
-
-# A linearized ("Fast Web View") PDF starts with a linearization dictionary,
-# e.g. "<< /Linearized 1 /L 38090 /H [...] /O 5 /E 31000 /N 1 /T 37800 >>".
-# The spec puts it in the very first object, so the first 2 KB always hold it.
-_LINEARIZED_RE = re.compile(rb"/Linearized\s+[\d.]+")
-
-
-def is_linearized(raw_bytes: bytes) -> bool:
-    """True when the file is linearized ("Fast Web View").
-
-    Example:
-        >>> is_linearized(b"%PDF-1.7\n1 0 obj\n<< /Linearized 1 /L 38090 >>")
-        True
-        >>> is_linearized(b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>")
-        False
-    """
-    return bool(_LINEARIZED_RE.search(raw_bytes[:2048]))
-
-
-def find_eof_positions(raw_bytes: bytes) -> list[int]:
-    """
-    Find the byte position of every %%EOF marker that closes a PDF version.
-
-    Each %%EOF marks the end of a PDF version. A clean PDF has 1 %%EOF.
-    Each incremental update (edit) adds another %%EOF.
-
-    Linearized files are the exception: they carry an extra %%EOF near the
-    START of the file, closing the first-page section that lets a browser
-    show page 1 before the download ends. That marker is not a version —
-    truncating there gives a fragment, not a prior document — so it is
-    dropped. Before 2026-11-04 it was counted, and every genuine linearized
-    PDF (Acrobat "Fast Web View", many bank and utility documents) was
-    reported as "modified once after creation", with a phantom version in
-    the history. A linearized file edited afterwards still shows its real
-    revisions: linearize + one incremental save = 2 positions.
-
-    We return the position AFTER the %%EOF + newline, so that:
-        raw_bytes[:positions[0]] = version 1 (original)
-        raw_bytes[:positions[1]] = version 2 (first edit)
-        etc.
-
-    Args:
-        raw_bytes: The raw bytes of the PDF file
-
-    Returns:
-        List of byte positions, one per version.
-        Example: [1234, 5678, 9012] means 3 versions.
-
-    Example:
-        >>> content = b'%PDF-1.4 ... %%EOF\\n ... edit ... %%EOF\\n'
-        >>> positions = find_eof_positions(content)
-        >>> len(positions)  # 2 versions
-        2
-        >>> original = content[:positions[0]]  # First version
-    """
-    positions = []
-    # The %%EOF marker — we search for it as bytes
-    marker = b'%%EOF'
-
-    # Start searching from the beginning
-    start = 0
-    while True:
-        # find() returns -1 if not found
-        pos = raw_bytes.find(marker, start)
-        if pos == -1:
-            break  # No more %%EOF markers
-
-        # We want the position AFTER the marker + any trailing newline
-        # so that slicing raw_bytes[:end_pos] gives a complete version
-        end_pos = pos + len(marker)
-
-        # Skip trailing whitespace/newlines after %%EOF
-        # (PDF spec allows \n, \r\n, or \r after %%EOF)
-        while end_pos < len(raw_bytes) and raw_bytes[end_pos:end_pos + 1] in (b'\n', b'\r'):
-            end_pos += 1
-
-        positions.append(end_pos)
-
-        # Continue searching after this marker
-        start = end_pos
-
-    if len(positions) >= 2 and is_linearized(raw_bytes):
-        positions = positions[1:]  # the first-page section's marker, not a version
-
-    return positions
-
 
 def extract_text_from_content_stream(stream_bytes: bytes) -> str:
     """
@@ -2652,6 +2568,7 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
     all_flags.extend(check_form_fields(pdf_data.file_path))
     all_flags.extend(check_other_versions(
         pdf_data.file_path, revised=count_incremental_updates(pdf_data.file_path) > 1))
+    all_flags.extend(check_kept_text(pdf_data.file_path))
     all_flags.extend(check_object_streams(pdf_data.file_path, has_trusted_signature))
 
     # Check creation vs modification time gap

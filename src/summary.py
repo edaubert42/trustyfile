@@ -259,6 +259,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_XMP_EDITOR_MISMATCH": "tampering",
     "STRUCT_XMP_DATE_MISMATCH": "tampering",
     "STRUCT_DATE_AFTER_LAST_SAVE": "tampering",
+    "STRUCT_KEPT_TEXT_DIFFERS": "tampering",
 
     # fonts (standalone, not tampering-level)
     "FONTS_SYSTEM_FONTS": "fonts",
@@ -413,6 +414,15 @@ def _first(flag: Flag) -> dict:
     """
     return flag.details["instances"][0]
 
+
+# Where a kept text was found (src/modules/kept_text.py).
+_KEPT_TEXT_EN = {
+    "drawing": "a line of text switched off in its drawing instructions",
+    "screen reader text": "a text meant for screen readers",
+    "form data": "an amount in the data of its form",
+    "property": "an amount in its properties",
+    "earlier title": "an earlier title",
+}
 
 SENTENCE_TEMPLATES: dict[str, callable] = {
     # --- origin ---
@@ -1130,6 +1140,13 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         else "The visible creation date disagrees with the one stored in the "
         "file's XMP metadata."
     ),
+    "STRUCT_KEPT_TEXT_DIFFERS": lambda f: (
+        f"The file keeps {_KEPT_TEXT_EN[f.details['place']]}"
+        + (f" (“{f.details['text']}”)" if f.details["text"] else "")
+        + ", and the page does not show it: either the page was changed since, "
+        "or the text comes from an older document used as a model."
+        if f.details else "The file keeps a text that the page does not show."
+    ),
     "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
         f"The file says it was last saved on {f.details['last_save']}, but it holds "
         f"a later date ({f.details['date']}): it was probably changed since "
@@ -1195,6 +1212,14 @@ def _date_fr(iso: str) -> str:
     year, month, day = iso.split("-")
     return f"{day}/{month}/{year}"
 
+
+_KEPT_TEXT_FR = {
+    "drawing": "une ligne de texte désactivée dans ses instructions de dessin",
+    "screen reader text": "un texte destiné aux lecteurs d'écran",
+    "form data": "un montant dans les données de son formulaire",
+    "property": "un montant dans ses propriétés",
+    "earlier title": "un ancien titre",
+}
 
 SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     # --- origin ---
@@ -1929,6 +1954,13 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         if f.details and f.details.get("difference_days")
         else "La date de création affichée ne correspond pas à celle "
         "enregistrée dans les métadonnées XMP du fichier."
+    ),
+    "STRUCT_KEPT_TEXT_DIFFERS": lambda f: (
+        f"Le fichier garde {_KEPT_TEXT_FR[f.details['place']]}"
+        + (f" (« {f.details['text']} »)" if f.details["text"] else "")
+        + ", et la page ne le montre pas : soit elle a été modifiée depuis, "
+        "soit ce texte vient d'un ancien document qui a servi de modèle."
+        if f.details else "Le fichier garde un texte que la page ne montre pas."
     ),
     "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
         f"Le fichier indique un dernier enregistrement le {_date_fr(f.details['last_save'])}, mais il "
