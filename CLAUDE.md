@@ -114,7 +114,7 @@ trustyfile/
 │   ├── preview.py            # Page render + evidence-box overlay
 │   ├── before_after.py       # Earlier version still in the file: the "before"
 │   │                         # layer of the preview's before/after bar
-│   ├── dates.py              # to_naive_utc: the ONE place aware/naive dates meet
+│   ├── dates.py              # to_naive_utc: the ONE place aware/naive dates meet; XMP dates
 │   ├── report.py             # AnalysisResult -> versioned JSON report (download + API)
 │   ├── intake.py             # Shared limits + PDF checks (batch page, API)
 │   ├── pipeline.py           # Shared temp file + 2D-Doc scan/signatures (page, batch, API)
@@ -179,12 +179,13 @@ trustyfile/
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields,
-│   │   │                     # signature_claim, signature_removed)
+│   │   │                     # signature_claim, signature_removed, later_dates)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
+│   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save
 │   │   ├── pdf_objects.py    # Shared helper: the objects of a PDF and what leads to them
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
@@ -286,6 +287,7 @@ were specified below but never built — see Analysis Modules.
 - "Signed electronically (eIDAS, PAdES)" on the page, no signature in the file
   (`signature_claim.py`)
 - A signature removed or emptied: what it leaves in the file (`signature_removed.py`)
+- A date in the file later than its last recorded save (`later_dates.py`)
 
 ### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
 - Extract all images from PDF

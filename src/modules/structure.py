@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import fitz  # PyMuPDF
 
+from src.dates import parse_xmp_date
 from src.models import Flag, ModuleResult
 from src.render_safety import safe_zoom
 from src.extractors.pdf_extractor import PDFData
@@ -44,6 +45,7 @@ from src.modules.metadata import check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
 from src.modules.form_fields import check_form_fields
+from src.modules.later_dates import check_later_dates
 from src.modules.signature_claim import check_signature_claim
 from src.modules.signature_removed import check_removed_signature
 
@@ -1239,42 +1241,6 @@ _XMP_MODIFY_DATE_RE = re.compile(
 )
 
 
-def parse_xmp_date(value: str | None) -> datetime | None:
-    """Parse an XMP date (ISO 8601) into a timezone-aware UTC datetime.
-
-    XMP dates are ISO 8601, which Python's `datetime.fromisoformat` reads
-    directly (Python 3.11+ accepts every form we need, "Z" included). The
-    only work left is the time zone: a date without an offset is treated as
-    UTC — the same convention `parse_pdf_date` uses for the Info copy, so the
-    two sides of the comparison are read the same way.
-
-    Args:
-        value: the raw text of xmp:CreateDate, or None.
-
-    Returns:
-        An aware UTC datetime, or None when the value is missing or is a
-        reduced-precision form we cannot compare safely ("2024" or "2024-01").
-        None means "skip the check" — an unparseable date is never a flag here.
-
-    Examples:
-        >>> parse_xmp_date("2024-01-15T10:00:00+01:00")
-        datetime(2024, 1, 15, 9, 0, tzinfo=timezone.utc)
-        >>> parse_xmp_date("2024-01-15")          # date only -> midnight UTC
-        datetime(2024, 1, 15, 0, 0, tzinfo=timezone.utc)
-        >>> parse_xmp_date("2024-01") is None     # month precision: not comparable
-        True
-    """
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(value.strip())
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
-
-
 def extract_xmp_create_date(xmp_text: str | None) -> str | None:
     """Return the raw xmp:CreateDate value from an XMP packet, or None.
 
@@ -1322,9 +1288,10 @@ def check_xmp_info_date_mismatch(
       CreateDate — and write a fresh Info date on every export. That pattern
       is common on genuine invoices, so flagging it would mean false positives.
 
-    Medium, not high: both dates are unauthenticated fields, and a buggy
-    re-save tool that regenerates the XMP with the current time would also
-    trip this. It is a reason to look closer, never proof on its own.
+    The creation date is medium: a re-save tool that regenerates the XMP with
+    the current time trips it too, and an honest document of the corpus does.
+    The modification date is critical (soft: to be checked): none does, and
+    scoring grades it low on a signed file or an e-invoice.
 
     Args:
         pdf_path: path to the PDF.
@@ -1375,7 +1342,7 @@ def check_xmp_info_date_mismatch(
         info_date, xmp_date, xmp_raw = found
         gap = xmp_date - info_date
         return [Flag(
-            severity="medium",
+            severity="critical",
             code="STRUCT_XMP_DATE_MISMATCH",
             message=(
                 f"The XMP metadata records a modification on {xmp_date.date()}, "
@@ -2700,6 +2667,7 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
         pdf_data.metadata.creation_date,
         pdf_data.metadata.mod_date,
     ))
+    all_flags.extend(check_later_dates(pdf_data.file_path))
 
     # Calculate score
     score = 100

@@ -136,3 +136,39 @@ def days_between(first: datetime | None, second: datetime | None) -> int | None:
     if left is None or right is None:
         return None
     return abs(left - right).days
+
+
+def parse_xmp_date(value: str | None) -> datetime | None:
+    """Parse an XMP date (ISO 8601) into a timezone-aware UTC datetime.
+
+    XMP dates are ISO 8601, which Python's `datetime.fromisoformat` reads
+    directly (Python 3.11+ accepts every form we need, "Z" included). The
+    only work left is the time zone: a date without an offset is treated as
+    UTC — the same convention `parse_pdf_date` uses for the Info copy, so the
+    two sides of the comparison are read the same way.
+
+    Args:
+        value: the raw text of xmp:CreateDate, or None.
+
+    Returns:
+        An aware UTC datetime, or None when the value is missing or is a
+        reduced-precision form we cannot compare safely ("2024" or "2024-01").
+        None means "skip the check" — an unparseable date is never a flag here.
+
+    Examples:
+        >>> parse_xmp_date("2024-01-15T10:00:00+01:00")
+        datetime(2024, 1, 15, 9, 0, tzinfo=timezone.utc)
+        >>> parse_xmp_date("2024-01-15")          # date only -> midnight UTC
+        datetime(2024, 1, 15, 0, 0, tzinfo=timezone.utc)
+        >>> parse_xmp_date("2024-01") is None     # month precision: not comparable
+        True
+    """
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip())
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except (ValueError, OverflowError):  # year 1 or 9999, moved out of range by its offset
+        return None

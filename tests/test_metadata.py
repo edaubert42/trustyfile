@@ -315,14 +315,19 @@ class TestCheckDatesImpossible:
     """Modification before creation is physically impossible."""
 
     def test_mod_before_creation_flagged(self):
-        """Mod date before creation date → high severity."""
+        """Mod date before creation date → critical severity."""
         creation = datetime(2024, 6, 15, 10, 0, 0)
         mod = datetime(2024, 1, 1, 10, 0, 0)  # 5 months before creation
         flags = check_dates(creation, mod)
 
         impossible = [f for f in flags if f.code == "META_IMPOSSIBLE_DATES"]
         assert len(impossible) == 1
-        assert impossible[0].severity == "high"
+        assert impossible[0].severity == "critical"
+
+    def test_some_hours_before_creation_can_be_a_time_zone(self):
+        creation = datetime(2024, 6, 15, 10, 0, 0)
+        flags = check_dates(creation, creation - timedelta(hours=11))
+        assert [(f.code, f.severity) for f in flags] == [("META_IMPOSSIBLE_DATES", "high")]
 
 
 # =============================================================================
