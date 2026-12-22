@@ -49,6 +49,7 @@ from src.modules.form_fields import check_form_fields
 from src.modules.kept_text import check_kept_text
 from src.modules.later_dates import check_later_dates
 from src.modules.other_version import check_other_versions
+from src.modules.page_writers import check_page_writers
 from src.modules.pdf_objects import find_eof_positions
 from src.modules.signature_claim import check_signature_claim
 from src.modules.signature_removed import check_removed_signature
@@ -2569,6 +2570,7 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
     all_flags.extend(check_other_versions(
         pdf_data.file_path, revised=count_incremental_updates(pdf_data.file_path) > 1))
     all_flags.extend(check_kept_text(pdf_data.file_path))
+    all_flags.extend(check_page_writers(pdf_data.file_path))
     all_flags.extend(check_object_streams(pdf_data.file_path, has_trusted_signature))
 
     # Check creation vs modification time gap
