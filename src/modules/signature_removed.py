@@ -87,11 +87,12 @@ def _holds_value(doc: fitz.Document, objects: list[str], xref: int, values: set[
 
 
 def find_removed_signature(doc: fitz.Document) -> str | None:
-    """What shows that the file was signed and no longer is, or None.
+    """What shows that a signature was removed, or is empty, or None.
 
     Returns:
-        "emptied", or what is left of a removed signature: "value",
-        "certificates", "permissions" or "form".
+        "emptied" (erased, or not signed yet: the file does not say which), or
+        what is left of a removed signature: "value", "certificates",
+        "permissions" or "form".
     """
     objects = read_objects(doc)
     reached = reachable(objects, doc.xref_object(-1, compressed=True))
@@ -149,7 +150,7 @@ def check_removed_signature(pdf_path: str) -> list[Flag]:
     return [Flag(
         severity="critical",
         code="STRUCT_SIGNATURE_REMOVED",
-        message="The digital signature was emptied" if trace == "emptied"
+        message="The digital signature is empty: it signs nothing" if trace == "emptied"
                 else "The digital signature was removed, and the file still holds traces of it",
         details={"trace": trace},
     )]
