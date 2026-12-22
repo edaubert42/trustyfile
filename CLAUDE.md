@@ -94,6 +94,8 @@ trustyfile/
 │                             # Dockerfile and runs no tests: "Wait for CI" is the
 │                             # only gate. A second job, `corpus`, runs the detection
 │                             # gates on the encrypted private corpus (see Known gaps).
+│                             # corpus-names.yml: no file name of the private corpus in the
+│                             # files, the commits or the PR text (runs on every PR edit too).
 │                             # review.yml: Claude reviews each PR; its `review` job
 │                             # fails unless the verdict on the head is "ready to merge".
 │                             # labeler.yml: labels each PR (rules in .github/labeler.yml)
@@ -527,15 +529,15 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   and runs them, printing only the counts line (the logs are public). It is
   split over 3 runners (`corpus part N`, `TRUSTYFILE_SHARD` in
   `tests/conftest.py`); `corpus` is green only if all three are. A PR
-  that only touches the site, docs or translations skips them. `corpus` also
-  needs `corpus names`, on every PR: no private file name in the repository.
+  that only touches the site, docs or translations skips them.
 - `src/scoring.py` still carries an in-place mutation flagged as a smell from
   the pre-ledger engine.
 
 ## Git workflow
 
 - `main` only changes through a PR (direct push refused, admins included).
-  Required checks: `image (production)`, `corpus` and `review` (Claude's
+  Required checks: `image (production)`, `corpus`, `corpus names` (no private
+  file name in the files, the commits or the PR text) and `review` (Claude's
   verdict on the PR head must be "ready to merge"). Merging deploys
   production on Railway.
 - Issue first: every feature or fix starts from a GitHub issue (what is wanted,

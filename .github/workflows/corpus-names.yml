@@ -1,0 +1,53 @@
+# No file name of the private corpus in this public repository: they carry
+# personal names. Reads the tracked files, the new commit messages and the
+# title and description of the pull request, on every change (docs and site
+# included). Says where a name is, never which one: this log is public.
+#
+# `main` requires this check. It has its own workflow because it must also run
+# when the text of a pull request is edited, and the test suite must not.
+name: corpus names
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  corpus-names:
+    name: corpus names
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # See the corpus job of tests.yml for how the corpus is stored.
+      - name: Fetch the encrypted corpus
+        uses: actions/checkout@v4
+        with:
+          repository: edaubert42/trustyfile-corpus
+          ssh-key: ${{ secrets.CORPUS_DEPLOY_KEY }}
+          persist-credentials: false
+          path: .corpus-encrypted
+
+      - name: Look for the names
+        env:
+          PASSPHRASE: ${{ secrets.CORPUS_PASSPHRASE }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/corpus"
+          cat .corpus-encrypted/corpus.tar.gpg.part-* \
+            | gpg --batch --quiet --decrypt --passphrase-fd 3 3<<<"$PASSPHRASE" \
+            | tar -xf - -C "$RUNNER_TEMP/corpus"
+          PR_TEXT="$PR_TITLE $PR_BODY" python3 scripts/corpus_names.py "$RUNNER_TEMP/corpus/samples" $BASE
+
+      - name: Remove the decrypted corpus
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/corpus" .corpus-encrypted
