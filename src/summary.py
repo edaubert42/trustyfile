@@ -261,6 +261,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_XMP_DATE_MISMATCH": "tampering",
     "STRUCT_DATE_AFTER_LAST_SAVE": "tampering",
     "STRUCT_KEPT_TEXT_DIFFERS": "tampering",
+    "STRUCT_PAGE_TWO_WRITERS": "tampering",
 
     # fonts (standalone, not tampering-level)
     "FONTS_SYSTEM_FONTS": "fonts",
@@ -1148,6 +1149,11 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         else "The visible creation date disagrees with the one stored in the "
         "file's XMP metadata."
     ),
+    "STRUCT_PAGE_TWO_WRITERS": lambda f: (
+        f"Two programs wrote page {f.details['page_number']}: \"{f.details['text']}\" does not come "
+        "from the same one as the rest of the page. A text typed over a document leaves this, "
+        "and so does a mention that software adds to it."
+    ),
     "STRUCT_KEPT_TEXT_DIFFERS": lambda f: (
         f"The file keeps {_KEPT_TEXT_EN[f.details['place']]}"
         + (f" that does not match the page (“{f.details['text']}”)" if f.details["text"] else "")
@@ -1968,6 +1974,11 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         if f.details and f.details.get("difference_days")
         else "La date de création affichée ne correspond pas à celle "
         "enregistrée dans les métadonnées XMP du fichier."
+    ),
+    "STRUCT_PAGE_TWO_WRITERS": lambda f: (
+        f"Deux programmes ont écrit la page {f.details['page_number']} : « {f.details['text']} » ne vient "
+        "pas du même que le reste de la page. C'est ce que laisse un texte retapé sur un document, "
+        "ou une mention ajoutée par un logiciel."
     ),
     "STRUCT_KEPT_TEXT_DIFFERS": lambda f: (
         f"Le fichier garde {_KEPT_TEXT_FR[f.details['place']]}"

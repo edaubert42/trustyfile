@@ -275,6 +275,7 @@ trustyfile/
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
 │   │   ├── later_dates.py    # dates in the file after its last recorded save
+│   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
 │   │   ├── einvoice_traces.py  # e-invoice XML announced and absent, or replaced
 │   │   ├── overlay.py        # cover-and-retype detector
 │   │   ├── revision_diff.py  # values replaced between two saved revisions
