@@ -103,14 +103,18 @@ class _Pages:
         return all(_readings(value) & self.values or (len(_plain(value)) > 8 and _plain(value) in self.plain)
                    for value in _values(text))
 
+    @cached_property
+    def to_pay(self) -> list[str]:
+        """The rows that print a total to pay."""
+        return [row.lower() for row in self.rows if any(one.kind == "to pay" for one in read_totals(row))]
+
     def total_differs(self, label: str, amounts: set[Decimal]) -> bool:
         """The page prints a total to pay, and it is not the one stored under this label."""
-        to_pay = [row.lower() for row in self.rows if any(one.kind == "to pay" for one in read_totals(row))]
-        if not to_pay or not amounts & self.values:
-            return bool(to_pay)
+        if not self.to_pay or not amounts & self.values:
+            return bool(self.to_pay)
         # Printed somewhere, maybe as a deposit or a line: only the same label can tell.
         word = next((word for word in ("ttc", "payer", "due") if word in label.lower().split()), None)
-        same = [row for row in to_pay if word and word in row]
+        same = [row for row in self.to_pay if word and word in row]
         return bool(same) and not any(amounts & _readings(value) for row in same for value in _values(row))
 
 
@@ -159,8 +163,12 @@ def _xml_values(xml: str) -> Iterator[tuple[str, str]]:
     yield from _XML_ATTRIBUTE_RE.findall(xml)
 
 
-def _stored_values(doc: fitz.Document) -> Iterator[tuple[str, str, str]]:
-    """Place, name and value of the custom properties and of the XFA form's data."""
+def _stored_values(doc: fitz.Document) -> Iterator[tuple[str | int, str, str, str]]:
+    """Source, place, name and value of the custom properties and of the XFA form's data.
+
+    The source is the dictionary or stream that holds them: a name found several
+    times in one source is a field repeated on each line.
+    """
     kind, info = doc.xref_get_key(-1, "Info")
     if kind == "xref":
         xref = int(info.split()[0])
@@ -168,9 +176,9 @@ def _stored_values(doc: fitz.Document) -> Iterator[tuple[str, str, str]]:
             kind, value = doc.xref_get_key(xref, name)
             if kind == "xref":
                 value = doc.xref_object(int(value.split()[0])).strip("()")
-            yield "property", name, value
+            yield "info", "property", name, value
     for name, value in _xml_values(doc.get_xml_metadata() or ""):
-        yield "property", name, value
+        yield "xmp", "property", name, value
     kind, xfa = doc.xref_get_key(doc.pdf_catalog(), "AcroForm/XFA")
     if kind == "xref" and not doc.xref_is_stream(int(xfa.split()[0])):
         xfa = doc.xref_object(int(xfa.split()[0]))
@@ -182,12 +190,17 @@ def _stored_values(doc: fitz.Document) -> Iterator[tuple[str, str, str]]:
         xml = data.replace(b"\x00", b"").decode("utf-8", "ignore")     # UTF-16 too
         _, found, typed = xml.partition("datasets")
         for name, value in _xml_values(typed if found else ""):
-            yield "form data", name, value
+            yield xref, "form data", name, value
 
 
 def _other_totals(doc: fitz.Document, pages: _Pages) -> Iterator[tuple[str, str]]:
     """Stored amounts named as the total to pay, when the page prints another one."""
-    stored = list(islice(dict.fromkeys(_stored_values(doc)), MAX_STORED_VALUES))
+    found = Counter(_stored_values(doc))
+    in_source: Counter = Counter()
+    for (source, _, name, _), count in found.items():
+        in_source[source, name] += count
+    repeated = {name for (_, name), count in in_source.items() if count > 1}
+    stored = list(islice(dict.fromkeys(key[1:] for key in found), MAX_STORED_VALUES))
     times = Counter(name for _, name, _ in stored)
     for place, name, value in stored:
         amounts = {round(abs(number), 2) for number in numbers(value)} - {0}
@@ -195,6 +208,9 @@ def _other_totals(doc: fitz.Document, pages: _Pages) -> Iterator[tuple[str, str]
         kinds = {reading.kind for reading in read_totals(f"{label} : 1.00")} if amounts else set()
         # A bare "total" is also the total of each line, or a number of articles.
         if kinds == {"total"} and (times[name] > 1 or not re.search(r"[.,]\d\d", value)):
+            continue
+        # One field per line: its amounts are those of the lines, not the total to pay.
+        if name in repeated and amounts & pages.values:
             continue
         if kinds & {"to pay", "total"} and pages.total_differs(label, amounts):
             yield place, f"{label} {value.strip()}"
