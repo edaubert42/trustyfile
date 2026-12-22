@@ -228,6 +228,7 @@ def test_foreign_iban_cut_over_lines_is_no_vat_number():
     f"Muster AG, Tel. 0041 (044) 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel/0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. 00 41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG\nBahnhofstrasse 12\n00 41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel +41445551234\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel.0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
