@@ -190,10 +190,10 @@ IBAN_LINE = "IBAN : FR76 3000 6000 0112 3456 7890 189"
 INVOICE = LINES + [IBAN_LINE, "Merci de votre confiance"]
 
 
-def _rewritten(path, lines, shift=4, first_moved=0):
-    """Save INVOICE, then a second revision that prints `lines` instead,
+def _rewritten(path, lines, shift=4, first_moved=0, original=INVOICE):
+    """Save `original`, then a second revision that prints `lines` instead,
     `shift` pt lower from line `first_moved` on."""
-    _base(path, INVOICE)
+    _base(path, original)
     doc = fitz.open(str(path))
     page = doc[0]
     page.add_redact_annot(page.rect)
@@ -229,6 +229,35 @@ def test_iban_replaced_on_a_page_that_moved(tmp_path, new_iban, first_moved):
 def test_amount_or_date_replaced_on_a_page_that_moved(tmp_path, old, new):
     flags = _flags(_rewritten(tmp_path / "h.pdf", _with(old, new)))
     assert [f.code for f in flags] == ["OVERLAY_REVISION_VALUE_CHANGED"]
+
+
+def test_two_neighbouring_lines_replaced_on_a_page_that_moved(tmp_path):
+    bare = "FR76 3000 6000 0112 3456 7890 189"            # no label between the values
+    invoice = [*LINES[:4], "1 200,00", bare, "Merci de votre confiance", "A bientot"]
+    forged = [*LINES[:4], "9 200,00", "FR03 3000 4028 3700 0105 4321 944", *invoice[6:]]
+    flags = _flags(_rewritten(tmp_path / "j.pdf", forged, original=invoice))
+
+    assert [f.details["old_value"] for f in flags] == ["1 200,00", bare]
+
+
+def test_text_change_does_not_hide_an_iban_on_moved_lines(tmp_path):
+    lines = _with("3000 6000 0112 3456 7890 189", "3000 4028 3700 0105 4321 944")
+    lines[1] = "Client : Societe Autre"                    # reworded, not moved
+    flags = _flags(_rewritten(tmp_path / "k.pdf", lines,
+                              first_moved=INVOICE.index(IBAN_LINE)))
+
+    assert sorted(f.code for f in flags) == ["OVERLAY_REVISION_TEXT_CHANGED",
+                                             "OVERLAY_REVISION_VALUE_CHANGED"]
+
+
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_iban_of_the_same_bank_is_one_change(tmp_path, shift):
+    old, new = "GB29 NWBK 6016 1331 9268 19", "GB45 NWBK 6016 1331 9269 19"
+    invoice = [*LINES, f"IBAN : {old}", "Merci de votre confiance"]
+    lines = [*LINES, f"IBAN : {new}", "Merci de votre confiance"]
+    flags = _flags(_rewritten(tmp_path / "l.pdf", lines, shift=shift, original=invoice))
+
+    assert [(f.details["old_value"], f.details["new_value"]) for f in flags] == [(old, new)]
 
 
 @pytest.mark.parametrize("lines", [
