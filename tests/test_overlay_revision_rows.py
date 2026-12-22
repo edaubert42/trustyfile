@@ -412,6 +412,15 @@ def test_line_that_moved_up_replaces_no_value():
     assert _found(old, [(18 * i, line) for i, line in enumerate([*LINES, old[-1]])]) == []
 
 
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_line_copied_over_another_replaces_its_value(shift):
+    # The salary line was copied over the rent: it is still printed at its place too.
+    old = [*LINES, "Salaire : 1 000,00", "Loyer : 800,00", "Merci"]
+    new = [*LINES, "Salaire : 1 000,00", "Salaire : 1 000,00", "Merci"]
+    assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == [
+        ("800,00", "1 000,00")]
+
+
 def test_unchanged_value_does_not_explain_a_removed_line():
     # The last line lost its neighbour above and had one of its two amounts replaced.
     old = [*LINES, "Remise 50,00", "Solde 100,00 950,00"]

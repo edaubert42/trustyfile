@@ -790,15 +790,18 @@ def _row_label(row: dict) -> str:
         word[6] or tok for word, tok in zip(row["words"], row["toks"])))
 
 
-def _moved_in(old_row: dict, new_row: dict, old_rows: list[dict]) -> bool:
+def _moved_in(old_row: dict, new_row: dict, old_rows: list[dict],
+              new_rows: list[dict]) -> bool:
     """True if the new row is another line of the old page, now at the place of old_row.
 
     Example:
         old ["Frais : 164,82", "Total : 857,36"], new ["Total : 857,36"]: the
         fees were removed and the total moved up. No value was replaced.
+        With a second "Total : 857,36" in the new page, it was copied over the fees.
     """
-    return (_row_label(old_row) != _row_label(new_row)
-            and any(row["toks"] == new_row["toks"] for row in old_rows))
+    before, after = (sum(row["toks"] == new_row["toks"] for row in rows)
+                     for rows in (old_rows, new_rows))
+    return after <= before and _row_label(old_row) != _row_label(new_row)
 
 
 def _replaced_pairs(old_block: list[dict], new_block: list[dict],
@@ -817,26 +820,34 @@ def _replaced_pairs(old_block: list[dict], new_block: list[dict],
         -> [("Total : 950,00", "Total : 1 800,00")]
     """
     def reports_a_value(pair: tuple[dict, dict]) -> bool:
-        return (not _moved_in(*pair, old_rows)
+        return (not _moved_in(*pair, old_rows, new_rows)
                 and bool(_values_of_moved_row(_row_changes(*pair, old_rows, new_rows))))
 
     def ratio(old, new) -> float:
-        return difflib.SequenceMatcher(a=old, b=new, autojunk=False).ratio()
+        return old == new or difflib.SequenceMatcher(a=old, b=new, autojunk=False).ratio()
 
     in_order = list(zip(old_block, new_block))
     if len(old_block) != len(new_block) or not all(map(reports_a_value, in_order)):
         in_order = []
 
+    def looks(row: dict) -> tuple[str, list[str], str]:
+        """The label, the words and the whole text of a row."""
+        words = [part for word, tok in zip(row["words"], row["toks"])
+                 for part in ([tok] if word[6] else re.findall(r"\w+", tok))]
+        return _row_label(row), words, "".join(row["toks"])
+
+    seen = {id(row): looks(row) for row in (*old_block, *new_block)}
+    if in_order and all(seen[id(old)][0] == seen[id(new)][0] for old, new in in_order):
+        return in_order                   # what the sort below would give, much faster
+
     def likeness(pair: tuple[dict, dict]) -> tuple:
         old, new = pair
-        texts = ["".join(row["toks"]) for row in pair]
-        labels = [_row_label(row) for row in pair]
-        words = [[part for word, tok in zip(row["words"], row["toks"])
-                  for part in ([tok] if word[6] else re.findall(r"\w+", tok))] for row in pair]
-        return (ratio(*labels), any(old is o and new is n for o, n in in_order),
-                labels[1] != "0" and ratio(*words),
+        (old_label, old_words, old_text), (new_label, new_words, new_text) = (
+            seen[id(row)] for row in pair)
+        return (ratio(old_label, new_label), any(old is o and new is n for o, n in in_order),
+                new_label != "0" and ratio(old_words, new_words),
                 abs(old["cy"] - new["cy"]) <= ROW_Y_TOL,
-                len(texts[0]) == len(texts[1]), ratio(*texts))
+                len(old_text) == len(new_text), ratio(old_text, new_text))
 
     pairs: list[tuple[dict, dict]] = []
     for old, new in sorted(itertools.product(old_block, new_block), key=likeness, reverse=True):
@@ -1151,7 +1162,7 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
             changes = [c for c in changes if (old_row["cy"], c[0]) not in reported
                        and all(old_cy == old_row["cy"] or new_cy != new_row["cy"]
                                or boxes_disjoint(c[2], box) for old_cy, new_cy, box in used)]
-            moved_in = _moved_in(old_row, new_row, old_rows)
+            moved_in = _moved_in(old_row, new_row, old_rows, new_rows)
             for old_text, new_text, bbox, _ in changes:
                 if _is_value_change(old_text, new_text) and not moved_in:
                     reported.add((old_row["cy"], old_text))
