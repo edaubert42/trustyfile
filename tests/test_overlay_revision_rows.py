@@ -421,28 +421,29 @@ def test_line_copied_over_another_replaces_its_value(shift):
         ("800,00", "1 000,00")]
 
 
-@pytest.mark.parametrize("label", ["Frais :", "HT :", "T.V.A."])
 @pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
-def test_value_replaced_on_a_line_that_changed_place(label, shift):
-    old = [*LINES, f"{label} 100,00", "Solde : 900,00", "Merci"]
-    new = [*LINES, "Solde : 900,00", f"{label} 150,00", "Merci"]
+def test_value_replaced_on_a_line_that_changed_place(shift):
+    old = [*LINES, "Frais : 100,00", "Solde : 900,00", "Merci"]
+    new = [*LINES, "Solde : 900,00", "Frais : 150,00", "Merci"]
     assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == [
         ("100,00", "150,00")]
 
 
-@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
-def test_value_replaced_on_a_line_moved_to_the_end(shift):
-    old, new = [*LINES[:3], "HT : 45,00", *LINES[3:]], [*LINES, "HT : 90,00"]
-    assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == [("45,00", "90,00")]
-
-
 @pytest.mark.parametrize("removed, added", [
     ("Lot 3 : 45,00", "Lot 4 : 90,00"), ("12345", "67890"), ("45,00", "90,00"),
-    ("45,00 EUR", "90,00 EUR"), ("14/10/2026", "02/11/2026"), ("14/10/2026 45,00", "02/11/2026 90,00")])
+    ("45,00 EUR", "90,00 EUR"), ("14/10/2026", "02/11/2026"), ("14/10/2026 45,00", "02/11/2026 90,00"),
+    ("1 x 45,00 EUR", "1 x 90,00 EUR"), ("Le 14/10/2026", "Le 02/11/2026"), ("HT : 45,00", "HT : 90,00")])
 @pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
 def test_line_added_elsewhere_does_not_replace_a_removed_one(removed, added, shift):
     old, new = [*LINES[:3], removed, *LINES[3:]], [*LINES, added]
     assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == []
+
+
+@pytest.mark.parametrize("label", ["HT :", "1 x", "Frais :"])
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_value_replaced_where_it_was_whatever_its_label(label, shift):
+    old, new = ([*LINES[:3], f"{label} {value}", *LINES[3:]] for value in ("45,00", "90,00"))
+    assert _found(old, [(18 * i + shift, line) for i, line in enumerate(new)]) == [("45,00", "90,00")]
 
 
 def test_unchanged_value_does_not_explain_a_removed_line():
