@@ -160,6 +160,21 @@ def test_many_shapes_do_not_block(tmp_path):
     assert time.perf_counter() - start < 5
 
 
+def test_dense_page_does_not_block(tmp_path):
+    """Many shapes under many lines, and as many drawings as the check accepts."""
+    under = b"".join(b"%d %d 2 2 re f " % (20 + n % 130 * 4, 60 + n // 130 * 7) for n in range(9_000))
+    lines = b"".join(b"BT /helv 6 Tf 60 %d Td (Total : 1 200,00) Tj ET " % (60 + 7 * n) for n in range(100))
+    with fitz.open("pdf", _issued()) as doc:
+        doc.update_stream(doc[0].get_contents()[0], under + lines)
+        issued = doc.tobytes(deflate=True)
+    boxes = [_box(300 + n % 14 * 18, 100 + n // 14 * 40, 308 + n % 14 * 18, 106 + n // 14 * 40, fill=BLACK)
+             for n in range(190)]
+    path = _drawn(tmp_path, *boxes, _box(80, 300, 95, 306), issued=issued)
+    start = time.perf_counter()
+    assert check_page_writers(path)
+    assert time.perf_counter() - start < 10
+
+
 def test_sentences(tmp_path):
     [flag] = check_page_writers(_drawn(tmp_path, _box(128, 442, 140, 452)))
     english, french = (templates[flag.code](flag) for templates in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR))
