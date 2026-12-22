@@ -179,13 +179,14 @@ trustyfile/
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields,
-│   │   │                     # signature_claim, signature_removed, later_dates)
+│   │   │                     # signature_claim, signature_removed, later_dates, einvoice_traces)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save
+│   │   ├── einvoice_traces.py # E-invoice XML announced and absent, or replaced (checksum, size)
 │   │   ├── pdf_objects.py    # Shared helper: the objects of a PDF and what leads to them
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
@@ -288,6 +289,7 @@ were specified below but never built — see Analysis Modules.
   (`signature_claim.py`)
 - A signature removed or emptied: what it leaves in the file (`signature_removed.py`)
 - A date in the file later than its last recorded save (`later_dates.py`)
+- E-invoice XML announced by the metadata and absent, or replaced (`einvoice_traces.py`)
 
 ### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
 - Extract all images from PDF

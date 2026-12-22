@@ -270,6 +270,7 @@ trustyfile/
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── later_dates.py    # dates in the file after its last recorded save
+│   │   ├── einvoice_traces.py  # e-invoice XML announced and absent, or replaced
 │   │   ├── pdf_objects.py    # reads the objects of a PDF, follows their references (shared)
 │   │   ├── overlay.py        # cover-and-retype detector
 │   │   ├── revision_diff.py  # values replaced between two saved revisions
