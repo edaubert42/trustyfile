@@ -915,12 +915,12 @@ class TestTwoColumnTotal:
         ([("Total", "", "", "3 000,00"), ("Total TTC", "", "", "4 660,00")],
          {"ARITH_XML_VISIBLE_MISMATCH"}),
         ([("Total TTC", "", "", "3 000,00")], {"ARITH_XML_VISIBLE_MISMATCH"}),
-        # Next to the goods, a bare total can be a section sum, not above every sum.
+        # Next to the goods, a bare total can be a section sum, or the sum before a discount.
         ([("Total", "", "", "1 200,00"), ("Total", "", "", "3 000,00"),
           ("Net TTC", "", "", "3 660,00")], set()),
         ([("Total : 1 200,00",), ("Total", "", "", "3 000,00")], set()),
-        ([("Total", "", "", "3 000,00"), ("Total", "", "", "4 660,00")],
-         {"ARITH_XML_VISIBLE_MISMATCH"}),
+        ([("Total", "", "", "5 000,00"), ("Total", "", "", "3 000,00"),
+          ("Net TTC", "", "", "3 660,00")], set()),
         ([("Total", "", "", "3 000,00"), ("Total", "", "", "3 660,00")],
          {"ARITH_XML_CONSISTENT"}),
     ])

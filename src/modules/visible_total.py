@@ -481,10 +481,9 @@ def read_visible_total(file_path: str, text: str, contradicts: Callable[[float],
         if unexplained:
             return None, True
         return next(iter(named), None), rows is None    # rows not read: not verified
-    # Next to a partial sum, a bare "Total" can be a section sum, but those are
-    # below the sums of the XML.
-    if wrong == totals and len(named) == 1 and (
-            not partial or named <= _values(every, "to pay") or max(map(abs, named)) > largest):
+    # Next to a partial sum, a bare "Total" may be another one (a section, the
+    # goods before a discount): only a label to pay contradicts.
+    if wrong == totals and len(named) == 1 and (not partial or named <= _values(every, "to pay")):
         return next(iter(named)), False
     to_pay = _values(inline, "to pay")
     if len(to_pay) == 1 and _values(inline, "to pay", "total", "unknown") - partial <= wrong:
