@@ -1,4 +1,4 @@
-# TrustyFile — Detection Engine Redesign
+# trustyfile — Detection Engine Redesign
 
 **Date:** 2026-07-04
 **Status:** Design — awaiting approval
@@ -8,7 +8,7 @@
 
 ## 1. Goal & scope
 
-Make TrustyFile **better at detecting modified documents**, **better at confirming legitimate ones**, and **less prone to false positives** — while keeping the existing Streamlit UI and honouring the hard constraint that **the document never leaves the machine**.
+Make trustyfile **better at detecting modified documents**, **better at confirming legitimate ones**, and **less prone to false positives** — while keeping the existing Streamlit UI and honouring the hard constraint that **the document never leaves the machine**.
 
 Decisions locked with the user:
 

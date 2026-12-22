@@ -1,5 +1,5 @@
 """
-Data structures used across all TrustyFile modules.
+Data structures used across all trustyfile modules.
 
 These dataclasses define the standard format for module results and flags.
 Every analysis module returns a ModuleResult containing Flag objects.
@@ -13,7 +13,7 @@ from typing import Literal
 SeverityLevel = Literal["low", "medium", "high", "critical"]
 
 # Document type classification.
-# Primary types (invoice, identity, etc.) are the intended targets of TrustyFile.
+# Primary types (invoice, identity, etc.) are the intended targets of trustyfile.
 # Secondary types (scientific, legal_notice, unknown) get reduced module confidence
 # to avoid false positives from modules calibrated for financial/administrative docs.
 DocumentType = Literal[

@@ -1,5 +1,5 @@
 """
-TrustyFile Analyzer - Main orchestrator for document fraud detection.
+trustyfile Analyzer - Main orchestrator for document fraud detection.
 
 This module coordinates all analysis modules and produces the final result.
 
@@ -111,7 +111,7 @@ def _identity_confirmed(pdf_data: PDFData, module_results: list[ModuleResult]) -
 
 class TrustyFileAnalyzer:
     """
-    Main analyzer class for TrustyFile document fraud detection.
+    Main analyzer class for trustyfile document fraud detection.
 
     This class orchestrates all analysis modules and produces a final
     trust score with detailed breakdown.

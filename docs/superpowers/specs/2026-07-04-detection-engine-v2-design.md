@@ -1,4 +1,4 @@
-# TrustyFile Detection Engine v2 — Design
+# trustyfile Detection Engine v2 — Design
 
 **Date:** 2026-07-04
 **Status:** Draft for review

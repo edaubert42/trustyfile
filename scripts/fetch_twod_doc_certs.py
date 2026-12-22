@@ -5,7 +5,7 @@ WHY THIS EXISTS
 Verifying a 2D-Doc's ECDSA signature needs the issuing authority's X.509
 certificate. The authoritative source is the ANTS TSL (trust list) — an
 ETSI TS 102 231 XML document listing every accredited 2D-Doc certification
-authority and its certificates. But TrustyFile's runtime constraint is that
+authority and its certificates. But trustyfile's runtime constraint is that
 a document analysis NEVER touches the network: the trust material must ship
 with the repo.
 
@@ -81,7 +81,7 @@ FETCH_TIMEOUT = 15
 
 def _http_get(url: str) -> bytes:
     # Some hosts (sp.ants.gouv.fr) 403 urllib's default User-Agent.
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (TrustyFile cert fetch)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (trustyfile cert fetch)"})
     with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
         return resp.read()
 

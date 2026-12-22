@@ -1,5 +1,5 @@
 {
- "area": "app.py (Streamlit UI layer, 2487 lines) + tests/ directory (8 files, 3449 lines) of TrustyFile at /Users/edouard/Projects/trustyfile-main",
+ "area": "app.py (Streamlit UI layer, 2487 lines) + tests/ directory (8 files, 3449 lines) of trustyfile at /Users/edouard/Projects/trustyfile-main",
  "checks": [
   {
    "name": "VirusTotal hash lookup (UI-only)",

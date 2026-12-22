@@ -1,5 +1,5 @@
 """
-Internationalization (i18n) module for TrustyFile.
+Internationalization (i18n) module for trustyfile.
 
 Provides a simple translation system based on JSON dictionaries.
 Supports French (default) and English.

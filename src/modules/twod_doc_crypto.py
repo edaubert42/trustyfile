@@ -7,7 +7,7 @@ with the issuing authority's private key. If that signature verifies against
 the authority's published certificate, the DATA INSIDE THE BARCODE is
 authentic: nobody without the issuer's key can produce a valid signature
 over modified data. This is the first hard, cryptographic, genuine-direction
-evidence in TrustyFile — everything else is heuristics.
+evidence in trustyfile — everything else is heuristics.
 
 It does NOT prove the whole document: a fraudster can paste a genuine
 barcode (their own tax notice's) into a forged PDF. The barcode's data would

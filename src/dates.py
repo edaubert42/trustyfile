@@ -1,7 +1,7 @@
 """
 Comparing dates that come from different places.
 
-TrustyFile reads dates from two sources that do not agree about timezones:
+trustyfile reads dates from two sources that do not agree about timezones:
 
 - **PDF metadata**, via `parse_pdf_date`, which returns timezone-aware UTC
   datetimes because PDF date strings carry an offset (``D:20250115103000+02'00'``).

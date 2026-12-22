@@ -1,5 +1,5 @@
 """
-TrustyFile - Script d'analyse batch en ligne de commande.
+trustyfile - Script d'analyse batch en ligne de commande.
 
 Analyse tous les fichiers PDF d'un répertoire et affiche les résultats.
 

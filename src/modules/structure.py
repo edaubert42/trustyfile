@@ -2338,7 +2338,7 @@ def check_embedded_files(pdf_path: str) -> list[Flag]:
             #                 expected in an e-invoice, not flagged there
             #   - opaque    : archives / blobs / unknown types -> always surfaced
             # NOTE: extension-based typing can be spoofed (rename a blob to .pdf).
-            # That residual is accepted: TrustyFile never opens/executes attachments,
+            # That residual is accepted: trustyfile never opens/executes attachments,
             # and every executable or opaque payload is still surfaced or blocked.
             # Pure executables: ~zero legit rate inside an invoice → critical.
             executable_extensions = ['.exe', '.js', '.jse', '.vbs', '.bat', '.cmd',

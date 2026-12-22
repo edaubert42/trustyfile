@@ -1,5 +1,5 @@
 """
-Local evaluation harness for TrustyFile: an internal regression tool.
+Local evaluation harness for trustyfile: an internal regression tool.
 
 Runs the analyzer over a labelled corpus and reports, per sub-corpus, how many
 documents land in the expected band. Corpus layout (searched RECURSIVELY):
@@ -9,7 +9,7 @@ documents land in the expected band. Corpus layout (searched RECURSIVELY):
 WHAT THESE FIGURES ARE NOT. The rules were tuned until this corpus passed,
 and most forgeries in it were made by us, against our own detectors. So the
 counts say "nothing regressed since the last run", never "this is how well
-TrustyFile detects fraud". Do not publish them as detection or false-alarm
+trustyfile detects fraud". Do not publish them as detection or false-alarm
 rates: that needs a held-out set never used for tuning (decision 2026-11-14).
 
 A miss is judged on the BAND, not on a raw score cutoff. REVIEW means "a human

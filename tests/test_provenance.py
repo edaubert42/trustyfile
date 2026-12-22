@@ -490,7 +490,7 @@ def test_provenance_exceptions_name_existing_files():
 # confident match on BOTH features before any converter flag may fire, an
 # engine identified by magic alone can never raise a flag. That is correct
 # here — all three are general-purpose engines with honest legitimate users
-# (TrustyFile's own fixtures are PyMuPDF-written), and flagging them would be
+# (trustyfile's own fixtures are PyMuPDF-written), and flagging them would be
 # a straight zero-FP violation. Their value is attribution and collision
 # safety, not detection. It does, however, mean the both-features invariant
 # and the input-inheritance of trailer_keys are in tension for any FUTURE

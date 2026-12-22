@@ -9,7 +9,7 @@ list per member state, each naming the qualified trust service providers and
 their CA certificates. EDF's invoices, for instance, are sealed with a
 certificate issued by "LuxTrust Global Qualified CA 3", listed by Luxembourg.
 
-TrustyFile's runtime rule is that an analysis NEVER touches the network. So,
+trustyfile's runtime rule is that an analysis NEVER touches the network. So,
 as for the 2D-Doc certificates (scripts/fetch_twod_doc_certs.py), this script
 runs at BUILD time: a developer runs it, reviews the diff, commits the result.
 The runtime verifier (src/modules/pades.py) only reads the committed files.

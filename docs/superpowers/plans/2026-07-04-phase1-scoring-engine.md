@@ -81,7 +81,7 @@ Expected: FAIL — `src.evidence` does not exist.
 
 ```python
 """
-Evidence ledger primitives for TrustyFile scoring (Phase 1, spec §3.1-3.4).
+Evidence ledger primitives for trustyfile scoring (Phase 1, spec §3.1-3.4).
 
 Replaces the confidence-weighted average with additive log-odds: each piece of
 Evidence carries a weight of evidence (log-likelihood-ratio, in nats) pushing
