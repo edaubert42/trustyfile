@@ -182,3 +182,61 @@ def test_date_change_has_no_money_delta(tmp_path):
 ])
 def test_is_value_change(old, new, expected):
     assert _is_value_change(old, new) is expected
+
+
+# --- the later revision also moves the page (#181) ----------------------------
+
+IBAN_LINE = "IBAN : FR76 3000 6000 0112 3456 7890 189"
+INVOICE = LINES + [IBAN_LINE, "Merci de votre confiance"]
+
+
+def _rewritten(path, lines, shift=4, first_moved=0):
+    """Save INVOICE, then a second revision that prints `lines` instead,
+    `shift` pt lower from line `first_moved` on."""
+    _base(path, INVOICE)
+    doc = fitz.open(str(path))
+    page = doc[0]
+    page.add_redact_annot(page.rect)
+    page.apply_redactions()
+    for i, text in enumerate(lines):
+        y = 80 + 18 * i + (shift if i >= first_moved else 0)
+        page.insert_text((60, y), text, fontname="helv", fontsize=12)
+    doc.saveIncr()
+    doc.close()
+    return path
+
+
+def _with(old, new):
+    return [line.replace(old, new) for line in INVOICE]
+
+
+@pytest.mark.parametrize("first_moved", [0, INVOICE.index(IBAN_LINE)],
+                         ids=["whole page", "last lines only"])
+@pytest.mark.parametrize("new_iban", ["FR03 3000 4028 3700 0105 4321 944",
+                                      "GB29 NWBK 6016 1331 9268 19"])
+def test_iban_replaced_on_a_page_that_moved(tmp_path, new_iban, first_moved):
+    lines = _with("FR76 3000 6000 0112 3456 7890 189", new_iban)
+    flags = _flags(_rewritten(tmp_path / "g.pdf", lines, first_moved=first_moved))
+
+    assert [f.code for f in flags] == ["OVERLAY_REVISION_VALUE_CHANGED"]   # one IBAN, one flag
+    assert flags[0].details["old_value"] == "FR76 3000 6000 0112 3456 7890 189"
+    assert flags[0].details["new_value"] == new_iban
+    assert "delta" not in flags[0].details                                 # an IBAN is no amount
+
+
+@pytest.mark.parametrize("old, new", [("Net a payer : 1 200,00", "Net a payer : 9 200,00"),
+                                      ("14/10/2026", "14/10/2025")])
+def test_amount_or_date_replaced_on_a_page_that_moved(tmp_path, old, new):
+    flags = _flags(_rewritten(tmp_path / "h.pdf", _with(old, new)))
+    assert [f.code for f in flags] == ["OVERLAY_REVISION_VALUE_CHANGED"]
+
+
+@pytest.mark.parametrize("lines", [
+    INVOICE,
+    _with("1 200,00", "1200,00"),                               # same amount, spaced otherwise
+    INVOICE[:3] + ["contact@atelier.example"] + INVOICE[3:],    # one line more
+    _with("Client :", "Facture a :"),                           # a label reworded
+    [f"Ligne {i} contenu {i * 37}" for i in range(13)],         # another document
+], ids=["same text", "respaced", "line added", "label", "other document"])
+def test_honest_new_layout_is_not_reported(tmp_path, lines):
+    assert _flags(_rewritten(tmp_path / "i.pdf", lines)) == []
