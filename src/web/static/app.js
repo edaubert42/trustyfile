@@ -1,4 +1,4 @@
-// TrustyFile — the page's script. Five small jobs, none of them required for
+// trustyfile — the page's script. Five small jobs, none of them required for
 // the site to work: without JavaScript the upload form still posts, the page
 // selector is simply absent of effect and the thumbs do nothing.
 //

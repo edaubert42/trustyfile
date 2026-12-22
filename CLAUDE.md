@@ -1,4 +1,4 @@
-# TrustyFile - Document Fraud Detection
+# trustyfile - Document Fraud Detection
 
 ## ⚠️ Learning Mode — IMPORTANT
 
@@ -47,7 +47,7 @@ Claude: "Exactly! Also: ModDate, Producer (the software), Creator, Title.
 
 ## Project Overview
 
-TrustyFile is a document fraud detection tool inspired by VirusTotal. Users upload invoices/documents (PDF, images) and the system analyzes them through multiple detection modules, returning a trust score (0-100).
+trustyfile is a document fraud detection tool inspired by VirusTotal. Users upload invoices/documents (PDF, images) and the system analyzes them through multiple detection modules, returning a trust score (0-100).
 
 **Target**: a public website (trustyfile.com, deployed on Railway) plus a JSON API.
 
@@ -392,6 +392,9 @@ scoring well by default (the coverage gate).
 
 ## Code Style & Conventions
 
+- The brand is written `trustyfile`, in lower case, even at the start of a sentence
+  (a test in `tests/test_guides.py` checks it); only the class `TrustyFileAnalyzer`
+  keeps its capitals
 - Use type hints everywhere
 - Docstrings in Google format
 - Functions should be pure when possible (no side effects)
@@ -590,7 +593,7 @@ download. The schema is pinned by `tests/test_report.py`; bump
 ```json
 {
   "schema_version": 1,
-  "generator": {"name": "TrustyFile", "url": "https://www.trustyfile.com"},
+  "generator": {"name": "trustyfile", "url": "https://www.trustyfile.com"},
   "file": {"name": "invoice.pdf", "sha256": "abc123..."},
   "analysed_at": "2026-09-05T12:59:11+00:00",
   "language": "fr",

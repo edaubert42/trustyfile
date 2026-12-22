@@ -167,7 +167,7 @@ def head_inner(
     <meta property="og:image" content="{SITE}/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="{chrome['locale']}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{esc(title)}">
@@ -278,13 +278,13 @@ def landing_head_args(lang: str) -> dict:
             {
                 "@type": "Organization",
                 "@id": f"{SITE}/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": SITE,
                 "logo": f"{SITE}/favicon-192x192.png",
                 "email": "contact@trustyfile.com",
                 "description": chrome["landing_webapp_description"],
                 # schema.org's slot for "how this organisation works": the
-                # method page, so an engine describing TrustyFile can cite it.
+                # method page, so an engine describing trustyfile can cite it.
                 "publishingPrinciples": (
                     f"{SITE}{chrome['guides_path']}/{chrome['method_slug']}"
                 ),
@@ -292,7 +292,7 @@ def landing_head_args(lang: str) -> dict:
             {
                 "@type": "WebSite",
                 "@id": f"{SITE}/#website{id_suffix}",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": canonical,
                 "inLanguage": lang,
                 "publisher": {"@id": f"{SITE}/#organization"},
@@ -300,7 +300,7 @@ def landing_head_args(lang: str) -> dict:
             {
                 "@type": "WebApplication",
                 "@id": f"{SITE}/#webapp{id_suffix}",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": canonical,
                 "description": chrome["landing_webapp_description"],
                 "applicationCategory": "SecurityApplication",

@@ -116,9 +116,9 @@ FR = Guide(
             ],
         ),
         Section(
-            heading="Ce que fait TrustyFile",
+            heading="Ce que fait trustyfile",
             paragraphs=[
-                "Sur une pièce d'identité au format numérique, TrustyFile "
+                "Sur une pièce d'identité au format numérique, trustyfile "
                 "lit la MRZ et vérifie ses chiffres de contrôle. Sur un "
                 "scan ou une photo, où la lecture automatique introduit "
                 "des erreurs, il ne contrôle que la structure de la MRZ, et "
@@ -256,9 +256,9 @@ EN = Guide(
             ],
         ),
         Section(
-            heading="What TrustyFile does",
+            heading="What trustyfile does",
             paragraphs=[
-                "On a digital ID document, TrustyFile reads the MRZ and "
+                "On a digital ID document, trustyfile reads the MRZ and "
                 "checks its check digits. On a scan or a photo, where "
                 "automatic reading introduces errors, it checks only the "
                 "MRZ's structure, so as not to wrongly accuse a genuine "

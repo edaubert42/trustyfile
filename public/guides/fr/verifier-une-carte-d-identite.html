@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="fr_FR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Vérifier une carte d&#x27;identité ou un passeport">
@@ -122,13 +122,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "author": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         },
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
@@ -145,7 +145,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/"
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Navigation principale">
             <a class="tf-navlink" href="/guides/">Guides</a>
@@ -235,7 +235,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#verifier-les-dates-de-validite">Vérifier les dates de validité</a></li>
         <li><a href="#examiner-le-fichier-lui-meme">Examiner le fichier lui-même</a></li>
         <li><a href="#proteger-votre-propre-piece-d-identite">Protéger votre propre pièce d&#x27;identité</a></li>
-        <li><a href="#ce-que-fait-trustyfile">Ce que fait TrustyFile</a></li>
+        <li><a href="#ce-que-fait-trustyfile">Ce que fait trustyfile</a></li>
     </ol>
     <h2 id="lire-et-verifier-la-mrz">Lire et vérifier la MRZ</h2>
     <p>La MRZ est la bande de caractères terminée par des chevrons (&lt;&lt;&lt;), en bas de la page photo d'un passeport ou au dos de la carte d'identité. Elle reprend le type de document, le pays, le nom, le numéro, la date de naissance, le sexe et la date d'expiration, et plusieurs champs sont suivis d'un chiffre de contrôle (norme OACI 9303).</p>
@@ -254,8 +254,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Quand la copie est un PDF, son origine se lit dans ses métadonnées et sa structure : un fichier passé par un éditeur d'image ou de PDF, une photo d'identité collée dont la résolution diffère du reste, une police qui change sur le nom ou la date, une révision ajoutée après coup. Les indices sont détaillés dans <a href="/guides/savoir-si-un-pdf-a-ete-modifie">notre guide sur les PDF modifiés</a>.</p>
     <h2 id="proteger-votre-propre-piece-d-identite">Protéger votre propre pièce d&#x27;identité</h2>
     <p>Une copie envoyée pour une location peut resservir à une usurpation d'identité. Le service gratuit de l'État FiligraneFacile (filigrane.beta.gouv.fr) ajoute sur le document un filigrane précisant son destinataire et son usage, par exemple « Document exclusivement destiné à la location immobilière ».</p>
-    <h2 id="ce-que-fait-trustyfile">Ce que fait TrustyFile</h2>
-    <p>Sur une pièce d'identité au format numérique, TrustyFile lit la MRZ et vérifie ses chiffres de contrôle. Sur un scan ou une photo, où la lecture automatique introduit des erreurs, il ne contrôle que la structure de la MRZ, et cela pour ne pas accuser à tort un document authentique.</p>
+    <h2 id="ce-que-fait-trustyfile">Ce que fait trustyfile</h2>
+    <p>Sur une pièce d'identité au format numérique, trustyfile lit la MRZ et vérifie ses chiffres de contrôle. Sur un scan ou une photo, où la lecture automatique introduit des erreurs, il ne contrôle que la structure de la MRZ, et cela pour ne pas accuser à tort un document authentique.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment vérifier une carte d&#x27;identité à partir d&#x27;une copie ?</dt>
@@ -325,8 +325,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Vérifier l&#x27;attestation de vigilance d&#x27;un sous-traitant : code de sécurité à 15 caractères sur urssaf.fr, validité de six mois, obligations du donneur d&#x27;ordre.</p>
     </a>
     <a class="card" href="/guides/comment-fonctionne-trustyfile">
-        <h3>Comment fonctionne TrustyFile : méthode et limites</h3>
-        <p>Ce que TrustyFile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
+        <h3>Comment fonctionne trustyfile : méthode et limites</h3>
+        <p>Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

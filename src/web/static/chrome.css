@@ -1,4 +1,4 @@
-/* TrustyFile — what every page of the site shares: the two themes (dark,
+/* trustyfile — what every page of the site shares: the two themes (dark,
    light), the fonts, the page background, the header and the footer. Linked
    by the web app (base.html), the generated guides and tools (src/site) and
    the API reference (src/web/api.py). Markup: src/site/chrome.py. */
@@ -73,6 +73,7 @@ body {
     text-decoration: none;
 }
 .tf-brand img { width: 38px; height: 38px; object-fit: contain; }
+.tf-brand-file { color: var(--accent); }
 .tf-nav { display: flex; align-items: center; gap: 22px; font-size: 14px; }
 .tf-nav a { color: var(--muted); text-decoration: none; }
 .tf-nav a:hover { color: var(--text); }

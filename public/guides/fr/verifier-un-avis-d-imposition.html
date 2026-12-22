@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="fr_FR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence">
@@ -122,13 +122,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "author": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         },
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
@@ -145,7 +145,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/"
                 },
                 {
@@ -172,7 +172,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment vérifier l'avis d'imposition d'un locataire ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Saisissez le numéro fiscal et la référence de l'avis sur le service de vérification des avis (SVAIR) d'impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. TrustyFile lit ce code et vérifie sa signature sur le PDF déposé."
+                                "text": "Saisissez le numéro fiscal et la référence de l'avis sur le service de vérification des avis (SVAIR) d'impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit ce code et vérifie sa signature sur le PDF déposé."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Navigation principale">
             <a class="tf-navlink" href="/guides/">Guides</a>
@@ -244,7 +244,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>La Direction générale des Finances publiques propose un <a href="https://www.impots.gouv.fr/verifavis2-api/front">service de vérification des avis</a> (SVAIR), accessible sans compte depuis impots.gouv.fr, rubrique « Vérifier un avis d'impôt », et destiné précisément aux tiers à qui l'avis est présenté : bailleurs, agences, administrations. Saisissez les deux identifiants imprimés sur le document — le numéro fiscal (13 chiffres) et la référence de l'avis (13 chiffres) — et le service répond d'un mot : <em>conforme</em> si ce couple correspond au dernier avis connu de l'administration pour cet usager, <em>non conforme</em> sinon. Il n'affiche aucun montant : la confidentialité des données fiscales l'interdit.</p>
     <p>Lisez ce verdict pour ce qu'il est. « Non conforme » signifie que le couple est inconnu — document fabriqué, identifiant retouché ou mal saisi — ou qu'un avis plus récent a été émis depuis : le candidat montre un ancien avis, peut-être remplacé par une déclaration rectificative. « Conforme » prouve qu'un avis authentique porte bien ces identifiants et qu'il est le dernier en date ; il ne prouve pas que les chiffres imprimés sont ceux d'origine, puisque le service ne les compare pas. Un revenu gonflé sur un avis authentique et à jour passe ce contrôle : c'est le code 2D-Doc qui l'attrape.</p>
     <h2 id="le-code-2d-doc">Le code 2D-Doc</h2>
-    <p>Les avis portent un code 2D-Doc : un DataMatrix signé électroniquement par l'administration fiscale, qui reprend les données clés du document (revenu fiscal de référence, nombre de parts, référence de l'avis, numéro fiscal, année). Un lecteur 2D-Doc le décode et vérifie la signature ; TrustyFile le fait pour tout PDF déposé, hors ligne, avec les certificats publiés par l'autorité.</p>
+    <p>Les avis portent un code 2D-Doc : un DataMatrix signé électroniquement par l'administration fiscale, qui reprend les données clés du document (revenu fiscal de référence, nombre de parts, référence de l'avis, numéro fiscal, année). Un lecteur 2D-Doc le décode et vérifie la signature ; trustyfile le fait pour tout PDF déposé, hors ligne, avec les certificats publiés par l'autorité.</p>
     <p>Si les données décodées diffèrent de celles imprimées, le texte visible a été retouché et le code, lui, dit la vérité. Si la signature est invalide, le code a été recomposé — ce qu'un faussaire ne peut pas faire correctement sans la clé privée de l'administration. Un code illisible (scan flou, photo) n'est en revanche pas une preuve : il vous laisse avec le contrôle SVAIR — qui atteste l'existence de l'avis, pas ses chiffres — et les recoupements ci-dessous. Le guide <a href="/guides/2d-doc-verifier-un-document-officiel">sur le 2D-Doc</a> détaille le mécanisme.</p>
     <h2 id="les-recoupements-avec-le-reste-du-dossier">Les recoupements avec le reste du dossier</h2>
     <p>Un avis cohérent avec lui-même peut ne pas l'être avec le dossier :</p>
@@ -260,11 +260,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Un avis scanné ou photographié perd tout cela : ni structure PDF exploitable, ni code 2D-Doc souvent lisible. Ce n'est pas un signe de fraude — beaucoup de gens n'ont qu'une version papier — mais c'est un document non vérifiable par lui-même. Demandez le PDF d'origine : lui seul permet de lire le code 2D-Doc et de contrôler les montants.</p>
     <h2 id="cadre-legal-et-bons-reflexes">Cadre légal et bons réflexes</h2>
     <p>Un bailleur peut demander à un candidat son dernier ou avant-dernier avis d'imposition ou de non-imposition : la pièce figure dans la liste limitative fixée par le décret du 5 novembre 2015, qui interdit d'exiger d'autres documents que ceux qu'il énumère. Présenter un avis falsifié relève du faux et de l'usage de faux (article 441-1 du code pénal, jusqu'à trois ans d'emprisonnement et 45 000 euros d'amende).</p>
-    <p>Face à un avis douteux : ne concluez pas, conservez le document et les échanges, et gardez à l'esprit que les pièces d'un candidat non retenu ne doivent pas être conservées au-delà du nécessaire. TrustyFile n'archive rien : le fichier est analysé, puis supprimé.</p>
+    <p>Face à un avis douteux : ne concluez pas, conservez le document et les échanges, et gardez à l'esprit que les pièces d'un candidat non retenu ne doivent pas être conservées au-delà du nécessaire. trustyfile n'archive rien : le fichier est analysé, puis supprimé.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment vérifier l&#x27;avis d&#x27;imposition d&#x27;un locataire ?</dt>
-        <dd>Saisissez le numéro fiscal et la référence de l&#x27;avis sur le service de vérification des avis (SVAIR) d&#x27;impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. TrustyFile lit ce code et vérifie sa signature sur le PDF déposé.</dd>
+        <dd>Saisissez le numéro fiscal et la référence de l&#x27;avis sur le service de vérification des avis (SVAIR) d&#x27;impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit ce code et vérifie sa signature sur le PDF déposé.</dd>
         <dt>Que signifie « non conforme » sur SVAIR ?</dt>
         <dd>Que le couple numéro fiscal et référence est inconnu (document fabriqué, identifiant retouché ou mal saisi), ou qu&#x27;un avis plus récent a été émis depuis.</dd>
         <dt>Un avis « conforme » sur SVAIR peut-il être falsifié ?</dt>
@@ -324,8 +324,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Vérifier l&#x27;attestation de vigilance d&#x27;un sous-traitant : code de sécurité à 15 caractères sur urssaf.fr, validité de six mois, obligations du donneur d&#x27;ordre.</p>
     </a>
     <a class="card" href="/guides/comment-fonctionne-trustyfile">
-        <h3>Comment fonctionne TrustyFile : méthode et limites</h3>
-        <p>Ce que TrustyFile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
+        <h3>Comment fonctionne trustyfile : méthode et limites</h3>
+        <p>Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

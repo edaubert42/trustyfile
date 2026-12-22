@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="2D-Doc Reader: Read and Verify a French 2D-Doc Code Online">
@@ -122,13 +122,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "author": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         },
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
@@ -145,7 +145,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/en"
                 },
                 {
@@ -172,7 +172,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How do I verify a 2D-Doc barcode?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Decode it, compare its data with the printed text, then verify its signature against the issuer's certificate. TrustyFile runs all three steps on an uploaded PDF or on a photo of the code."
+                                "text": "Decode it, compare its data with the printed text, then verify its signature against the issuer's certificate. trustyfile runs all three steps on an uploaded PDF or on a photo of the code."
                         }
                 },
                 {
@@ -206,7 +206,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/en">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Main navigation">
             <a class="tf-navlink" href="/en/guides/">Guides</a>
@@ -226,21 +226,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>2D-Doc: read the code, and check it is genuine</h1>
     <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
-    <p class="intro">No app is needed to read a 2D-Doc: upload the PDF, or a photo of the code, and TrustyFile decodes it and verifies its signature. Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.</p>
+    <p class="intro">No app is needed to read a 2D-Doc: upload the PDF, or a photo of the code, and trustyfile decodes it and verifies its signature. Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
             <li>2D-Doc is a DataMatrix barcode defined by the French ANTS, printed on tax notices, pay slips and official certificates, that carries the document&#x27;s key data and their signature.</li>
             <li>If the data in the code differs from the printed text, the visible document has been edited.</li>
             <li>A valid signature proves the data in the code was issued by the signing organisation and has not been altered; it does not cover the rest of the page.</li>
-            <li>TrustyFile decodes the 2D-Doc and verifies its signature offline, with the certificates published by ANTS.</li>
+            <li>trustyfile decodes the 2D-Doc and verifies its signature offline, with the certificates published by ANTS.</li>
         </ul>
     </aside>
     <h2>Contents</h2>
     <ol class="toc">
         <li><a href="#what-a-2d-doc-is">What a 2D-Doc is</a></li>
         <li><a href="#why-it-beats-everything-else">Why it beats everything else</a></li>
-        <li><a href="#where-trustyfile-stands">Where TrustyFile stands</a></li>
+        <li><a href="#where-trustyfile-stands">Where trustyfile stands</a></li>
         <li><a href="#check-with-the-issuer-in-parallel">Check with the issuer in parallel</a></li>
     </ol>
     <h2 id="what-a-2d-doc-is">What a 2D-Doc is</h2>
@@ -253,16 +253,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Is the code readable and consistent?</strong> Does the encoded data match the text printed on the document? If the PDF shows one amount and the code holds another, somebody edited the visual without being able to touch the code.</li>
         <li><strong>Is the signature valid?</strong> This requires the issuer's certificate and an ECDSA verification. It is the only check that can assert a document is genuine, rather than merely "no anomaly detected".</li>
     </ul>
-    <h2 id="where-trustyfile-stands">Where TrustyFile stands</h2>
-    <p>TrustyFile runs both checks. It decodes the 2D-Doc and compares the encoded data against the visible text, which catches visual edits. It then verifies the ECDSA signature, offline, with the certificates published by ANTS.</p>
-    <p>A valid signature proves one precise thing: the data held in the code was issued by the signing organisation and has not been altered. It says nothing about the parts of the page the code does not carry, nor about who is sending you the document. And when the issuer's certificate cannot be found, or the code cannot be read, TrustyFile says so rather than conclude.</p>
+    <h2 id="where-trustyfile-stands">Where trustyfile stands</h2>
+    <p>trustyfile runs both checks. It decodes the 2D-Doc and compares the encoded data against the visible text, which catches visual edits. It then verifies the ECDSA signature, offline, with the certificates published by ANTS.</p>
+    <p>A valid signature proves one precise thing: the data held in the code was issued by the signing organisation and has not been altered. It says nothing about the parts of the page the code does not carry, nor about who is sending you the document. And when the issuer's certificate cannot be found, or the code cannot be read, trustyfile says so rather than conclude.</p>
     <h2 id="check-with-the-issuer-in-parallel">Check with the issuer in parallel</h2>
     <p>For a French tax notice, the tax administration runs an online verification service (SVAIR) where you enter the tax number and the notice reference. The answer comes from the source itself, which beats any file analysis.</p>
     <p>General rule: when the issuer offers a way to verify directly with them, that is always the route to take first.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How do I verify a 2D-Doc barcode?</dt>
-        <dd>Decode it, compare its data with the printed text, then verify its signature against the issuer&#x27;s certificate. TrustyFile runs all three steps on an uploaded PDF or on a photo of the code.</dd>
+        <dd>Decode it, compare its data with the printed text, then verify its signature against the issuer&#x27;s certificate. trustyfile runs all three steps on an uploaded PDF or on a photo of the code.</dd>
         <dt>Is a 2D-Doc a QR code?</dt>
         <dd>No: it is a DataMatrix, another square barcode. Some barcode scanners display it, but only as a string of characters, without verifying the signature or comparing the data with the document.</dd>
         <dt>Does a valid 2D-Doc prove the document is genuine?</dt>
@@ -324,8 +324,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Checking a French subcontractor&#x27;s attestation de vigilance: the 15-character code on urssaf.fr, the six-month validity, and what the law requires of the client.</p>
     </a>
     <a class="card" href="/en/guides/how-trustyfile-works">
-        <h3>How TrustyFile works: method and limits</h3>
-        <p>What TrustyFile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
+        <h3>How trustyfile works: method and limits</h3>
+        <p>What trustyfile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

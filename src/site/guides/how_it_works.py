@@ -2,8 +2,8 @@
 
 from src.site.content import Guide, Section
 
-# The method page: what an answer engine needs to describe TrustyFile
-# itself ("is TrustyFile reliable?", "what does it check?") without
+# The method page: what an answer engine needs to describe trustyfile
+# itself ("is trustyfile reliable?", "what does it check?") without
 # guessing. Every claim here mirrors the code; update it with the code.
 FR = Guide(
     slug="comment-fonctionne-trustyfile",
@@ -11,15 +11,15 @@ FR = Guide(
     counterpart="how-trustyfile-works",
     published="2026-11-11",
     modified="2026-12-14",
-    title="Comment fonctionne TrustyFile : méthode et limites",
+    title="Comment fonctionne trustyfile : méthode et limites",
     description=(
-        "Ce que TrustyFile vérifie dans un PDF, comment les indices "
+        "Ce que trustyfile vérifie dans un PDF, comment les indices "
         "deviennent un score de confiance, ce qu'il ne peut pas prouver et "
         "ce que deviennent vos documents."
     ),
-    heading="Comment TrustyFile analyse un document",
+    heading="Comment trustyfile analyse un document",
     intro=(
-        "TrustyFile est un outil gratuit qui cherche, dans un PDF, les "
+        "trustyfile est un outil gratuit qui cherche, dans un PDF, les "
         "traces techniques d'une falsification. Il ne lit pas le document "
         "comme un humain : il examine la façon dont le fichier a été "
         "fabriqué, puis il pèse les indices trouvés. Cette page décrit la "
@@ -27,7 +27,7 @@ FR = Guide(
     ),
     key_points=[
         (
-            "TrustyFile examine un PDF avec plus d'une dizaine de modules : "
+            "trustyfile examine un PDF avec plus d'une dizaine de modules : "
             "métadonnées, révisions, polices, texte recouvert ou invisible, "
             "images, empreinte du logiciel producteur, calculs, identifiants "
             "d'entreprise et codes 2D-Doc."
@@ -88,7 +88,7 @@ FR = Guide(
                 "qu'un passage par un compresseur en ligne. Les indices sont "
                 "combinés en un score de 0 à 100 et un niveau de risque "
                 "(faible, moyen, élevé ou critique).",
-                "Le type de document compte aussi. TrustyFile reconnaît une "
+                "Le type de document compte aussi. trustyfile reconnaît une "
                 "facture, un bulletin de salaire, une pièce d'identité, et "
                 "n'interprète pas un indice de la même façon partout : ce qui "
                 "est normal pour un genre de document ne doit pas le pénaliser.",
@@ -102,7 +102,7 @@ FR = Guide(
                 "Un scan aplati ou une photo ne contient ni couche texte, ni "
                 "polices, ni historique : la plupart des contrôles n'ont rien à "
                 "examiner. L'absence d'anomalie ne prouve alors rien, et "
-                "TrustyFile affiche « non vérifiable », sans score, plutôt qu'un "
+                "trustyfile affiche « non vérifiable », sans score, plutôt qu'un "
                 "bon score par défaut. Demander le PDF d'origine rend la "
                 "vérification possible.",
             ],
@@ -112,7 +112,7 @@ FR = Guide(
             paragraphs=[
                 "Tous les indices ci-dessus rendent une falsification plus ou "
                 "moins probable. Une signature cryptographique est d'une autre "
-                "nature : quand un document porte un code 2D-Doc, TrustyFile "
+                "nature : quand un document porte un code 2D-Doc, trustyfile "
                 "vérifie sa signature ECDSA hors ligne, avec les certificats "
                 "publiés par <a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">l'ANTS</a>. Une signature valide établit que les "
                 "données du code sont celles de l'émetteur. Le "
@@ -122,7 +122,7 @@ FR = Guide(
             ],
         ),
         Section(
-            heading="Ce que TrustyFile ne peut pas faire",
+            heading="Ce que trustyfile ne peut pas faire",
             bullets=[
                 "Certifier qu'un document est authentique : un score élevé "
                 "signale peu de traces de manipulation, rien de plus.",
@@ -154,8 +154,8 @@ FR = Guide(
     ],
     faq=[
         (
-            "TrustyFile est-il fiable ?",
-            "TrustyFile repère les traces techniques d'une retouche et "
+            "trustyfile est-il fiable ?",
+            "trustyfile repère les traces techniques d'une retouche et "
             "explique chacune. Il ne certifie rien : un score élevé signale peu "
             "d'indices de manipulation, un score bas mérite une vérification "
             "manuelle, et un document sans signal exploitable est déclaré non "
@@ -163,12 +163,12 @@ FR = Guide(
             "prouve l'authenticité des données qu'elle couvre.",
         ),
         (
-            "TrustyFile conserve-t-il mes documents ?",
+            "trustyfile conserve-t-il mes documents ?",
             "Non. Le fichier est analysé puis supprimé ; le résultat reste en "
             "mémoire quinze minutes sans consultation, une heure au plus.",
         ),
         (
-            "Peut-on utiliser TrustyFile par API ?",
+            "Peut-on utiliser trustyfile par API ?",
             "Oui, avec une clé d'API, à demander à contact@trustyfile.com. "
             "POST /api/v1/analyze reçoit un PDF et renvoie le rapport "
             "d'analyse en JSON, le même que le téléchargement de la page de "
@@ -185,21 +185,21 @@ EN = Guide(
     counterpart="comment-fonctionne-trustyfile",
     published="2026-11-11",
     modified="2026-12-14",
-    title="How TrustyFile works: method and limits",
+    title="How trustyfile works: method and limits",
     description=(
-        "What TrustyFile checks in a PDF, how the evidence becomes a trust "
+        "What trustyfile checks in a PDF, how the evidence becomes a trust "
         "score, what it cannot prove, and what happens to your documents."
     ),
-    heading="How TrustyFile analyses a document",
+    heading="How trustyfile analyses a document",
     intro=(
-        "TrustyFile is a free tool that looks for the technical traces of "
+        "trustyfile is a free tool that looks for the technical traces of "
         "forgery in a PDF. It does not read the document the way a person "
         "does: it examines how the file was made, then weighs the evidence "
         "it finds. This page describes the method, and above all its limits."
     ),
     key_points=[
         (
-            "TrustyFile examines a PDF with more than a dozen modules: "
+            "trustyfile examines a PDF with more than a dozen modules: "
             "metadata, revisions, fonts, covered or invisible text, images, "
             "the producing software's fingerprint, arithmetic, company "
             "identifiers and 2D-Doc codes."
@@ -256,7 +256,7 @@ EN = Guide(
                 "than a pass through an online compressor. The evidence is "
                 "combined into a score from 0 to 100 and a risk level (low, "
                 "medium, high or critical).",
-                "The type of document matters too. TrustyFile recognises an "
+                "The type of document matters too. trustyfile recognises an "
                 "invoice, a pay slip, an identity document, and does not read "
                 "a clue the same way everywhere: what is normal for a kind of "
                 "document must not count against it.",
@@ -269,7 +269,7 @@ EN = Guide(
             paragraphs=[
                 "A flattened scan or a photo has no text layer, no fonts and "
                 "no history: most checks have nothing to examine. Finding no "
-                "anomaly then proves nothing, and TrustyFile shows "
+                "anomaly then proves nothing, and trustyfile shows "
                 "\"unverifiable\", with no score, rather than a good score by "
                 "default. Asking for the original PDF makes verification "
                 "possible.",
@@ -280,7 +280,7 @@ EN = Guide(
             paragraphs=[
                 "All the clues above make forgery more or less likely. A "
                 "cryptographic signature is different in kind: when a document "
-                "carries a 2D-Doc code, TrustyFile verifies its ECDSA "
+                "carries a 2D-Doc code, trustyfile verifies its ECDSA "
                 "signature offline, with the certificates published by the "
                 "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">French ANTS</a>. A valid signature establishes that the data in "
                 "the code is the issuer's. The "
@@ -289,7 +289,7 @@ EN = Guide(
             ],
         ),
         Section(
-            heading="What TrustyFile cannot do",
+            heading="What trustyfile cannot do",
             bullets=[
                 "Certify that a document is genuine: a high score means few "
                 "signs of manipulation, nothing more.",
@@ -319,8 +319,8 @@ EN = Guide(
     ],
     faq=[
         (
-            "Is TrustyFile reliable?",
-            "TrustyFile finds the technical traces of editing and explains "
+            "Is trustyfile reliable?",
+            "trustyfile finds the technical traces of editing and explains "
             "each one. It certifies nothing: a high score means few signs of "
             "manipulation, a low score deserves a manual check, and a document "
             "with no usable signal is marked unverifiable. A valid 2D-Doc "
@@ -328,12 +328,12 @@ EN = Guide(
             "genuine.",
         ),
         (
-            "Does TrustyFile keep my documents?",
+            "Does trustyfile keep my documents?",
             "No. The file is analysed, then deleted; the result stays in "
             "memory for fifteen minutes without being viewed, one hour at most.",
         ),
         (
-            "Can TrustyFile be used through an API?",
+            "Can trustyfile be used through an API?",
             "Yes, with an API key: ask for one at contact@trustyfile.com. "
             "POST /api/v1/analyze takes a PDF and returns the analysis "
             "report as JSON, the same as the results-page download. Each key "

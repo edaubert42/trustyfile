@@ -34,7 +34,7 @@ FR = Tool(
                 "imprimé à côté : les neuf premiers chiffres du SIRET sont le "
                 "SIREN qui suit la clé. Un écart entre les deux est l'une des "
                 "incohérences les plus parlantes, et l'une de celles que "
-                "TrustyFile recherche dans un document.",
+                "trustyfile recherche dans un document.",
             ],
         ),
         Section(
@@ -68,7 +68,7 @@ FR = Tool(
         Section(
             "Vérifier toute la facture, pas seulement le numéro de TVA",
             paragraphs=[
-                "TrustyFile fait ce contrôle sur les numéros trouvés dans un PDF, "
+                "trustyfile fait ce contrôle sur les numéros trouvés dans un PDF, "
                 "confronte la TVA au SIRET, interroge le registre des entreprises, "
                 "puis cherche ce qu'un numéro cohérent ne dira jamais : un montant "
                 "recouvert, une révision ajoutée après coup, un texte masqué.",
@@ -107,7 +107,7 @@ EN = Tool(
                 "On an invoice the VAT number must match the SIRET printed next "
                 "to it: the first nine digits of the SIRET are the SIREN that "
                 "follows the key. A gap between the two is one of the most "
-                "telling inconsistencies, and one TrustyFile looks for in a "
+                "telling inconsistencies, and one trustyfile looks for in a "
                 "document.",
             ],
         ),
@@ -140,7 +140,7 @@ EN = Tool(
         Section(
             "Check the whole invoice, not just the VAT number",
             paragraphs=[
-                "TrustyFile runs this check on the numbers found in a PDF, matches "
+                "trustyfile runs this check on the numbers found in a PDF, matches "
                 "the VAT number against the SIRET, queries the company register, "
                 "then looks for what a consistent number will never reveal: a "
                 "covered amount, a revision added afterwards, hidden text.",

@@ -161,10 +161,10 @@ class SlidingWindowLimiter:
 
 
 api = FastAPI(
-    title="TrustyFile API",
+    title="trustyfile API",
     version=f"1.{SCHEMA_VERSION}",
     description=(
-        "Upload one PDF, get back the TrustyFile analysis report: band, trust score, "
+        "Upload one PDF, get back the trustyfile analysis report: band, trust score, "
         "per-module findings and the FR/EN verdict. Same schema as the JSON download "
         "on the results page (`schema_version` in the body). Documents are analysed "
         "in memory and on a temporary file that is deleted when the answer is sent; "
@@ -184,13 +184,13 @@ api = FastAPI(
 )
 
 DOCS_DESCRIPTION = (
-    "TrustyFile API reference: send a PDF to POST /api/v1/analyze, get back a "
+    "trustyfile API reference: send a PDF to POST /api/v1/analyze, get back a "
     "JSON fraud report with a trust score, per-module findings and a verdict."
 )
 
 # Keys are issued by hand until self-service signup exists: the page says how
 # to ask for one, above the reference.
-CONTACT_MAILTO = "mailto:contact@trustyfile.com?subject=TrustyFile%20API%20key"
+CONTACT_MAILTO = "mailto:contact@trustyfile.com?subject=trustyfile%20API%20key"
 # The site's header and footer around the stock Swagger UI. Swagger only draws
 # in light colours: in the dark theme it is inverted (hue turned back so GET
 # stays blue, POST green) on the site's background.
@@ -227,7 +227,7 @@ def api_docs() -> HTMLResponse:
     HTML is kept and patched; a FastAPI upgrade that changes the markers
     makes the test in tests/test_api.py fail rather than ship a bare page.
     """
-    stock = get_swagger_ui_html(openapi_url=api.openapi_url, title="TrustyFile API - documentation")
+    stock = get_swagger_ui_html(openapi_url=api.openapi_url, title="trustyfile API - documentation")
     page = stock.body.decode()
     page = page.replace("<html>", '<html lang="en" data-theme="dark">', 1)
     page = page.replace(
@@ -241,7 +241,7 @@ def api_docs() -> HTMLResponse:
         # English only, so no FR · EN switch.
         chrome.header_html("en", languages=False)
         + '    <div class="tf-docs-intro">\n'
-        "    <h1>TrustyFile API - documentation</h1>\n"
+        "    <h1>trustyfile API - documentation</h1>\n"
         f"    {DOCS_CONTACT}\n"
         "    </div>\n"
         '    <div id="swagger-ui">',
@@ -300,7 +300,7 @@ def _client_key(request: Request) -> str:
 # Reads the key from "Authorization: Bearer ..." and gives /api/docs its
 # "Authorize" button. auto_error=False: a missing key gets our JSON error
 # shape, not FastAPI's default 403.
-_bearer = HTTPBearer(auto_error=False, description="Your TrustyFile API key (tf_live_...).")
+_bearer = HTTPBearer(auto_error=False, description="Your trustyfile API key (tf_live_...).")
 
 
 def _authenticate(credentials: HTTPAuthorizationCredentials | None) -> tuple[KeyStore, ApiKey] | JSONResponse:
@@ -408,7 +408,7 @@ async def analyze(
         None,
         description=(
             "The document's type, when you know it: used instead of the automatic "
-            "detection. Omit it to let TrustyFile detect the type."
+            "detection. Omit it to let trustyfile detect the type."
         ),
     ),
 ) -> Response:
@@ -559,7 +559,7 @@ def _admin_refusal(request: Request, credentials: HTTPBasicCredentials | None) -
     # leaks nothing about how many leading characters were right.
     supplied = credentials.password if credentials else ""
     if not hmac.compare_digest(supplied.encode(), token.encode()):
-        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="TrustyFile admin"'})
+        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="trustyfile admin"'})
     return None
 
 

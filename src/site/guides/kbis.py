@@ -147,7 +147,7 @@ FR = Guide(
                 "l'attestation de vigilance URSSAF complète l'obligation de "
                 "vigilance. Toute incohérence entre ces pièces pèse plus lourd "
                 "que la qualité de chacune prise isolément.",
-                "TrustyFile fait ces recoupements sur les PDF que vous déposez : "
+                "trustyfile fait ces recoupements sur les PDF que vous déposez : "
                 "clés SIREN, SIRET et TVA, existence de l'entreprise auprès de "
                 "l'INSEE, et traces de retouche dans le fichier. La confrontation "
                 "au registre, elle, reste un geste que rien ne remplace.",
@@ -313,7 +313,7 @@ EN = Guide(
                 "subcontracting, the URSSAF compliance certificate completes the "
                 "statutory due-diligence file. Any inconsistency between these "
                 "documents weighs more than the quality of each taken alone.",
-                "TrustyFile runs these cross-checks on the PDFs you upload: "
+                "trustyfile runs these cross-checks on the PDFs you upload: "
                 "SIREN, SIRET and VAT check digits, the company's existence in "
                 "the INSEE register, and traces of editing in the file. "
                 "Comparing with the register itself remains a step nothing "

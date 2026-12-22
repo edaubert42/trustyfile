@@ -51,7 +51,7 @@ from src.summary import generate_rich_summary, get_flag_sentence
 # backwards compatible and does not need a bump.
 SCHEMA_VERSION = 1
 
-GENERATOR = {"name": "TrustyFile", "url": "https://www.trustyfile.com"}
+GENERATOR = {"name": "trustyfile", "url": "https://www.trustyfile.com"}
 
 
 def _json_safe(value: Any) -> Any:

@@ -174,7 +174,7 @@ FR = Guide(
         Section(
             heading="Ce qu'un contrôle automatique peut et ne peut pas faire",
             paragraphs=[
-                "TrustyFile vérifie le document : clé de l'IBAN, cohérence des "
+                "trustyfile vérifie le document : clé de l'IBAN, cohérence des "
                 "identifiants d'entreprise (SIRET, TVA), traces de retouche, "
                 "révisions, texte recouvert. Il repère le RIB fabriqué ou modifié, "
                 "cas le plus fréquent. Il ne peut pas savoir à qui appartient un "
@@ -374,7 +374,7 @@ EN = Guide(
         Section(
             heading="What an automated check can and cannot do",
             paragraphs=[
-                "TrustyFile checks the document: IBAN check digits, consistency "
+                "trustyfile checks the document: IBAN check digits, consistency "
                 "of company identifiers (SIRET, VAT), traces of editing, "
                 "revisions, covered text. It catches the fabricated or altered "
                 "bank-detail document, which is the most common case. It cannot "

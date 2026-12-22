@@ -203,7 +203,7 @@ def render_llms_txt() -> str:
     visitor, so this adds no content the site does not already show.
     """
     lines = [
-        "# TrustyFile",
+        "# trustyfile",
         "",
         "> Vérificateur de documents PDF gratuit : déposez un PDF et obtenez un "
         "score de confiance fondé sur des indices techniques (métadonnées, "
@@ -211,7 +211,7 @@ def render_llms_txt() -> str:
         "Free online PDF document fraud detector: upload a PDF and get a trust "
         "score built from technical evidence.",
         "",
-        "TrustyFile est un outil d'aide à la décision, pas une autorité de "
+        "trustyfile est un outil d'aide à la décision, pas une autorité de "
         "certification : un score élevé signale peu de traces de manipulation, "
         "il ne prouve pas l'authenticité. Les documents ne sont pas conservés. "
         "Decision support, not certification: a high score means few signs of "
@@ -219,9 +219,9 @@ def render_llms_txt() -> str:
         "",
         "## Application",
         "",
-        f"- [TrustyFile (français)]({SITE}/): analyse gratuite d'un PDF, "
+        f"- [trustyfile (français)]({SITE}/): analyse gratuite d'un PDF, "
         "sans inscription, résultat en quelques secondes.",
-        f"- [TrustyFile (English)]({SITE}/en): free PDF analysis, no sign-up, "
+        f"- [trustyfile (English)]({SITE}/en): free PDF analysis, no sign-up, "
         "results in seconds.",
         "",
         "## API",

@@ -101,7 +101,7 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
         switch = f'            <span class="tf-chip tf-lang">{" · ".join(links)}</span>\n'
     return f"""    <header class="tf-header">
         <a class="tf-brand" href="{'/' if lang == 'fr' else '/en'}">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="{t('nav_label')}">
             <a class="tf-navlink" href="{guides}">{t('footer_guides')}</a>

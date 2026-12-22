@@ -118,7 +118,7 @@ async def _lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="TrustyFile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
+app = FastAPI(title="trustyfile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 store = TTLStore()
 
 _templates = Environment(

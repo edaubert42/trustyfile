@@ -148,7 +148,7 @@ FR = Guide(
         Section(
             heading="Vérifier tout le dossier d'un coup",
             paragraphs=[
-                "TrustyFile accepte jusqu'à dix fichiers à la fois : "
+                "trustyfile accepte jusqu'à dix fichiers à la fois : "
                 "déposez toutes les pièces PDF du dossier et chacune reçoit "
                 "son analyse (retouches, révisions, logiciel d'origine, "
                 "code 2D-Doc, identifiants d'entreprise).",
@@ -316,7 +316,7 @@ EN = Guide(
         Section(
             heading="Check the whole file at once",
             paragraphs=[
-                "TrustyFile takes up to ten files at a time: drop every PDF "
+                "trustyfile takes up to ten files at a time: drop every PDF "
                 "in the application and each one gets its own analysis "
                 "(edits, revisions, originating software, 2D-Doc code, "
                 "company identifiers).",

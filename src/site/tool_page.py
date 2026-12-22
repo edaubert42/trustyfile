@@ -52,13 +52,13 @@ def render_tool(lang: str, tool: Tool) -> str:
         "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "inLanguage": lang,
-        "publisher": {"@type": "Organization", "name": "TrustyFile", "url": SITE},
+        "publisher": {"@type": "Organization", "name": "trustyfile", "url": SITE},
     }
     breadcrumb_ld = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "TrustyFile", "item": chrome["app_url"]},
+            {"@type": "ListItem", "position": 1, "name": "trustyfile", "item": chrome["app_url"]},
             {"@type": "ListItem", "position": 2, "name": chrome["tools_heading"],
              "item": f"{SITE}{chrome['index_path']}#outils"},
             {"@type": "ListItem", "position": 3, "name": tool.title},

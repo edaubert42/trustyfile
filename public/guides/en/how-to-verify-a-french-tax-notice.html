@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=0bd4ea9988">
-    <script defer src="/assets/chrome.js?v=0bd4ea9988"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=8e6d4c06c9">
+    <script defer src="/assets/chrome.js?v=8e6d4c06c9"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,7 @@
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:site_name" content="TrustyFile">
+    <meta property="og:site_name" content="trustyfile">
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="How to verify a French tax notice (avis d&#x27;imposition)">
@@ -122,13 +122,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "author": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com"
         },
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
-                "name": "TrustyFile",
+                "name": "trustyfile",
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
@@ -145,7 +145,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 {
                         "@type": "ListItem",
                         "position": 1,
-                        "name": "TrustyFile",
+                        "name": "trustyfile",
                         "item": "https://www.trustyfile.com/en"
                 },
                 {
@@ -172,7 +172,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How do I verify a tenant's French tax notice?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Enter the tax number and the notice reference in the tax office's verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. TrustyFile reads that code and verifies its signature on the uploaded PDF."
+                                "text": "Enter the tax number and the notice reference in the tax office's verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. trustyfile reads that code and verifies its signature on the uploaded PDF."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/en">
-            <img src="/logo.png" alt="" width="38" height="38">TrustyFile
+            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Main navigation">
             <a class="tf-navlink" href="/en/guides/">Guides</a>
@@ -244,7 +244,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>The French tax administration runs a <a href="https://www.impots.gouv.fr/verifavis2-api/front">notice verification service</a> (SVAIR), open without an account from impots.gouv.fr under "Vérifier un avis d'impôt" and meant precisely for the third parties a notice is shown to: landlords, agencies, public bodies. Enter the two identifiers printed on the document — the tax number (13 digits) and the notice reference (13 digits) — and the service answers with one word: <em>conforme</em> if that pair matches the latest notice the administration holds for that taxpayer, <em>non conforme</em> otherwise. It displays no amounts: tax confidentiality forbids it.</p>
     <p>Read that verdict for what it is. "Non conforme" means the pair is unknown — a fabricated document, an altered or mistyped identifier — or that a more recent notice has since been issued: the applicant is showing you an old notice, perhaps superseded by a corrective return. "Conforme" proves that a genuine notice carries these identifiers and that it is the latest one; it does not prove that the printed figures are the original ones, since the service does not compare them. An inflated income on a genuine, current notice passes this check: the 2D-Doc code is what catches it.</p>
     <h2 id="the-2d-doc-code">The 2D-Doc code</h2>
-    <p>Notices carry a 2D-Doc code: a DataMatrix electronically signed by the tax administration that repeats the document's key data (reference income, number of shares, notice reference, tax number, year). A 2D-Doc reader decodes it and verifies the signature; TrustyFile does so for every uploaded PDF, offline, with the certificates the authority publishes.</p>
+    <p>Notices carry a 2D-Doc code: a DataMatrix electronically signed by the tax administration that repeats the document's key data (reference income, number of shares, notice reference, tax number, year). A 2D-Doc reader decodes it and verifies the signature; trustyfile does so for every uploaded PDF, offline, with the certificates the authority publishes.</p>
     <p>If the decoded data differs from what is printed, the visible text was edited and the code tells the truth. If the signature is invalid, the code was recomposed — something a forger cannot do correctly without the administration's private key. An unreadable code (blurry scan, photo) is not proof of anything, though: it leaves you with the SVAIR check — which attests that the notice exists, not its figures — and the cross-checks below. The guide <a href="/en/guides/2d-doc-verifying-official-documents">on 2D-Doc</a> explains the mechanism.</p>
     <h2 id="cross-checks-with-the-rest-of-the-file">Cross-checks with the rest of the file</h2>
     <p>A notice consistent with itself may not be consistent with the file:</p>
@@ -260,11 +260,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>A scanned or photographed notice loses all of this: no usable PDF structure, and often no readable 2D-Doc. That is not a sign of fraud — many people only have a paper copy — but it is a document that cannot be verified on its own. Ask for the original PDF: it alone lets you read the 2D-Doc code and check the amounts.</p>
     <h2 id="legal-framework-and-good-habits">Legal framework and good habits</h2>
     <p>A landlord may ask an applicant for their latest or previous-year tax notice: it is on the exhaustive list of documents set by the decree of 5 November 2015, which forbids demanding anything not listed. Presenting a forged notice is forgery and use of forged documents (article 441-1 of the French criminal code, up to three years' imprisonment and a €45,000 fine).</p>
-    <p>Faced with a doubtful notice: do not sign, keep the document and the exchanges, and remember that an unsuccessful applicant's documents must not be kept longer than necessary. TrustyFile archives nothing: the file is analysed, then deleted.</p>
+    <p>Faced with a doubtful notice: do not sign, keep the document and the exchanges, and remember that an unsuccessful applicant's documents must not be kept longer than necessary. trustyfile archives nothing: the file is analysed, then deleted.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How do I verify a tenant&#x27;s French tax notice?</dt>
-        <dd>Enter the tax number and the notice reference in the tax office&#x27;s verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. TrustyFile reads that code and verifies its signature on the uploaded PDF.</dd>
+        <dd>Enter the tax number and the notice reference in the tax office&#x27;s verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. trustyfile reads that code and verifies its signature on the uploaded PDF.</dd>
         <dt>What does &quot;non conforme&quot; mean on SVAIR?</dt>
         <dd>That the pair of tax number and reference is unknown (fabricated document, edited or mistyped identifier), or that a more recent notice has been issued since.</dd>
         <dt>Can a notice marked &quot;conforme&quot; on SVAIR still be forged?</dt>
@@ -324,8 +324,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Checking a French subcontractor&#x27;s attestation de vigilance: the 15-character code on urssaf.fr, the six-month validity, and what the law requires of the client.</p>
     </a>
     <a class="card" href="/en/guides/how-trustyfile-works">
-        <h3>How TrustyFile works: method and limits</h3>
-        <p>What TrustyFile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
+        <h3>How trustyfile works: method and limits</h3>
+        <p>What trustyfile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

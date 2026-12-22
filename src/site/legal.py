@@ -40,7 +40,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
     "fr": [
         LegalPage(
             key="legal",
-            title="Mentions légales | TrustyFile",
+            title="Mentions légales | trustyfile",
             description=(
                 "Mentions légales de trustyfile.com : éditeur, hébergeur, contact, "
                 "propriété intellectuelle et portée des résultats d'analyse."
@@ -69,7 +69,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                 Section(
                     heading="Portée des résultats",
                     paragraphs=[
-                        "TrustyFile estime un risque à partir de ce que contient le "
+                        "trustyfile estime un risque à partir de ce que contient le "
                         "fichier. Ce n'est ni une expertise ni une preuve : un "
                         "résultat ne garantit pas qu'un document est authentique ou "
                         "faux. En cas de doute, vérifiez auprès de l'émetteur du "
@@ -80,9 +80,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            title="Confidentialité et données personnelles | TrustyFile",
+            title="Confidentialité et données personnelles | trustyfile",
             description=(
-                "Ce que TrustyFile fait de vos documents et de vos données : "
+                "Ce que trustyfile fait de vos documents et de vos données : "
                 "analyse en mémoire, rien sur disque, mesure d'audience sans cookie, "
                 "vos droits."
             ),
@@ -169,7 +169,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
     "en": [
         LegalPage(
             key="legal",
-            title="Legal Notice | TrustyFile",
+            title="Legal Notice | trustyfile",
             description=(
                 "Legal notice of trustyfile.com: publisher, host, contact, "
                 "intellectual property and what an analysis result does and does "
@@ -198,7 +198,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                 Section(
                     heading="What a result means",
                     paragraphs=[
-                        "TrustyFile estimates a risk from what the file contains. "
+                        "trustyfile estimates a risk from what the file contains. "
                         "It is neither an expert opinion nor proof: a result does not "
                         "guarantee that a document is genuine or forged. When in "
                         "doubt, check with the document's issuer.",
@@ -208,9 +208,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            title="Privacy Policy | TrustyFile",
+            title="Privacy Policy | trustyfile",
             description=(
-                "What TrustyFile does with your documents and data: analysed in "
+                "What trustyfile does with your documents and data: analysed in "
                 "memory, nothing written to disk, cookieless analytics, and your "
                 "rights."
             ),
