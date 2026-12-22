@@ -46,8 +46,8 @@ import fitz
 
 from src.models import Flag, ModuleResult
 # DRY: the "group words into visual rows by vertical position" helper proven
-# in the overlay module (cover-and-retype row diff).
-from src.modules.overlay import visual_rows
+# in the comparison of two revisions.
+from src.modules.revision_diff import visual_rows
 
 logger = logging.getLogger(__name__)
 

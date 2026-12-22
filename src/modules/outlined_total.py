@@ -257,7 +257,7 @@ def find_outlined_totals(page, rows: list[dict], painted_spans: list[dict],
 
     Args:
         page: the PyMuPDF page.
-        rows: overlay.visual_rows of the page's words, their boxes already
+        rows: revision_diff.visual_rows of the page's words, their boxes already
             turned by page.rotation_matrix (rows as the reader sees them).
         painted_spans: the page's visible text spans (get_texttrace).
         page_num: 0-based page index.

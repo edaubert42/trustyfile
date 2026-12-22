@@ -12,8 +12,8 @@ import re
 from collections.abc import Callable
 from typing import NamedTuple
 
-from src.modules.overlay import CURRENCY_WORDS
 from src.modules.payslip import visual_lines
+from src.modules.revision_diff import CURRENCY_WORDS
 from src.modules.span_conflict import money_value
 from src.modules.total_labels import (
     BARE_TOTAL_LABELS, DISCOUNT_WORDS, DUE_WORDS, GRAND_TOTAL_LABELS, NET_LABELS,

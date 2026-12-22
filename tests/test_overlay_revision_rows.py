@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import fitz
 import pytest
 
-from src.modules import overlay
+from src.modules import revision_diff
 from src.modules.iban import iban_spans
-from src.modules.overlay import (
+from src.modules.revision_diff import (
     _is_value_change,
     _signal_revision_value_changed,
 )
@@ -273,10 +273,10 @@ def test_rows_of_a_rewritten_page_are_not_paired(monkeypatch):
     # Pairing compares every old row with every new one: seconds on a dense page.
     def fail(*args):
         raise AssertionError("paired")
-    monkeypatch.setattr(overlay, "_replaced_pairs", fail)
+    monkeypatch.setattr(revision_diff, "_replaced_pairs", fail)
     old, new = ([{"cy": 10.0 * i, "words": [], "toks": [f"{kind}{i}"]} for i in range(9)]
                 for kind in ("a", "b"))
-    assert overlay._rows_by_order(old, new) == (0, [])
+    assert revision_diff._rows_by_order(old, new) == (0, [])
 
 
 def test_text_change_does_not_hide_an_iban_on_moved_lines(tmp_path):
@@ -361,7 +361,7 @@ def _found(old: list, new: list[tuple[float, str]]) -> list[tuple[str, str]]:
                  for y, line in lines for i, word in enumerate(line.split())]
         return SimpleNamespace(get_text=lambda _: words)
 
-    flags = overlay._diff_revision_page(
+    flags = revision_diff._diff_revision_page(
         rows(old if isinstance(old[0], tuple) else [(18 * i, line) for i, line in enumerate(old)]),
         rows(new), 0, False)
     return [(f.details["old_value"], f.details["new_value"])

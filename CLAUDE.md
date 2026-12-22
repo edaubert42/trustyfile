@@ -187,7 +187,8 @@ trustyfile/
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
-│   │   ├── overlay.py        # Cover-and-retype / cross-revision
+│   │   ├── overlay.py        # Cover-and-retype (also calls revision_diff, outlined_total)
+│   │   ├── revision_diff.py  # Values replaced between two saved revisions of the file
 │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
 │   │   ├── provenance.py     # Producer structural fingerprints
@@ -205,7 +206,7 @@ trustyfile/
 │   │   │                     # committed under src/data/twod_doc_certs/)
 │   │   ├── pades.py          # PDF signature (PAdES) verification, pyHanko,
 │   │   │                     # offline: EU qualified CAs in src/data/eutl_certs/
-│   │   ├── span_conflict.py  # Shared helper (overlay + invisible)
+│   │   ├── span_conflict.py  # Shared helper (overlay + revision_diff + invisible)
 │   │   └── data/             # provenance_signatures.json (producer fingerprints)
 │   └── extractors/
 │       ├── pdf_extractor.py  # PDF text/image extraction

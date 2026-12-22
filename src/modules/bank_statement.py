@@ -38,9 +38,9 @@ import fitz
 
 from src.models import Flag
 # The label helpers of the payslip and the "words -> visual rows" helper of
-# the overlay module: same tables, same problem.
-from src.modules.overlay import visual_rows
+# the comparison of two revisions: same tables, same problem.
 from src.modules.payslip import _normalize
+from src.modules.revision_diff import visual_rows
 
 logger = logging.getLogger(__name__)
 

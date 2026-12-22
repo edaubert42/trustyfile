@@ -274,6 +274,34 @@ def page_angle(page) -> float:
     return 90.0 if rot in (90, 270) else 0.0
 
 
+def boxes_disjoint(a, b) -> bool:
+    """True when two (x0, y0, x1, y1) boxes share no area at all.
+
+    Why this exists: the overlay signals compare every span with every other
+    span (or with every fill / image). On a dense page that is hundreds of
+    thousands of pairs, and almost all of them are nowhere near each other.
+    Building two fitz.Rect objects and intersecting them costs ~25 microseconds
+    in PyMuPDF's Python layer; four float comparisons on plain tuples cost
+    ~0.1. So callers ask this first and only build Rects for the few pairs
+    that actually touch.
+
+    It is a pure shortcut, never a different answer: when it returns True the
+    intersection is empty (zero or negative width or height), which is exactly
+    the case where iou() and containment() return 0.0. Boxes that merely touch
+    along an edge count as disjoint, as they do for fitz.Rect.is_empty.
+
+    Args:
+        a, b: Any 4-item sequences (tuple, list). Pass tuples, not fitz.Rect:
+            indexing a Rect is itself slow.
+
+    Examples:
+        boxes_disjoint((0, 0, 10, 10), (20, 0, 30, 10)) -> True   (far apart)
+        boxes_disjoint((0, 0, 10, 10), (10, 0, 20, 10)) -> True   (edge only)
+        boxes_disjoint((0, 0, 10, 10), (5, 5, 15, 15))  -> False  (overlap)
+    """
+    return a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+
+
 def pair_is_conflict(a: dict, b: dict, page_angle: float,
                      size_frac: float = SIZE_MATCH_FRAC) -> bool:
     """Do two spans hold conflicting versions of the SAME field?
