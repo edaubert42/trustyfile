@@ -1,9 +1,9 @@
 """
-Run one piece of work on an uploaded PDF in a process that can be stopped.
+Run one piece of work on an upload in a process that can be stopped.
 
-MuPDF reads a page in one C call, which nothing inside Python can interrupt.
-So everything that opens an upload runs in a child process, which is killed
-when it passes its time limit or MAX_MEMORY_BYTES.
+MuPDF reads a page, and Pillow a photo, in one C call, which nothing inside
+Python can interrupt. So everything that opens an upload runs in a child
+process, which is killed when it passes its time limit or MAX_MEMORY_BYTES.
 
 The children come from a "fork server" (Python's multiprocessing): a process
 that has imported the analyzer once and copies itself for each piece of work.
@@ -37,7 +37,8 @@ from typing import Any
 
 # One whole analysis. The longest real one measured took 25 s.
 ANALYSIS_LIMIT_S = 60
-# What comes around it: page count, results view, one preview page (< 1 s).
+# What comes around it: page count, results view, one preview page (< 1 s),
+# and the scan of a photo (about 5 s at most, see DECODE_DEADLINE_S).
 DISPLAY_LIMIT_S = 30
 # Resident memory of one child. Real documents peak near 600 MB.
 # shortcut: a `tesseract` started by the child is not counted; it only gets
