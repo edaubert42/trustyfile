@@ -378,6 +378,25 @@ def _revisions_sentence(edit_count: object, lang: str) -> str:
     return f"{count} saved in the file: the PDF was edited and saved again after its creation."
 
 
+def _references_sentence(references: list[str] | None, lang: str) -> str:
+    """CONTENT_INCONSISTENT_REFERENCES: how many numbers, then the first five by name.
+
+    Sorted because the numbers come from a set: same document, same sentence.
+
+    Example:
+        (["INV-2", "INV-1"], "en") -> "The document contains 2 different reference
+                                       numbers (INV-1, INV-2), which is suspicious."
+    """
+    numbers = sorted(references or [])
+    names = ", ".join(numbers[:5]) + (", …" if len(numbers) > 5 else "")
+    named = f" ({names})" if numbers else ""
+    if lang == "fr":
+        return (f"Le document contient {len(numbers) or 'plusieurs'} numéros de référence "
+                f"différents{named}, ce qui est suspect.")
+    return (f"The document contains {len(numbers) or 'multiple'} different reference "
+            f"numbers{named}, which is suspicious.")
+
+
 def _first(flag: Flag) -> dict:
     """The first place a flag points at: the sentence quotes one example.
 
@@ -875,8 +894,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "on French invoices."
     ),
     "CONTENT_INCONSISTENT_REFERENCES": lambda f: (
-        f"The document contains {f.details.get('unique_references', 'multiple')} "
-        f"different reference numbers, which is suspicious."
+        _references_sentence(f.details.get("unique_references"), "en")
         if f.details else "Inconsistent reference numbers were found."
     ),
     "CONTENT_REFERENCE_DATE_MISMATCH": lambda f: (
@@ -1632,8 +1650,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "ce qui est obligatoire sur les factures françaises."
     ),
     "CONTENT_INCONSISTENT_REFERENCES": lambda f: (
-        f"Le document contient {f.details.get('unique_references', 'plusieurs')} "
-        f"numéros de référence différents, ce qui est suspect."
+        _references_sentence(f.details.get("unique_references"), "fr")
         if f.details else "Des numéros de référence incohérents ont été trouvés."
     ),
     "CONTENT_REFERENCE_DATE_MISMATCH": lambda f: (
