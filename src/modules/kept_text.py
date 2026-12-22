@@ -12,6 +12,9 @@ Not read here:
   file leaves the number of another invoice there, honestly.
 - a screen reader text tied to a drawing: a logo or outlined letters have one, and
   their words are nowhere in the text of the page.
+- a screen reader text where only words changed: its numbers and dates are compared.
+- a field named with more than the total ("MontantTTCAcompte", "MontantTTC_1"): it may
+  hold a deposit, or one line of the invoice.
 """
 
 import logging
@@ -31,7 +34,8 @@ from src.modules.form_fields import numbers
 from src.modules.payslip import visual_lines
 from src.modules.pdf_objects import reachable, read_objects, references
 from src.modules.text_operators import string_bytes
-from src.modules.visible_total import read_totals
+from src.modules.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, VAT_WORDS
+from src.modules.visible_total import _TOTAL_LABEL_WORDS, read_totals
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +55,8 @@ _XML_VALUE_RE = re.compile(r"<(?:[\w-]{1,40}:)?([\w.-]{1,60})(?:\s[^<>]{0,200})?
 _XML_ATTRIBUTE_RE = re.compile(r"\s(?:[\w-]{1,40}:)?([\w.-]{1,60})=[\"']([^\"'<]{1,40})[\"']")
 # "MontantTTC" is two words, "NetAPayer" three.
 _WORD_START_RE = re.compile(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|[\W_]+")
+# The words a field may be named with and still hold the total to pay.
+_TOTAL_NAME_WORDS = _TOTAL_LABEL_WORDS | set(" ".join(GRAND_TOTAL_LABELS + BARE_TOTAL_LABELS).split())
 
 
 def _plain(text: str) -> str:
@@ -68,9 +74,21 @@ def _readings(value: str) -> set[str | Decimal]:
 
     Example:
         >>> _readings("1'200.00") & _readings("1 200")
-        {Decimal('1200')}
+        {Decimal('1200.00')}
     """
     return {_plain(value), *(round(abs(number), 2) for number in numbers(value))}
+
+
+def _names_only_the_total(label: str) -> bool:
+    """False when a field name says more than the total: a deposit, a line number, the VAT.
+
+    Example:
+        >>> [_names_only_the_total(name) for name in ("Montant TTC", "Montant TTC Acompte", "Montant TTC 1", "Total TTC TVA")]
+        [True, False, False, False]
+    """
+    words = set(label.lower().split())
+    # "Total Incl VAT" is the total, "Total TTC TVA" may be the VAT in it.
+    return words <= _TOTAL_NAME_WORDS and not ("ttc" in words and words & VAT_WORDS)
 
 
 class _Pages:
@@ -113,7 +131,8 @@ class _Pages:
         if not self.to_pay or not amounts & self.values:
             return bool(self.to_pay)
         # Printed somewhere, maybe as a deposit or a line: only the same label can tell.
-        word = next((word for word in ("ttc", "payer", "due") if word in label.lower().split()), None)
+        # "Net à payer TTC" is what is left to pay, not the "Total TTC": "ttc" comes last.
+        word = next((word for word in ("payer", "due", "ttc") if word in label.lower().split()), None)
         same = [row for row in self.to_pay if word and word in row]
         return bool(same) and not any(amounts & _readings(value) for row in same for value in _values(row))
 
@@ -205,7 +224,9 @@ def _other_totals(doc: fitz.Document, pages: _Pages) -> Iterator[tuple[str, str]
     for place, name, value in stored:
         amounts = {round(abs(number), 2) for number in numbers(value)} - {0}
         label = _WORD_START_RE.sub(" ", name).strip()
-        kinds = {reading.kind for reading in read_totals(f"{label} : 1.00")} if amounts else set()
+        if not amounts or not _names_only_the_total(label):
+            continue
+        kinds = {reading.kind for reading in read_totals(f"{label} : 1.00")}
         # A bare "total" is also the total of each line, or a number of articles.
         if kinds == {"total"} and (times[name] > 1 or not re.search(r"[.,]\d\d", value)):
             continue

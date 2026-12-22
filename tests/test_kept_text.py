@@ -1,6 +1,7 @@
 """A text the file keeps out of sight, that the page contradicts (src/modules/kept_text.py)."""
 
 import time
+from itertools import product
 
 import fitz
 import pytest
@@ -174,6 +175,33 @@ def test_line_fields_named_like_the_total(tmp_path, amounts):
     assert _found(_file(tmp_path, _xfa(fields), lines)) == []
 
 
+@pytest.mark.parametrize("change", [
+    _property("MontantTTCAcompte", "1200.00"),
+    _property("AcompteMontantTTC", "720.00"),
+    _property("TotalTTC_TVA", "400.00"),
+    _property("Total_1", "780.00"),
+    _xfa("<MontantTTC_1>1 800,00</MontantTTC_1><MontantTTC_2>600,00</MontantTTC_2>"),
+    _xfa("<TotalTTC1>1 800,00</TotalTTC1><TotalTTC2>600,00</TotalTTC2>"),
+], ids=["deposit", "deposit first, unprinted", "VAT", "numbered total", "numbered lines", "numbered lines, no separator"])
+def test_field_that_names_more_than_the_total(tmp_path, change):
+    assert _found(_file(tmp_path, change)) == []
+
+
+@pytest.mark.parametrize("name, text", [
+    ("InvoiceTotalAmountDue", "Invoice Total Amount Due 1300.00"),
+    ("MontantTotalTTC_EUR", "Montant Total TTC EUR 1300.00"),
+    ("TotalInclVAT", "Total Incl VAT 1300.00"),
+    ("Gesamtbetrag", "Gesamtbetrag 1300.00"),
+])
+def test_other_names_of_the_total(tmp_path, name, text):
+    assert _found(_file(tmp_path, _property(name, "1300.00"))) == [("property", text)]
+
+
+def test_left_to_pay_with_tax_is_not_the_total(tmp_path):
+    lines = LINES + ["Net a payer : 1 200,00 EUR"]
+    assert _found(_file(tmp_path, _property("NetAPayerTTC", "1200.00"), lines)) == []
+
+
 def test_scan_date_is_not_an_invoice_number(tmp_path):
     lines = ["Facture N° 20261042"] + LINES[2:]
     assert _found(_file(tmp_path, _earlier("Scan 20261015"), lines)) == []
@@ -196,10 +224,12 @@ def test_scan_says_nothing(tmp_path):
     _drawn(b"%" + b"(a)" * 300_000 + b"T"),
     _xfa("<total>2400.00</total>" * 200_000),
     _xfa("".join(f"<TotalTTC{n}>2400.00</TotalTTC{n}>" for n in range(100_000))),
+    # Thousands of names that all say "Total TTC".
+    _xfa("".join(f"<TotalTTC{end}>2400.00</TotalTTC{end}>" for end in map("".join, product("_-.", repeat=9)))),
     _xfa("<a" * 500_000),
     _xfa("<total>1" * 200_000),
     _earlier("<dc:title>" * 100_000),
-], ids=["percents", "open texts", "empty lines", "texts never drawn", "same total", "many totals", "open tags", "open totals", "open titles"])
+], ids=["percents", "open texts", "empty lines", "texts never drawn", "same total", "many totals", "many names of the total", "open tags", "open totals", "open titles"])
 def test_hostile_files_do_not_block(tmp_path, change):
     path = _file(tmp_path, change)
     start = time.perf_counter()
