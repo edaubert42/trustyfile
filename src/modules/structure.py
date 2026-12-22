@@ -44,6 +44,7 @@ from src.extractors.pdf_extractor import PDFData
 from src.modules.metadata import check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
+from src.modules.einvoice_traces import check_einvoice_traces
 from src.modules.form_fields import check_form_fields
 from src.modules.later_dates import check_later_dates
 from src.modules.signature_claim import check_signature_claim
@@ -2645,6 +2646,7 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
     all_flags.extend(check_acrobat_text_edit(pdf_data.file_path))
     all_flags.extend(check_editor_marks(pdf_data.file_path))
     all_flags.extend(check_embedded_files(pdf_data.file_path))
+    all_flags.extend(check_einvoice_traces(pdf_data.file_path))
     all_flags.extend(check_acroform(pdf_data.file_path))
     all_flags.extend(check_form_fields(pdf_data.file_path))
     all_flags.extend(check_object_streams(pdf_data.file_path, has_trusted_signature))

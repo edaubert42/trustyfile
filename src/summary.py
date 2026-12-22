@@ -250,6 +250,8 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_HIDDEN_ANNOTATIONS": "security",
     "STRUCT_SUSPICIOUS_ANNOTATIONS": "security",
     "STRUCT_EMBEDDED_FILES": "security",
+    "STRUCT_ATTACHMENT_REPLACED": "tampering",
+    "STRUCT_EINVOICE_XML_MISSING": "tampering",
     "STRUCT_ACROFORM_DETECTED": "security",
     "STRUCT_XMP_EDITOR_MISMATCH": "tampering",
     "STRUCT_XMP_DATE_MISMATCH": "tampering",
@@ -1080,6 +1082,13 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"which could be malicious."
         if f.details else "The PDF contains embedded files."
     ),
+    "STRUCT_ATTACHMENT_REPLACED": lambda f: (
+        "A file attached to the document was replaced: its checksum or its size is still that of another one."
+    ),
+    "STRUCT_EINVOICE_XML_MISSING": lambda f: (
+        "The document says it is an electronic invoice, but its data file is gone "
+        "(some tools that compress PDFs also lose it): the amounts printed cannot be checked against it."
+    ),
     "STRUCT_HIDDEN_ANNOTATIONS": lambda f: (
         "Hidden annotations were found in the PDF."
     ),
@@ -1858,6 +1867,14 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"Le PDF contient {f.details.get('file_count', '')} fichier(s) embarqué(s), "
         f"qui pourraient être malveillants."
         if f.details else "Le PDF contient des fichiers embarqués."
+    ),
+    "STRUCT_ATTACHMENT_REPLACED": lambda f: (
+        "Un fichier joint au document a été remplacé : son empreinte ou sa taille est encore celle d'un autre."
+    ),
+    "STRUCT_EINVOICE_XML_MISSING": lambda f: (
+        "Le document se dit facture électronique, mais son fichier de données a disparu "
+        "(certains outils qui compressent les PDF le perdent aussi) : les montants imprimés ne peuvent "
+        "pas lui être comparés."
     ),
     "STRUCT_HIDDEN_ANNOTATIONS": lambda f: (
         "Des annotations cachées ont été trouvées dans le PDF."
