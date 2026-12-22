@@ -271,6 +271,7 @@ trustyfile/
 │   │   ├── overlay.py        # cover-and-retype detector
 │   │   ├── revision_diff.py  # values replaced between two saved revisions
 │   │   ├── outlined_total.py # grand total drawn as shapes, no text
+│   │   ├── annotation_values.py  # value typed over another one in a text box
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── provenance.py     # producer structural fingerprints
 │   │   ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)

@@ -95,6 +95,8 @@ NON_EVIDENCE_CODES: frozenset[str] = frozenset({
 MODIFICATION_PROOF_CODES: frozenset[str] = frozenset({
     "OVERLAY_REVISION_TEXT_CHANGED",   # text differs between two revisions
     "OVERLAY_REVISION_VALUE_CHANGED",  # an amount/date/ID differs between revisions
+    "OVERLAY_ANNOTATION_OVER_VALUE",   # an amount/date/IBAN typed over another one
+                                       # in an annotation: the page still holds the old
     "FONTS_MIDWORD_CHANGE",            # two font families inside ONE word
                                        # (no legit hit, local corpus 2026-11-12)
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING",  # signed bytes changed, or a

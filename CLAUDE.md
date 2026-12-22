@@ -187,9 +187,11 @@ trustyfile/
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
-│   │   ├── overlay.py        # Cover-and-retype (also calls revision_diff, outlined_total)
+│   │   ├── overlay.py        # Cover-and-retype (also calls revision_diff, outlined_total,
+│   │   │                     # annotation_values)
 │   │   ├── revision_diff.py  # Values replaced between two saved revisions of the file
 │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
+│   │   ├── annotation_values.py # Value typed over another one in a text box (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
 │   │   ├── provenance.py     # Producer structural fingerprints
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
@@ -508,6 +510,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       rewrite of the file
 - [x] Form fields that contradict the page (`form_fields.py`): value or tick
       stored differently, computed total that is wrong, value over `/MaxLen`
+- [x] A value typed over another one in a text box (`annotation_values.py`): the
+      flag names the old and the new IBAN, date or amount
 - [x] Before/after bar on the preview (`src/before_after.py`): the earlier
       revision still in the file, rendered next to the submitted one
 - [x] 2D-Doc from a phone photo (`twod_doc_photo.py`)
