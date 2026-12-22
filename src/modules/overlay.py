@@ -782,19 +782,23 @@ def _same_layout(stable: int, old_rows: list[dict]) -> bool:
     return stable >= MIN_STABLE_ROWS and stable >= MIN_STABLE_FRACTION * len(old_rows)
 
 
-def _row_label(row: dict) -> str:
-    """The text of a row (_split_values) around its values: "lot 3 : 45,00" -> "lot0:<amount>".
+def _around_values(row: dict) -> str:
+    """The text of a row (_split_values) around its values: "lot 3 : 45,00" -> "lot3:<amount>"."""
+    return "".join(word[6] or tok for word, tok in zip(row["words"], row["toks"]))
 
-    Every number looks the same: the digits of a value say nothing about its line.
+
+def _row_label(row: dict) -> str:
+    """Same as _around_values with every number alike: "lot 3 : 45,00" -> "lot0:<amount>".
+
+    A number without cents may be a value, whose digits say nothing about its line.
     """
-    return re.sub(r"\d[\d.,]*", "0", "".join(
-        word[6] or tok for word, tok in zip(row["words"], row["toks"])))
+    return re.sub(r"\d[\d.,]*", "0", _around_values(row))
 
 
 def _rows_by_unique_label(rows: list[dict], changed: list[dict]) -> dict[str, dict]:
-    """The changed rows of a page whose label (_row_label) no other row of it has."""
-    count = Counter(_row_label(row) for row in rows)
-    return {_row_label(row): row for row in changed if count[_row_label(row)] == 1}
+    """The changed rows of a page whose label (_around_values) no other row of it has."""
+    count = Counter(map(_around_values, rows))
+    return {_around_values(row): row for row in changed if count[_around_values(row)] == 1}
 
 
 def _moved_in(old_row: dict, new_row: dict, old_rows: list[dict],
