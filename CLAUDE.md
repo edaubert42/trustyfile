@@ -191,7 +191,6 @@ trustyfile/
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save
 │   │   ├── einvoice_traces.py # E-invoice XML announced and absent, or replaced (checksum, size)
-│   │   ├── pdf_objects.py    # Shared helper: the objects of a PDF and what leads to them
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
