@@ -552,6 +552,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   and when it is done). Its branch is `feat/<n>-<slug>` or `fix/<n>-<slug>`
   from `origin/main`, never stacked, and its PR says `Closes #<n>`. To have a
   CI agent do it, put the `ready-for-agent` label on the issue (`implement.yml`).
+- One detection rule per PR, its undecidable cases written as known limits in the
+  PR description: the reviewer does not block on those.
 - Labels: one `type:` (feature, bug, docs, test, chore) and one or more
   `area:` (front, back, detection, ci, site). PRs get them by themselves from
   the branch prefix and the files changed; issues are labelled by hand.
