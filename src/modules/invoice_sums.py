@@ -40,7 +40,6 @@ TOLERANCE = 0.02            # each printed amount is rounded to the cent
 SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part
-MAX_VAT_RATE = 30           # the highest in Europe is 27; "100 %" is the progress of the work
 MAX_ROW_LENGTH = 500        # a longer row is not read: the patterns below would be slow
 
 _CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
@@ -64,6 +63,8 @@ _REFERENCE = re.compile(
     r"(?:(?:no|num|numero|number|votre|notre|your|our|de|du|ref|reference|siren|siret|client|customer|"
     r"facture|invoice|commande|order|devis|quote|contrat|contract|dossier)\b|n°|[ .:'])+")
 _PERCENT = re.compile(r"\(?\d+(?:[.,]\d+)?\s*%\)?")
+# The title of the column that holds the VAT rate of each line.
+_VAT_COLUMN = re.compile(r"(?:taux |% )?(?:de )?(?:tva|vat)(?: rate| ?%| ?\(%\))?")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
@@ -308,21 +309,20 @@ def _taxed_in_part(rows: list[Row], base: float, slack: float) -> bool:
 def _vat_rate(rows: list[Row]) -> float | None:
     """The VAT rate of the page, None when there is none, or maybe several.
 
-    Printed on a VAT row, or alone in a cell of a line. Any other percentage above
-    the net may be a second rate; below, it is a payment term ("30 % à la commande").
+    Printed on a VAT row, or on the lines under a VAT column: the percentages of the
+    lines are otherwise a discount or the progress of the work. Any other one next to
+    an amount may be a second rate, or a payment term: we do not choose.
     """
-    first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
-    known: set[float] = set()
-    possible: set[float] = set()
-    for i, row in enumerate(rows):
-        if row.kind == "vat" or re.search(r"\b(?:tva|vat)\b", row.text):
-            known.update(row.rates)
-        elif row.kind == "line":
-            cells = [cell for cell in row.text.split(_COLUMN_GAP) if _PERCENT.fullmatch(cell)]
-            known.update(rate for cell in cells for rate in line_percents(cell) if rate <= MAX_VAT_RATE)
-        if row.kind and i < first_net and not _NOTICE.search(row.text):
-            possible.update(row.rates)
-    return known.pop() if len(known) == 1 and possible <= known else None
+    column = any(_VAT_COLUMN.fullmatch(cell) for row in rows if not row.kind
+                 for cell in row.text.split(_COLUMN_GAP))
+    rates: set[float] = set()
+    others: set[float] = set()
+    for row in rows:
+        if row.kind == "vat" or row.kind == "line" and column or re.search(r"\b(?:tva|vat)\b", row.text):
+            rates.update(row.rates)
+        elif row.kind and not _NOTICE.search(row.text):
+            others.update(row.rates)
+    return rates.pop() if len(rates) == 1 and others <= rates else None
 
 
 def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:

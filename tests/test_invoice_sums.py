@@ -203,14 +203,22 @@ def test_numbers_above_the_table_do_not_matter():
     ["30 % à la commande   360,00 €", *ITEMS, NET, "TVA   200,00", GROSS],
     ["Acompte 30 % sur devis   1   1 000,00   1 000,00", NET, "TVA   200,00", GROSS],
     ["Travaux   1   1 000,00   100 %   1 000,00", NET, "TVA   200,00", GROSS],
+    [*(f"{item}   0 %" for item in ITEMS), NET, "TVA   200,00", GROSS],
 ])
 def test_percentage_that_is_no_vat_rate(rows):
     assert check_rows([*HEAD, *rows]) is None
 
 
 def test_rate_printed_on_the_lines_only():
-    items = [f"{item}   20 %" for item in ITEMS]
-    assert check_rows([*HEAD, *items, NET, "TVA   400,00", "Total TTC   1 400,00"]).code == RATE
+    rows = [f"{item}   20 %" for item in ITEMS] + [NET, "TVA   400,00", "Total TTC   1 400,00"]
+    assert check_rows([f"{HEAD[-1]}   TVA", *rows]).code == RATE
+    assert check_rows([f"{HEAD[-1]}   Remise", *rows]) is None
+
+
+def test_second_rate_in_a_summary_under_the_totals():
+    items = ["Conseil   3   200,00   600,00", "Livres   2   200,00   400,00"]
+    rows = [*HEAD, *items, NET, "TVA   142,00", "Total TTC   1 142,00", "TVA 20 %   600,00   120,00"]
+    assert check_rows([*rows, "5,5 %   400,00   22,00"]) is None
 
 
 @pytest.mark.parametrize("book", ["Livre   1   €1,000   €1,000   5.5 %", "Livre   1   1000   1000   5.5 %", "Livre   1000   5.5 %"])
