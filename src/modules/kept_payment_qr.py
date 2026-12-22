@@ -35,6 +35,10 @@ MAX_SIDE = 2_000
 # The smallest QR code has 21 modules a side. OpenCV needs a few pixels for each.
 _MIN_SIDE, _GOOD_SIDE = 21, 400
 _SIDE_RE = re.compile(r"/(?:Width|Height) (\d{1,6})\b(?! \d+ R)")
+# A year, a date, a month, a quarter or a span of years: "2026", "15/12/26", "T4-2026".
+_YEAR = r"(?:19|20)\d\d"
+_DATE_RE = re.compile(rf"(?:[TQ]\d[/.-]?|(?:\d{{1,2}}[/.-]){{0,2}}){_YEAR}(?:[/.-]\d{{1,2}}){{0,2}}"
+                      rf"|\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d\d|{_YEAR}[/.-]{_YEAR}", re.I)
 
 
 def _square_images(doc: fitz.Document) -> Iterator[int]:
@@ -69,17 +73,27 @@ def _read_code(doc: fitz.Document, xref: int) -> str:
 
 
 def _names_the_invoice(payload: str, text: str) -> bool:
-    """The reference or the message of the transfer (lines 10 and 11) is on the page.
+    """A reference of the transfer (lines 10 and 11) is on the page.
+
+    A reference is a word with three digits or more that is not a year or a date:
+    "Facture", the payee name or the year are on every invoice of a batch.
 
     Example:
-        >>> _names_the_invoice("BCD\\n002\\n1\\nSCT\\n\\nNOVALIS\\nFR76...\\nEUR12\\n\\n\\nFA-2026-1042", "Facture FA-2026-1042")
+        >>> code = "BCD\\n002\\n1\\nSCT\\n\\nNOVALIS\\nFR76...\\nEUR12\\n\\n\\nFacture FA-2026-1042"
+        >>> _names_the_invoice(code, "Facture n° FA-2026-1042")
         True
+        >>> _names_the_invoice(code.replace("FA-2026-1042", "2026"), "Facture 2026")
+        False
     """
-    def plain(part: str) -> str:
-        return "".join(c for c in part.lower() if c.isalnum())
-
-    named = [plain(line) for line in payload.strip().splitlines()[9:11]]
-    return any(len(name) >= 4 and name in plain(text) for name in named)
+    for word in " ".join(payload.strip().splitlines()[9:11]).split():
+        chars = [c for c in word.lower() if c.isalnum()]
+        if sum(c.isdigit() for c in chars) < 3 or len(chars) < 4 or _DATE_RE.fullmatch(word.strip(".,;:()")):
+            continue
+        # Whole, whatever the spacing: "FA-2026-104" is not in "FA-2026-1042".
+        spaced = r"[\W_]*".join(chars)
+        if re.search(rf"(?<![^\W_]){spaced}(?![^\W_])", text, re.I):
+            return True
+    return False
 
 
 def _kept_codes(doc: fitz.Document, shown: set[Transfer | None]) -> dict[Transfer, str]:

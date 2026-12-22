@@ -113,6 +113,16 @@ def test_other_amount_next_to_the_code_shown(tmp_path, about, found):
     assert [flag.details["qr_amount"] for flag in _flags(path)] == found
 
 
+@pytest.mark.parametrize("about", [
+    "Facture", "ATELIER NOVALIS SAS", "Facture 2026", "Loyer 12/2026", "Au 15/12/2026", "FA-2026-104",
+])
+def test_generic_message_does_not_name_the_invoice(tmp_path, about):
+    """What every invoice of a batch says is no reference, nor is the start of a longer number."""
+    path = _file(tmp_path, _kept(iban=IBAN, amount="EUR1200.00", about=about), shown=_pixels(iban=IBAN, border=4),
+                 text=f"{PAGE}  ATELIER NOVALIS SAS\nLoyer 12/2026 Au 15/12/2026")
+    assert _flags(path) == []
+
+
 def test_account_comes_before_the_amount(tmp_path):
     path = _file(tmp_path, _kept(iban=IBAN, amount="EUR1200.00", about="FA-2026-1042"), _kept())
     assert [flag.details["qr_iban"] for flag in _flags(path)] == [OTHER.replace(" ", "")]
