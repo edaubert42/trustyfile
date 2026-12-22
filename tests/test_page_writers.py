@@ -93,7 +93,8 @@ def test_turned_page(tmp_path, rotate):
     ((60, 480), "Horizon Participations"),           # under the lines of the page
     ((230, 480), IBAN),                              # an account, wherever it is
     ((60, 480), "Net payé : 9 200,00 EUR"),          # a stamp word, with an amount
-], ids=["same line", "amount", "margin column", "account", "amount paid"])
+    ((400, 450), "9.200,00"),                        # an amount with dots
+], ids=["same line", "amount", "margin column", "account", "amount paid", "dotted amount"])
 def test_text_among_the_page(tmp_path, point, text):
     assert _found(_typed(tmp_path, (point, text))) == [text]
 
@@ -130,12 +131,16 @@ def test_stamp_does_not_excuse_its_neighbours(tmp_path):
     [((520, 630), "1/1")],
     [((300, 495), "Reçu le 12/12/2026")],
     [((60, 495), "Bon pour accord"), ((60, 510), "Jean Martin")],
+    [((60, 495), "PAYE LE 12.12.2026")],
+    [((60, 495), "Reçu le 12.12.26")],
+    [((60, 575), "Signé par Jean MARTIN le 2026.12.12")],
     [((300, 495), "CONFIDENTIEL", {"rotate": 90})],
     [((300, 495), "*")],
     [((60, 495), IBAN, {"render_mode": 3})],
     [((60, 495), IBAN, {"overlay": False})],
 ], ids=["page number", "envelope", "under the text", "stamp", "accounting", "signature",
-        "signature under the lines", "number level with the footer", "received", "agreed", "tilted", "one sign",
+        "signature under the lines", "number level with the footer", "received", "agreed", "paid, dotted date",
+        "received, dotted date", "signed, dotted date", "tilted", "one sign",
         "invisible", "drawn before the page"])
 def test_silent_additions(tmp_path, texts):
     assert _found(_typed(tmp_path, *texts)) == []
