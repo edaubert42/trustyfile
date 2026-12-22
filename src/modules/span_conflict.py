@@ -12,6 +12,9 @@ import unicodedata
 # --- constants (from overlay.py:28-44) ---
 HORIZONTAL_TOL_DEG = 4.0
 SIZE_MATCH_FRAC = 0.10
+# Baseline shift, in font sizes, that starts a new line. Lines are about 1 apart
+# or more, a superscript rises by about a third.
+NEW_LINE_MIN_SHIFT = 0.5
 # Tools capable of the cover-a-value-and-retype edit. Presence of one of these
 # is the C2 corroborator that upgrades a geometry-only finding (SOFT/REVIEW) to a
 # HARD tamper verdict. HUMAN DECISION (whole-branch review): LibreOffice STAYS on
@@ -62,6 +65,42 @@ def span_text(span: dict) -> str:
         except (TypeError, ValueError):
             pass
     return "".join(out)
+
+
+def split_lines(spans: list[dict]) -> list[dict]:
+    """Cut the get_texttrace spans that hold several lines, one span per line.
+
+    MuPDF returns a text object as one span, and Ghostscript, cairo and many
+    billing tools write whole paragraphs in one object. Its box then covers
+    every line, so a value is never "inside" the box that hides it.
+
+    The lines keep the paint order (seqno), font and size of their span.
+
+    Example:
+        one span "IBAN : FR76 ...Total : 1 200,00" over two lines
+        -> "IBAN : FR76 ..." and "Total : 1 200,00", each with its own bbox
+    """
+    result = []
+    for span in spans:
+        dx, dy = span.get("dir", (1.0, 0.0))
+        lines, last = [], None
+        for char in span.get("chars", ()):
+            x, y = char[2]
+            # Distance from the origin, measured across the writing direction:
+            # it only changes when the text moves to another line.
+            baseline = y * dx - x * dy
+            if last is None or abs(baseline - last) > NEW_LINE_MIN_SHIFT * span["size"]:
+                lines.append([])
+            lines[-1].append(char)
+            last = baseline
+        if len(lines) < 2:
+            result.append(span)
+            continue
+        for chars in lines:
+            x0, y0, x1, y1 = zip(*(char[3] for char in chars))
+            result.append({**span, "chars": tuple(chars),
+                           "bbox": (min(x0), min(y0), max(x1), max(y1))})
+    return result
 
 
 def _has_combining_mark(s: str) -> bool:

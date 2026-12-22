@@ -14,7 +14,7 @@ import fitz
 from src.models import Flag, ModuleResult
 from src.modules.span_conflict import (
     span_text, amount_token, is_placeholder, pair_is_conflict, page_angle,
-    money_value, is_interactive_editor,
+    money_value, is_interactive_editor, split_lines,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ OCR_TOOL_PRODUCERS = ("ocrmypdf", "tesseract", "abbyy", "readiris",
 
 
 def _split_spans(page) -> tuple[list, list]:
-    """Partition texttrace spans into (painted, invisible).
+    """Partition texttrace spans into (painted, invisible), line by line.
 
     Painted = fill/fill+stroke (types 0, 2); invisible = Tr 3 (type 3).
     Other types (stroke-only, clip variants) are ignored, matching overlay's
@@ -54,7 +54,7 @@ def _split_spans(page) -> tuple[list, list]:
             painted.append(s)
         elif t == 3:
             invisible.append(s)
-    return painted, invisible
+    return split_lines(painted), split_lines(invisible)
 
 
 def _area(spans: list) -> float:

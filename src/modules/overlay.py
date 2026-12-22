@@ -21,7 +21,7 @@ from src.modules.span_conflict import (
     span_text, char_class, norm, amount_token, is_horizontal,
     is_placeholder, page_angle as _page_angle,
     pair_is_conflict as _pair_is_conflict,
-    money_value,
+    money_value, split_lines,
 )
 
 logger = logging.getLogger(__name__)
@@ -145,7 +145,7 @@ SEVERITY_POINTS = {"low": 5, "medium": 15, "high": 30, "critical": 50}
 
 
 def _painted_spans(page) -> list[dict]:
-    """Text spans that are actually painted (type 0=fill, 2=fill+stroke).
+    """Text spans that are actually painted (type 0=fill, 2=fill+stroke), line by line.
 
     Invisible OCR text (type 3) and clipping spans are dropped: they cover
     nothing and must not be treated as hidden content (legit OCR sandwich).
@@ -154,7 +154,7 @@ def _painted_spans(page) -> list[dict]:
     for s in page.get_texttrace():
         if s.get("type") in (0, 2):
             spans.append(s)
-    return spans
+    return split_lines(spans)
 
 
 def _candidate_fills(page, bg, median_line_h: float,
