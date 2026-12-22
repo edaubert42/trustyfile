@@ -173,6 +173,7 @@ ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautair
     "Client : C-1042\n", "Client - Réf. C1042\n", "Customer ID: 1042\n", "Customer ID\n1042\n",
     "Client n° 1042 - Commande 77\n", "Facture FA-2026-0044\n", "Facture FA-2026-0044 du 15/10/2026\n",
     "Facture n° 0044 du 15/10/2026\n", "Facture n° 0044 15/10/2026\n",
+    "Facture n° 0044 15-10-2026\n", "Régularisation +410,00 €\n", "Port +44.50 EUR\n",
 ])
 @pytest.mark.parametrize("vat", ["TVA de 20 %\n", "TVA incluse, "])
 def test_french_company_paid_abroad(above, vat):
@@ -202,6 +203,8 @@ def test_foreign_iban_cut_over_lines_is_no_vat_number():
     f"Muster GmbH\nVAT number\nDE\n123456789\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster GmbH, USt-IdNr. DE 123 456 789\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster AG, CHE-123.456.789 MWST\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG, Tel. 0041 44.000.00.00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Acme Ltd, +44 (0)20 7946 0958\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster AG, Tel +41445551234\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel.0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
@@ -239,6 +242,7 @@ CLAIM = "Document signé électroniquement (signature qualifiée eIDAS / PAdES).
     "Ce document a été approuvé et signé électroniquement (signature qualifiée eIDAS).",
     "Ce contrat est daté et signé électroniquement (signature qualifiée eIDAS).",
     "Document signé électroniquement (signature qualifiée eIDAS), vérifiez-la sur notre site.",
+    "Electronically signed document (eIDAS qualified signature)",
     "Ceci est un document signé électroniquement (signature qualifiée eIDAS).",
     "Le client a lu et signé électroniquement (signature qualifiée eIDAS).",
     "Ce document signé électroniquement au sens du règlement eIDAS a la même valeur qu'un original.",
@@ -264,6 +268,8 @@ def test_signature_claims(text):
     "Merci de nous retourner un exemplaire signé électroniquement (signature qualifiée eIDAS).",
     "Merci de nous retourner le contrat daté et signé électroniquement (signature qualifiée eIDAS).",
     "Vérifiez que le contrat est signé électroniquement (signature qualifiée eIDAS).",
+    "We require a digitally signed copy (eIDAS qualified signature).",
+    "Devis signé électroniquement (signature qualifiée eIDAS) à retourner avant le 15/10",
     "Electronically signed documents (eIDAS) are kept for ten years.",
     "Le contrat signé électroniquement (signature qualifiée eIDAS) vous sera envoyé.",
     "Nos contrats signés électroniquement au sens du règlement eIDAS ont la même valeur qu'un écrit.",
