@@ -4,6 +4,8 @@ The files are written by hand: a form, a signature field, a signature value.
 tests/test_pades.py does the same to a file really signed.
 """
 
+import time
+
 import fitz
 import pytest
 
@@ -74,6 +76,62 @@ def test_honest_files_are_silent(tmp_path):
     assert _trace(_file(tmp_path, FIELD, old)) is None
     # A form a reader may fill in and save: signed by Adobe, not by a person.
     assert _trace(_file(tmp_path, flags=None, catalog={"Perms": "<</UR3 " + SIGNED + ">>"})) is None
+
+
+def test_field_to_sign_that_was_deleted(tmp_path):
+    """/SigFlags 1 says that there is a field to sign, not that somebody signed."""
+    assert _trace(_file(tmp_path, flags=1)) is None
+    path = _file(tmp_path)
+    with fitz.open(path) as doc:
+        number = doc.get_new_xref()
+        doc.update_object(number, "0")
+        doc.xref_set_key(doc.pdf_catalog(), "AcroForm/SigFlags", f"{number} 0 R")
+        doc.save(tmp_path / "indirect.pdf")
+    assert _trace(str(tmp_path / "indirect.pdf")) is None
+
+
+def test_usage_rights_removed(tmp_path):
+    """Adobe signed the form for its reader, and a tool dropped that: nobody had signed."""
+    rights = SIGNED.replace("/Filter", "/Reference[<</Type/SigRef/TransformMethod/UR3>>]/Filter")
+    assert _trace(_file(tmp_path, value=rights, flags=None)) is None
+
+
+def test_field_out_of_the_form_but_still_in_the_file(tmp_path):
+    """Nothing leads to the field any more: it does not make the file a signed one."""
+    path = _file(tmp_path, FIELD, SIGNED)
+    with fitz.open(path) as doc:
+        doc.xref_set_key(doc.pdf_catalog(), "AcroForm", "<</Fields[]/SigFlags 0>>")
+        doc.save(tmp_path / "unlinked.pdf", garbage=0)
+    assert _trace(str(tmp_path / "unlinked.pdf")) == "value"
+
+
+def test_value_that_is_not_in_the_file(tmp_path):
+    assert _trace(_file(tmp_path, "<</FT/Sig/T(Signature1)/V 9999 0 R>>")) == "emptied"
+
+
+def test_value_written_in_the_field(tmp_path):
+    binary = SIGNED.replace("<30820101>", "<" + "3082fffe80e9" * 50 + ">")
+    assert _trace(_file(tmp_path, FIELD.replace(">>", f"/V{binary}>>"))) is None
+    empty = SIGNED.replace("<30820101>", "<0000>")
+    assert _trace(_file(tmp_path, FIELD.replace(">>", f"/V{empty}>>"))) == "emptied"
+
+
+def test_large_value_shared_by_many_fields_is_read_once(tmp_path):
+    doc = fitz.open()
+    doc.new_page()
+    value = doc.get_new_xref()
+    doc.update_object(value, f"<</Type/Sig/ByteRange[0 1 2 3]/Reason({'x' * 1_000_000})/Contents<3082>>>")
+    fields = []
+    for number in range(2_000):
+        fields.append(doc.get_new_xref())
+        doc.update_object(fields[-1], f"<</FT/Sig/T(S{number})/V {value} 0 R>>")
+    kids = " ".join(f"{xref} 0 R" for xref in fields)
+    doc.xref_set_key(doc.pdf_catalog(), "AcroForm", f"<</Fields[{kids}]/SigFlags 3>>")
+    path = tmp_path / "file.pdf"
+    doc.save(path)
+    start = time.perf_counter()
+    assert _trace(str(path)) is None
+    assert time.perf_counter() - start < 5
 
 
 def test_name_of_the_field_on_its_parent(tmp_path):

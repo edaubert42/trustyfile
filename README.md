@@ -269,6 +269,7 @@ trustyfile/
 │   │   ├── form_fields.py    # form fields that contradict the page
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
+│   │   ├── pdf_objects.py    # reads the objects of a PDF, follows their references (shared)
 │   │   ├── overlay.py        # cover-and-retype detector
 │   │   ├── revision_diff.py  # values replaced between two saved revisions
 │   │   ├── outlined_total.py # grand total drawn as shapes, no text

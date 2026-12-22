@@ -24,15 +24,16 @@ import re
 import fitz
 
 from src.models import Flag
+from src.modules.pdf_objects import reachable, read_objects, references
 
 logger = logging.getLogger(__name__)
 
 _SIGNATURE_FIELD_RE = re.compile(r"/FT\s*/Sig\b")
-# Bounded: a signature is one run of thousands of digits, read again from each one.
-_REF_RE = re.compile(r"(?<!\d)(\d{1,8}) \d{1,5} R\b")
 _RANGE_RE = re.compile(r"/ByteRange\s*\[([\d\s]*)\]")
 # A signature value is DER: a sequence (30), or a string of bytes (04) for the oldest kind.
 _VALUE_RE = re.compile(r"/Contents\s*<\s*(?:30|04)")
+# Adobe signs a form so that its free reader can fill it in: nobody signed the document.
+_USAGE_RIGHTS_RE = re.compile(r"/TransformMethod\s*/UR")
 
 
 def _is_emptied(value: str) -> bool:
@@ -58,43 +59,42 @@ def find_removed_signature(doc: fitz.Document) -> str | None:
         "emptied", or what is left of a removed signature: "value",
         "certificates", "permissions" or "form".
     """
-    objects = [""]
-    for xref in range(1, doc.xref_length()):
-        try:
-            objects.append(doc.xref_object(xref, compressed=True))
-        except Exception:  # a broken object says nothing
-            objects.append("")
+    objects = read_objects(doc)
+    reached = reachable(objects, doc.xref_object(-1, compressed=True))
 
-    fields = [xref for xref, body in enumerate(objects) if _SIGNATURE_FIELD_RE.search(body)]
-    filled = []
+    fields = [xref for xref in reached if _SIGNATURE_FIELD_RE.search(objects[xref])]
+    filled = {}  # each value once: many fields can share a large one
     for xref in fields:
         kind, value = doc.xref_get_key(xref, "V")
         if kind == "xref":
-            value = objects[int(value.split()[0])]
-        if kind != "null":
-            filled.append(value)
-    if any(_is_emptied(value) for value in filled):
+            number = int(value.split()[0])
+            filled[number] = objects[number] if number < len(objects) else ""
+        elif kind != "null":
+            filled[xref] = value
+    if any(_is_emptied(value) for value in filled.values()):
         return "emptied"
-    if filled:
-        return None
-
-    # The trailer leads to the catalog, which can hold a signature itself.
-    sources = [*objects, doc.xref_object(-1, compressed=True)]
-    used = {int(number) for body in sources for number in _REF_RE.findall(body)}
     values = [xref for xref, body in enumerate(objects) if _RANGE_RE.search(body)]
-    if any(xref in used for xref in values):
-        return None  # a signature this module does not know how to read
-    if values:
+    if filled or any(xref in reached for xref in values):
+        return None
+    if any(not _gives_usage_rights(objects, xref) for xref in values):
         return "value"
+
     catalog = doc.pdf_catalog()
     if doc.xref_get_key(catalog, "DSS")[0] != "null":
         return "certificates"
     if doc.xref_get_key(catalog, "Perms/DocMDP")[0] != "null":
         return "permissions"
-    # A form with a field still to be signed may carry the same flags.
-    if not fields and doc.xref_get_key(catalog, "AcroForm/SigFlags")[1] not in ("null", "0"):
-        return "form"
-    return None
+    # 1: there is a field to sign. 3: and a signature that a full save would break.
+    kind, flags = doc.xref_get_key(catalog, "AcroForm/SigFlags")
+    if kind == "xref":
+        flags = objects[int(flags.split()[0])]
+    return "form" if flags.strip() == "3" and not fields else None
+
+
+def _gives_usage_rights(objects: list[str], xref: int) -> bool:
+    """The signature only lets a free reader fill the form in."""
+    parts = [objects[xref], *(objects[n] for n in references(objects[xref]) if n < len(objects))]
+    return any(_USAGE_RIGHTS_RE.search(part) for part in parts)
 
 
 def check_removed_signature(pdf_path: str) -> list[Flag]:

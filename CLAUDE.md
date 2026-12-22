@@ -185,6 +185,7 @@ trustyfile/
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
+│   │   ├── pdf_objects.py    # Shared helper: the objects of a PDF and what leads to them
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
