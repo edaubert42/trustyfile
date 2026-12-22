@@ -13,6 +13,7 @@ import re
 import statistics
 import struct
 from bisect import bisect_left, bisect_right
+from collections import Counter
 
 import fitz
 
@@ -790,6 +791,12 @@ def _row_label(row: dict) -> str:
         word[6] or tok for word, tok in zip(row["words"], row["toks"])))
 
 
+def _rows_by_unique_label(rows: list[dict], changed: list[dict]) -> dict[str, dict]:
+    """The changed rows of a page whose label (_row_label) no other row of it has."""
+    count = Counter(_row_label(row) for row in rows)
+    return {_row_label(row): row for row in changed if count[_row_label(row)] == 1}
+
+
 def _moved_in(old_row: dict, new_row: dict, old_rows: list[dict],
               new_rows: list[dict]) -> bool:
     """True if the new row is another line of the old page, now at the place of old_row.
@@ -861,8 +868,9 @@ def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, lis
     """Same as _rows_by_height, for a page that moved: pair the rows by their order.
 
     The rows are aligned like the lines of two text files, spaces ignored.
-    Rows that differ are still paired one to one (_replaced_pairs), so a change
-    never spans two lines.
+    Rows that differ are still paired one to one, so a change never spans two
+    lines: a label printed once in each revision names the same line, wherever
+    it is now; the others are paired inside their block (_replaced_pairs).
 
     Example:
         old ["Total : 1 200,00", "IBAN : FR76...", "Merci"], new the same 4 pt
@@ -877,11 +885,18 @@ def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, lis
     stable = sum(i2 - i1 for tag, i1, i2, _, _ in opcodes if tag == "equal")
     differing: list[tuple[dict, dict]] = []
     if _same_layout(stable, old_rows):    # pairing every row of a rewritten page takes seconds
-        for tag, i1, i2, j1, j2 in opcodes:
-            if tag == "replace":
-                differing.extend(_replaced_pairs(old_rows[i1:i2], new_rows[j1:j2],
-                                                 old_rows, new_rows))
-    return stable, differing
+        changed = [(old_rows[i1:i2], new_rows[j1:j2])
+                   for tag, i1, i2, j1, j2 in opcodes if tag != "equal"]
+        old_lines = _rows_by_unique_label(old_rows, [row for old, _ in changed for row in old])
+        new_lines = _rows_by_unique_label(new_rows, [row for _, new in changed for row in new])
+        differing = [(row, new_lines[label]) for label, row in old_lines.items()
+                     if label in new_lines]
+        paired = {id(row) for pair in differing for row in pair}
+        for old_block, new_block in changed:
+            differing += _replaced_pairs([row for row in old_block if id(row) not in paired],
+                                         [row for row in new_block if id(row) not in paired],
+                                         old_rows, new_rows)
+    return stable, sorted(differing, key=lambda pair: pair[0]["cy"])
 
 
 def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
