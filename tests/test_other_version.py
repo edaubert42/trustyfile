@@ -41,9 +41,9 @@ def _codes(tmp_path, data: bytes, revised=False):
     return check_other_versions(str(path), revised)
 
 
-def _unlisted(old_lines, tree="[{page} 0 R]") -> bytes:
+def _unlisted(old_lines, tree="[{page} 0 R]", shown=None) -> bytes:
     """Two pages in the file, the second one listed alone (or as `tree` says)."""
-    doc = _document(old_lines, _lines(NEW))
+    doc = _document(old_lines, shown or _lines(NEW))
     old, page = doc.page_xref(0), doc.page_xref(1)
     root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
     doc.xref_set_key(root, "Kids", tree.format(old=old, page=page))
@@ -51,15 +51,17 @@ def _unlisted(old_lines, tree="[{page} 0 R]") -> bytes:
     return doc.tobytes()
 
 
-def _defined_twice() -> bytes:
+def _defined_twice(line=7, was=OLD, now=NEW) -> bytes:
     """The content of the page is in the file twice under one number.
+
+    `line` says `now` on the page, and `was` in the other definition.
 
     The other one is written over a stream of the same length nothing uses, so
     that the table of the file stays right.
     """
     doc = _document(_lines(NEW))
-    xref = doc[0].get_contents()[7]  # one content per line: the IBAN
-    old = doc.xref_stream(xref).replace(*(_hex(iban) for iban in (NEW, OLD)))
+    xref = doc[0].get_contents()[line]  # one content per line of text, 7 is the IBAN
+    old = doc.xref_stream(xref).replace(_hex(now), _hex(was))
     twin = b"\n%d 0 obj\n<</Length %d>>\nstream\n%s\nendstream\nendobj\n" % (xref, len(old), old)
     room = doc.get_new_xref()
     doc.update_object(room, "<<>>")
@@ -83,12 +85,41 @@ def test_content_defined_twice_in_one_revision(tmp_path):
     assert (flag.code, flag.details["old_value"]) == ("STRUCT_OTHER_PAGE_VERSION", OLD)
 
 
-def test_earlier_content_nothing_leads_to(tmp_path):
-    doc = _document(_lines(NEW))
+def _loose(old_lines, *pages) -> bytes:
+    """The shown pages, and the content of `old_lines` that nothing leads to."""
+    doc = _document(*pages)
     xref = doc.get_new_xref()
     doc.update_object(xref, "<<>>")
-    doc.update_stream(xref, _document(_lines())[0].read_contents())
-    data = doc.tobytes()
+    doc.update_stream(xref, _document(old_lines)[0].read_contents())
+    return doc.tobytes()
+
+
+def test_content_of_someone_else_is_not_an_earlier_version(tmp_path):
+    """The name differs: a hidden page, counted once, not proof of modification."""
+    page, other = (_lines() + [f"Attestation remise à {name} Matricule {n}"]
+                   for n, name in enumerate(["Camille Durand", "Sacha Morel"]))
+    for data in (_loose(other, page, page), _defined_twice(3, "Modele Etudes", "Exemple Conseil")):
+        [flag] = _codes(tmp_path, data)
+        assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", 1)
+
+
+def test_text_only_removed_is_not_another_value(tmp_path):
+    page = _lines()
+    for old in (page + ["Exemplaire de travail à relire avant envoi"], page[:4] + ["Projet"] + page[4:]):
+        for data in (_unlisted(old, shown=page), _loose(old, page), _attached(_pdf(old), "listed", page)):
+            assert _codes(tmp_path, data) == []
+
+
+def test_number_that_lost_its_first_digits_is_another_value(tmp_path):
+    """The amount 1 200,00 is two words: without the first one, it is another amount."""
+    page = [line.replace("1 200,00", "200,00") for line in _lines()]
+    [flag] = _codes(tmp_path, _unlisted(_lines(), shown=page))
+    assert flag.code == "STRUCT_OTHER_PAGE_VERSION"
+    assert (flag.details["old_value"], flag.details["new_value"]) == ("1 200,00", "200,00")
+
+
+def test_earlier_content_nothing_leads_to(tmp_path):
+    data = _loose(_lines(), _lines(NEW))
     assert [f.code for f in _codes(tmp_path, data)] == ["STRUCT_OTHER_PAGE_VERSION"]
     # A normal revision leaves contents behind too: the revision diff reads them.
     assert _codes(tmp_path, data, revised=True) == []
@@ -166,8 +197,8 @@ def test_unreadable_zip_entry_does_not_hide_the_others(tmp_path):
     assert flag.code == "STRUCT_ATTACHED_OTHER_VERSION"
 
 
-def _attached(data: bytes, how: str) -> bytes:
-    doc = _document(_lines(NEW))
+def _attached(data: bytes, how: str, shown=None) -> bytes:
+    doc = _document(shown or _lines(NEW))
     if how == "listed":
         doc.embfile_add("facture.pdf", data)
     elif how == "associated":
@@ -216,6 +247,13 @@ def test_long_run_of_digits_is_read_once(tmp_path):
 @pytest.mark.parametrize("data", [b"", b"%PDF-1.7 nothing", _pdf(_lines())[:900]])
 def test_broken_file_is_silent(tmp_path, data):
     assert _codes(tmp_path, data) == []
+
+
+def test_hidden_page_sentences(tmp_path):
+    text = "Conditions particulières acceptées par le client le jour de la commande"
+    [flag] = _codes(tmp_path, _unlisted([text]))
+    for templates in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR):
+        assert text in templates[flag.code](flag)
 
 
 def test_verdict_and_sentences(tmp_path):
