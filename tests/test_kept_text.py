@@ -63,9 +63,20 @@ def _property(name, value):
     return change
 
 
-def _xfa(fields, part="datasets", listed=True):
+def _apart(name, value):
     def change(doc, page):
-        data = _object(doc, "<<>>", f"<xfa:{part}><xfa:data>{fields}</xfa:data></xfa:{part}>".encode())
+        info = int(doc.xref_get_key(-1, "Info")[1].split()[0])
+        doc.xref_set_key(info, name, f"{_object(doc, fitz.get_pdf_str(value))} 0 R")
+    return change
+
+
+def _xmp(xml):
+    return lambda doc, page: doc.set_xml_metadata(XMP.format(xml))
+
+
+def _xfa(fields, part="datasets", listed=True, encoding="utf-8"):
+    def change(doc, page):
+        data = _object(doc, "<<>>", f"<xfa:{part}><xfa:data>{fields}</xfa:data></xfa:{part}>".encode(encoding))
         parts = f"[({part}) {data} 0 R]" if listed else f"{data} 0 R"
         doc.xref_set_key(doc.pdf_catalog(), "AcroForm", f"<</Fields[]/XFA {parts}>>")
     return change
@@ -84,18 +95,24 @@ def _earlier(title, current="Facture"):
     (_drawn(b"q % (Total 800,00) Tj\nQ"), "drawing", "Total 800,00"),
     (_drawn(b"%BT\r%[(Dup) -20 (ont)] TJ\r%ET"), "drawing", "Dupont"),
     (_drawn(b"% BT <00120034> Tj ET"), "drawing", ""),
+    (_drawn(b"% BT (400,00) Tj (00,00 EUR) Tj (69 003) Tj (42 400,00) Tj ET"), "drawing", "42 400,00"),
+    (_drawn(b"% BT (\\(12 000,00) Tj ET"), "drawing", "(12 000,00"),
     (_spoken("Client : Dupont, 21000 Dijon"), "screen reader text", "Client : Dupont, 21000 Dijon"),
     (_spoken("Total TTC : 1 400,00 EUR"), "screen reader text", "Total TTC : 1 400,00 EUR"),
     (_property("MontantTTC", "1200.00"), "property", "Montant TTC 1200.00"),
-    (_property("Net_a_payer", "1 200,00 EUR"), "property", "Net a payer 1 200,00 EUR"),
-    (lambda doc, page: doc.set_xml_metadata(XMP.format("<pdfx:MontantTTC>1200</pdfx:MontantTTC>")),
-     "property", "Montant TTC 1200"),
+    (_property("Net_a_payer", "1 300,00 EUR"), "property", "Net a payer 1 300,00 EUR"),
+    (_apart("MontantTTC", "1200.00"), "property", "Montant TTC 1200.00"),
+    (_xmp("<pdfx:MontantTTC>1200</pdfx:MontantTTC>"), "property", "Montant TTC 1200"),
+    (_xmp('<rdf:Description pdfx:MontantTTC="1200"/>'), "property", "Montant TTC 1200"),
+    (_xfa("<TotalTTC><![CDATA[1200.00]]></TotalTTC>"), "form data", "Total TTC 1200.00"),
+    (_xfa("<TotalTTC>1200.00</TotalTTC>", encoding="utf-16"), "form data", "Total TTC 1200.00"),
     (_xfa("<facture><total>780.00000000</total></facture>"), "form data", "total 780.00000000"),
     (_xfa("<NetAPayer>780.00</NetAPayer>", listed=False), "form data", "Net A Payer 780.00"),
     (_earlier("Facture FA-2026-0987 - Dupont"), "earlier title", "Facture FA-2026-0987 - Dupont"),
 ], ids=["comment", "comment after an instruction", "comment on several lines", "comment in glyph numbers",
+        "comment, digit removed", "comment, digit added",
         "screen reader, address", "screen reader, total", "property", "property with underscores",
-        "XMP property", "form data", "form data in one stream", "earlier title"])
+        "property in its own object", "XMP property", "XMP attribute", "CDATA", "UTF-16", "form data", "form data in one stream", "earlier title"])
 def test_other_text_is_found(tmp_path, change, place, text):
     assert _found(_file(tmp_path, change)) == [(place, text)]
 
@@ -104,12 +121,14 @@ def test_other_text_is_found(tmp_path, change, place, text):
     None,
     _drawn(b"% made by hand, see Tj in the PDF reference"),
     _drawn(b"% BT (Horizon Conseil) Tj ET"),
+    _drawn(b"% BT (Prix : 2 400,00 \x80) Tj ET\nBT /helv 9 Tf (Prix : 2 400,00 \x80) Tj ET"),
     _drawn(b"BT /helv 1 Tf (Remise 10 % \\(promo\\) Tj) Tj ET"),
     _drawn(b"q BI /W 2 /H 2 /BPC 8 /CS /G ID % (Total 800,00) Tj EI Q"),
     _spoken("Client : Horizon Conseil SARL, 69003 Lyon"),
     _spoken("Total TTC : 2400.00"),
     _spoken("NOVALIS depuis 1987", "/K 0"),
     _property("MontantTTC", "2400.00"),
+    _property("NetAPayer", "1200.00"),
     _property("MontantTTC", "0.00"),
     _property("MontantTTC", "a calculer"),
     _property("MontantHT", "1999.00"),
@@ -117,16 +136,39 @@ def test_other_text_is_found(tmp_path, change, place, text):
     _property("Version", "1200.00"),
     _xfa("<total>2400.00000000</total><ligne>77.00</ligne>"),
     _xfa("<total>780.00</total>", part="template"),
+    _xfa("<ligne><total>780.00</total></ligne><ligne><total>420.00</total></ligne>"),
+    _property("Total", "37"),
     _earlier("Facture FA-2026-1042"),
     _earlier("Microsoft Word - modele 2024.docx"),
     _earlier("Facture FA-2026-0987", current="Facture FA-2026-0987 bis"),
-], ids=["nothing kept", "remark", "comment that repeats the page", "percent in a text", "percent in an image",
-        "same address", "same total", "outlined logo", "property, same total", "property, zero",
+], ids=["nothing kept", "remark", "comment that repeats the page", "comment with a euro sign", "percent in a text", "percent in an image",
+        "same address", "same total", "outlined logo", "property, same total", "property, what is left to pay", "property, zero",
         "property, no number", "property, net", "property, bare total that is the net", "property, no total",
-        "form data, same total", "form template", "title, same number", "title, no number",
+        "form data, same total", "form template", "form data, line totals", "property, number of articles", "title, same number", "title, no number",
         "title still in use"])
 def test_silent(tmp_path, change):
     assert _found(_file(tmp_path, change)) == []
+
+
+DEPOSIT = LINES[:4] + ["Acompte verse : 1 200,00 EUR", "Net a payer : 1 200,00 EUR"]
+
+
+@pytest.mark.parametrize("lines, value", [
+    (DEPOSIT + ["Total HT", "TVA", "TTC", "2 000,00", "400,00", "2 400,00"], "2400.00"),
+    (DEPOSIT + ["TTC : 2 400,00 EUR"], "2400.00"),
+    (DEPOSIT + ["Total TTC : 2 400 EUR"], "2400.00"),
+    (LINES[:4] + ["Total TTC : 1'200.50 CHF"], "1200.50"),
+    (LINES[:4] + ["Total TTC : -1 200,50 EUR"], "1200.5"),
+    (LINES[:4] + ["Total TTC : 1.200,50 EUR"], "1,200.50"),
+], ids=["deposit, table", "deposit, TTC alone", "deposit, no cents", "Swiss amount", "credit note", "German amount"])
+def test_total_printed_another_way(tmp_path, lines, value):
+    assert _found(_file(tmp_path, _property("MontantTTC", value), lines)) == []
+
+
+def test_scan_date_is_not_an_invoice_number(tmp_path):
+    lines = ["Facture N° 20261042"] + LINES[2:]
+    assert _found(_file(tmp_path, _earlier("Scan 20261015"), lines)) == []
+    assert _found(_file(tmp_path, _earlier("Facture 20260987"), lines)) == [("earlier title", "Facture 20260987")]
 
 
 def test_page_without_a_total_says_nothing(tmp_path):
@@ -141,10 +183,14 @@ def test_scan_says_nothing(tmp_path):
 @pytest.mark.parametrize("change", [
     _drawn(b"%" * 2_000_000 + b"T"),
     _drawn(b"% (" * 300_000 + b"Tj"),
+    _drawn(b"%T" + b"\n" * 2_000_000),
+    _drawn(b"%" + b"(a)" * 300_000 + b"T"),
+    _xfa("<total>2400.00</total>" * 200_000),
+    _xfa("".join(f"<TotalTTC{n}>2400.00</TotalTTC{n}>" for n in range(100_000))),
     _xfa("<a" * 500_000),
     _xfa("<total>1" * 200_000),
     _earlier("<dc:title>" * 100_000),
-], ids=["percents", "open texts", "open tags", "open totals", "open titles"])
+], ids=["percents", "open texts", "empty lines", "texts never drawn", "same total", "many totals", "open tags", "open totals", "open titles"])
 def test_hostile_files_do_not_block(tmp_path, change):
     path = _file(tmp_path, change)
     start = time.perf_counter()
