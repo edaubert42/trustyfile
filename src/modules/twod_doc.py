@@ -2106,7 +2106,7 @@ def verify_2d_doc_against_pdf(
     # plausible by checking against the signed tax amount (4V).
     #
     # Example fraud: Someone shows "revenu = 10,000€" to qualify for social aid,
-    # but the signed tax (7,530€) proves their real income is ~45,000€.
+    # but the signed tax (6,215€) proves their real income is ~43,500€.
 
     tax_amount_str = twod_doc.get_field("4V")
     parts_str = twod_doc.get_field("43")
