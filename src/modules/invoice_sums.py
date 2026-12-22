@@ -312,7 +312,7 @@ def _vat_rate(rows: list[Row]) -> float | None:
 
     Printed on a VAT row, or on the lines under a VAT column: the percentages of the
     lines are otherwise a discount or the progress of the work. Any other one next to
-    an amount may be a second rate, or a payment term: we do not choose.
+    an amount or to the word VAT may be a second rate, or a payment term: we do not choose.
     """
     # Above the lines: a VAT summary under the totals has titles too.
     first_line = next((i for i, row in enumerate(rows) if row.kind == "line"), 0)
@@ -321,10 +321,10 @@ def _vat_rate(rows: list[Row]) -> float | None:
     rates: set[float] = set()
     others: set[float] = set()
     for row in rows:
-        if (row.kind == "vat" or re.search(r"\b(?:tva|vat)\b", row.text)
-                or row.kind == "line" and column and all(0 < rate <= MAX_VAT_RATE for rate in row.rates)):
+        if row.kind == "vat" or (
+                row.kind == "line" and column and all(0 < rate <= MAX_VAT_RATE for rate in row.rates)):
             rates.update(row.rates)
-        elif row.kind and not _NOTICE.search(row.text):
+        elif (row.kind or re.search(r"\b(?:tva|vat)\b", row.text)) and not _NOTICE.search(row.text):
             others.update(row.rates)
     return rates.pop() if len(rates) == 1 and others <= rates else None
 
