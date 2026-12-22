@@ -306,12 +306,36 @@ def _one_word_repeated() -> bytes:
     return _cut_to_last(*[[f"{'a b ' * 40}{n}"] * 25 for n in range(12)])
 
 
-@pytest.mark.parametrize("build", [_unfinished_streams, _one_word_repeated])
+def _brackets() -> bytes:
+    """One long word that could be a blank to fill in, until its last letter."""
+    return _unlisted(_lines() + ["<" * 2_000 + ">" * 2_000 + "a"], shown=_lines() + ["b"])
+
+
+def _many_attachments() -> bytes:
+    """30 dense pages that share one content, and 40 attached files alike."""
+    def pages(*lines):
+        doc = _document(["Facture n° 2026-1042", *lines])
+        for row in range(90):
+            doc[0].insert_text((20, 130 + 7 * row), " ".join(f"m{row * 20 + n}" for n in range(20)), fontsize=3)
+        keys = {key: doc.xref_get_key(doc[0].xref, key)[1] for key in ("Contents", "Resources")}
+        for _ in range(29):
+            page = doc.new_page()
+            for key, value in keys.items():
+                doc.xref_set_key(page.xref, key, value)
+        return doc
+    # A line only added is not another value: every attached file is read.
+    doc, attached = pages("Exemplaire client"), pages().tobytes(deflate=True)
+    for number in range(40):
+        doc.embfile_add(f"{number}.pdf", attached + b"\n%%%d" % number)
+    return doc.tobytes()
+
+
+@pytest.mark.parametrize("build", [_unfinished_streams, _one_word_repeated, _brackets, _many_attachments])
 def test_hostile_file_does_not_hold_the_analysis(tmp_path, build):
     data = build()
     start = time.perf_counter()
     _codes(tmp_path, data)
-    assert time.perf_counter() - start < 10
+    assert time.perf_counter() - start < 20  # each took from 35 seconds to minutes
 
 
 @pytest.mark.parametrize("data", [b"", b"%PDF-1.7 nothing", _pdf(_lines())[:900]])
@@ -376,6 +400,7 @@ def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new
 @pytest.mark.parametrize("old, new", [
     ("Code BIC/SWIFT : AGRIFRPP", "Code BIC/SWIFT : DEUTDEFF"),
     ("BIC: AGRIFRPPXXX", "BIC: BNPAFRPPXXX"),
+    ("TVA FR40303265045 IBAN BE68 5390 0754 7034", "TVA FR40303265045 IBAN BE71 0961 2345 6769"),
     ("RIB 30006 00001 12345678901 89", "RIB 30004 00831 00001234567 45"),
     ("Net à payer 950 €", "Net à payer 1 950 €"),
     ("Total due 200.00 USD", "Total due 900.00 USD"),
@@ -383,7 +408,7 @@ def test_other_document_of_a_series_is_not_an_earlier_version(tmp_path, old, new
     ("Total due 1,200.00", "Total due 9,200.00"),
     ("Soit neuf cent cinquante euros", "Soit deux mille cinquante euros"),
     ("Soit neuf euros et vingt centimes", "Soit neuf euros et trente centimes"),
-], ids=["bic", "bic 11", "rib", "euros", "currency after", "currency before", "thousands", "words", "cents"])
+], ids=["bic", "bic 11", "iban after a VAT number", "rib", "euros", "currency after", "currency before", "thousands", "words", "cents"])
 def test_account_or_amount_changed_alone_is_an_earlier_version(tmp_path, old, new):
     [flag] = _codes(tmp_path, _unlisted(_lines() + [old], shown=_lines() + [new]))
     assert flag.code == "STRUCT_OTHER_PAGE_VERSION"

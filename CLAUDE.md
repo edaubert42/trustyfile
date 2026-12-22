@@ -186,6 +186,7 @@ trustyfile/
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── other_version.py  # Another version of the page, still in the file (old page, attached original)
 │   │   ├── page_compare.py   # Two versions of one page: what differs, same document or not (other_version)
+│   │   ├── pdf_objects.py    # Shared helper: the objects of a PDF and what leads to them
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save

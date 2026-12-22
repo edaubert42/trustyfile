@@ -40,10 +40,11 @@ _PAYMENT_RE = re.compile(
     rf"|(?<![\w.,/-])(?:{_NUMBER},\d{{2}}|\d{{1,3}}(?:[ ,]\d{{3}}){{1,4}}\.\d{{2}})(?![\w/-]|[.,]\d)"
     rf"|(?<!\d )(?<![\w])(?:[€$£]|(?:EUR|USD|GBP|CHF)\b) ?{_NUMBER}(?:[.,]\d{{2}})?(?![\w/-]|[.,]\d)"
     rf"|\b(?>(?i:{NUMBER_WORDS})\b)(?= +(?:d')?(?:euros?|centimes?)\b)")
-# The country gives the length: the pattern alone runs into the next word.
-_IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: *[A-Z0-9]){11,30}")
+# The country gives the length: the pattern alone runs into the next word. Looked for
+# from every word: a VAT number starts like an IBAN, and would hide the one after it.
+_IBAN_RE = re.compile(r"\b(?=([A-Z]{2}\d{2}(?: *[A-Z0-9]){11,30}))")
 # A model still to be filled in: "________", "{{client}}", "[NOM]".
-_BLANK_RE = re.compile(r"[\W_]*|\W*[\[{<].*[\]}>]\W*")
+_BLANK_RE = re.compile(r"[\W_]*|[^\w\[{<]*[\[{<].*[\]}>][^\w\]}>]*")
 
 
 def _close(word: tuple, after: tuple) -> bool:
@@ -112,8 +113,8 @@ def _iban_spans(text: str) -> list[tuple[int, int]]:
     """
     found = []
     for match in _IBAN_RE.finditer(text):
-        places = [place for place in range(*match.span()) if text[place] != " "]
-        length = IBAN_LENGTHS.get(match[0][:2], len(places) + 1)
+        places = [place for place in range(*match.span(1)) if text[place] != " "]
+        length = IBAN_LENGTHS.get(match[1][:2], len(places) + 1)
         if length <= len(places):
             end = places[length - 1] + 1
             if not text[end:end + 1].isalnum():
