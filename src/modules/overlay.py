@@ -12,11 +12,14 @@ import logging
 import re
 import statistics
 import struct
+from bisect import bisect_left, bisect_right
+
 import fitz
 
 from src.models import Flag, ModuleResult
-from src.modules.iban import iban_at
+from src.modules.iban import iban_spans
 from src.modules.outlined_total import find_outlined_totals
+from src.modules.payment_qr import MONTH
 from src.modules.structure import find_eof_positions
 from src.modules.span_conflict import (
     HORIZONTAL_TOL_DEG, SIZE_MATCH_FRAC, is_interactive_editor,
@@ -581,15 +584,20 @@ ROW_Y_TOL = 3.0  # pt; how far apart two words' vertical centres may be and stil
 MIN_STABLE_ROWS = 3
 MIN_STABLE_FRACTION = 0.75
 
-# A bare number fragment ("1", "200,00", "1.250"). French amounts are split
-# into several words by the thousands space ("1 200,00" -> "1", "200,00"), so
-# when only "1" changed we widen the reported change over the neighbouring
-# fragments to show "1 200,00 -> 4 200,00" instead of "1 -> 4".
+# A bare number fragment ("1", "200", "1.250"). A long number is printed in
+# groups ("123 456 789"), so when only one group changed we widen the reported
+# change over its neighbours, to show the whole number.
 _NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+")
 
-# A date-shaped run ("14/03/1992", "14/03/ 1998", "2026-10-14"): used to keep
-# dates out of the money-delta computation in _revision_value_flag.
-_DATE_RE = re.compile(r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}|\d{4}-\d{2}-\d{2}")
+# A full date ("14/03/1992", "14/03/ 1998", "2026-10-14", "14 mars 2026") or an
+# amount, with cents or in euros ("1 200,00", "-1,200.00", "850 EUR"). Not a piece
+# of a longer number: a phone number "01.23.45.67.89" holds neither.
+_DATE_OR_AMOUNT_RE = re.compile(
+    r"(?<![\d.,/-])(?P<date>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}|\d{4}-\d{2}-\d{2}"
+    rf"|\d{{1,2}}(?:er|st|nd|rd|th)?\s(?:of\s)?{MONTH},?\s(?:19|20)\d\d"
+    rf"|\b{MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,?\s(?:19|20)\d\d)(?![.,/-]?\d)"
+    r"|(?<![\d.,])(?P<amount>[-−]?(?:\d{1,3}(?:[\s.,]\d{3}){1,4}|\d+)"
+    r"(?:[.,]\d{2}(?![.,]?\d)|(?=\s?(?:€|EUR\b|euros?\b))))", re.I)
 
 # Currency words are allowed inside a "value" change ("200,00 EUR").
 CURRENCY_WORDS = frozenset({"eur", "euro", "euros", "usd", "gbp", "chf"})
@@ -624,34 +632,27 @@ def _is_value_bearing(text: str) -> bool:
     return bool(text) and bool(_VALUE_BEARING_RE.search(text))
 
 
-def _split_accounts(text: str) -> tuple[set[str], str]:
-    """The IBANs of a text, and the text without them.
+def _value_spans(text: str) -> list[tuple[int, int, str]]:
+    """(start, end, kind) of each IBAN, full date and amount, in order.
 
     Example:
-        >>> _split_accounts("IBAN:NL91 ABNA 0417 1643 00 Dupont")
-        ({'NL91ABNA0417164300'}, 'Dupont')
+        >>> _value_spans("Total:1 200,00 EUR le 14/10/2026")
+        [(6, 14, '<amount>'), (22, 32, '<date>')]
     """
-    words, accounts, others, i = text.split(), set(), [], 0
-    while i < len(words):
-        found = iban_at(words, i)
-        if found:
-            accounts.add(found[0])
-            i = found[1]
-        else:
-            others.append(words[i])
-            i += 1
-    return accounts, " ".join(others)
+    spans = [(start, end, "<iban>") for start, end in iban_spans(text)]
+    for start, end, _ in spans:
+        text = text[:start] + "x" * (end - start) + text[end:]    # its digits are no amount
+    spans += [(*m.span(), f"<{m.lastgroup}>") for m in _DATE_OR_AMOUNT_RE.finditer(text)]
+    return sorted(spans)
 
 
 def _is_value_change(old_text: str, new_text: str) -> bool:
     """True when BOTH sides of a change are values (amount, date, id), not prose.
 
-    An IBAN replaced by another is one, whatever else changed next to it (BIC,
-    holder). Otherwise both sides must carry a digit, and neither may contain a
-    real word (3+ letters, currency words and IBANs excepted). That
-    keeps an address rewrite ("11 allée des Peupliers" -> "27 boulevard du
-    Port Royal") on the TEXT path: it contains digits, but it is not "a value
-    that changed".
+    Both sides must carry a digit, and neither may contain a real word (3+
+    letters) outside an IBAN or a date, currency words excepted. That keeps an
+    address rewrite ("11 allée des Peupliers" -> "27 boulevard du Port Royal")
+    on the TEXT path: it contains digits, but it is not "a value that changed".
 
     Examples:
         >>> _is_value_change("1 200,00", "4 200,00")
@@ -665,14 +666,12 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
         >>> _is_value_change("Alice", "Bernard")              # no digit at all
         False
     """
-    old_accounts, old_rest = _split_accounts(old_text)
-    new_accounts, new_rest = _split_accounts(new_text)
-    if old_accounts - new_accounts and new_accounts - old_accounts:
-        return True
-    for text, rest in ((old_text, old_rest), (new_text, new_rest)):
+    for text in (old_text, new_text):
         if not _is_value_bearing(text):
             return False
-        for word in re.findall(r"[^\W\d_]{3,}", rest):          # runs of 3+ letters
+        for start, end, _ in reversed(_value_spans(text)):
+            text = text[:start] + " " + text[end:]
+        for word in re.findall(r"[^\W\d_]{3,}", text):     # runs of 3+ letters
             if word.casefold() not in CURRENCY_WORDS:
                 return False
     return True
@@ -712,25 +711,40 @@ def visual_rows(words: list[tuple]) -> list[dict]:
     return [r for r in rows if any(r["toks"])]
 
 
-def _join_ibans(row: dict) -> dict:
-    """The row with the words of each printed IBAN joined into one word.
+def _split_values(row: dict) -> dict:
+    """The row with each IBAN, date and amount (_value_spans) as one word of its own.
 
-    An IBAN is one value: compared group by group, two accounts of the same bank
-    ("GB29 NWBK ...") would differ twice.
+    So a value is compared with a value: neither the label or the BIC printed
+    against it nor the word that changed next to it can hide or fake a change.
+
+    Returns:
+        The row, plus "printed": the text and the left edge, to the point, of
+        its words as they were. Each word is now (x0, y0, x1, y1, text with the
+        space after it, "printed" of the words it comes from, kind of value or
+        None).
 
     Example:
-        toks ["iban", "fr76", "3000", ..., "189"] -> ["iban", "fr763000...189"]
+        words "IBAN:FR76" "3000" ... "189" -> toks ["iban:", "fr763000...189"],
+        the second one of kind "<iban>"
     """
-    words, toks = [], []
-    i = 0
-    while i < len(row["toks"]):
-        found = iban_at(row["toks"], i)
-        end = found[1] if found else i + 1
-        group = row["words"][i:end]
-        words.append((*_words_bbox(group, group), _words_text(group)))
-        toks.append("".join(row["toks"][i:end]))
-        i = end
-    return {"cy": row["cy"], "words": words, "toks": toks}
+    text = " ".join(w[4] for w in row["words"])
+    starts = [0, *itertools.accumulate(len(w[4]) + 1 for w in row["words"][:-1])]
+    pieces, done = [], 0
+    for start, end, kind in [*_value_spans(text), (len(text), len(text), None)]:
+        pieces += [(done + m.start(), done + m.end(), None)
+                   for m in re.finditer(r"[^ ]+ ?", text[done:start])]
+        done = end + text.startswith(" ", end)
+        if kind:
+            pieces.append((start, done, kind))
+
+    places = [(norm(w[4]), round(w[0])) for w in row["words"]]
+    words = []
+    for start, end, kind in pieces:
+        source = slice(bisect_right(starts, start) - 1, bisect_left(starts, end))
+        words.append((*_words_bbox(row["words"][source], []), text[start:end],
+                      set(places[source]), kind))
+    return {"cy": row["cy"], "words": words, "toks": [norm(w[4]) for w in words],
+            "printed": set(places)}
 
 
 def _closest_row(row: dict, candidates: list[dict]) -> dict | None:
@@ -775,16 +789,15 @@ def _replaced_pairs(old_block: list[dict], new_block: list[dict],
 
     Example:
         old ["200,00", "1 200,00"], new ["9 200,00"] -> [("1 200,00", "9 200,00")]
-        ("200,00" is still inside "9 200,00": that pair reports nothing)
+        (a retyped amount most often keeps its length)
     """
     def reports_a_value(pair: tuple[dict, dict]) -> bool:
-        return any(_is_value_change(old_text, new_text)
-                   for old_text, new_text, _ in _row_changes(*pair, old_rows, new_rows))
+        return bool(_values_of_moved_row(_row_changes(*pair, old_rows, new_rows)))
 
-    def likeness(pair: tuple[dict, dict]) -> float:
-        old, new = pair
-        return difflib.SequenceMatcher(a="".join(old["toks"]), b="".join(new["toks"]),
-                                       autojunk=False).ratio()
+    def likeness(pair: tuple[dict, dict]) -> tuple[bool, float]:
+        old, new = ("".join(row["toks"]) for row in pair)
+        return (len(old) == len(new),
+                difflib.SequenceMatcher(a=old, b=new, autojunk=False).ratio())
 
     in_order = list(zip(old_block, new_block))
     if len(old_block) == len(new_block) and all(map(reports_a_value, in_order)):
@@ -837,25 +850,44 @@ def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
     Returns:
         A list of (old_words, new_words) pairs — the slices that differ,
         widened over adjacent number fragments (see _NUMBER_FRAGMENT_RE).
+        A value (_split_values) that is gone is paired with the new value of
+        its kind at the same place, apart from the text around it.
 
     Example:
-        old ["total", "ttc", "1", "200,00", "eur"]
-        new ["total", "ttc", "4", "200,00", "eur"]
-        -> one segment: (["1", "200,00"], ["4", "200,00"])
+        old ["siret", "123", "456", "789"], new ["siret", "987", "456", "789"]
+        -> one segment: (["123", "456", "789"], ["987", "456", "789"])
     """
-    a, b = old_row["toks"], new_row["toks"]
+    old_kinds, new_kinds = ([w[6] for w in row["words"]] for row in (old_row, new_row))
+
+    def aligned_on(row: dict, kinds: list, other: dict, other_kinds: list) -> list[str]:
+        """The words, with its kind in place of each value to compare by its place.
+
+        All of them when both rows have as many ("du 01/01/2025 au 31/12/2025"),
+        else those the other row does not have.
+        """
+        as_many = {kind for kind in set(kinds) if kinds.count(kind) == other_kinds.count(kind)}
+        other_toks = set(other["toks"])
+        return [kind if kind and (kind in as_many or tok not in other_toks) else tok
+                for tok, kind in zip(row["toks"], kinds)]
+
+    a = aligned_on(old_row, old_kinds, new_row, new_kinds)
+    b = aligned_on(new_row, new_kinds, old_row, old_kinds)
+    fragments = [not kind and _NUMBER_FRAGMENT_RE.fullmatch(tok)
+                 for tok, kind in zip(old_row["toks"], old_kinds)]
     matcher = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
     segments = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            segments += [(old_row["words"][i:i + 1], new_row["words"][j:j + 1])
+                         for i, j in zip(range(i1, i2), range(j1, j2))
+                         if old_row["toks"][i] != new_row["toks"][j]]
         if tag not in ("replace", "delete"):
             continue
         # Widen left, then right, while the neighbour is the SAME number
-        # fragment on both sides ("1" | "200,00" stays together as an amount).
-        while (i1 > 0 and j1 > 0 and a[i1 - 1] == b[j1 - 1]
-               and _NUMBER_FRAGMENT_RE.fullmatch(a[i1 - 1])):
+        # fragment on both sides ("123" | "456" stays together as a number).
+        while i1 > 0 and j1 > 0 and a[i1 - 1] == b[j1 - 1] and fragments[i1 - 1]:
             i1, j1 = i1 - 1, j1 - 1
-        while (i2 < len(a) and j2 < len(b) and a[i2] == b[j2]
-               and _NUMBER_FRAGMENT_RE.fullmatch(a[i2])):
+        while i2 < len(a) and j2 < len(b) and a[i2] == b[j2] and fragments[i2]:
             i2, j2 = i2 + 1, j2 + 1
         segments.append((old_row["words"][i1:i2], new_row["words"][j1:j2]))
     return segments
@@ -898,25 +930,57 @@ def _survives_elsewhere(old_words: list[tuple], old_rows: list[dict],
     return _count_runs(toks, new_rows) >= _count_runs(toks, old_rows)
 
 
-def _row_changes(old_row: dict, new_row: dict, old_rows: list[dict],
-                 new_rows: list[dict]) -> list[tuple[str, str, tuple]]:
-    """(old text, new text, bbox) of each text of a row that was replaced or removed.
+def _written_over(word: tuple, new_row: dict) -> bool:
+    """True if a word of _split_values is still printed at its place, text added in it.
 
-    Left out: placeholders ("0,00", "XXX": a template filled in, not tampering)
-    and text that only moved to another row (_survives_elsewhere).
+    A "PAYE" stamp over "1 200,00" gives the words "1", "PAYE", "200,00": the
+    amount is no longer read as one, but nothing was replaced. Text over text is
+    Signal 3's. A digit added in front ("200,00" -> "9 200,00") is a new value.
+    """
+    def in_place(printed: set[tuple[str, int]]) -> bool:
+        return all(any((text, x + shift) in printed for shift in (-1, 0, 1)) for text, x in word[5])
+
+    return in_place(new_row["printed"]) and not any(
+        in_place(printed) for *_, printed, kind in new_row["words"] if kind)
+
+
+def _row_changes(old_row: dict, new_row: dict, old_rows: list[dict],
+                 new_rows: list[dict]) -> list[tuple[str, str, tuple, bool]]:
+    """(old text, new text, bbox, value) of each text of a row that was replaced or removed.
+
+    The last item tells if the old text holds an IBAN, a date or an amount.
+    Left out: placeholders ("0,00", "XXX": a template filled in, not tampering),
+    text that only moved to another row (_survives_elsewhere) or that is still
+    there under a stamp (_written_over).
     """
     changes = []
     for old_ws, new_ws in _changed_segments(old_row, new_row):
         old_text = _words_text(old_ws)
         if is_placeholder(old_text) or _survives_elsewhere(old_ws, old_rows, new_rows):
             continue
-        changes.append((old_text, _words_text(new_ws), _words_bbox(new_ws, old_ws)))
+        if all(_written_over(word, new_row) for word in old_ws):
+            continue
+        changes.append((old_text, _words_text(new_ws), _words_bbox(new_ws, old_ws),
+                        any(kind for *_, kind in old_ws)))
     return changes
 
 
+def _values_of_moved_row(changes: list[tuple]) -> list[tuple]:
+    """The changes of one row (_row_changes) that replace a value, on a page that moved.
+
+    A bare number next to a word that changed too is part of a reworded text:
+    "12 rue de la Paix" -> "14 rue de la Gare". An IBAN, a date or an amount
+    never is.
+    """
+    values = [change for change in changes if _is_value_change(*change[:2])]
+    if len(values) == len(changes):
+        return values
+    return [change for change in values if change[3]]
+
+
 def _words_text(words: list[tuple]) -> str:
-    """Join words back into display text: ["1", "200,00"] -> "1 200,00"."""
-    return " ".join(w[4] for w in words).strip()
+    """Join the words of _split_values back into display text: ["1 ", "200"] -> "1 200"."""
+    return "".join(w[4] for w in words).strip()
 
 
 def _words_bbox(words: list[tuple], fallback: list[tuple]) -> tuple:
@@ -943,7 +1007,7 @@ def _revision_value_flag(old_text: str, new_text: str, page_num: int, confirmed:
     # money_value() reads the DAY of a date as an amount ("14/03/1992" -> 19.0),
     # which turned a birth-year change into "a change of +0.00". A date has no
     # money delta, so we skip it there. Nor has an account number.
-    if any(_DATE_RE.search(text) or _split_accounts(text)[0] for text in (old_text, new_text)):
+    if any(kind != "<amount>" for text in (old_text, new_text) for *_, kind in _value_spans(text)):
         old_v = new_v = None
     details = {"page": page_num, "old_value": old_text.strip(), "new_value": new_text.strip(),
               "bbox": tuple(nw[:4])}
@@ -1012,8 +1076,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     """Diff one page between two revisions, row by row, and emit Signal-4 flags.
 
     Steps:
-      1. Group both revisions' words into visual rows (visual_rows), each IBAN
-         as one word (_join_ibans).
+      1. Group both revisions' words into visual rows (visual_rows), each IBAN,
+         date and amount as one word of its own (_split_values).
       2. Pair each old row with the new row at the same height
          (_rows_by_height). Identical token lists -> a STABLE row.
       3. Reflow guard: if fewer than MIN_STABLE_ROWS / MIN_STABLE_FRACTION of
@@ -1024,17 +1088,17 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
       5. Value changes (amount, date) -> one critical flag each
          (_revision_value_flag, HARD with C2). Everything else -> one SOFT
          OVERLAY_REVISION_TEXT_CHANGED for the page.
-      6. No value change reported: do 3-5 again with the rows paired by their order
-         (_rows_by_order), for a revision that also moved the page or its last
-         lines. Only value changes count there: an issuer that lays its page
-         out again may also reword a label.
+      6. Do 3-5 again with the rows paired by their order (_rows_by_order), for a
+         revision that also moved the page or its last lines. Only the changes of
+         values not reported yet count there: an issuer that lays its page out
+         again may also reword a label.
 
     Example (corpus `redact_retype_incr`): 14 rows, 13 stable, row
     "Total TTC : 1 200,00 EUR" -> "Total TTC : 4 200,00 EUR" yields
     OVERLAY_REVISION_VALUE_CHANGED "1 200,00" -> "4 200,00" (delta +3,000.00).
     """
-    old_rows = [_join_ibans(r) for r in visual_rows(old_page.get_text("words"))]
-    new_rows = [_join_ibans(r) for r in visual_rows(new_page.get_text("words"))]
+    old_rows = [_split_values(r) for r in visual_rows(old_page.get_text("words"))]
+    new_rows = [_split_values(r) for r in visual_rows(new_page.get_text("words"))]
 
     flags: list[Flag] = []
     text_changes: list[dict] = []
@@ -1042,15 +1106,18 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
         stable, differing = pair_rows(old_rows, new_rows)
         if not _same_layout(stable, old_rows):
             continue                      # reflowed page: a row diff would be noise
+        reported = {flag.details["old_value"] for flag in flags}
         for old_row, new_row in differing:
-            for old_text, new_text, bbox in _row_changes(old_row, new_row, old_rows, new_rows):
+            changes = _row_changes(old_row, new_row, old_rows, new_rows)
+            if pair_rows is _rows_by_order:
+                changes = [change for change in _values_of_moved_row(changes)
+                           if change[0] not in reported]
+            for old_text, new_text, bbox, _ in changes:
                 if _is_value_change(old_text, new_text):
                     flags.append(_revision_value_flag(
                         old_text, new_text, page_num, confirmed, bbox))
-                elif pair_rows is _rows_by_height:
+                else:
                     text_changes.append({"old": old_text, "new": new_text, "bbox": bbox})
-        if flags:
-            break                         # a text change alone does not stop here
     if text_changes:
         flags.append(_revision_text_flag(text_changes, page_num))
     return flags
