@@ -45,6 +45,7 @@ from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
 from src.modules.form_fields import check_form_fields
 from src.modules.signature_claim import check_signature_claim
+from src.modules.signature_removed import check_removed_signature
 
 logger = logging.getLogger(__name__)
 
@@ -2659,7 +2660,10 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
         page_text = "\n".join(pdf_data.text_by_page)
         sig_info = verify_signature(pdf_data.file_path, page_text)
         has_trusted_signature = sig_info["is_trusted"]
-        all_flags.extend(check_signature(sig_info))
+        # An emptied signature is not "a signature that could not be read", which
+        # would count as a signed document in the score.
+        removed = [] if sig_info["count"] else check_removed_signature(pdf_data.file_path)
+        all_flags.extend(removed or check_signature(sig_info))
         claim = check_signature_claim(pdf_data.text_by_page)
         # An empty signature field is not a signature either.
         if claim and not sig_info["count"] and not _has_signature_value(pdf_data.file_path):

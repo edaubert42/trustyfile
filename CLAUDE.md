@@ -179,11 +179,12 @@ trustyfile/
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields,
-│   │   │                     # signature_claim)
+│   │   │                     # signature_claim, signature_removed)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
+│   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── images.py         # Module F
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
@@ -283,6 +284,7 @@ were specified below but never built — see Analysis Modules.
 - Compare what a form field shows with what it stores (`form_fields.py`)
 - "Signed electronically (eIDAS, PAdES)" on the page, no signature in the file
   (`signature_claim.py`)
+- A signature removed or emptied: what it leaves in the file (`signature_removed.py`)
 
 ### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
 - Extract all images from PDF

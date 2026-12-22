@@ -10,6 +10,7 @@ signer on the page) without any real document.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from cryptography.x509.oid import NameOID
 
 from src.modules import pades
 from src.modules.pades import company_identifiers, signer_on_page, verify_signatures
+from src.modules.signature_removed import check_removed_signature
 from src.modules.structure import check_signature
 
 # Fictitious issuer: the textbook SIREN of the demo invoice. FR VAT key 44.
@@ -190,6 +192,24 @@ def test_signed_bytes_changed_is_a_modification(pki, signed, tmp_path):
 
     [check] = verify_signatures(str(forged), roots=pki["roots"])
     assert not check.intact and check.modified_after
+
+
+def test_signature_emptied_or_removed(signed, tmp_path):
+    """signature_removed.py on a file really signed."""
+    assert check_removed_signature(str(signed)) == []
+
+    raw = signed.read_bytes()
+    value = re.search(rb"/Contents\s*<([0-9A-Fa-f]{200,})>", raw)[1]
+    emptied = tmp_path / "emptied.pdf"
+    emptied.write_bytes(raw.replace(value, b"0" * len(value)))
+    removed = tmp_path / "removed.pdf"
+    with fitz.open(signed) as doc:
+        doc.xref_set_key(doc.pdf_catalog(), "AcroForm", "<</Fields[]/SigFlags 3>>")
+        doc.xref_set_key(doc[0].xref, "Annots", "null")
+        doc.save(removed, garbage=1)
+    for path, trace in ((emptied, "emptied"), (removed, "form")):
+        [flag] = check_removed_signature(str(path))
+        assert (flag.code, flag.details["trace"]) == ("STRUCT_SIGNATURE_REMOVED", trace)
 
 
 def test_unsigned_and_unreadable_files(tmp_path):

@@ -263,6 +263,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     # (NOT_TRUSTED, UNVERIFIABLE, INVALID) surface as bullets like any finding.
     "STRUCT_SIGNATURE_ISSUER_VERIFIED": "signature",  # hard genuine-direction; bullets skip it
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING": "tampering",
+    "STRUCT_SIGNATURE_REMOVED": "tampering",
     "STRUCT_SIGNATURE_TRUSTED": "signature",
     "STRUCT_SIGNATURE_TRUSTED_EXPIRED": "signature",
     "STRUCT_SIGNATURE_UNVERIFIED": "signature",
@@ -1108,6 +1109,12 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "The document was changed after it was signed: its digital signature "
         "no longer covers what the page shows."
     ),
+    "STRUCT_SIGNATURE_REMOVED": lambda f: (
+        "The document was signed, and its signature has been emptied: it no longer protects anything."
+        if (f.details or {}).get("trace") == "emptied"
+        else "The document was signed, and its signature has been removed: the file still holds "
+             "traces of it (some tools that compress or merge PDFs also lose it)."
+    ),
     "STRUCT_CLAIMED_SIG_MISSING": lambda f: (
         "The page says it holds a certified electronic signature, but the file has none "
         "(a signed document printed again to PDF also loses it)."
@@ -1874,6 +1881,12 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING": lambda f: (
         "Le document a été modifié après avoir été signé : sa signature "
         "numérique ne couvre plus ce que la page affiche."
+    ),
+    "STRUCT_SIGNATURE_REMOVED": lambda f: (
+        "Le document a été signé, puis sa signature a été vidée : elle ne protège plus rien."
+        if (f.details or {}).get("trace") == "emptied"
+        else "Le document a été signé, puis sa signature a été retirée : le fichier en garde "
+             "des traces (certains outils qui compressent ou fusionnent des PDF la perdent aussi)."
     ),
     "STRUCT_CLAIMED_SIG_MISSING": lambda f: (
         "La page affirme porter une signature électronique certifiée, mais le fichier n'en contient "
