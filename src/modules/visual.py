@@ -3,7 +3,8 @@ Module C: Visual Analysis
 
 This module analyzes visual elements of the PDF:
 1. QR codes - decode and verify URLs match expected domain; payment codes
-   must agree with the page (payment_qr.py)
+   must agree with the page (payment_qr.py), also those the file keeps in an
+   image and no page shows (kept_payment_qr.py)
 2. Watermarks - detect "SPECIMEN", "COPY", "DRAFT", etc.
 3. Converter watermarks - visible "Created with iLovePDF" text
 
@@ -26,6 +27,7 @@ import numpy as np
 
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
+from src.modules.kept_payment_qr import check_kept_payment_qr
 from src.modules.payment_qr import check_payment_qr
 from src.render_safety import MAX_SCAN_PAGES, safe_zoom
 
@@ -486,6 +488,8 @@ def analyze_visual(
                 ))
                 all_flags.extend(check_payment_qr(
                     [(qr.page, qr.data) for qr in qr_codes], full_text))
+            all_flags.extend(check_kept_payment_qr(
+                pdf_data.file_path, [qr.data for qr in qr_codes], full_text))
 
         except Exception as e:
             logger.warning(f"QR code detection failed: {e}")

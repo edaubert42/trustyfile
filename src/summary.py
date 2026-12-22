@@ -235,6 +235,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "VISUAL_QR_DOMAIN_MISMATCH": "visual",
     "VISUAL_QR_EPC_IBAN_MISMATCH": "tampering",
     "VISUAL_QR_EPC_AMOUNT_MISMATCH": "tampering",
+    "VISUAL_QR_EPC_KEPT_MISMATCH": "tampering",
     "VISUAL_CONVERTER_WATERMARK": "visual",
 
     # images: screenshots, image-only PDFs, compression issues
@@ -1043,6 +1044,13 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"The payment QR code pays the account {(f.details or {}).get('qr_iban', '')}, "
         f"but the page shows {(f.details or {}).get('iban', 'another one')}."
     ),
+    "VISUAL_QR_EPC_KEPT_MISMATCH": lambda f: (
+        "The file keeps a payment QR code that the page does not show. It "
+        + (f"pays the account {f.details['qr_iban']}, but the page shows {f.details['iban']}"
+           if "qr_iban" in (f.details or {}) else
+           f"asks for {(f.details or {}).get('qr_amount', 0):.2f} EUR, an amount printed nowhere in the document")
+        + ": either the code was replaced, or it comes from an older document used as a model."
+    ),
     "VISUAL_QR_EPC_AMOUNT_MISMATCH": lambda f: (
         f"The payment QR code asks for {(f.details or {}).get('qr_amount', 0):.2f} EUR, "
         "an amount printed nowhere in the document."
@@ -1839,6 +1847,13 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "VISUAL_QR_EPC_IBAN_MISMATCH": lambda f: (
         f"Le QR code de paiement crédite le compte {(f.details or {}).get('qr_iban', '')}, "
         f"mais la page affiche {(f.details or {}).get('iban', 'un autre compte')}."
+    ),
+    "VISUAL_QR_EPC_KEPT_MISMATCH": lambda f: (
+        "Le fichier garde un QR code de paiement que la page ne montre pas. Il "
+        + (f"paie sur le compte {f.details['qr_iban']}, alors que la page affiche {f.details['iban']}"
+           if "qr_iban" in (f.details or {}) else
+           f"demande {_eur_fr((f.details or {}).get('qr_amount', 0))} EUR, un montant absent du document")
+        + " : soit le code a été remplacé, soit il vient d'un ancien document qui a servi de modèle."
     ),
     "VISUAL_QR_EPC_AMOUNT_MISMATCH": lambda f: (
         f"Le QR code de paiement demande {(f.details or {}).get('qr_amount', 0):.2f} EUR, "
