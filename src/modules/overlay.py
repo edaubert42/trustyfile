@@ -666,6 +666,8 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
         >>> _is_value_change("Alice", "Bernard")              # no digit at all
         False
     """
+    if "".join(old_text.split()) == "".join(new_text.split()):
+        return False                    # "Lot 4 : 8 411" -> "Lot 4: 8 411"
     for text in (old_text, new_text):
         if not _is_value_bearing(text):
             return False
@@ -779,24 +781,46 @@ def _same_layout(stable: int, old_rows: list[dict]) -> bool:
     return stable >= MIN_STABLE_ROWS and stable >= MIN_STABLE_FRACTION * len(old_rows)
 
 
+def _row_label(row: dict) -> str:
+    """The text of a row (_split_values) around its values: "lot 3 : 45,00" -> "lot0:<amount>".
+
+    Every number looks the same: the digits of a value say nothing about its line.
+    """
+    return re.sub(r"\d[\d.,]*", "0", "".join(
+        word[6] or tok for word, tok in zip(row["words"], row["toks"])))
+
+
+def _moved_in(old_row: dict, new_row: dict, old_rows: list[dict]) -> bool:
+    """True if the new row is another line of the old page, now at the place of old_row.
+
+    Example:
+        old ["Frais : 164,82", "Total : 857,36"], new ["Total : 857,36"]: the
+        fees were removed and the total moved up. No value was replaced.
+    """
+    return (_row_label(old_row) != _row_label(new_row)
+            and any(row["toks"] == new_row["toks"] for row in old_rows))
+
+
 def _replaced_pairs(old_block: list[dict], new_block: list[dict],
                     old_rows: list[dict], new_rows: list[dict]) -> list[tuple[dict, dict]]:
     """Pair, one to one, the rows of a changed block where a value was replaced.
 
     Only a pair that reports a value counts: otherwise a line that was removed
     or that moved could take the new row, and hide the value really replaced.
-    The rows with the same text around their values go first. Between equal
-    ones: at the same height, then in order when that explains the whole block,
-    then the most similar values (a retyped amount most often keeps its length).
+    The rows with the most similar text around their values go first. Between
+    equal ones: in order when that explains the whole block, then the most words
+    in common ("Lot 3", the date of a bank line), the same height, the most
+    similar values (a retyped amount most often keeps its length).
 
     Example:
         old ["Frais : 1 450,00", "Total : 950,00"], new ["Total : 1 800,00"]
         -> [("Total : 950,00", "Total : 1 800,00")]
     """
     def reports_a_value(pair: tuple[dict, dict]) -> bool:
-        return bool(_values_of_moved_row(_row_changes(*pair, old_rows, new_rows)))
+        return (not _moved_in(*pair, old_rows)
+                and bool(_values_of_moved_row(_row_changes(*pair, old_rows, new_rows))))
 
-    def ratio(old: str, new: str) -> float:
+    def ratio(old, new) -> float:
         return difflib.SequenceMatcher(a=old, b=new, autojunk=False).ratio()
 
     in_order = list(zip(old_block, new_block))
@@ -805,11 +829,13 @@ def _replaced_pairs(old_block: list[dict], new_block: list[dict],
 
     def likeness(pair: tuple[dict, dict]) -> tuple:
         old, new = pair
-        around = ("".join(word[6] or tok for word, tok in zip(row["words"], row["toks"]))
-                  for row in pair)
         texts = ["".join(row["toks"]) for row in pair]
-        return (ratio(*around), abs(old["cy"] - new["cy"]) <= ROW_Y_TOL,
-                any(old is o and new is n for o, n in in_order),
+        labels = [_row_label(row) for row in pair]
+        words = [[part for word, tok in zip(row["words"], row["toks"])
+                  for part in ([tok] if word[6] else re.findall(r"\w+", tok))] for row in pair]
+        return (ratio(*labels), any(old is o and new is n for o, n in in_order),
+                labels[1] != "0" and ratio(*words),
+                abs(old["cy"] - new["cy"]) <= ROW_Y_TOL,
                 len(texts[0]) == len(texts[1]), ratio(*texts))
 
     pairs: list[tuple[dict, dict]] = []
@@ -1100,8 +1126,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
          In rows paired by their order, only the values count: an issuer that
          lays its page out again may also reword a label.
       6. Do 3-5 again with each row and the one at the same height
-         (_rows_by_height), without the changes already reported: a new row
-         replaces one old row only.
+         (_rows_by_height), without the changes already reported, nor those whose
+         new text comes from another old row where a value was replaced.
 
     Example (corpus `redact_retype_incr`): 14 rows, 13 stable, row
     "Total TTC : 1 200,00 EUR" -> "Total TTC : 4 200,00 EUR" yields
@@ -1113,22 +1139,25 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     flags: list[Flag] = []
     text_changes: list[dict] = []
     reported: set[tuple[float, str]] = set()        # (height of the old row, old value)
-    replaced: dict[float, float] = {}               # height of a new row -> of the old one
+    used: list[tuple[float, float, tuple]] = []     # (old row, new row, box of a text it explains)
     for pair_rows in (_rows_by_order, _rows_by_height):
         stable, differing = pair_rows(old_rows, new_rows)
         if not _same_layout(stable, old_rows):
             continue                      # reflowed page: a row diff would be noise
         for old_row, new_row in differing:
-            if replaced.get(new_row["cy"], old_row["cy"]) != old_row["cy"]:
-                continue
             changes = _row_changes(old_row, new_row, old_rows, new_rows)
             if pair_rows is _rows_by_order:
                 changes = _values_of_moved_row(changes)
-            changes = [c for c in changes if (old_row["cy"], c[0]) not in reported]
+            changes = [c for c in changes if (old_row["cy"], c[0]) not in reported
+                       and all(old_cy == old_row["cy"] or new_cy != new_row["cy"]
+                               or boxes_disjoint(c[2], box) for old_cy, new_cy, box in used)]
+            moved_in = _moved_in(old_row, new_row, old_rows)
             for old_text, new_text, bbox, _ in changes:
-                if _is_value_change(old_text, new_text):
+                if _is_value_change(old_text, new_text) and not moved_in:
                     reported.add((old_row["cy"], old_text))
-                    replaced[new_row["cy"]] = old_row["cy"]
+                    kept = (word[:4] for word, tok in zip(new_row["words"], new_row["toks"])
+                            if tok in old_row["toks"])
+                    used += [(old_row["cy"], new_row["cy"], box) for box in (bbox, *kept)]
                     flags.append(_revision_value_flag(
                         old_text, new_text, page_num, confirmed, bbox))
                 else:
