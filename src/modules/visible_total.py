@@ -437,6 +437,9 @@ def read_visible_total(file_path: str, text: str, contradicts: Callable[[float],
       the only total disagrees    -> (total, False): contradicted
       anything else               -> (None, True): doubt, nothing is concluded
 
+    A bare "Total" that is another sum of the XML, such as the goods before the
+    shipping charge, is set aside. Alone, it is a doubt.
+
     In a doubt, one case is still a contradiction: the plain text shows a label
     that can only be the amount to pay ("Total TTC"), and it disagrees.
 
@@ -454,26 +457,33 @@ def read_visible_total(file_path: str, text: str, contradicts: Callable[[float],
         Cells "TOTAL TTC :" (x=300) and "3 600,00 EUR" (x=480) on the same
         baseline -> (3600.0, False), where the plain text alone reads nothing.
     """
+    def is_stated(value: float) -> bool:
+        return any(abs(abs(value) - abs(known)) < 0.005 for known in known_sums)
+
     rows = visual_lines(file_path)
     largest = max(map(abs, known_sums), default=math.inf)
     inline = read_totals(text, largest)
     every = inline | read_totals("\n".join(rows or []), largest)
-    totals = _values(every, "to pay", "total", "unknown")
+    partial = {value for value in _values(every, "total", "unknown") - _values(every, "to pay")
+               if contradicts(value) and is_stated(value)}
+    totals = _values(every, "to pay", "total", "unknown") - partial
+    if partial and not totals:
+        return None, True
     # The totals to trust: those whose label names the grand total, else any
     # inline one ("Total commande : 120,00").
-    named = _values(every, "to pay", "total") or _values(inline, "unknown")
+    named = (_values(every, "to pay", "total") - partial) or (
+        _values(inline, "unknown") - partial)
 
     wrong = {value for value in totals if contradicts(value)}
     if not wrong:
-        unexplained = any(
-            contradicts(value) and not any(abs(value - abs(known)) < 0.005 for known in known_sums)
-            for value in _values(every, "other"))
+        unexplained = any(contradicts(value) and not is_stated(value)
+                          for value in _values(every, "other"))
         if unexplained:
             return None, True
         return next(iter(named), None), rows is None    # rows not read: not verified
     if wrong == totals and len(named) == 1:
         return next(iter(named)), False
     to_pay = _values(inline, "to pay")
-    if len(to_pay) == 1 and _values(inline, "to pay", "total", "unknown") <= wrong:
+    if len(to_pay) == 1 and _values(inline, "to pay", "total", "unknown") - partial <= wrong:
         return next(iter(to_pay)), False
     return None, True
