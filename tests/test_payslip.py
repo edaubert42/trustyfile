@@ -175,7 +175,7 @@ def test_tax_notice_wording_is_not_a_payslip():
     tax_notice = [
         "Avis d'imposition - impôt sur le revenu 2023",
         "Direction générale des finances publiques",
-        "Revenu fiscal de référence 67 901",
+        "Revenu fiscal de référence 52 418",
         "Prélèvement à la source déjà versé 10 608",
         "Salaires et assimilés 70 000",
     ]

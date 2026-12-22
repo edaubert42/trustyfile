@@ -437,7 +437,7 @@ def _glyph_overlap(a: dict, b: dict) -> float:
 
     Examples:
         "1 250,00" retyped over "1 850,00" at the same spot -> about 1.0
-        labels "Série : Type Mine :" and values "SUZ FX359LZ" written as two
+        labels "Série : Type Mine :" and values "SUZ AB123CD" written as two
         text runs whose boxes cover the same grid      -> 0.0
     """
     glyphs_a, glyphs_b = _glyph_boxes(a), _glyph_boxes(b)
@@ -456,7 +456,7 @@ def _glyph_overlap(a: dict, b: dict) -> float:
 def _glyphs_differ(a: dict, b: dict) -> bool:
     """Does a glyph of one span lie on a DIFFERENT character of the other?
 
-    A row painted twice (once "4 615.09" alone, once the whole totals row)
+    A row painted twice (once "2 961.90" alone, once the whole totals row)
     gives two spans with different text whose overlapping glyphs are the very
     same characters: a redraw, not a retype. A retype ("1 250,00" over
     "1 850,00") puts a "2" on an "8". Spans without character data return

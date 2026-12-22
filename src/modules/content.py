@@ -140,7 +140,7 @@ def find_numeric_dates(text: str) -> list[tuple[datetime, str]]:
     - DD/MM/YYYY (e.g., 01/02/2024)
     - DD-MM-YYYY (e.g., 01-02-2024)
     - DD/MM/YY (e.g., 01/02/24) - assumes 2000s
-    - DD/MM/YYYY H:MM (e.g., 29/06/2022 0:10) - with timestamp
+    - DD/MM/YYYY H:MM (e.g., 17/08/2022 0:10) - with timestamp
 
     Args:
         text: Full text to search
@@ -786,7 +786,7 @@ def _last_line(d: ExtractedDate) -> str:
 def _is_prepaid(dates: list[ExtractedDate], invoice_date: datetime) -> bool:
     """True when a payment date falls on or before the invoice date.
 
-    Example: "Date du paiement : 02/03/2021" on an invoice of 03/03/2021.
+    Example: "Date du paiement : 04/05/2023" on an invoice of 05/05/2023.
     """
     return any(_PAYMENT_RE.search(_last_line(d)) and d.date <= invoice_date + timedelta(days=1)
                for d in dates)
@@ -857,13 +857,13 @@ def check_date_logic(dates: list[ExtractedDate]) -> list[Flag]:
     #
     # Except the END of a period that has already STARTED: French utilities
     # bill the subscription for the current month in advance ("à terme à
-    # échoir"). Real case: an EDF invoice dated 07/03/2024 with "Abonnement
+    # échoir"). Real case: an EDF invoice dated 12/03/2024 with "Abonnement
     # du 01/03/2024 au 31/03/2024" was flagged for its 31/03. A period that
     # starts AFTER the invoice is still flagged.
     #
     # Except a delivery after a prepaid order: an online shop invoices at
-    # payment and ships later. Real case: paid 02/03/2021, invoiced 03/03,
-    # "Date de livraison : 10/03/2021".
+    # payment and ships later. Real case: paid 04/05/2023, invoiced 05/05,
+    # "Date de livraison : 12/05/2023".
     if invoice_dates and service_dates:
         invoice_date = invoice_dates[0].date
         prepaid = _is_prepaid(dates, invoice_date)
@@ -1023,7 +1023,7 @@ def check_date_vs_creation(
     """
     Compare document/letter dates with the PDF creation date.
 
-    A letter dated "PARIS, le 06 janvier 2026" should have a PDF creation
+    A letter dated "PARIS, le 12 mai 2025" should have a PDF creation
     date close to January 6, 2026. Created long BEFORE that date is the
     backdating tell; created after is usually a duplicate or a re-download
     (see _date_creation_severity).
@@ -1049,7 +1049,7 @@ def check_date_vs_creation(
     flags = []
 
     # Only check the PRIMARY date of each type — the first "document" date
-    # (e.g. "PARIS, le 27 juin 2024") and the first "invoice" date.
+    # (e.g. "PARIS, le 14 mai 2024") and the first "invoice" date.
     # Comparing ALL dates of these types causes false positives on informational
     # dates (tax declaration periods, etc.) that happen to be classified as
     # "invoice" or "document".
@@ -1848,7 +1848,7 @@ def extract_siren(text: str) -> list[tuple[str, bool, str]]:
 
     SIREN is a 9-digit French company identifier. It can appear in several formats:
     - "SIREN: 383 960 135"
-    - "N° SIREN: 383960135"
+    - "N° SIREN: 732829320"
     - "383 960 135 RCS Créteil" (SIREN before RCS mention)
 
     Args:

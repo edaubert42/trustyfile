@@ -193,9 +193,9 @@ class TestFindNumericDates:
 
     def test_with_time(self):
         """DD/MM/YYYY H:MM format."""
-        results = find_numeric_dates("29/06/2022 0:10")
+        results = find_numeric_dates("17/08/2022 0:10")
         assert len(results) == 1
-        assert results[0][0] == datetime(2022, 6, 29, 0, 10)
+        assert results[0][0] == datetime(2022, 8, 17, 0, 10)
 
     def test_invalid_month_ignored(self):
         """Month > 12 should not match."""
@@ -474,12 +474,12 @@ class TestCheckDateLogic:
     def test_period_in_progress_billed_in_advance_ok(self):
         """End of a period that already started → billed in advance, not an anachronism.
 
-        Real case: EDF invoice of 07/03/2024, "Abonnement du 01/03/2024 au
+        Real case: EDF invoice of 12/03/2024, "Abonnement du 01/03/2024 au
         31/03/2024" (subscription billed for the current month).
         """
         dates = [
-            make_extracted_date(datetime(2024, 3, 7), date_type="invoice",
-                                context="Facture du 07/03/2024"),
+            make_extracted_date(datetime(2024, 3, 12), date_type="invoice",
+                                context="Facture du 12/03/2024"),
             make_extracted_date(datetime(2024, 3, 31), date_type="service",
                                 context="Abonnement\ndu 01/03/2024 au 31/03/2024"),
         ]
@@ -489,7 +489,7 @@ class TestCheckDateLogic:
     def test_period_starting_after_invoice_still_flagged(self):
         """A period that STARTS after the invoice date is still an anachronism."""
         dates = [
-            make_extracted_date(datetime(2024, 3, 7), date_type="invoice"),
+            make_extracted_date(datetime(2024, 3, 12), date_type="invoice"),
             make_extracted_date(datetime(2024, 4, 30), date_type="service",
                                 context="Prestation\ndu 01/04/2024 au 30/04/2024"),
         ]
@@ -498,7 +498,7 @@ class TestCheckDateLogic:
 
     def test_period_with_french_month_names(self):
         dates = [
-            make_extracted_date(datetime(2024, 3, 7), date_type="invoice"),
+            make_extracted_date(datetime(2024, 3, 12), date_type="invoice"),
             make_extracted_date(datetime(2024, 3, 31), date_type="service",
                                 context="Période du 1 mars 2024 au 31 mars 2024"),
         ]
@@ -1078,8 +1078,8 @@ class TestCheckLegalMentions:
         """
         text = (
             "Facture\n"
-            # SIREN from SIRET = 552081317; SIREN from VAT = 383960135
-            "SIRET: 55208131766522 - TVA intracommunautaire : FR82383960135\n"
+            # SIREN from SIRET = 552081317; SIREN from VAT = 732829320
+            "SIRET: 55208131766522 - TVA intracommunautaire : FR44732829320\n"
             "Total: 100€"
         )
         flags = check_legal_mentions(text)
@@ -1242,18 +1242,18 @@ class TestPrepaidDelivery:
 
     def _dates(self, payment_line):
         dates = [
-            make_extracted_date(datetime(2021, 3, 3), date_type="invoice",
-                                context="Date de la facture : 03/03/2021"),
-            make_extracted_date(datetime(2021, 3, 10), date_type="service",
-                                context="Date de livraison : 10/03/2021"),
+            make_extracted_date(datetime(2023, 5, 5), date_type="invoice",
+                                context="Date de la facture : 05/05/2023"),
+            make_extracted_date(datetime(2023, 5, 12), date_type="service",
+                                context="Date de livraison : 12/05/2023"),
         ]
         if payment_line:
-            dates.append(make_extracted_date(datetime(2021, 3, 2), date_type="service",
+            dates.append(make_extracted_date(datetime(2023, 5, 4), date_type="service",
                                              context=payment_line))
         return dates
 
     def test_delivery_after_a_prepaid_invoice_is_not_flagged(self):
-        flags = check_date_logic(self._dates("Date du paiement : 02/03/2021"))
+        flags = check_date_logic(self._dates("Date du paiement : 04/05/2023"))
         assert [f for f in flags if f.code == "CONTENT_ANACHRONISM_SERVICE"] == []
 
     def test_delivery_after_an_unpaid_invoice_is_still_flagged(self):

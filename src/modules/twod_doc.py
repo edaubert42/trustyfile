@@ -1593,8 +1593,8 @@ def estimate_income_from_tax(tax_amount: float, parts: float = 1.0) -> tuple[flo
         Tuple of (minimum_income, maximum_income) that could produce this tax
 
     Example:
-        >>> estimate_income_from_tax(7530, parts=1)
-        (35000, 55000)  # Approximate range
+        >>> estimate_income_from_tax(6215, parts=1)
+        (32624, 54373)  # Rounded
     """
     # French 2024 tax brackets (revenus 2024) — per part
     # These are the marginal rates applied to income slices
@@ -1682,7 +1682,7 @@ def normalize_amount(amount_str: str) -> float | None:
     - "1234" -> 1234.0
     - "1 234,56" -> 1234.56
     - "1234.56€" -> 1234.56
-    - "-3 078,00" -> -3078.0
+    - "-2 864,00" -> -2864.0
 
     Args:
         amount_str: String containing an amount
@@ -1747,16 +1747,16 @@ def find_text_in_pdf(pdf_text: str, search_value: str, normalize: bool = True) -
 
 # One amount as it is printed, never two amounts glued together.
 #
-#   -?[ ]*            optional minus, possibly followed by spaces ("-     10608")
-#   \d{1,3}(?:[ ]\d{3})+   digits grouped by thousands with ONE space ("67 901")
-#   | \d+                  or a plain run of digits ("67901")
-#   (?:[.,]\d+)?      optional decimals ("3 078,00")
+#   -?[ ]*            optional minus, possibly followed by spaces ("-     11947")
+#   \d{1,3}(?:[ ]\d{3})+   digits grouped by thousands with ONE space ("52 418")
+#   | \d+                  or a plain run of digits ("52418")
+#   (?:[.,]\d+)?      optional decimals ("2 864,00")
 #
 # "Space" here is a horizontal space only: regular, non-breaking (U+00A0) or
 # narrow non-breaking (U+202F). The previous pattern used \s, which also
 # matches a NEWLINE: on a tax notice the calculation column
-#     "-      3078\n       3078\n      67901\n      13702"
-# was read as ONE number, 307830786790113702, so the revenu fiscal de
+#     "-      2864\n       2864\n      52418\n      12860"
+# was read as ONE number, 286428645241812860, so the revenu fiscal de
 # référence of a genuine notice was "not found" (three false
 # TWOD_DOC_FIELD_MISMATCH flags on a real Avis d'impôt 2023).
 _H_SPACE = "[ \u00a0\u202f]"  # space, no-break space, narrow no-break space
@@ -1773,7 +1773,7 @@ def find_amount_in_pdf(pdf_text: str, amount: float, tolerance: float = 0.01) ->
     handling various formats:
     - 1234, 1 234, 1234.00, 1 234,00€
     - -1234, - 1234, -      1234 (negative with spaces)
-    - 67 901 (thousands separator with space or non-breaking space)
+    - 52 418 (thousands separator with space or non-breaking space)
 
     Args:
         pdf_text: Full text extracted from PDF
@@ -1790,9 +1790,9 @@ def find_amount_in_pdf(pdf_text: str, amount: float, tolerance: float = 0.01) ->
             continue
         # Compare MAGNITUDES. On a tax notice the sign is carried by the
         # layout, not by the number: the withholding is printed
-        # "-     10608" (the minus is the subtraction in the calculation
-        # column), and a negative balance of -3078 appears as
-        # "Somme qui vous est remboursée : 3 078,00 €". Every digit must
+        # "-     11947" (the minus is the subtraction in the calculation
+        # column), and a negative balance of -2864 appears as
+        # "Somme qui vous est remboursée : 2 864,00 €". Every digit must
         # still match.
         if abs(abs(found_amount) - abs(amount)) <= tolerance:
             return found_str

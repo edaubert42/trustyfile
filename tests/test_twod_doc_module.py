@@ -98,7 +98,7 @@ class TestFlagsFromVerification:
             comparisons=[ComparisonMatch(
                 di="INCOME_CHECK",
                 field_name="Cohérence revenu/impôt",
-                twod_doc_value="Impôt 7530€ → revenu estimé 34000-40000€",
+                twod_doc_value="Impôt 6215€ → revenu estimé 34000-40000€",
                 pdf_value="10000€",
                 match=False,
                 confidence=0.85,

@@ -16,7 +16,7 @@ def _stacked(tmp_path, first, second, size=40):
     page = doc.new_page(width=595, height=842)
     page.insert_text((40, 100), first, fontname="helv", fontsize=size)
     page.insert_text((40, 100), second, fontname="helv", fontsize=size)
-    page.insert_text((40, 200), "Facture du 07/03/2024", fontname="helv", fontsize=11)
+    page.insert_text((40, 200), "Facture du 12/03/2024", fontname="helv", fontsize=11)
     doc.save(str(path))
     doc.close()
     return str(path)
