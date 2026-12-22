@@ -2221,6 +2221,7 @@ def check_iban_validity(text: str) -> list[Flag]:
 
 # One digit of a phone number, with what can stand before it.
 _PHONE_DIGIT = r"(?:(?:[^\S\n]|[./()-]){0,3}\d)"
+_TRUNK_ZERO = _PHONE_DIGIT.replace(r"\d", "0")          # "0041 (0)44 000 00 00"
 # The issuer may be foreign: a VAT number of another country after its label, a
 # Swiss company number, a Norwegian one, a phone number of CH, LI, GB or NO.
 _FOREIGN_ISSUER = re.compile(
@@ -2229,12 +2230,14 @@ _FOREIGN_ISSUER = re.compile(
     r"[\s.]?[A-Z]?\d{2}[\d.\s]{4}"
     r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b"
     rf"|\+(?:41|423|44|47){_PHONE_DIGIT}{{7}}"
-    # "0044" can also be a reference: a phone number has the exact length of its country,
-    # and is no date ("0044 15/10/2026") nor year ("0044/2026/001").
-    r"|(?<![\w/-])00(?=(?:41|423|44|47)"
-    r"(?!\W{0,3}(?:\d\d?[./-]\d\d?[./-](?:19|20)\d\d|(?:19|20[0-4])\d[./-])))"
-    rf"(?:41(?:\W?\(0\))?{_PHONE_DIGIT}{{9}}|44(?:\W?\(0\))?{_PHONE_DIGIT}{{9,10}}"
-    rf"|47{_PHONE_DIGIT}{{8}}|423{_PHONE_DIGIT}{{7}})(?![./-]?\d)")
+    # "0044" can also be a reference: a phone number has the exact length of its country, and
+    # is no date ("0044 15/10/26"), year ("0044/2026/001") nor amounts ("0044 2 50.00 100.00").
+    r"|(?<![\w-])(?<!\d[.,/])00 ?(?=(?:41|423|44|47)"
+    r"(?!\W{0,3}(?:\d\d?[./-]\d\d?[./-](?:\d\d){1,2}(?![\d./-])|(?:19|20[0-4])\d[./-]))"
+    r"(?![\d ]{0,12}\b\d+[.,]\d\d(?![\d.])))"
+    rf"(?:(?:41{_TRUNK_ZERO}?|44{_TRUNK_ZERO}?{_PHONE_DIGIT}?){_PHONE_DIGIT}{{9}}"
+    rf"|47{_PHONE_DIGIT}{{8}}|423{_PHONE_DIGIT}{{7}})"
+    r"(?![./-]?\d)")
 # At the start of its line: "Service client" and "N° client" name nobody, nor does a
 # customer number ("Client n° 1042", "Client : C-1042").
 _BUYER_LABEL = re.compile(
