@@ -215,6 +215,21 @@ def test_rate_printed_on_the_lines_only():
     assert check_rows([f"{HEAD[-1]}   Remise", *rows]) is None
 
 
+@pytest.mark.parametrize("percent", ["0 %", "5 %", "100 %"])
+def test_vat_column_of_the_summary_says_nothing_of_the_lines(percent):
+    rows = [f"{item}   {percent}" for item in ITEMS] + [NET, "TVA   200,00", GROSS]
+    summary = ["Taux TVA   Base HT   Montant TVA", "20,00   1 000,00   200,00"]
+    assert check_rows([*HEAD, *rows, *summary]) is None
+
+
+@pytest.mark.parametrize("percent", ["0 %", "100 %"])
+def test_percentage_too_low_or_too_high_for_vat(percent):
+    rows = [f"{item}   20,00   {percent}" for item in ITEMS] + [NET, "TVA   200,00", GROSS]
+    assert check_rows([f"{HEAD[-1]}   TVA   Remise", *rows]) is None
+    rows = [f"{item}   {percent}" for item in ITEMS] + [NET, "TVA   200,00", GROSS]
+    assert check_rows([f"{HEAD[-1]}   TVA   Remise", *rows]) is None
+
+
 def test_second_rate_in_a_summary_under_the_totals():
     items = ["Conseil   3   200,00   600,00", "Livres   2   200,00   400,00"]
     rows = [*HEAD, *items, NET, "TVA   142,00", "Total TTC   1 142,00", "TVA 20 %   600,00   120,00"]
