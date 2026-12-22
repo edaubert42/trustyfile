@@ -283,6 +283,16 @@ def test_honest_attachment_is_silent(tmp_path, attached):
         assert _codes(tmp_path, _attached(_pdf(attached), how)) == []
 
 
+@pytest.mark.parametrize("now", [NEW, "FR76 3000 6000 0112 3456 7890 180"], ids=["valid", "wrong control digits"])
+def test_attached_original_whose_account_changed_with_the_bank_name(tmp_path, now):
+    """"Banque X IBAN Y" changes as one piece: the name does not hide the account."""
+    def lines(bank, iban):
+        return _lines()[:7] + [f"Banque : {bank} IBAN : {iban}"]
+    data = _attached(_pdf(lines("Modele Nord", OLD)), "listed", lines("Exemple Sud", now))
+    [flag] = _codes(tmp_path, data)
+    assert flag.code == "STRUCT_ATTACHED_OTHER_VERSION" and flag.details["old_value"].endswith(OLD[-3:])
+
+
 def test_attached_copy_with_another_stamp_is_silent(tmp_path):
     """The same invoice attached as its original: no amount nor account changed."""
     data = _attached(_pdf(_lines(NEW) + ["ORIGINAL"]), "listed", _lines(NEW) + ["DUPLICATA"])

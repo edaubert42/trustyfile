@@ -162,7 +162,7 @@ def page_changes(old: list[tuple], shown: list[list[tuple]],
     Returns:
         (share of common words, the values that changed as [{"page", "bbox", "old",
         "new"}, ...], more than amounts and accounts changed, those of the values
-        that are amounts or accounts).
+        where an amount or an account changed, on either side).
         More: a name, a date or a number replaced, which makes it another document,
         of someone else or of a series. Or, next to a changed value, a text only
         added or removed, a blank filled in: nothing says it is the same document.
@@ -207,11 +207,12 @@ def page_changes(old: list[tuple], shown: list[list[tuple]],
             for word in words[c:d]:
                 box |= fitz.Rect(word[:4])
             found.append({"page": number, "bbox": tuple(box), "old": was, "new": text})
-            if any(kind != "equal" and a <= i <= j <= b
-                   and not (paid.issuperset(range(i, j)) and pays.issuperset(range(k, m)))
-                   for kind, i, j, k, m in opcodes):
+            parts = [(i, j, k, m) for kind, i, j, k, m in opcodes if kind != "equal" and a <= i <= j <= b]
+            if not all(paid.issuperset(range(i, j)) and pays.issuperset(range(k, m)) for i, j, k, m in parts):
                 other = True
-            else:
+            # "Banque X IBAN Y" is one piece: the account changed, and the name with it.
+            # An account replaced by one with wrong control digits is one on the old side only.
+            if any(paid.intersection(range(i, j)) or pays.intersection(range(k, m)) for i, j, k, m in parts):
                 paid_for.append(found[-1])
         other = other or extra and bool(found)
     return best, found, other, paid_for
