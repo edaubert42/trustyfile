@@ -83,7 +83,7 @@ def extract_potential_sirens(text: str) -> list[tuple[str, str]]:
     seen = set()
 
     # Pattern: 3 groups of 3 digits separated by spaces
-    # e.g., "383 960 135"
+    # e.g., "732 829 320"
     pattern = r"\b(\d{3})\s+(\d{3})\s+(\d{3})\b"
 
     for match in re.finditer(pattern, text):
@@ -693,7 +693,7 @@ def analyze_external(
                             }
                         ))
 
-        # Also verify SIREN numbers (9 digits, e.g., "383 960 135 RCS Créteil")
+        # Also verify SIREN numbers (9 digits, e.g., "732 829 320 RCS Lyon")
         # Avoid duplicates: skip SIRENs that are already part of a verified SIRET
         verified_sirens = {siret[:9] for siret, _, _ in sirets}
 
