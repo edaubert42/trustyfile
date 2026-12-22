@@ -11,22 +11,28 @@ The order means nothing to a reader, and one program always writes the same one.
 editor or a script that types over a page adds its own piece and copies the others as
 they were: the page then holds both orders.
 
-Not proof: software also adds to finished pages, honestly. So these say nothing:
+Not proof: software also adds to finished pages, honestly. What it adds is put where there
+is room, when a value typed again follows the lines and the columns of the page. So only
+these texts count: in the margin column of the page, next to a text on the same line, an
+amount on the same line as a text, under or above a text that starts or ends at the same
+place, or an IBAN. And these say nothing:
 - what is written above or below the text of the page, or in its margins: a page number,
   an envelope id, a letterhead;
 - a letterhead drawn before the rest of the page;
-- a stamp: a tilted text, or a line with a word of _STAMP_RE and the lines next to it;
+- a tilted text;
+- a line with a word of _STAMP_RE and the lines next to it, unless they hold an amount;
 - pages of one file that differ from one another: merged files.
 
-Not seen: a page rewritten in one piece, an editor that writes in the same order as the
-issuer's software, a text typed on a scan, and what is drawn without any text (a cover,
-a line, an image).
+Not seen: a page rewritten in one piece (erasing with PyMuPDF does it), an editor that
+writes in the same order as the issuer's software, a text typed on a scan or longer than
+the rest of the page, and what is drawn without any text (a cover, a line, an image).
 """
 
 import logging
 import re
 from collections import Counter
-from dataclasses import dataclass
+from collections.abc import Iterable
+from typing import NamedTuple
 
 import fitz
 
@@ -37,33 +43,49 @@ logger = logging.getLogger(__name__)
 
 MAX_PAGES = 50
 MAX_PIECES = 1_000
+# Texts read in one file, every page together: about one second.
+MAX_SPANS = 30_000
 # The top and the bottom of the page, where software adds its numbers.
 _MARGIN = 0.06
-# The lines of one stamp are this close, in points.
+# In points: two texts on the same line or in the same column, and close to each other.
+# Measured by typing on real documents: a wider reach adds stamps, not forged values.
+_SAME, _CLOSE = 1.5, 30.0
+_AMOUNT_RE = re.compile(r"\d[.,]\d\d(?!\d)")
+# The lines of one stamp are this close.
 _STAMP_HEIGHT = 40
 _STAMP_RE = re.compile(
-    r"\b(?:pay[ée]e?s?|paid|r[ée]gl[ée]e?s?|acquitt[ée]e?s?|encaiss[ée]e?s?|comptabilis[ée]e?s?|bon [àa] payer|re[çc]ue? le|"
-    r"received|copie|copy|duplicat[ae]|annul[ée]e?s?|cancell?ed|bon pour accord|lu et approuv[ée]|sign[ée]e? (?:par|le|by)|"
-    r"signed|signature|page \d+)\b", re.IGNORECASE)
+    r"\b(?:pay[ée]e?s?|paid|r[ée]gl[ée]e?s?|acquitt[ée]e?s?|encaiss[ée]e?s?|comptabilis[ée]e?s?|valid[ée]e?s?|"
+    r"bon (?:[àa]|pour) (?:payer|paiement|accord)|re[çc]ue? le|received|approved|copie|copy|duplicat[ae]|annul[ée]e?s?|"
+    r"cancell?ed|visa|imputation|virement effectu[ée]|conforme [àa] l.original|lu et approuv[ée]|"
+    r"sign[ée]e? (?:[ée]lectroniquement )?(?:par|le|by)|signed|signature|page \d+)\b"
+    r"|^\d{1,3} ?(?:/|sur|of) ?\d{1,3}$", re.IGNORECASE)
 
 
-@dataclass(frozen=True)
-class Span:
-    """A text drawn in one go. `level` is its height on the page, along the lines."""
+class Span(NamedTuple):
+    """A text drawn in one go, seen in the direction it is read.
+
+    `level` is the height of its line, `start` and `end` its place on that line.
+    """
     text: str
     bbox: tuple[int, int, int, int]
     direction: tuple[int, int]
+    level: float
+    start: float
+    end: float
 
-    @property
-    def level(self) -> float:
-        (dx, dy), (x0, y0, x1, y1) = self.direction, self.bbox
-        return (dx * (y0 + y1) - dy * (x0 + x1)) / 2
+
+def _span(text: str, bbox: tuple[float, ...], direction: tuple[float, float], origin: tuple[float, float]) -> Span:
+    dx, dy = (round(part) for part in direction)
+    x0, y0, x1, y1 = bbox
+    ends = sorted((dx * x0 + dy * y0, dx * x1 + dy * y1))
+    return Span(text, tuple(round(side) for side in bbox), (dx, dy),
+                round(dx * origin[1] - dy * origin[0], 1), round(ends[0], 1), round(ends[1], 1))
 
 
 def _spans(page: fitz.Page) -> Counter[Span]:
     """The texts a reader can see on the page. The text layer of a scan is not one."""
     return Counter(
-        Span(text, tuple(round(side) for side in span["bbox"]), tuple(round(part) for part in span["dir"]))
+        _span(text, span["bbox"], span["dir"], span["chars"][0][2])
         for span in page.get_texttrace() if span["type"] != 3
         if (text := "".join(chr(char[0]) for char in span["chars"])).strip())
 
@@ -91,55 +113,91 @@ def _written_by(path: str, number: int, pieces: list[int], every: Counter[Span])
         return every - _spans(doc[number])
 
 
-def _text(row: list[Span]) -> str:
-    """The text of one line, whose letters may be drawn one by one."""
-    text, right = "", 0
-    for span in sorted(row, key=lambda span: span.bbox):
-        text += (" " if span.bbox[0] - right > 1 else "") + span.text
-        right = span.bbox[2]
-    # Letters the font gives no meaning to.
-    return re.sub("\ufffd+", "…", " ".join(text.split()))
+def _lines(spans: Iterable[Span]) -> list[tuple[str, list[Span]]]:
+    """The spans of each line and their text, whose letters may be drawn one by one."""
+    rows: list[list[Span]] = []
+    for span in sorted(spans, key=lambda span: span.level):
+        if not rows or span.level - rows[-1][-1].level > 2:
+            rows.append([])
+        rows[-1].append(span)
+    lines = []
+    for row in rows:
+        row.sort(key=lambda span: span.start)
+        text, end = "", 0.0
+        for span in row:
+            text += (" " if span.start - end > 1 else "") + span.text
+            end = span.end
+        # Letters the font gives no meaning to.
+        lines.append((re.sub("\ufffd+", "…", " ".join(text.split())), row))
+    return lines
 
 
-def _lines(spans: Counter[Span]) -> list[tuple[str, list[Span]]]:
-    """The spans of one height, and their text."""
-    rows: dict[int, list[Span]] = {}
-    for span in sorted(spans, key=lambda span: (span.level, span.bbox)):
-        near = next((level for level in rows if abs(level - span.level) <= 3), round(span.level))
-        rows.setdefault(near, []).append(span)
-    return [(_text(row), row) for row in rows.values()]
+def _follows(text: str, row: list[Span], kept: list[Span]) -> bool:
+    """The line continues a line of the page, or starts or ends in one of its columns.
+
+    Example:
+        "14/12/2026" after "Date :", 1 200,00 under 850,00 -> True; a stamp in a free space -> False.
+    """
+    level, start, end = row[0].level, row[0].start, row[-1].end
+    # Most lines of the page start there. The label of an amount can be far on its left.
+    margin = Counter(round(span.start) for span in kept).most_common(1)[0][0]
+    return abs(start - margin) <= _SAME or any(
+        abs(span.level - level) <= _SAME
+        and (_AMOUNT_RE.search(text) or max(span.start - end, start - span.end) <= _CLOSE)
+        or abs(span.level - level) <= _CLOSE and min(abs(span.start - start), abs(span.end - end)) <= _SAME
+        for span in kept)
 
 
 def _added_lines(page: fitz.Page, added: Counter[Span], rest: Counter[Span]) -> list[tuple[str, list[Span]]]:
-    """The added lines that are among the text of the page, and are not a stamp."""
-    direction = Counter(span.direction for span in rest.elements()).most_common(1)[0][0]
-    levels = [span.level for span in rest if span.direction == direction]
-    corners = [Span("", (x, y, x, y), direction).level for x, y in (page.rect.tl, page.rect.br)]
-    margin = _MARGIN * abs(corners[1] - corners[0])
-    top, bottom = max(min(levels), min(corners) + margin), min(max(levels), max(corners) - margin)
-    lines = _lines(Counter({span: n for span, n in added.items() if span.direction == direction}))
+    """The added lines that follow the lines and the columns of the page."""
+    direction = Counter(span.direction for span in rest).most_common(1)[0][0]
+    kept = [span for span in rest if span.direction == direction]
+    x0, y0, x1, y1 = page.rect * page.derotation_matrix
+    edges = sorted(_span("", (x, y, x, y), direction, (x, y)).level for x, y in ((x0, y0), (x1, y1)))
+    margin = _MARGIN * (edges[1] - edges[0])
+    top = max(min(span.level for span in kept), edges[0] + margin) - 1
+    bottom = min(max(span.level for span in kept), edges[1] - margin) + 1
+
+    def counts(text: str, row: list[Span]) -> bool:
+        if not top <= row[0].level <= bottom or not re.search(r"\d|[^\W\d_]{2}|…", text):
+            return False
+        # "Net payé : 1 200,00" is a line of the page. "Bon pour accord" is not, nor the name under it.
+        stamp = (any(abs(row[0].level - level) <= _STAMP_HEIGHT for level in stamps)
+                 and not _AMOUNT_RE.search(text))
+        return bool(not stamp and _follows(text, row, kept) or extract_iban(text))
+
+    lines = _lines(span for span in added if span.direction == direction)
     stamps = [row[0].level for text, row in lines if _STAMP_RE.search(text)]
-    return [
-        (text, row) for text, row in lines
-        if top <= row[0].level <= bottom and (re.search(r"\d|[^\W\d_]{2}", text))
-        and (extract_iban(text) or all(abs(row[0].level - stamp) > _STAMP_HEIGHT for stamp in stamps))]
+    return [(text, row) for text, row in lines if counts(text, row)]
 
 
-def _second_writer(doc: fitz.Document, path: str, number: int) -> list[tuple[str, list[Span]]]:
+def _second_writer(doc: fitz.Document, path: str, number: int, every: Counter[Span],
+                   pieces: dict[bool, list[int]]) -> list[tuple[str, list[Span]]]:
     """The lines of the page that another program wrote."""
-    page = doc[number]
-    pieces = _pieces(doc, page)
-    if len(pieces) < 2:
-        return []
-    every = _spans(page)
     parts = [(_written_by(path, number, xrefs, every), xrefs) for xrefs in pieces.values()]
     parts.sort(key=lambda part: sum(len(span.text) for span in part[0].elements()))
     (added, new), (_, old) = parts
-    order = page.get_contents()
+    order = {xref: place for place, xref in enumerate(doc[number].get_contents())}
     rest = every - added
-    if not added or not rest or max(map(order.index, new)) < min(map(order.index, old)):
+    if not added or not rest or max(map(order.get, new)) < min(map(order.get, old)):
         return []
-    return _added_lines(page, added, rest)
+    return _added_lines(doc[number], added, rest)
+
+
+def _first_page(doc: fitz.Document, path: str) -> tuple[int, list[tuple[str, list[Span]]]] | None:
+    """The first page written by two programs, and the lines of the second one."""
+    read = 0
+    for number in range(min(len(doc), MAX_PAGES)):
+        pieces = _pieces(doc, doc[number])
+        if len(pieces) < 2:
+            continue
+        every = _spans(doc[number])
+        read += every.total()
+        if read > MAX_SPANS:
+            return None
+        if lines := _second_writer(doc, path, number, every, pieces):
+            return number, lines
+    return None
 
 
 def check_page_writers(pdf_path: str) -> list[Flag]:
@@ -153,14 +211,13 @@ def check_page_writers(pdf_path: str) -> list[Flag]:
         with fitz.open(pdf_path) as doc:
             if doc.needs_pass:
                 return []
-            for number in range(min(len(doc), MAX_PAGES)):
-                if lines := _second_writer(doc, pdf_path, number):
-                    break
-            else:
-                return []
+            found = _first_page(doc, pdf_path)
     except Exception:  # a broken file: the other checks say so
         logger.debug("page writers: %s could not be read", pdf_path, exc_info=True)
         return []
+    if not found:
+        return []
+    number, lines = found
     text = " / ".join(text for text, _ in lines)
     text = text if len(text) <= 100 else text[:99].rstrip() + "…"
     return [Flag(

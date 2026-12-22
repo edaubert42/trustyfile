@@ -6,6 +6,7 @@ the other way round: typing a line with PyMuPDF is enough to leave both on the p
 """
 
 import re
+import time
 
 import fitz
 import pytest
@@ -71,7 +72,7 @@ def test_trace_survives_a_new_save(tmp_path, save):
 
 
 def test_letters_typed_one_by_one(tmp_path):
-    texts = [((300 + 7 * i, 450), letter) for i, letter in enumerate("2400")]
+    texts = [((205 + 7 * i, 450), letter) for i, letter in enumerate("2400")]
     assert _found(_typed(tmp_path, *reversed(texts))) == ["2400"]
 
 
@@ -80,14 +81,41 @@ def test_page_after_the_first(tmp_path):
     assert flag.details["page_number"] == 3 and flag.details["instances"][0]["page"] == 2
 
 
-def test_turned_page(tmp_path):
-    path = _typed(tmp_path, ((60, 495), IBAN), issued=_issued(rotate=90))
+@pytest.mark.parametrize("rotate", [90, 180, 270])
+def test_turned_page(tmp_path, rotate):
+    path = _typed(tmp_path, ((60, 585), IBAN), issued=_issued(rotate=rotate))
     assert _found(path) == [IBAN]
 
 
-def test_iban_counts_anywhere_among_the_text(tmp_path):
-    """A stamp does not excuse the account typed next to it."""
-    path = _typed(tmp_path, ((60, 495), IBAN), ((300, 510), "PAYE LE 12/12/2026"))
+@pytest.mark.parametrize("point, text", [
+    ((165, 270), "14/12/2026"),                      # just after "Date : ...", on its line
+    ((400, 450), "9 200,00"),                        # an amount, far from its label
+    ((60, 480), "Horizon Participations"),           # under the lines of the page
+    ((230, 480), IBAN),                              # an account, wherever it is
+    ((60, 480), "Net payé : 9 200,00 EUR"),          # a stamp word, with an amount
+], ids=["same line", "amount", "margin column", "account", "amount paid"])
+def test_text_among_the_page(tmp_path, point, text):
+    assert _found(_typed(tmp_path, (point, text))) == [text]
+
+
+@pytest.mark.parametrize("y, size", [(90, 14), (90, 8), (630, 9), (630, 13)])
+def test_first_and_last_lines_in_another_size(tmp_path, y, size):
+    assert _found(_typed(tmp_path, ((300, y), "9 200,00", {"fontsize": size}))) == ["9 200,00"]
+
+
+def test_column_of_amounts(tmp_path):
+    """Amounts of different lengths end at the same place."""
+    right = 500
+    ends = lambda text: right - fitz.get_text_length(text, fontsize=11)
+    with fitz.open("pdf", _issued()) as doc:
+        for y, text in ((500, "5,00"), (515, "1 200,00")):
+            doc[0].insert_text((ends(text), y), text, fontsize=11)
+        issued = re.sub(rb"(/Length \d+)(/Filter/FlateDecode)", rb"\2\1", _joined(doc))
+    assert _found(_typed(tmp_path, ((ends("41 200,00"), 530), "41 200,00"), issued=issued)) == ["41 200,00"]
+
+
+def test_stamp_does_not_excuse_its_neighbours(tmp_path):
+    path = _typed(tmp_path, ((60, 495), IBAN), ((300, 510), "PAYE LE 12/12/2026"), ((60, 520), "Page 1"))
     assert _found(path) == [IBAN]
 
 
@@ -96,13 +124,18 @@ def test_iban_counts_anywhere_among_the_text(tmp_path):
     [((60, 20), "Envelope ID: 7F3A-22B1-9C04")],
     [((60, 700), "Document 2026-000123 archive")],
     [((300, 495), "PAYE LE 12/12/2026"), ((300, 510), "Cheque 4417")],
+    [((300, 495), "VISA COMPTABLE"), ((300, 510), "Imputation 606300")],
+    [((330, 575), "Signé électroniquement par"), ((330, 590), "Jean MARTIN, le 12/12/2026 à 14:03")],
+    [((60, 575), "Signé électroniquement par Jean MARTIN")],
+    [((520, 630), "1/1")],
     [((300, 495), "Reçu le 12/12/2026")],
     [((60, 495), "Bon pour accord"), ((60, 510), "Jean Martin")],
     [((300, 495), "CONFIDENTIEL", {"rotate": 90})],
     [((300, 495), "*")],
     [((60, 495), IBAN, {"render_mode": 3})],
     [((60, 495), IBAN, {"overlay": False})],
-], ids=["page number", "envelope", "under the text", "stamp", "received", "agreed", "tilted", "one sign",
+], ids=["page number", "envelope", "under the text", "stamp", "accounting", "signature",
+        "signature under the lines", "number level with the footer", "received", "agreed", "tilted", "one sign",
         "invisible", "drawn before the page"])
 def test_silent_additions(tmp_path, texts):
     assert _found(_typed(tmp_path, *texts)) == []
@@ -131,6 +164,25 @@ def test_silent_scan_with_a_text_layer(tmp_path):
         doc.new_page().insert_image(fitz.Rect(0, 0, 595, 842), pixmap=scan)
         data = re.sub(rb"(/Length \d+)(/Filter/FlateDecode)", rb"\2\1", _joined(doc))
     assert _found(_typed(tmp_path, *[((60, 90 + 90 * i), line) for i, line in enumerate(LINES)], issued=data)) == []
+
+
+def test_silent_letterhead_after_the_text(tmp_path):
+    header = [((330, 40 + 12 * i), line) for i, line in enumerate(["ATELIER NOVALIS", "12 rue Haute", "21000 Dijon"])]
+    assert _found(_typed(tmp_path, *header, ((60, 800), f"RCS Dijon - {IBAN}"))) == []
+
+
+def test_many_small_texts_do_not_block(tmp_path):
+    drawn = b"".join(b"BT /helv 6 Tf %d %d Td (12) Tj ET " % (20 + n % 50 * 11, 60 + n // 50 * 7) for n in range(4_000))
+    with fitz.open("pdf", _issued(pages=40)) as doc:
+        for page in doc:
+            page.insert_text((60, 20), "Page")
+            xref = page.get_contents()[-1]
+            doc.update_stream(xref, drawn)
+        path = tmp_path / "many.pdf"
+        doc.save(path, deflate=True)
+    start = time.perf_counter()
+    check_page_writers(str(path))
+    assert time.perf_counter() - start < 5
 
 
 @pytest.mark.parametrize("data", [b"", b"%PDF-1.7 broken"])
