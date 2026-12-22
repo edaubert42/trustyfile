@@ -2226,12 +2226,11 @@ _FOREIGN_ISSUER = re.compile(
     r"\b(?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)"
     r"[\s.]?[A-Z]?\d{2}[\d.\s]{4}"
     r"|\bCHE[- ]?\d{3}[. ]?\d{3}|\b\d{3} ?\d{3} ?\d{3} ?MVA\b"
-    # a phone number, not an amount ("+410,00"), a reference ("n° 0044 ...") nor a number
-    # and a date ("0044 - 15/10/2026", "0044 2026-10-15")
-    r"|(?:\+|(?<![\w/-])(?<![nN]°)(?<![nN]°\s)00)(?:41|423|44|47)"
-    r"(?![ ./-]{0,3}(?:(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:\d\d){1,2}"
-    r"|(?:19|20)\d\d[./-](?:0?[1-9]|1[0-2])[./-]\d\d?)(?!\.?\d))"
-    r"(?:(?:[^\S\n]|[./()-]){0,3}\d){7}")
+    # A phone number: "+41 44/000 00 00", or "0041" after the word phone. Without that word
+    # "0044" can be a reference ("0044/2026", "n° 0044 15-10-2026"): only "0041 44 000 00 00".
+    r"|(?:\+|\b(?i:t[ée]l(?:[ée]phone)?|phone|fax|mobile|gsm)\b\D{0,15}00)(?:41|423|44|47)"
+    r"(?:(?:[^\S\n]|[./()-]){0,3}\d){7}"
+    r"|(?<![\w./-])(?<![nN]°)(?<![nN]°\s)00(?:41|423|44|47)(?: ?\(0\))? ?\d{2,3}(?: \d{2,4}){2,4}\b(?![.,/-]\d)")
 # At the start of its line: "Service client" and "N° client" name nobody, nor does a
 # customer number ("Client n° 1042", "Client : C-1042").
 _BUYER_LABEL = re.compile(
