@@ -18,7 +18,7 @@ from src.modules.outlined_total import find_outlined_totals
 from src.modules.revision_diff import (
     _is_value_bearing, _signal_revision_value_changed, visual_rows,
 )
-from src.modules.structure import find_eof_positions
+from src.modules.pdf_objects import find_eof_positions
 from src.modules.span_conflict import (
     HORIZONTAL_TOL_DEG, SIZE_MATCH_FRAC, is_interactive_editor,
     span_text, char_class, amount_token, is_horizontal,

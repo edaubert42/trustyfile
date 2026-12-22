@@ -685,14 +685,15 @@ def _linearized_copy(filename: str) -> str:
 
 class TestLinearizedFiles:
     def test_detects_linearization(self):
-        from src.modules.structure import is_linearized
+        from src.modules.pdf_objects import is_linearized
         raw = open(_linearized_copy("lin.pdf"), "rb").read()
         assert is_linearized(raw)
         assert raw.count(b"%%EOF") == 2  # the trap: two markers, one version
         assert not is_linearized(open(create_clean_pdf(), "rb").read())
 
     def test_linearized_file_is_one_version(self):
-        from src.modules.structure import find_eof_positions, get_modification_history
+        from src.modules.pdf_objects import find_eof_positions
+        from src.modules.structure import get_modification_history
         path = _linearized_copy("lin.pdf")
         assert len(find_eof_positions(open(path, "rb").read())) == 1
         assert count_incremental_updates(path) == 1

@@ -30,7 +30,7 @@ import cv2
 import fitz
 import numpy as np
 
-from src.modules.structure import find_eof_positions
+from src.modules.pdf_objects import find_eof_positions
 from src.render_safety import MAX_SCAN_PAGES, safe_zoom
 
 logger = logging.getLogger(__name__)
