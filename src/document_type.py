@@ -310,7 +310,7 @@ def _title_types(first_page: str) -> set[str]:
     """Return the types named in the title area or on the subject line of page 1.
 
     Examples:
-        >>> sorted(_title_types("FACTURE AXE MOTOS SUZUKI TOULON 34 BOULEVARD"))
+        >>> sorted(_title_types("FACTURE GARAGE DU PORT 34 BOULEVARD"))
         ['invoice']
         >>> sorted(_title_types("Spécifications Techniques Date : 17/06/2024"))
         ['technical']

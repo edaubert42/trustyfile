@@ -242,14 +242,51 @@ jobs:
         if: always()
         run: rm -rf "$RUNNER_TEMP/corpus" .corpus-encrypted
 
+  # No file name of the private corpus in this public repository: they carry
+  # personal names. Reads the tracked files, the new commit messages and the
+  # text of the pull request, on every change (docs and site included). Says
+  # where a name is, never which one: this log is public.
+  corpus-names:
+    name: corpus names
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the encrypted corpus
+        uses: actions/checkout@v4
+        with:
+          repository: edaubert42/trustyfile-corpus
+          ssh-key: ${{ secrets.CORPUS_DEPLOY_KEY }}
+          persist-credentials: false
+          path: .corpus-encrypted
+
+      - name: Look for the names
+        env:
+          PASSPHRASE: ${{ secrets.CORPUS_PASSPHRASE }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_TEXT: "${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}"
+        run: |
+          mkdir -p "$RUNNER_TEMP/corpus"
+          cat .corpus-encrypted/corpus.tar.gpg.part-* \
+            | gpg --batch --quiet --decrypt --passphrase-fd 3 3<<<"$PASSPHRASE" \
+            | tar -xf - -C "$RUNNER_TEMP/corpus"
+          python3 scripts/corpus_names.py "$RUNNER_TEMP/corpus/samples" $BASE
+
+      - name: Remove the decrypted corpus
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/corpus" .corpus-encrypted
+
   # The check `main` requires: green only if every part is. always(), because
   # GitHub counts a skipped required check as passed.
   corpus:
     name: corpus
-    needs: corpus-part
+    needs: [corpus-part, corpus-names]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every part passed
-        run: test "${{ needs.corpus-part.result }}" = success
+        run: test "${{ needs.corpus-part.result }} ${{ needs.corpus-names.result }}" = "success success"

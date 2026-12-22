@@ -1354,7 +1354,7 @@ def extract_verified_data(twod_doc: TwoDocData) -> TwoDocVerifiedData:
     if not name:
         field_44 = twod_doc.get_field("44")
         if field_44:
-            # Format: "24B748589600645202346AUBERT EDOUARD"
+            # Format: "24B000000000045202346DUPONT JEAN"
             # Name is the alphabetic part at the end
             match = re.search(r'[A-Z][A-Z\s]+$', field_44)
             if match:

@@ -26,6 +26,7 @@ import typing
 
 import pytest
 
+from scripts.corpus_names import sample_key
 from src.document_type import detect_document_type
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.models import DocumentType
@@ -54,34 +55,35 @@ FOLDER_LABELS: dict[str, frozenset[str]] = {
 INVOICE = frozenset({"invoice"})
 ATTESTATION = frozenset({"attestation"})
 RECORD = frozenset({"official_record"})
-# Single files (path under samples/) -> accepted types.
+# Single files -> accepted types. A real document is folder/sample_key, never
+# its file name: this repository is public (scripts/corpus_names.py).
 FILE_LABELS: dict[str, frozenset[str]] = {
     # Local legit invoices
-    "legitimate/45654.pdf": INVOICE,
-    "legitimate/7071 Easy Monneret fact.pdf": INVOICE,
-    "legitimate/82988103.pdf": INVOICE,
-    "legitimate/Costumes Facture - FA5237 - Salon rétro mobile.pdf": INVOICE,
-    "legitimate/FACA3322120235.pdf": INVOICE,
-    "legitimate/FR2P2Y81AEUI.pdf": INVOICE,
-    "legitimate/FRINV24000000923294.pdf": INVOICE,
-    "legitimate/Facture_EDF_10194772319.pdf": INVOICE,
-    "legitimate/Facture_FR62778926.pdf": INVOICE,
-    "legitimate/Facture_FreePro_F202309008143_20230901.pdf": INVOICE,
-    "legitimate/facAFR062784917_13926841.pdf": INVOICE,
-    "legitimate/facture_999648.pdf": INVOICE,
-    "legitimate/Impôts 2023.pdf": frozenset({"tax_document"}),
+    "legitimate/b00195e97f8c": INVOICE,
+    "legitimate/17012396f09a": INVOICE,
+    "legitimate/8cb4b0b95b36": INVOICE,
+    "legitimate/ac6b7cff261d": INVOICE,
+    "legitimate/758f2690c2b1": INVOICE,
+    "legitimate/ea2426fd599a": INVOICE,
+    "legitimate/7383a777a555": INVOICE,
+    "legitimate/9c15e2ff642b": INVOICE,
+    "legitimate/c098c884f6ad": INVOICE,
+    "legitimate/d7c9baf6e4a1": INVOICE,
+    "legitimate/a467c58c4218": INVOICE,
+    "legitimate/c5238475e6cb": INVOICE,
+    "legitimate/2e999652a2a3": frozenset({"tax_document"}),
     # Local legit documents that are not issued
-    "legitimate/Notice-congé-bailleur.pdf": NOT_ISSUED,
-    "legitimate/Notice-dinformation-23.05.25.pdf": NOT_ISSUED,
-    "legitimate/notice.pdf": NOT_ISSUED,          # ministry notice on the DALO appeal
-    "legitimate/ProtocoleTechniqueFicoba3 v11.pdf": NOT_ISSUED,
-    "legitimate/ad1180507.pdf": NOT_ISSUED,
-    "legitimate/rediger-l-introduction-de-l-article-scientifique.pdf": NOT_ISSUED,
-    "legitimate/reportage-8-circuit-article-scientifique.pdf": NOT_ISSUED,
-    "legitimate/v29_n03_548.pdf": NOT_ISSUED,
-    "legitimate/Outil6.pdf": NOT_ISSUED,
-    "legitimate/en.subject.pdf": NOT_ISSUED,
-    "legitimate/CV_AUBERT_FR_2026_P.pdf": NOT_ISSUED,
+    "legitimate/c3eed70ac909": NOT_ISSUED,
+    "legitimate/7a1049059ba3": NOT_ISSUED,
+    "legitimate/8dfb1192c9c0": NOT_ISSUED,          # ministry notice on the DALO appeal
+    "legitimate/95e4c5e1ad44": NOT_ISSUED,
+    "legitimate/9c0ffa10e932": NOT_ISSUED,
+    "legitimate/9e928daee63f": NOT_ISSUED,
+    "legitimate/d822c6acbe66": NOT_ISSUED,
+    "legitimate/0a87886cf490": NOT_ISSUED,
+    "legitimate/79782f7e894e": NOT_ISSUED,
+    "legitimate/c693d79f5b0e": NOT_ISSUED,
+    "legitimate/56a2e87aa6b8": NOT_ISSUED,
     # 2D-Doc folder: specs and one tax notice
     "2d_doc/code.pdf": NOT_ISSUED,
     "2d_doc/technical_spec.pdf": NOT_ISSUED,
@@ -89,22 +91,22 @@ FILE_LABELS: dict[str, frozenset[str]] = {
     "2d_doc/test_taxes.pdf": frozenset({"tax_document"}),
     "2d_doc/test.pdf": RECORD,                    # driving-licence record (RII)
     # Official records and attestations an administration issues
-    "legitimate/releve_information_integral_permis_de_conduire.pdf": RECORD,
-    "legitimate/avis_de_situation.pdf": ATTESTATION,   # France Travail
+    "legitimate/02b5724bf2f9": RECORD,
+    "legitimate/918b18bbe77d": ATTESTATION,   # France Travail
     # Suspicious corpus: the genre is still known
-    "suspicious/82988103_modified.pdf": INVOICE,
-    "suspicious/FACA3322030235.pdf": INVOICE,
-    "suspicious/Facture 1 .pdf": INVOICE,
-    "suspicious/Facture ordi volé.pdf": INVOICE,
-    "suspicious/Facture-15501760717992H.pdf": INVOICE,
-    "suspicious/Receipt_29Jun2022_001045.pdf": INVOICE,
+    "suspicious/92458a0900c9": INVOICE,
+    "suspicious/ccb70c60e835": INVOICE,
+    "suspicious/ddf20130203f": INVOICE,
+    "suspicious/f39fbcf33412": INVOICE,
+    "suspicious/abd0ee505b2b": INVOICE,
+    "suspicious/12722691790c": INVOICE,
     "suspicious/demo_suspicious.pdf": INVOICE,
-    "suspicious/eDF_Facture_20220905_155624 (AOUT 2022) - Copie.pdf": INVOICE,
-    "suspicious/facture-2059303029.pdf": INVOICE,
-    "suspicious/invoice_FRW0000308935.pdf": INVOICE,
-    "suspicious/fr_proof_2025-2026_edaubert1.pdf": ATTESTATION,
-    "suspicious/rii_permis_de_conduire_modif.pdf": RECORD,
-    "suspicious/avis_de_situation.pdf": ATTESTATION,
+    "suspicious/b939f12abb8a": INVOICE,
+    "suspicious/b42a6005af09": INVOICE,
+    "suspicious/876fa3c49d9a": INVOICE,
+    "suspicious/55b6aca50277": ATTESTATION,
+    "suspicious/26e9f56fb8f9": RECORD,
+    "suspicious/8521e0ac702c": ATTESTATION,
 }
 
 # Path under samples/ -> why the classifier gets it wrong today.
@@ -126,8 +128,10 @@ MIN_TEXT_CHARS = 50   # below this the document is a scan: always "unknown"
 
 
 def _label(rel: str) -> frozenset[str] | None:
-    if rel in FILE_LABELS:
-        return FILE_LABELS[rel]
+    hashed = f"{os.path.dirname(rel)}/{sample_key(os.path.join(SAMPLES, rel))}"
+    for name in (rel, hashed):
+        if name in FILE_LABELS:
+            return FILE_LABELS[name]
     prefixes = [p for p in FOLDER_LABELS if rel.startswith(p)]
     if not prefixes:
         return None
@@ -145,6 +149,15 @@ def _corpus() -> list[tuple[str, frozenset[str]]]:
 
 
 CORPUS = _corpus()
+
+
+@pytest.mark.skipif(not CORPUS, reason="labelled corpus not present (gitignored)")
+def test_every_hashed_label_has_its_document():
+    """A changed or removed document would otherwise leave the gate unnoticed."""
+    hashed = {name for name in FILE_LABELS if not name.endswith(".pdf")}
+    present = {f"{os.path.dirname(rel)}/{sample_key(os.path.join(SAMPLES, rel))}"
+               for rel, _ in CORPUS}
+    assert not hashed - present
 
 
 def _detect(rel: str) -> str | None:

@@ -2206,7 +2206,7 @@ def check_acrobat_text_edit(pdf_path: str) -> list[Flag]:
         Invoice whose recipient block was retyped in Acrobat ->
         [Flag(high, STRUCT_ACROBAT_TEXT_EDIT, details={"marker_count": 2,
           "instances": [{"page": 0, "bbox": (301, 231, 531, 243),
-                         "text": "Destinataire : EDOUARD AUBERT"}, ...]})]
+                         "text": "Destinataire : JEAN DUPONT"}, ...]})]
     """
     edits = find_acrobat_text_edits(pdf_path)
     if edits.marker_count == 0:

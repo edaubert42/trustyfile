@@ -110,8 +110,8 @@ def _extract_mrz_candidate(line: str, expected_len: int) -> str | None:
         Sous-séquence MRZ valide de expected_len chars, ou None
 
     Example:
-        >>> _extract_mrz_candidate("XP<FRAAUBERT<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<", 44)
-        'P<FRAAUBERT<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'  # 44 chars, X élagué
+        >>> _extract_mrz_candidate("XP<FRADUPONT<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<", 44)
+        'P<FRADUPONT<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<'  # 44 chars, X élagué
     """
     if len(line) == expected_len and _MRZ_LINE_RE.match(line):
         return line

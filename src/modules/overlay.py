@@ -585,7 +585,7 @@ MIN_STABLE_FRACTION = 0.75
 # fragments to show "1 200,00 -> 4 200,00" instead of "1 -> 4".
 _NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+")
 
-# A date-shaped run ("19/08/1992", "19/08/ 1998", "2026-10-14"): used to keep
+# A date-shaped run ("14/03/1992", "14/03/ 1998", "2026-10-14"): used to keep
 # dates out of the money-delta computation in _revision_value_flag.
 _DATE_RE = re.compile(r"\d{1,2}\s*[/.\-]\s*\d{1,2}\s*[/.\-]\s*\d{2,4}|\d{4}-\d{2}-\d{2}")
 
@@ -627,17 +627,17 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
 
     Both sides must carry a digit, and neither may contain a real word (3+
     letters, currency words excepted). That keeps an address rewrite
-    ("11 allée des Peupliers" -> "26 avenue de la Grande Armée") on the TEXT
+    ("11 allée des Peupliers" -> "27 boulevard du Port Royal") on the TEXT
     path: it contains digits, but it is not "a value that changed".
 
     Examples:
         >>> _is_value_change("1 200,00", "4 200,00")
         True
-        >>> _is_value_change("19/08/1992", "19/08/ 1998")
+        >>> _is_value_change("14/03/1992", "14/03/ 1998")
         True
-        >>> _is_value_change("92380 Garches", "75017 Paris")   # town names are words
+        >>> _is_value_change("35000 Rennes", "44000 Nantes")   # town names are words
         False
-        >>> _is_value_change("Louise", "Philippe")              # no digit at all
+        >>> _is_value_change("Alice", "Bernard")              # no digit at all
         False
     """
     for text in (old_text, new_text):
@@ -790,7 +790,7 @@ def _revision_value_flag(old_text: str, new_text: str, page_num: int, confirmed:
     passes) or a full `get_text("words")` tuple — only `nw[:4]` is read.
     """
     old_v, new_v = money_value(old_text), money_value(new_text)
-    # money_value() reads the DAY of a date as an amount ("19/08/1992" -> 19.0),
+    # money_value() reads the DAY of a date as an amount ("14/03/1992" -> 19.0),
     # which turned a birth-year change into "a change of +0.00". A date has no
     # money delta, so we skip it there.
     if _DATE_RE.search(old_text) or _DATE_RE.search(new_text):

@@ -19,8 +19,8 @@ LINES = [
     "Atelier Exemple SAS",
     "8 rue des Lilas, 69003 Lyon",
     "Client :",
-    "Louise Martin",
-    "11 allee des Peupliers, 92380 Garches",
+    "Alice Martin",
+    "11 allee des Peupliers, 35000 Rennes",
     "Date : 14/10/2026",
     "Montant HT : 1 000,00 EUR",
     "TVA 20 % : 200,00 EUR",
@@ -88,9 +88,9 @@ def test_one_of_two_repeated_totals_changed_is_still_caught(tmp_path):
 def test_name_and_address_change_is_one_text_flag(tmp_path):
     pdf = _base(tmp_path / "c.pdf")
     doc = fitz.open(str(pdf))
-    _replace(doc[0], "Louise Martin", "Philippe Martin")
-    _replace(doc[0], "11 allee des Peupliers, 92380 Garches",
-             "26 avenue de la Grande Armee, 75017 Paris")
+    _replace(doc[0], "Alice Martin", "Bernard Martin")
+    _replace(doc[0], "11 allee des Peupliers, 35000 Rennes",
+             "27 boulevard du Port Royal, 44000 Nantes")
     doc.saveIncr()
     doc.close()
 
@@ -98,7 +98,7 @@ def test_name_and_address_change_is_one_text_flag(tmp_path):
     assert [f.code for f in flags] == ["OVERLAY_REVISION_TEXT_CHANGED"]
     assert flags[0].severity == "high"                  # SOFT, never HARD
     olds = [i["old"] for i in flags[0].details["instances"]]
-    assert olds == ["Louise", "11 allee des Peupliers, 92380 Garches"]
+    assert olds == ["Alice", "11 allee des Peupliers, 35000 Rennes"]
     for inst in flags[0].details["instances"]:          # one preview box per row
         assert inst["page"] == 0 and len(inst["bbox"]) == 4
 
@@ -113,12 +113,12 @@ def test_rows_pushed_down_by_an_inserted_line_are_not_reported(tmp_path):
     page = doc[0]
     # Remove the address row and the date row, re-type: new company line, then the
     # address one row LOWER (where the date was), then the date one row lower still.
-    for text in ("11 allee des Peupliers, 92380 Garches", "Date : 14/10/2026"):
+    for text in ("11 allee des Peupliers, 35000 Rennes", "Date : 14/10/2026"):
         page.add_redact_annot(page.search_for(text)[0], fill=(1, 1, 1))
     page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE)
     y_addr = 80 + 18 * 5
-    page.insert_text((60, y_addr), "MONNERET FORMATION", fontname="helv", fontsize=12)
-    page.insert_text((60, y_addr + 18), "11 allee des Peupliers, 92380 Garches",
+    page.insert_text((60, y_addr), "ATELIER FORMATION", fontname="helv", fontsize=12)
+    page.insert_text((60, y_addr + 18), "11 allee des Peupliers, 35000 Rennes",
                      fontname="helv", fontsize=12)
     page.insert_text((60, y_addr + 36), "Date : 14/10/2026", fontname="helv", fontsize=12)
     doc.saveIncr()
@@ -175,10 +175,10 @@ def test_date_change_has_no_money_delta(tmp_path):
 
 @pytest.mark.parametrize("old, new, expected", [
     ("1 200,00", "4 200,00", True),
-    ("19/08/1992", "19/08/ 1998", True),
+    ("14/03/1992", "14/03/ 1998", True),
     ("200,00 EUR", "900,00 EUR", True),      # currency words allowed
-    ("92380 Garches", "75017 Paris", False),  # town names are words
-    ("Louise", "Philippe", False),            # no digit at all
+    ("35000 Rennes", "44000 Nantes", False),  # town names are words
+    ("Alice", "Bernard", False),            # no digit at all
 ])
 def test_is_value_change(old, new, expected):
     assert _is_value_change(old, new) is expected

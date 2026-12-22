@@ -197,7 +197,7 @@ def test_cache_is_keyed_by_content_not_by_path(tmp_path):
 
 # --- QR codes are not decoded as DataMatrix candidates (2026-11-05) ----------
 
-def _qr_png(text: str = "https://www.edf.fr/payer?ref=10194772319&montant=123.45") -> bytes:
+def _qr_png(text: str = "https://www.edf.fr/payer?ref=10000000000&montant=123.45") -> bytes:
     """A QR code as PNG bytes (OpenCV encoder, no extra dependency)."""
     import cv2
     from PIL import Image
