@@ -116,6 +116,56 @@ def test_two_different_pages_with_the_same_words_are_not_two_versions(tmp_path):
     assert flag.code == "STRUCT_HIDDEN_PAGE"
 
 
+@pytest.mark.parametrize("people", [2, 3])
+def test_small_batch_cut_to_one_page_is_not_an_earlier_version(tmp_path, people):
+    names = ["Camille Durand", "Sacha Morel", "Alix Bernard"][:people]
+    doc = _document(*(_lines() + [f"Attestation remise à {name} Matricule {n}"]
+                      for n, name in enumerate(names)))
+    root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
+    doc.xref_set_key(root, "Kids", f"[{doc.page_xref(0)} 0 R]")
+    doc.xref_set_key(root, "Count", "1")
+    [flag] = _codes(tmp_path, doc.tobytes())
+    assert (flag.code, flag.details["count"]) == ("STRUCT_HIDDEN_PAGE", people - 1)
+
+
+def test_page_removed_by_a_normal_save_is_silent(tmp_path):
+    source = tmp_path / "source.pdf"
+    _document(_lines(), _lines(NEW)).save(source)
+    with fitz.open(source) as doc:
+        doc.delete_page(0)
+        doc.saveIncr()
+    assert _codes(tmp_path, source.read_bytes(), revised=True) == []
+
+
+def test_named_template_of_a_form_is_not_a_hidden_page(tmp_path):
+    doc = _document(["Annexe à ajouter au formulaire si la place manque pour répondre"], _lines())
+    template, page = doc.page_xref(0), doc.page_xref(1)
+    root = int(doc.xref_get_key(doc.pdf_catalog(), "Pages")[1].split()[0])
+    doc.xref_set_key(root, "Kids", f"[{page} 0 R]")
+    doc.xref_set_key(root, "Count", "1")
+    doc.xref_set_key(template, "Type", "/Template")
+    doc.xref_set_key(doc.pdf_catalog(), "Names", f"<</Templates<</Names[(annexe) {template} 0 R]>>>>")
+    assert _codes(tmp_path, doc.tobytes()) == []
+
+
+def test_unreadable_attachment_does_not_hide_the_others(tmp_path):
+    doc = _document(_lines(NEW))
+    doc.embfile_add("casse.pdf", b"%PDF-1.7 nothing")
+    doc.embfile_add("facture.pdf", _pdf(_lines()))
+    [flag] = _codes(tmp_path, doc.tobytes())
+    assert flag.code == "STRUCT_ATTACHED_OTHER_VERSION"
+
+
+def test_unreadable_zip_entry_does_not_hide_the_others(tmp_path):
+    archive = io.BytesIO(_pdf(_lines(NEW)))
+    with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as packed:
+        packed.writestr("casse.txt", b"abcdefgh", compress_type=zipfile.ZIP_STORED)
+        packed.writestr("facture.pdf", _pdf(_lines()))
+    # The first entry no longer matches its checksum.
+    [flag] = _codes(tmp_path, archive.getvalue().replace(b"abcdefgh", b"ABCDEFGH"))
+    assert flag.code == "STRUCT_ATTACHED_OTHER_VERSION"
+
+
 def _attached(data: bytes, how: str) -> bytes:
     doc = _document(_lines(NEW))
     if how == "listed":
