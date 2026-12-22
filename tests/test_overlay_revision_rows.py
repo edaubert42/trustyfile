@@ -240,6 +240,20 @@ def test_two_neighbouring_lines_replaced_on_a_page_that_moved(tmp_path):
     assert [f.details["old_value"] for f in flags] == ["1 200,00", bare]
 
 
+@pytest.mark.parametrize("old, new", [
+    (["450,00", "1 200,00"], ["1 300,00"]),
+    (["1 200,00", "450,00"], ["1 300,00"]),
+    (["1 200,00"], ["450,00", "1 300,00"]),
+], ids=["line above removed", "line below removed", "line added"])
+def test_removed_or_added_line_is_not_paired_with_its_neighbour(tmp_path, old, new):
+    end = ["Merci de votre confiance", "A bientot"]
+    flags = _flags(_rewritten(tmp_path / "m.pdf", [*LINES, *new, *end],
+                              original=[*LINES, *old, *end]))
+
+    assert [(f.details["old_value"], f.details["new_value"]) for f in flags] == [
+        ("1 200,00", "1 300,00")]
+
+
 def test_text_change_does_not_hide_an_iban_on_moved_lines(tmp_path):
     lines = _with("3000 6000 0112 3456 7890 189", "3000 4028 3700 0105 4321 944")
     lines[1] = "Client : Societe Autre"                    # reworded, not moved
