@@ -17,6 +17,7 @@ import src.web.api as api_module
 import src.web.app as web_app
 import src.web.documents as documents
 from src.api_keys import DB_ENV, KeyStore
+from src.modules import twod_doc_photo
 from src.web import limited
 from src.web.store import TTLStore
 from tests import limited_work
@@ -149,6 +150,26 @@ def test_page_says_it_when_only_the_view_is_too_slow(site, monkeypatch):
     response = site.post("/analyse", files={"files": ("facture.pdf", _pdf())}, data={"lang": "fr"})
     assert response.status_code == 422
     assert "Document trop complexe" in response.text
+
+
+def test_page_says_a_photo_scan_was_stopped(site, monkeypatch, tmp_path):
+    monkeypatch.setattr(twod_doc_photo, "scan_photo", limited_work.hold_the_lock)
+    monkeypatch.setattr(limited, "DISPLAY_LIMIT_S", 0.5)
+    response = site.post("/analyse", files={"files": ("photo.jpg", b"\xff\xd8\xff\xe0")}, data={"lang": "fr"})
+    assert response.status_code == 422
+    assert "Document trop complexe" in response.text
+    assert _slots_free() == api_module.MAX_CONCURRENT_ANALYSES
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_photo_is_read_in_a_child(site, tmp_path):
+    pytest.importorskip("pylibdmtx")
+    from tests.test_twod_doc_photo import _SIGNED_HEADER, _SIGNED_MESSAGE, _jpeg_bytes, _photo
+
+    photo = _jpeg_bytes(_photo(_SIGNED_HEADER + _SIGNED_MESSAGE))
+    page = site.post("/analyse", files={"files": ("photo.jpg", photo)}).headers["location"]
+    assert "JEAN DUPONT" in site.get(page).text
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_batch_says_it_on_the_row(site, monkeypatch):

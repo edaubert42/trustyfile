@@ -378,10 +378,12 @@ async def _read_uploads(
 
 
 def _scan_photo(data: bytes) -> str:
-    """Scan one photo for a 2D-Doc and store the outcome. Returns the token."""
+    """Scan one photo for a 2D-Doc and store the outcome. Returns the token.
+
+    Raises limited.Stopped when the scan passed a limit."""
     from src.modules.twod_doc_photo import photo_verdict, scan_photo
 
-    result = scan_photo(data)
+    result = limited.run(scan_photo, limited.DISPLAY_LIMIT_S, data)
     level, message_key = photo_verdict(result)
     # No personal data in the log: verdict key, attempt name, timing.
     logger.info("Photo scan: %s (%s) in %.2fs", message_key, result.attempt or "-", result.elapsed_s)
@@ -408,7 +410,11 @@ def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type:
     # A photo (recognised by its bytes, not its name) never enters the PDF
     # pipeline: it only gets the 2D-Doc scan, and never a trust score.
     if looks_like_photo(data):
-        return "redirect", _scan_photo(data)
+        try:
+            return "redirect", _scan_photo(data)
+        except limited.Stopped as exc:
+            logger.warning("Photo scan stopped: %s (%d bytes)", exc, len(data))
+            return "error", _too_complex(lang)
 
     item = analyse_item(name, data, lang, document_type)
     if item.problem == NOT_A_PDF:
