@@ -905,6 +905,25 @@ class TestTwoColumnTotal:
         rows = [cells, ("Rechnungsbetrag", "", "", "3 600,00")]
         assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[self.IBAN])) == codes
 
+    @pytest.mark.parametrize("rows, codes", [
+        # The real total has a label no anchor reads: no alarm, but no bonus either,
+        # a total lowered to 3 000,00 would look the same.
+        ([("Total", "", "", "3 000,00"), ("Net TTC", "", "", "3 660,00")], set()),
+        ([("Total : 3 000,00",), ("Net TTC", "", "", "3 660,00")], set()),
+        ([("Total", "", "", "3 000,00"), ("Total TTC", "", "", "3 660,00")],
+         {"ARITH_XML_CONSISTENT"}),
+        ([("Total", "", "", "3 000,00"), ("Total TTC", "", "", "4 660,00")],
+         {"ARITH_XML_VISIBLE_MISMATCH"}),
+        ([("Total TTC", "", "", "3 000,00")], {"ARITH_XML_VISIBLE_MISMATCH"}),
+    ])
+    def test_total_before_a_shipping_charge(self, tmp_path, rows, codes):
+        """3 000 of goods + 50 of shipping: the XML states 3 000 as LineTotalAmount."""
+        xml = _cii_xml("3050.00", "610.00", "3660.00", ibans=[IBAN_A]).replace(
+            b"<ram:LineTotalAmount>3050.00", b"<ram:LineTotalAmount>3000.00")
+        path = _table_pdf(tmp_path, [*rows, ("Frais de port", "", "", "50,00")], xml,
+                          extra=[self.IBAN])
+        assert _codes(path) == codes
+
     def test_vat_number_on_the_row_of_a_forged_total_does_not_hide_it(self, tmp_path):
         row = ("USt-IdNr. DE123456789", "", "Gesamtbetrag", "4 600,00")
         assert _codes(_table_pdf(tmp_path, [row], self.CII)) == {"ARITH_XML_VISIBLE_MISMATCH"}
