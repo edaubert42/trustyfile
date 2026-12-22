@@ -632,7 +632,7 @@ class TestXmpModifyDateGap:
 
     def test_later_xmp_modify_date_is_flagged(self, tmp_path):
         flags = self._date_flags(_pdf_with_xmp(tmp_path, self.LATER))
-        assert [f.severity for f in flags] == ["medium"]
+        assert [f.severity for f in flags] == ["critical"]
         assert flags[0].details["date_field"] == "ModifyDate"
         assert flags[0].details["difference_days"] == 10
 
@@ -645,10 +645,10 @@ class TestXmpModifyDateGap:
         assert self._date_flags(_pdf_with_xmp(tmp_path, body)) == []
 
     @pytest.mark.parametrize("extra, einvoice, severity", [
-        ([], False, "medium"),
+        ([], False, "critical"),
         (["STRUCT_SIGNATURE_TRUSTED"], False, "low"),
         ([], True, "low"),
-        (["ARITH_XML_VISIBLE_MISMATCH"], True, "medium"),
+        (["ARITH_XML_VISIBLE_MISMATCH"], True, "critical"),
     ])
     def test_excused_on_signed_or_consistent_einvoice(
             self, tmp_path, extra, einvoice, severity):
@@ -661,7 +661,7 @@ class TestXmpModifyDateGap:
             details={"einvoice_xml": einvoice})
         result = create_analysis_result("h", [original], 1, document_type="invoice")
         assert result.modules[0].flags[0].severity == severity
-        assert original.flags[0].severity == "medium"  # input not mutated
+        assert original.flags[0].severity == "critical"  # input not mutated
 
 
 # =============================================================================

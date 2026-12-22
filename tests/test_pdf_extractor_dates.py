@@ -1,4 +1,7 @@
 from datetime import timezone
+
+import pytest
+
 from src.extractors.pdf_extractor import parse_pdf_date
 
 
@@ -28,3 +31,9 @@ def test_short_form_year_only():
 def test_malformed_returns_none():
     assert parse_pdf_date("D:garbage") is None
     assert parse_pdf_date(None) is None
+
+
+@pytest.mark.parametrize("value", [
+    "D:20240115143052+99'99'", "D:00010101000000+14'00'", "D:99991231235959-12'00'"])
+def test_date_out_of_range_is_not_a_date(value):
+    assert parse_pdf_date(value) is None

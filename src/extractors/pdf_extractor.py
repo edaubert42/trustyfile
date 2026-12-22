@@ -166,7 +166,7 @@ def parse_pdf_date(date_string: str | None) -> datetime | None:
         s = s[2:]
 
     # Split off timezone: 'Z', or +HH'mm' / -HH'mm' (apostrophes optional).
-    tz = timezone.utc
+    offset = timedelta()
     m = re.search(r"(Z|[+\-]\d{2}'?\d{2}'?)$", s)
     if m:
         tzraw = m.group(1)
@@ -175,7 +175,7 @@ def parse_pdf_date(date_string: str | None) -> datetime | None:
             sign = 1 if tzraw[0] == "+" else -1
             digits = tzraw[1:].replace("'", "")
             hh, mm = int(digits[:2]), int(digits[2:4])
-            tz = timezone(sign * timedelta(hours=hh, minutes=mm))
+            offset = sign * timedelta(hours=hh, minutes=mm)
 
     # Fill missing components with their spec defaults: year required, then
     # month=01, day=01, hour=00, min=00, sec=00.
@@ -190,9 +190,9 @@ def parse_pdf_date(date_string: str | None) -> datetime | None:
         hour = int(fields[3]) if fields[3] else 0
         minute = int(fields[4]) if fields[4] else 0
         second = int(fields[5]) if fields[5] else 0
-        dt = datetime(year, month, day, hour, minute, second, tzinfo=tz)
+        dt = datetime(year, month, day, hour, minute, second, tzinfo=timezone(offset))
         return dt.astimezone(timezone.utc)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):  # "+99'99'", or year 1 moved before itself
         logger.warning(f"Could not parse PDF date '{date_string}'")
         return None
 

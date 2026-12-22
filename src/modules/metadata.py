@@ -398,10 +398,11 @@ def check_dates(
                 }
             ))
 
-    # Check 3: Modification before creation (impossible - data corrupted or faked)
+    # Check 3: Modification before creation (impossible - data corrupted or faked).
+    # A time zone misread explains some hours; critical (soft) from a day on.
     if creation_date and mod_date and mod_date < creation_date:
         flags.append(Flag(
-            severity="high",
+            severity="critical" if creation_date - mod_date > timedelta(days=1) else "high",
             code="META_IMPOSSIBLE_DATES",
             message="Modification date is before creation date (impossible)",
             details={

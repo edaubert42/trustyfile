@@ -253,6 +253,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_ACROFORM_DETECTED": "security",
     "STRUCT_XMP_EDITOR_MISMATCH": "tampering",
     "STRUCT_XMP_DATE_MISMATCH": "tampering",
+    "STRUCT_DATE_AFTER_LAST_SAVE": "tampering",
 
     # fonts (standalone, not tampering-level)
     "FONTS_SYSTEM_FONTS": "fonts",
@@ -1104,6 +1105,11 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         else "The visible creation date disagrees with the one stored in the "
         "file's XMP metadata."
     ),
+    "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
+        f"The file says it was last saved on {f.details['last_save']}, but it holds "
+        f"a later date ({f.details['date']}): it was changed since."
+        if f.details else "The file holds a date later than its last recorded save."
+    ),
     # --- signature (negative findings only; positive codes never bullet) ---
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING": lambda f: (
         "The document was changed after it was signed: its digital signature "
@@ -1876,6 +1882,11 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         if f.details and f.details.get("difference_days")
         else "La date de création affichée ne correspond pas à celle "
         "enregistrée dans les métadonnées XMP du fichier."
+    ),
+    "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
+        f"Le fichier indique un dernier enregistrement le {_date_fr(f.details['last_save'])}, mais il "
+        f"contient une date postérieure ({_date_fr(f.details['date'])}) : il a été modifié depuis."
+        if f.details else "Le fichier contient une date postérieure à son dernier enregistrement."
     ),
     # --- signature (constats négatifs uniquement ; les codes positifs ne
     # produisent jamais de puce) ---
