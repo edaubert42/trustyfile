@@ -1,11 +1,13 @@
 """A payment QR code the file keeps and no page shows (src/modules/kept_payment_qr.py)."""
 
+import io
 import time
 
 import cv2
 import fitz
 import numpy as np
 import pytest
+from PIL import Image
 
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
@@ -18,8 +20,8 @@ OTHER = "FR03 3000 4028 3700 0105 4321 944"
 PAGE = f"Facture FA-2026-1042  Total TTC : 2 400,00 EUR  IBAN : {IBAN}"
 
 
-def _pixels(iban=OTHER, amount="EUR2400.00", module=4, border=0) -> np.ndarray:
-    payload = f"BCD\n002\n1\nSCT\n\nATELIER NOVALIS SAS\n{iban}\n{amount}"
+def _pixels(iban=OTHER, amount="EUR2400.00", module=4, border=0, about="") -> np.ndarray:
+    payload = f"BCD\n002\n1\nSCT\n\nATELIER NOVALIS SAS\n{iban}\n{amount}\n\n\n{about}"
     code = cv2.QRCodeEncoder_create().encode(payload)
     code = cv2.resize(code, None, fx=module, fy=module, interpolation=cv2.INTER_NEAREST)
     return cv2.copyMakeBorder(code, *[border * module] * 4, cv2.BORDER_CONSTANT, value=255)
@@ -74,6 +76,14 @@ def _stencil(doc):
     doc.xref_set_key(xref, "Width", str(side))
 
 
+def _jpeg_2000(doc):
+    data = io.BytesIO()
+    Image.fromarray(_pixels()).save(data, "JPEG2000")
+    xref = _image(doc, _pixels())
+    doc.update_stream(xref, data.getvalue(), compress=False)
+    doc.xref_set_key(xref, "Filter", "/JPXDecode")
+
+
 @pytest.mark.parametrize("add", [
     _kept(),
     _kept(module=1),
@@ -81,7 +91,8 @@ def _stencil(doc):
     lambda doc: _image(doc, np.repeat(_pixels()[:, :, None], 3, axis=2), "/DeviceRGB"),
     lambda doc: _image(doc, 255 - np.repeat(_pixels()[:, :, None], 4, axis=2) // 255 * 255, "/DeviceCMYK"),
     _stencil,
-], ids=["gray", "one pixel a module", "large with a margin", "RGB", "CMYK", "stencil"])
+    lambda doc: _image(doc, 255 - _pixels()),
+], ids=["gray", "one pixel a module", "large with a margin", "RGB", "CMYK", "stencil", "transparent background"])
 def test_kept_code_pays_another_account(tmp_path, add):
     flag, = _flags(_file(tmp_path, add))
     assert (flag.code, flag.severity) == ("VISUAL_QR_EPC_KEPT_MISMATCH", "critical")
@@ -91,6 +102,20 @@ def test_kept_code_pays_another_account(tmp_path, add):
 def test_kept_code_asks_for_another_amount(tmp_path):
     flag, = _flags(_file(tmp_path, _kept(iban=IBAN, amount="EUR1200.00")))
     assert flag.details == {"qr_amount": 1200.0}
+
+
+@pytest.mark.parametrize("about, found", [
+    ("FA-2026-1042", [1200.0]), ("Facture FA-2026-1043", []), ("", []),
+], ids=["same invoice", "another invoice", "not said"])
+def test_other_amount_next_to_the_code_shown(tmp_path, about, found):
+    """Invoices made in one go then split keep the codes of the others: not a contradiction."""
+    path = _file(tmp_path, _kept(iban=IBAN, amount="EUR1200.00", about=about), shown=_pixels(iban=IBAN, border=4))
+    assert [flag.details["qr_amount"] for flag in _flags(path)] == found
+
+
+def test_account_comes_before_the_amount(tmp_path):
+    path = _file(tmp_path, _kept(iban=IBAN, amount="EUR1200.00", about="FA-2026-1042"), _kept())
+    assert [flag.details["qr_iban"] for flag in _flags(path)] == [OTHER.replace(" ", "")]
 
 
 def test_code_replaced_on_the_page(tmp_path):
@@ -116,8 +141,9 @@ def test_shown_code_is_reported_once(tmp_path):
     ([_kept(iban=IBAN, amount="EUR70.00"), _kept(iban=IBAN, amount="EUR80.00")], PAGE),
     ([lambda doc: _image(doc, np.full((200, 200), 128, np.uint8))], PAGE),
     ([lambda doc: _image(doc, _pixels(module=50))], PAGE),
+    ([_jpeg_2000], PAGE),
     ([_kept()], "Facture sans compte ni montant"),
-], ids=["no image", "same code", "amount left open", "codes of a batch", "logo", "too large", "nothing printed"])
+], ids=["no image", "same code", "amount left open", "codes of a batch", "logo", "too large", "JPEG 2000", "nothing printed"])
 def test_silent(tmp_path, kept, text):
     assert _flags(_file(tmp_path, *kept, text=text)) == []
 
