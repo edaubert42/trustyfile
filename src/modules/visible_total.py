@@ -116,9 +116,11 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 _ONE_AMOUNT_RE = re.compile(
     "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 _COLON_RE = re.compile(r"\.?\s*[:=]")
-# A finished statement on the row of a total: "Escompte : néant   Total   120,00".
-# Not "Remise :   Total   50,00" nor "TVA : 20 %   Total   20,00", which are labels.
-_STATEMENT_RE = re.compile(r"^.*:\s*(?=[^\W\d_])")
+# What stands before a total is part of its label ("Remise : fidélité   Total   50,00"),
+# unless it says there is no such sum ("Escompte : néant   Total   120,00").
+_NO_SUCH_SUM_RE = re.compile(r"^.*:\s*(?:néant|aucune?|0(?:[.,]0+)?\s*[%€]?)(?!\S)", re.I)
+# Any statement, for an amount above every sum of the XML ("Escompte : 2 % sous 8 jours").
+_STATEMENT_RE = re.compile(r"^.*:\s*(?=\S)")
 # The amount right after a word, with the VAT rate before it ("TVA 20 % 600,00"),
 # its currency, and up to the next word.
 _NEXT_AMOUNT_RE = re.compile(
@@ -396,8 +398,9 @@ def _read_piece(piece: str, largest_sum: float) -> tuple[str, float | None]:
     value = _amount_after_label(piece[anchor.end():]) if anchor else None
     if value is None:
         return "other", None
+    not_label = _NO_SUCH_SUM_RE if abs(value) <= largest_sum else _STATEMENT_RE
     # The space separates "Steuer" from "Gesamtbetrag" in "Steuergesamtbetrag".
-    label = _STATEMENT_RE.sub("", piece[:anchor.start()]) + " " + piece[anchor.start():]
+    label = not_label.sub("", piece[:anchor.start()]) + " " + piece[anchor.start():]
     may_be_tax = abs(value) <= largest_sum * _MAX_TAX_SHARE
     if any(anchor.search(piece) for anchor in _SPECIFIC_RES):
         # "Gesamtbetrag der Umsatzsteuer", "VAT amount due"

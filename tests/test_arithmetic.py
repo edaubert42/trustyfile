@@ -884,7 +884,7 @@ class TestTwoColumnTotal:
     @pytest.mark.parametrize("cells", [
         ("MwSt.-Gesamtbetrag", "", "", "600,00"), ("VAT amount due", "", "", "600,00"),
         ("Steuergesamtbetrag", "", "", "600,00"), ("TVA", "", "Montant total", "600,00"),
-        ("TVA : 20 %", "", "Total", "600,00"),
+        ("TVA : 20 %", "", "Total", "600,00"), ("TVA : taux normal", "", "Total", "600,00"),
     ])
     def test_vat_sum_named_before_the_anchor_is_not_a_total(self, tmp_path, cells):
         rows = [cells, ("Rechnungsbetrag", "", "", "3 600,00")]
@@ -894,11 +894,14 @@ class TestTwoColumnTotal:
     @pytest.mark.parametrize("cells, codes", [
         (("Escompte : néant", "", "Total", "4 600,00"), {"ARITH_XML_VISIBLE_MISMATCH"}),
         (("Escompte : néant", "", "Total", "2 600,00"), {"ARITH_XML_VISIBLE_MISMATCH"}),
+        (("Escompte : 0 %", "", "Total", "2 600,00"), {"ARITH_XML_VISIBLE_MISMATCH"}),
+        (("Escompte : 2 % sous 8 jours", "", "Total", "4 600,00"), {"ARITH_XML_VISIBLE_MISMATCH"}),
+        (("Remise : fidélité", "", "Total", "50,00"), set()),
         (("Remise", "", "Total", "5 000,00"), set()),
         (("Remise :", "", "Montant total", "50,00"), set()),
     ])
     def test_discount_in_the_cell_before_the_total(self, tmp_path, cells, codes):
-        """A finished statement is not the label of the total, a bare word is."""
+        """No discount, or an amount above every sum of the XML: this is a total."""
         rows = [cells, ("Rechnungsbetrag", "", "", "3 600,00")]
         assert _codes(_table_pdf(tmp_path, rows, self.CII, extra=[self.IBAN])) == codes
 
