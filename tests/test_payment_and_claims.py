@@ -174,6 +174,7 @@ ISSUER = "ATELIER NOVALIS SAS\nSIRET : 552 081 317 00018   TVA intracommunautair
     "Client n° 1042 - Commande 77\n", "Facture FA-2026-0044\n", "Facture FA-2026-0044 du 15/10/2026\n",
     "Facture n° 0044 du 15/10/2026\n", "Facture n° 0044 15/10/2026\n",
     "Facture n° 0044 15-10-2026\n", "Facture n° 0044 - 15-10-2026\n", "Facture n° 0044 2026-10-15\n",
+    "Facture 0044/2026 - 15/10/2026\n", "Facture 0044/2026/001\n", "Facture 0044-2026-001\n",
     "Facture 0044 - 15-10-2026\n", "Facture 0044 2026-10-15\n", "Facture n° 0044 1200.00 240.00\n", "Régularisation +410,00 €\n", "Port +44.50 EUR\n",
 ])
 @pytest.mark.parametrize("vat", ["TVA de 20 %\n", "TVA incluse, "])
@@ -209,6 +210,9 @@ def test_foreign_iban_cut_over_lines_is_no_vat_number():
     f"Muster AG, Tel. +41 44/000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41\u00a044\u00a0000\u202f00\u00a000\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. 0041 31.10.20.30.40\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG, Tél. n° 0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AG, 0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
+    f"Muster AS, +47-22-10-20-30\n{ISSUER}IBAN : {LITHUANIA}",
     f"Muster AG, Tel +41445551234\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel.0041 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
     f"Muster AG, Tel. +41 44 000 00 00\n{ISSUER}IBAN : CH93 0076 2011 6238 5295 7",
