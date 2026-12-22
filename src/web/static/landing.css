@@ -52,6 +52,8 @@
    a file sends the form at once (app.js). */
 .tf-uploader { margin: 0; max-width: 540px; }
 .tf-type { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+/* Wide enough for the longest choice: picking a short one must not shrink it. */
+#tf-type { min-width: 14rem; }
 .tf-dropzone {
     display: flex;
     flex-direction: column;

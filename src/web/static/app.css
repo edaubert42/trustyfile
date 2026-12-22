@@ -269,6 +269,32 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 /* Under 16px, an iPhone zooms the page in when the dropdown takes the focus. */
 @media (max-width: 640px), (pointer: coarse) { .tf-select select { font-size: 16px; } }
 @media print { .tf-select { display: none; } }
+/* The open list, as a card (Chrome and Edge 135+, Safari 27+). Another browser
+   skips this block and draws its own list. */
+@supports (appearance: base-select) {
+    .tf-select select, .tf-select select::picker(select) { appearance: base-select; }
+    .tf-select select { align-items: center; }
+    /* The chevron is the background image above. */
+    .tf-select select::picker-icon { display: none; }
+    .tf-select select:open { border-color: var(--accent); }
+    .tf-select select::picker(select) {
+        /* Opens downwards when it fits. Never taller than half the window less
+           half the field, so it always fits on one side or the other. */
+        position-try-order: normal;
+        max-height: min(20rem, 50dvh - 2rem);
+        margin: 6px 0;
+        padding: 6px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--card);
+        box-shadow: 0 24px 48px -16px var(--shadow);
+    }
+    .tf-select option { padding: 10px 12px; border-radius: 8px; color: var(--soft-text); }
+    .tf-select option:hover, .tf-select option:focus-visible { outline: none; background: var(--accent-soft); color: var(--text); }
+    .tf-select option:checked { color: var(--accent); }
+    /* On the right, so that every label starts at the same place. */
+    .tf-select option::checkmark { order: 1; margin-left: auto; }
+}
 
 /* ---- Print / "Save as PDF" ----------------------------------------------
    The results page IS the report. This turns the dark UI into a
