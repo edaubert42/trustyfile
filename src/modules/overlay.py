@@ -14,7 +14,7 @@ import struct
 import fitz
 
 from src.models import Flag, ModuleResult
-from src.modules.iban import visible_ibans, without_ibans
+from src.modules.iban import IBAN_LENGTHS, visible_ibans, without_ibans
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.structure import find_eof_positions
 from src.modules.span_conflict import (
@@ -583,9 +583,8 @@ MIN_STABLE_FRACTION = 0.75
 # A bare number fragment ("1", "200,00", "1.250"). French amounts are split
 # into several words by the thousands space ("1 200,00" -> "1", "200,00"), so
 # when only "1" changed we widen the reported change over the neighbouring
-# fragments to show "1 200,00 -> 4 200,00" instead of "1 -> 4". The first group
-# of an IBAN ("fr76") counts too: the account is shown from its first letter.
-_NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+|[a-z]{2}\d{2}")
+# fragments to show "1 200,00 -> 4 200,00" instead of "1 -> 4".
+_NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+")
 
 # A date-shaped run ("14/03/1992", "14/03/ 1998", "2026-10-14"): used to keep
 # dates out of the money-delta computation in _revision_value_flag.
@@ -688,6 +687,34 @@ def visual_rows(words: list[tuple]) -> list[dict]:
     return [r for r in rows if any(r["toks"])]
 
 
+def _join_ibans(row: dict) -> dict:
+    """The row with the words of each printed IBAN joined into one word.
+
+    An IBAN is one value: compared group by group, two accounts of the same bank
+    ("GB29 NWBK ...") would differ twice. The length of the country is enough,
+    the control digits are not checked: a forged account may have wrong ones.
+
+    Example:
+        toks ["iban", "fr76", "3000", ..., "189"] -> ["iban", "fr763000...189"]
+    """
+    words, toks = [], []
+    i = 0
+    while i < len(row["toks"]):
+        end, account = i + 1, row["toks"][i]
+        size = IBAN_LENGTHS.get(account[:2].upper())
+        if size and account[2:4].isdigit():
+            while end < len(row["toks"]) and len(account.rstrip(".,;")) < size:
+                account += row["toks"][end]
+                end += 1
+        if len(account.rstrip(".,;")) != size:            # not an IBAN: keep the word
+            end, account = i + 1, row["toks"][i]
+        group = row["words"][i:end]
+        words.append((*_words_bbox(group, group), _words_text(group)))
+        toks.append(account)
+        i = end
+    return {"cy": row["cy"], "words": words, "toks": toks}
+
+
 def _closest_row(row: dict, candidates: list[dict]) -> dict | None:
     """The candidate row at (nearly) the same height as `row`, or None."""
     near = [c for c in candidates if abs(c["cy"] - row["cy"]) <= ROW_Y_TOL]
@@ -719,24 +746,31 @@ def _rows_by_order(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, lis
     """Same as _rows_by_height, for a page that moved: pair the rows by their order.
 
     The rows are aligned like the lines of two text files, spaces ignored.
-    Neighbouring rows that differ are joined into one pair, so a line added
-    next to a changed one does not shift the pairing.
+    Rows that differ are still paired one to one, so a change never spans two
+    lines: in order when both sides have as many, else each old row with the
+    most similar new one, so that an added line does not shift the pairing.
 
     Example:
         old ["Total : 1 200,00", "IBAN : FR76...", "Merci"], new the same 4 pt
         lower with "IBAN : FR03..." -> (2, [("IBAN : FR76...", "IBAN : FR03...")])
     """
-    def joined(rows: list[dict]) -> dict:
-        return {key: [item for row in rows for item in row[key]] for key in ("words", "toks")}
+    def text(row: dict) -> str:
+        return "".join(row["toks"])
 
-    old_texts, new_texts = (["".join(r["toks"]) for r in rows] for rows in (old_rows, new_rows))
-    matcher = difflib.SequenceMatcher(a=old_texts, b=new_texts, autojunk=False)
+    def likeness(old: dict, new: dict) -> float:
+        return difflib.SequenceMatcher(a=text(old), b=text(new), autojunk=False).ratio()
+
+    matcher = difflib.SequenceMatcher(a=[text(r) for r in old_rows],
+                                      b=[text(r) for r in new_rows], autojunk=False)
     stable, differing = 0, []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
             stable += i2 - i1
+        elif tag == "replace" and i2 - i1 == j2 - j1:
+            differing.extend(zip(old_rows[i1:i2], new_rows[j1:j2]))
         elif tag == "replace":
-            differing.append((joined(old_rows[i1:i2]), joined(new_rows[j1:j2])))
+            differing.extend((row, max(new_rows[j1:j2], key=lambda new: likeness(row, new)))
+                             for row in old_rows[i1:i2])
     return stable, differing
 
 
@@ -757,9 +791,6 @@ def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
         old ["total", "ttc", "1", "200,00", "eur"]
         new ["total", "ttc", "4", "200,00", "eur"]
         -> one segment: (["1", "200,00"], ["4", "200,00"])
-
-    Two changes with only number fragments between them are one value: an IBAN
-    whose second group is the same in both accounts gives one segment.
     """
     a, b = old_row["toks"], new_row["toks"]
     matcher = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
@@ -775,10 +806,8 @@ def _changed_segments(old_row: dict, new_row: dict) -> list[tuple[list, list]]:
         while (i2 < len(a) and j2 < len(b) and a[i2] == b[j2]
                and _NUMBER_FRAGMENT_RE.fullmatch(a[i2])):
             i2, j2 = i2 + 1, j2 + 1
-        if segments and i1 < segments[-1][1]:      # both were widened over the same fragments
-            i1, _, j1, _ = segments.pop()
-        segments.append((i1, i2, j1, j2))
-    return [(old_row["words"][i1:i2], new_row["words"][j1:j2]) for i1, i2, j1, j2 in segments]
+        segments.append((old_row["words"][i1:i2], new_row["words"][j1:j2]))
+    return segments
 
 
 def _count_runs(toks: list[str], rows: list[dict]) -> int:
@@ -916,7 +945,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     """Diff one page between two revisions, row by row, and emit Signal-4 flags.
 
     Steps:
-      1. Group both revisions' words into visual rows (visual_rows).
+      1. Group both revisions' words into visual rows (visual_rows), each IBAN
+         as one word (_join_ibans).
       2. Pair each old row with the new row at the same height
          (_rows_by_height). Identical token lists -> a STABLE row.
       3. Reflow guard: if fewer than MIN_STABLE_ROWS / MIN_STABLE_FRACTION of
@@ -928,7 +958,7 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
       5. Value changes (amount, date) -> one critical flag each
          (_revision_value_flag, HARD with C2). Everything else -> one SOFT
          OVERLAY_REVISION_TEXT_CHANGED for the page.
-      6. Nothing reported: do 3-5 again with the rows paired by their order
+      6. No value change reported: do 3-5 again with the rows paired by their order
          (_rows_by_order), for a revision that also moved the page or its last
          lines. Only value changes count there: an issuer that lays its page
          out again may also reword a label.
@@ -937,8 +967,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     "Total TTC : 1 200,00 EUR" -> "Total TTC : 4 200,00 EUR" yields
     OVERLAY_REVISION_VALUE_CHANGED "1 200,00" -> "4 200,00" (delta +3,000.00).
     """
-    old_rows = visual_rows(old_page.get_text("words"))
-    new_rows = visual_rows(new_page.get_text("words"))
+    old_rows = [_join_ibans(r) for r in visual_rows(old_page.get_text("words"))]
+    new_rows = [_join_ibans(r) for r in visual_rows(new_page.get_text("words"))]
 
     flags: list[Flag] = []
     text_changes: list[dict] = []
@@ -959,10 +989,10 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
                         old_text, new_text, page_num, confirmed, bbox))
                 elif pair_rows is _rows_by_height:
                     text_changes.append({"old": old_text, "new": new_text, "bbox": bbox})
-        if text_changes:
-            flags.append(_revision_text_flag(text_changes, page_num))
         if flags:
-            break
+            break                         # a text change alone does not stop here
+    if text_changes:
+        flags.append(_revision_text_flag(text_changes, page_num))
     return flags
 
 
