@@ -15,7 +15,8 @@ the place of the value. A reader then shows "signature unreadable", not "modifie
 Not proof: a tool that rewrites a file (compression, merge) can lose its
 signature honestly, and a document sent before it was signed holds an empty one.
 
-An encrypted file and a signature held by an attached PDF are not looked at.
+A file that needs a password to open and a signature held by an attached PDF are not
+looked at.
 """
 
 import logging
@@ -33,7 +34,7 @@ _RANGE_RE = re.compile(r"/ByteRange\s*\[([\d\s]*)\]")
 # A signature value is DER: a sequence (30), or a string of bytes (04) for the oldest kind.
 _VALUE_RE = re.compile(r"/Contents\s*<\s*(?:30|04)")
 # Adobe signs a form so that its free reader can fill it in: nobody signed the document.
-_USAGE_RIGHTS_RE = re.compile(r"/TransformMethod\s*/UR")
+_USAGE_RIGHTS_RE = re.compile(r"/TransformMethod\s*/UR|/UR3?\s*<<")
 
 
 def _is_emptied(value: str) -> bool:
@@ -52,6 +53,39 @@ def _is_emptied(value: str) -> bool:
     return not signed or not any(int(n) for n in signed[1].split()) or not _VALUE_RE.search(value)
 
 
+def _is_signature_field(doc: fitz.Document, objects: list[str], xref: int) -> bool:
+    """A field of type /Sig, said by itself or, for one holding a value, by a parent.
+
+    Example:
+        "<</Parent 7 0 R/V 9 0 R>>", object 7 being "<</FT/Sig/Kids[...]>>" -> True
+    """
+    if _SIGNATURE_FIELD_RE.search(objects[xref]):
+        return True
+    if "/V" not in objects[xref]:
+        return False
+    for _ in range(32):  # bounded: a file can make its parents go round
+        if "/FT" in objects[xref]:
+            return bool(_SIGNATURE_FIELD_RE.search(objects[xref]))
+        kind, parent = doc.xref_get_key(xref, "Parent")
+        if kind != "xref" or int(parent.split()[0]) >= len(objects):
+            return False
+        xref = int(parent.split()[0])
+    return False
+
+
+def _holds_value(doc: fitz.Document, objects: list[str], xref: int, values: set[int]) -> bool:
+    """The object has a signature as its /V: a field uses it, whatever its type says.
+
+    /Perms also leads to a signature, but it is no field: it does not count.
+    """
+    if "/V" not in objects[xref]:
+        return False
+    kind, value = doc.xref_get_key(xref, "V")
+    if kind == "xref":
+        return int(value.split()[0]) in values
+    return bool(_RANGE_RE.search(value))
+
+
 def find_removed_signature(doc: fitz.Document) -> str | None:
     """What shows that the file was signed and no longer is, or None.
 
@@ -62,7 +96,7 @@ def find_removed_signature(doc: fitz.Document) -> str | None:
     objects = read_objects(doc)
     reached = reachable(objects, doc.xref_object(-1, compressed=True))
 
-    fields = [xref for xref in reached if _SIGNATURE_FIELD_RE.search(objects[xref])]
+    fields = [xref for xref in reached if _is_signature_field(doc, objects, xref)]
     filled = {}  # each value once: many fields can share a large one
     for xref in fields:
         kind, value = doc.xref_get_key(xref, "V")
@@ -73,11 +107,13 @@ def find_removed_signature(doc: fitz.Document) -> str | None:
             filled[xref] = value
     if any(_is_emptied(value) for value in filled.values()):
         return "emptied"
-    values = [xref for xref, body in enumerate(objects) if _RANGE_RE.search(body)]
-    if filled or any(xref in reached for xref in values):
+    values = {xref for xref, body in enumerate(objects) if _RANGE_RE.search(body)}
+    if filled or any(_holds_value(doc, objects, xref, values) for xref in reached):
         return None
     if any(not _gives_usage_rights(objects, xref) for xref in values):
         return "value"
+    if values & reached:  # usage rights in use
+        return None
 
     catalog = doc.pdf_catalog()
     if doc.xref_get_key(catalog, "DSS")[0] != "null":

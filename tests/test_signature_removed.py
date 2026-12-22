@@ -140,6 +140,32 @@ def test_name_of_the_field_on_its_parent(tmp_path):
     assert _trace(path) is None
 
 
+def test_certified_signature_whose_field_was_deleted(tmp_path):
+    """/Perms still leads to the value: the file is not a signed one for all that."""
+    path = _file(tmp_path, value=SIGNED, flags=None)
+    with fitz.open(path) as doc:
+        value = next(x for x in range(1, doc.xref_length()) if "/ByteRange" in doc.xref_object(x))
+        doc.xref_set_key(doc.pdf_catalog(), "Perms", f"<</DocMDP {value} 0 R>>")
+        doc.save(tmp_path / "certified.pdf", garbage=0)
+    assert _trace(str(tmp_path / "certified.pdf")) == "value"
+
+
+@pytest.mark.parametrize("signature, trace", [
+    (SIGNED, None),
+    ("<</Type/Sig/ByteRange[0 0 0 0]/Contents<0000>>>", "emptied"),
+], ids=["signed", "emptied"])
+def test_field_type_inherited_from_the_parent(tmp_path, signature, trace):
+    path = _file(tmp_path, "<</T(Signature1)>>", signature)
+    with fitz.open(path) as doc:
+        kid = next(x for x in range(1, doc.xref_length()) if "(Signature1)" in doc.xref_object(x))
+        parent = doc.get_new_xref()
+        doc.update_object(parent, f"<</FT/Sig/T(Group)/Kids[{kid} 0 R]>>")
+        doc.xref_set_key(kid, "Parent", f"{parent} 0 R")
+        doc.xref_set_key(doc.pdf_catalog(), "AcroForm", f"<</Fields[{parent} 0 R]/SigFlags 3>>")
+        doc.save(tmp_path / "kid.pdf")
+    assert _trace(str(tmp_path / "kid.pdf")) == trace
+
+
 @pytest.mark.parametrize("data", [b"", b"%PDF-1.7 nothing"])
 def test_broken_file_is_silent(tmp_path, data):
     path = tmp_path / "file.pdf"
