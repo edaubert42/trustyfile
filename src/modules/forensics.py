@@ -380,7 +380,7 @@ def analyze_clones(image: np.ndarray) -> dict:
 
 
 # =============================================================================
-# MODULE INTEGRATION (connects ELA to TrustyFile's module system)
+# MODULE INTEGRATION (connects ELA to trustyfile's module system)
 # =============================================================================
 
 def extract_images_as_arrays(pdf_path: str) -> list[dict]:
@@ -457,7 +457,7 @@ def analyze_forensics(pdf_path: str) -> ModuleResult:
     Run forensic analysis on all images in a PDF.
 
     This is the main entry point for Module H, matching the interface
-    of other TrustyFile modules. Extracts images, runs ELA on each,
+    of other trustyfile modules. Extracts images, runs ELA on each,
     and returns flags for suspicious findings.
 
     Args:

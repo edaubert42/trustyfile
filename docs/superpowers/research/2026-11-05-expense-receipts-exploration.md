@@ -1,7 +1,7 @@
 # Expense receipts (notes de frais) — exploration, 2026-11-05
 
 Step 3 of the 2026-11 roadmap (after the 2D-Doc photo scan, #19, and payslips,
-#22). Question: what can TrustyFile check on an expense receipt **without a
+#22). Question: what can trustyfile check on an expense receipt **without a
 single false positive**, and in which order should it be built? No product
 code in this step. One measurement, reproducible with
 `scripts/receipt_photo_ocr_probe.py`.

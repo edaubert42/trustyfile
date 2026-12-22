@@ -1,5 +1,5 @@
 """
-Document Type Classifier for TrustyFile.
+Document Type Classifier for trustyfile.
 
 Detects the type of document (invoice, scientific paper, identity card, etc.)
 by counting keyword matches in the extracted text. No ML — just keyword frequency.

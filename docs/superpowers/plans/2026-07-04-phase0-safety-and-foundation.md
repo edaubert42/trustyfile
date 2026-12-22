@@ -955,7 +955,7 @@ Create `scripts/eval_harness.py`:
 
 ```python
 """
-Calibration / evaluation harness for TrustyFile (spec §6).
+Calibration / evaluation harness for trustyfile (spec §6).
 
 Runs the analyzer over a labelled corpus and reports per-flag-code counts and
 FP/FN rates. Corpus layout:

@@ -58,7 +58,7 @@ from datetime import datetime, timedelta, timezone
 # every call (no key can be checked), the website is unaffected.
 DB_ENV = "TRUSTYFILE_API_DB"
 
-# "tf_" says TrustyFile, "live_" leaves room for a "test_" kind later. A
+# "tf_" says trustyfile, "live_" leaves room for a "test_" kind later. A
 # recognisable prefix lets secret scanners (GitHub's, for one) spot a key
 # pasted into a public repo.
 KEY_PREFIX = "tf_live_"

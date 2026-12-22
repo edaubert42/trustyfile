@@ -14,7 +14,7 @@ content and arithmetic modules. Two attacks follow:
 
 1. **Value shadowing**: the visible page shows one amount; an invisible span at
    the same spot carries a different one. A human approves what they see; any
-   automated reader (AP pipeline, payment bot, TrustyFile itself) extracts the
+   automated reader (AP pipeline, payment bot, trustyfile itself) extracts the
    hidden value.
 2. **Whitespace injection**: invisible value-bearing text (an amount, an IBAN)
    floats in a blank region with no visible counterpart — pure

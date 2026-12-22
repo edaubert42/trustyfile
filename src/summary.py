@@ -1,5 +1,5 @@
 """
-Rich Template-Based Summary Generator for TrustyFile.
+Rich Template-Based Summary Generator for trustyfile.
 
 Groups flags by user-facing themes (not modules) and produces a natural-feeling
 two-part summary: a short verdict + a multi-sentence explanation.

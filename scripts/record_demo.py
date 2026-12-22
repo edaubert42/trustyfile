@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Record the README demo GIF and stills of TrustyFile on the sample invoice.
+Record the README demo GIF and stills of trustyfile on the sample invoice.
 
 Uses Playwright to:
 1. Start the website (uvicorn src.web.app:app) as a subprocess

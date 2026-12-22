@@ -166,8 +166,8 @@ def test_guide_has_the_site_header_and_follows_the_theme():
 def test_the_name_is_lower_case_everywhere_it_is_read():
     """The brand is "trustyfile", even at the start of a sentence. Only the
     Python class TrustyFileAnalyzer keeps its capitals."""
-    files = [ROOT / "README.md", ROOT / "src/report.py"]
-    for folder in ("src/web", "src/site", "src/translations", "public"):
+    files = [ROOT / "README.md"]
+    for folder in ("src", "scripts", "public"):
         files += [f for f in (ROOT / folder).rglob("*")
                   if f.suffix in {".py", ".html", ".css", ".js", ".json", ".txt", ".xml", ".webmanifest"}]
     wrong = [str(f.relative_to(ROOT)) for f in files

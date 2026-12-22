@@ -1,5 +1,5 @@
 {
- "domain": "Completeness critique: forgery techniques and legitimacy signals missing from TrustyFile's candidate detection list (local-only, CPU)",
+ "domain": "Completeness critique: forgery techniques and legitimacy signals missing from trustyfile's candidate detection list (local-only, CPU)",
  "techniques": [
   {
    "name": "AI-generated whole-document-image detection (diffusion/GAN synthesis detector)",
@@ -147,7 +147,7 @@
  ],
  "key_insights": [
   "The single biggest hole in the candidate list is synthetic-document detection: every listed image-forensics technique (ELA, JPEG ghost, copy-move, noise, resampling) assumes a REAL base image with a LOCAL edit. The 2025-2026 attack wave — GPT-4o-generated receipts (March 2025) and OnlyFake-style template/AI ID images — produces documents with no edit seam at all, and commercial detectors were already shown failing on them (26.8% detection reported). At minimum, add the AI-image detector + glyph-consistency + C2PA trio.",
-  "Identity documents are almost entirely uncovered by the candidate list despite being a declared TrustyFile document class with an existing (audited, gap-ridden) identity module: ICAO 9303 MRZ check digits, MRZ↔visual-zone↔2D-Doc cross-comparison, specimen blocklists, and portrait-region forensics are all missing. The MRZ checksum + cross-zone checks are the highest signal-per-effort items in this entire report (small effort, near-deterministic).",
+  "Identity documents are almost entirely uncovered by the candidate list despite being a declared trustyfile document class with an existing (audited, gap-ridden) identity module: ICAO 9303 MRZ check digits, MRZ↔visual-zone↔2D-Doc cross-comparison, specimen blocklists, and portrait-region forensics are all missing. The MRZ checksum + cross-zone checks are the highest signal-per-effort items in this entire report (small effort, near-deterministic).",
   "Two laundering paths destroy the evidence base of ~80% of the listed techniques: full PDF rewrite (kills all metadata/structure/font forensics) and print-and-rescan or screenshot (kills all digital history). The counters are not more tamper detectors but capture-channel authentication (is this really a scan?) plus an aggregation rule the list only implies: a document whose entire history has been laundered must be scored as 'unverifiable', never as 'clean' — absence of evidence is the attacker's cheapest product.",
   "The list has known-GOOD databases (producers, templates) but no known-BAD counterpart: fake receipt/invoice generator sites and OnlyFake-style template kits produce high-volume, layout-identical fraud that a small local pHash/producer-string blocklist catches at near-zero FP.",
   "Several cheap, audit-confirmed signals need no research at all and are absent from the list: fitz is_repaired/is_encrypted/is_pdf flags, annotation-overlay enumeration (FreeText over amounts, hidden /F flags, render-with/without-annots diff), and per-page provenance outliers for spliced multi-page documents. These are days, not weeks, of work.",

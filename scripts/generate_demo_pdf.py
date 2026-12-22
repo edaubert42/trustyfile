@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Generate a suspicious demo PDF for TrustyFile demonstration.
+Generate a suspicious demo PDF for trustyfile demonstration.
 
 This script creates a fake invoice with multiple intentional issues
-that TrustyFile's detection modules will flag:
+that trustyfile's detection modules will flag:
 
 - Metadata: Producer set to "iLovePDF" (triggers META_ONLINE_CONVERTER)
 - Metadata: ModDate 45 days after CreationDate (triggers META_DOCUMENT_MODIFIED)
@@ -32,7 +32,7 @@ def create_demo_invoice(output_path: str) -> None:
     Create a fake invoice PDF with multiple suspicious characteristics.
 
     The invoice mimics a French utility bill but contains deliberate
-    anomalies that TrustyFile will detect.
+    anomalies that trustyfile will detect.
 
     Args:
         output_path: Where to save the generated PDF.

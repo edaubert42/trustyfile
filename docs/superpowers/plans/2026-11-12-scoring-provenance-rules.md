@@ -6,7 +6,7 @@ test of ~16 consumer PDF editors (2026-11-12).
 
 ## Why
 
-TrustyFile got 1 of 7 real documents right. Root cause: the evidence ledger sums
+trustyfile got 1 of 7 real documents right. Root cause: the evidence ledger sums
 hints (`PRIOR_LOG_ODDS = -4.0`, high = 1.5 nats), so ONE proven modification
 scores ~92 GENUINE. Even a critical (3.0) only reaches 73. A file that is
 provably not the issuer's original is treated as "one hint among others".
@@ -211,7 +211,7 @@ Step 5 done (2026-11-12):
 
 ## Investigation verdicts (ground truth for tests)
 
-| # | Document | TrustyFile | Correct |
+| # | Document | trustyfile | Correct |
 |---|---|---|---|
 | 1 | Grimaldi bill of lading, iLovePDF, CreationDate wiped | GENUINE 92 | SUSPECT |
 | 2 | Steel test certificate, scan edited in Acrobat 844 days later | UNVERIFIABLE | SUSPECT |

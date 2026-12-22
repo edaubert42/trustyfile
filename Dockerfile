@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# TrustyFile: one image for production (Railway) and for CI.
+# trustyfile: one image for production (Railway) and for CI.
 #
 # Production and the test suite used to be prepared separately: Railpack built
 # production from service variables, while CI installed its own packages on an
