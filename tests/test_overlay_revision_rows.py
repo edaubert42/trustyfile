@@ -10,7 +10,7 @@ import fitz
 import pytest
 
 from src.modules import overlay
-from src.modules.iban import iban_at
+from src.modules.iban import iban_spans
 from src.modules.overlay import (
     _is_value_change,
     _signal_revision_value_changed,
@@ -319,23 +319,96 @@ def _iban_line_flags(path, old, new, shift):
         "account without IBAN"])
 def test_iban_replaced_with_letters_around_it(tmp_path, old, new, shift):
     flags = _iban_line_flags(tmp_path / "o.pdf", old, new, shift)
+    values = [f for f in flags if f.code == "OVERLAY_REVISION_VALUE_CHANGED"]
 
-    assert [f.code for f in flags] == ["OVERLAY_REVISION_VALUE_CHANGED"]
-    assert "delta" not in flags[0].details
+    assert len(values) == 1
+    assert "delta" not in values[0].details
 
 
 @pytest.mark.parametrize("old, new", [
+    ("Total:1 200,00", "Total:9 200,00"),
+    ("Virement 1 200,00", "Cheque 9 200,00"),
+    ("Loyer:850 EUR", "Loyer:950 EUR"),
+    ("Total : 200,00", "Total : 9 200,00"),
+    ("Echeance:14/11/2026", "Echeance:14/12/2026"),
+    ("Le 14/11/2026 Lyon", "Le 14/12/2026 Nantes"),
+    ("Le 14 novembre 2026", "Le 14 decembre 2026"),
+], ids=["amount, label glued", "amount, word changed too", "no cents", "digit added", "date, label glued",
+        "date, word changed too", "month"])
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_amount_or_date_replaced_with_letters_around_it(tmp_path, old, new, shift):
+    codes = [f.code for f in _iban_line_flags(tmp_path / "q.pdf", old, new, shift)]
+    assert codes.count("OVERLAY_REVISION_VALUE_CHANGED") == 1
+
+
+@pytest.mark.parametrize("old, new", [
+    (f"IBAN:{OLD_IBAN}", f"RIB:{OLD_IBAN}"),
+    (f"{OLD_IBAN}/AAAAFRPP", f"{OLD_IBAN}/BBBBFRPP"),
     (f"{OLD_IBAN} AAAAFRPP", f"{OLD_IBAN} BBBBFRPP"),
-    (f"IBAN:{OLD_IBAN}", f"IBAN:{OLD_IBAN}".replace(" ", "")),
-], ids=["BIC reworded", "respaced"])
-def test_same_iban_on_a_page_that_moved_is_not_reported(tmp_path, old, new):
-    assert _iban_line_flags(tmp_path / "p.pdf", old, new, shift=4) == []
+    ("35000 Rennes", "44000 Nantes"),
+    ("Tel 01.23.45.67.89 Rennes", "Tel 02.34.56.78.90 Nantes"),
+], ids=["label glued", "BIC glued", "BIC", "town", "phone"])
+def test_text_reworded_around_a_value_is_no_value_change(tmp_path, old, new):
+    in_place = _iban_line_flags(tmp_path / "r.pdf", old, new, shift=0)
+    assert [f.code for f in in_place] == ["OVERLAY_REVISION_TEXT_CHANGED"]
+    assert _iban_line_flags(tmp_path / "s.pdf", old, new, shift=4) == []
 
 
-def test_iban_at_needs_the_length_of_the_country():
-    assert iban_at("NL91 ABNA 0417 1643 00 BIC".split(), 0) == ("NL91ABNA0417164300", 5)
-    assert iban_at("SE20 8DT London".split(), 0) is None     # a postcode
-    assert iban_at("NL91 ABNA 0417 1643".split(), 0) is None
+@pytest.mark.parametrize("line, after", [("Total:1 200,00", "Total:1"), (IBAN_LINE, "IBAN : FR76 3000")],
+                         ids=["amount", "IBAN"])
+@pytest.mark.parametrize("shift", [0, 4], ids=["in place", "page moved"])
+def test_stamp_over_a_value_is_no_change(tmp_path, line, after, shift):
+    # The stamp starts between two words of the value, which stay where they were.
+    lines = [*LINES, line, "Merci de votre confiance", "A bientot"]
+    pdf = _rewritten(tmp_path / "w.pdf", lines, shift=shift, original=lines)
+    doc = fitz.open(str(pdf))
+    x = 60 + fitz.get_text_length(after, fontname="helv", fontsize=12) + 1
+    doc[0].insert_text((x, 80 + 18 * len(LINES) + shift), "PAYE", fontname="helv", fontsize=12)
+    doc.saveIncr()
+    doc.close()
+
+    assert _flags(pdf) == []
+
+
+def test_dates_of_a_period_are_compared_by_their_place(tmp_path):
+    flags = _iban_line_flags(tmp_path / "v.pdf", "Du 01/01/2025 au 01/01/2026",
+                             "Du 01/01/2026 au 01/01/2027", shift=4)
+    assert [(f.details["old_value"], f.details["new_value"]) for f in flags] == [
+        ("01/01/2025", "01/01/2026")]                      # 01/01/2026 is still printed
+
+
+@pytest.mark.parametrize("old, new, reported", [
+    ("No12 rue de la Paix", "No14 rue de la Gare", []),    # 15 characters, as an IBAN of Norway
+    ("SIRET 123 456 789 00012", "SIRET 987 654 321 00012", ["123 456 789 00012"]),
+], ids=["address", "number alone"])
+def test_bare_number_on_a_page_that_moved(tmp_path, old, new, reported):
+    flags = _iban_line_flags(tmp_path / "u.pdf", old, new, shift=4)
+    assert [f.details["old_value"] for f in flags] == reported
+
+
+def test_same_iban_respaced_on_a_page_that_moved_is_not_reported(tmp_path):
+    line = f"IBAN:{OLD_IBAN}"
+    assert _iban_line_flags(tmp_path / "p.pdf", line, line.replace(" ", ""), shift=4) == []
+
+
+def test_amount_replaced_in_place_does_not_hide_an_iban_on_moved_lines(tmp_path):
+    lines = _with("Net a payer : 1 200,00", "Net a payer : 9 200,00")
+    lines[INVOICE.index(IBAN_LINE)] = f"IBAN : {NEW_IBAN}"
+    flags = _flags(_rewritten(tmp_path / "t.pdf", lines, first_moved=INVOICE.index(IBAN_LINE)))
+
+    assert [f.details["new_value"] for f in flags] == ["9 200,00", NEW_IBAN]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("IBAN:NL91 ABNA 0417 1643 00/AAAANL2A", ["NL91 ABNA 0417 1643 00"]),
+    ("RIBFR7630006000011234567890189", ["FR7630006000011234567890189"]),
+    ("GB29-NWBK-6016-1331-9268-19", ["GB29-NWBK-6016-1331-9268-19"]),
+    ("NL91 ABNA 0417 1643", []),                           # too short
+    ("SE20 8DT London", []),                               # a postcode
+    ("No12 rue de la Paix", []),                           # the right length, but words
+])
+def test_iban_spans(text, expected):
+    assert [text[start:end] for start, end in iban_spans(text)] == expected
 
 
 @pytest.mark.parametrize("lines", [

@@ -180,30 +180,28 @@ def visible_ibans(text: str) -> set[str]:
     return out
 
 
-# What may be printed against an IBAN, before it: "IBAN:FR76...", "(FR76...".
-_GLUED_LABEL_RE = re.compile(r"(?:.*\W)?(?:iban)?(?=[a-z]{2}\d{2})", re.I)
+def iban_spans(text: str) -> list[tuple[int, int]]:
+    """Where each IBAN of a text starts and ends, wrong control digits included.
 
-
-def iban_at(words: list[str], start: int) -> tuple[str, int] | None:
-    """The IBAN that starts in words[start], and the index after its last word.
-
-    Known by its country and length only: a forged account may have wrong
-    control digits. It must end where a word or its letters and digits end.
+    For comparing two versions of a document: a forged account may be invalid,
+    so an IBAN is known by its country, its length, and digits for at least half
+    of it ("No12 rue de la Paix" has the length of a Norwegian one). What is
+    printed against it, a label or a BIC, is left out.
 
     Example:
-        >>> iban_at(["IBAN:NL91", "ABNA", "0417", "1643", "00", "BIC"], 0)
-        ('NL91ABNA0417164300', 5)
+        >>> iban_spans("IBAN:NL91 ABNA 0417 1643 00/AAAANL2A")
+        [(5, 27)]
     """
-    label = _GLUED_LABEL_RE.match(words[start])
-    if label is None:
-        return None
-    account, end = words[start][label.end():], start + 1
-    size = IBAN_LENGTHS.get(account[:2].upper(), 0)
-    while end < len(words) and account.isalnum() and len(account) < size:
-        account += words[end]
-        end += 1
-    number = re.split(r"\W", account)[0].upper()
-    return (number, end) if len(number) == size else None
+    spans: list[tuple[int, int]] = []
+    for start in re.finditer(r"(?=([A-Z]{2})\d{2})", text, re.I):
+        size = IBAN_LENGTHS.get(start[1].upper())
+        if size is None or (spans and start.start() < spans[-1][1]):
+            continue
+        iban = re.compile(r"[A-Z0-9](?:[\s.-]?[A-Z0-9]){%d}(?![A-Z0-9])" % (size - 1),
+                          re.I).match(text, start.start())
+        if iban and 2 * sum(char.isdigit() for char in iban[0]) >= size:
+            spans.append(iban.span())
+    return spans
 
 
 def without_ibans(text: str) -> str:
