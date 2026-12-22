@@ -40,6 +40,7 @@ TOLERANCE = 0.02            # each printed amount is rounded to the cent
 SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part
+MAX_VAT_RATE = 30           # the highest in Europe is 27: "100 %" is something else
 MAX_ROW_LENGTH = 500        # a longer row is not read: the patterns below would be slow
 
 _CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
@@ -313,7 +314,9 @@ def _vat_rate(rows: list[Row]) -> float | None:
     lines are otherwise a discount or the progress of the work. Any other one next to
     an amount may be a second rate, or a payment term: we do not choose.
     """
-    column = any(_VAT_COLUMN.fullmatch(cell) for row in rows if not row.kind
+    # Above the lines: a VAT summary under the totals has titles too.
+    first_line = next((i for i, row in enumerate(rows) if row.kind == "line"), 0)
+    column = any(_VAT_COLUMN.fullmatch(cell) for row in rows[:first_line] if not row.kind
                  for cell in row.text.split(_COLUMN_GAP))
     rates: set[float] = set()
     others: set[float] = set()
@@ -322,7 +325,10 @@ def _vat_rate(rows: list[Row]) -> float | None:
             rates.update(row.rates)
         elif row.kind and not _NOTICE.search(row.text):
             others.update(row.rates)
-    return rates.pop() if len(rates) == 1 and others <= rates else None
+    if len(rates) != 1 or not others <= rates:
+        return None
+    rate, = rates
+    return rate if 0 < rate <= MAX_VAT_RATE else None
 
 
 def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
