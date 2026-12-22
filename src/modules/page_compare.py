@@ -13,6 +13,7 @@ from difflib import SequenceMatcher
 import fitz
 
 from src.modules.amount_words import NUMBER_WORDS
+from src.modules.iban import IBAN_LENGTHS
 from src.modules.span_conflict import is_placeholder
 
 logger = logging.getLogger(__name__)
@@ -27,14 +28,20 @@ MAX_WORDS = 2000
 MAX_WORK = 5_000_000
 
 # What a forger changes and leaves the document the same one: an account, an amount.
-# MuPDF reads the "€" of the standard fonts as "·".
+# MuPDF reads the "€" of the standard fonts as "·", which also separates two things
+# on one line ("Billet 88120 · Place 12"): it ends the line or the column here.
+_CURRENCY = r"(?:[€$£]|(?:EUR|USD|GBP|CHF|euros?)\b|·(?:  |$))"
+_NUMBER = r"(?:\d{1,3}(?:[ .,]\d{3}){1,4}|\d{1,12})"
 _PAYMENT_RE = re.compile(
-    r"\b[A-Z]{2}\d{2}(?: *[A-Z0-9]{4}){3,7}(?: *[A-Z0-9]{1,3})?\b"  # IBAN
-    r"|\b\d{5} +\d{5} +[A-Z0-9]{11} +\d{2}\b"  # RIB
+    r"\b\d{5} +\d{5} +[A-Z0-9]{11} +\d{2}\b"  # RIB
     r"|\b(?i:BIC|SWIFT)\b\W*(?:(?i:BIC|SWIFT|code)\b\W*)?[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b"
-    r"|(?<![\w.,/-])(?:\d{1,3}(?:[ .,]\d{3}){1,4}|\d{1,12})"
-    r"(?:[.,]\d{2}(?![\w/-]|[.,]\d)|(?= ?(?:[€·]|EUR\b|euros?\b)))"
-    rf"|\b(?i:{NUMBER_WORDS})(?= +(?:d')?(?:euros?|centimes?)\b)")
+    # "12.05" alone can be a day: with a dot, an amount needs its currency or its thousands.
+    rf"|(?<![\w.,/-]){_NUMBER}(?:[.,]\d{{2}})?(?= ?{_CURRENCY})"
+    rf"|(?<![\w.,/-])(?:{_NUMBER},\d{{2}}|\d{{1,3}}(?:[ ,]\d{{3}}){{1,4}}\.\d{{2}})(?![\w/-]|[.,]\d)"
+    rf"|(?<!\d )(?<![\w])(?:[€$£]|(?:EUR|USD|GBP|CHF)\b) ?{_NUMBER}(?:[.,]\d{{2}})?(?![\w/-]|[.,]\d)"
+    rf"|\b(?>(?i:{NUMBER_WORDS})\b)(?= +(?:d')?(?:euros?|centimes?)\b)")
+# The country gives the length: the pattern alone runs into the next word.
+_IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: *[A-Z0-9]){11,30}")
 # A model still to be filled in: "________", "{{client}}", "[NOM]".
 _BLANK_RE = re.compile(r"[\W_]*|\W*[\[{<].*[\]}>]\W*")
 
@@ -96,6 +103,24 @@ def _grouped(opcodes: list[tuple]) -> list[list[int]]:
     return [piece for piece, removed in zip(found, only_removed) if not removed]
 
 
+def _iban_spans(text: str) -> list[tuple[int, int]]:
+    """Where the IBANs of a text start and end.
+
+    Example:
+        >>> _iban_spans("IBAN BE68 5390 0754 7034 DUPONT")
+        [(5, 24)]
+    """
+    found = []
+    for match in _IBAN_RE.finditer(text):
+        places = [place for place in range(*match.span()) if text[place] != " "]
+        length = IBAN_LENGTHS.get(match[0][:2], len(places) + 1)
+        if length <= len(places):
+            end = places[length - 1] + 1
+            if not text[end:end + 1].isalnum():
+                found.append((match.start(), end))
+    return found
+
+
 def _payment_words(words: list[tuple]) -> set[int]:
     """The places of the words that are part of an amount, an IBAN, a RIB or a BIC."""
     text, starts = "", []
@@ -104,8 +129,9 @@ def _payment_words(words: list[tuple]) -> set[int]:
             text += " " if _close(before, word) else "  "
         starts.append(len(text))
         text += word[4]
-    return {place for match in _PAYMENT_RE.finditer(text)
-            for place in range(bisect(starts, match.start()) - 1, bisect(starts, match.end() - 1))}
+    spans = [match.span() for match in _PAYMENT_RE.finditer(text)] + _iban_spans(text)
+    return {place for start, end in spans
+            for place in range(bisect(starts, start) - 1, bisect(starts, end - 1))}
 
 
 def page_changes(old: list[tuple], shown: list[list[tuple]], budget: list[int]) -> tuple[float, list[dict], bool]:
@@ -124,6 +150,8 @@ def page_changes(old: list[tuple], shown: list[list[tuple]], budget: list[int]) 
     best, found, other = 0.0, [], False
     old = old[:MAX_WORDS]
     before = [w[4] for w in old]
+    if any(before == [w[4] for w in words[:MAX_WORDS]] for words in shown):
+        return 1.0, [], False  # a copy, whatever is left of the budget
     counts = Counter(before)
     for number, words in enumerate(shown):
         words = words[:MAX_WORDS]
