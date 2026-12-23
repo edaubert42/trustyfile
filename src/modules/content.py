@@ -1016,9 +1016,16 @@ def _date_creation_severity(gap_days: int, created_before: bool) -> str:
     return "medium"
 
 
+# Programs that turn a finished PDF into another one: Ghostscript (compression,
+# print queues) and cairo (pdftocairo). They issue nothing by themselves.
+_REWRITERS = re.compile(r"(?:(?:GPL|AFPL|Artifex) )?Ghostscript\b|cairo \d", re.I)
+REMADE_MIN_DAYS = 15
+
+
 def check_date_vs_creation(
     dates: list[ExtractedDate],
     creation_date: datetime | None,
+    producer: str | None = None,
 ) -> list[Flag]:
     """
     Compare document/letter dates with the PDF creation date.
@@ -1034,6 +1041,9 @@ def check_date_vs_creation(
     Args:
         dates: All extracted dates from the document text
         creation_date: PDF metadata creation date
+        producer: Program that wrote the file. One that only rewrites PDF files,
+            weeks after the date, did not issue the document
+            (CONTENT_REMADE_AFTER_ISSUE).
 
     Returns:
         List of Flag objects for suspicious gaps
@@ -1088,6 +1098,17 @@ def check_date_vs_creation(
                        f"it ({creation_date.strftime('%Y-%m-%d')} vs "
                        f"{d.date.strftime('%Y-%m-%d')}) — typical of a duplicate "
                        f"or a re-download")
+
+        # Not when the page also holds a date close to the file's: "employed since
+        # 01/09/2020 ... signed on 14/10/2026"
+        if (not created_before and gap >= REMADE_MIN_DAYS and _REWRITERS.match(producer or "")
+                and not any(abs((creation_date - other.date).days) < REMADE_MIN_DAYS for other in dates)
+                and not any(flag.code == "CONTENT_REMADE_AFTER_ISSUE" for flag in flags)):
+            program = re.sub(r"\s*\(https?:.*", "", producer)          # cairo 1.18.0 (https://...)
+            flags.append(Flag(
+                severity="medium", code="CONTENT_REMADE_AFTER_ISSUE",
+                message=f"The file was written by {program}, {gap} days after the date of the document",
+                details={"producer": program, "gap_days": gap}))
 
         flags.append(Flag(
             severity=severity,
@@ -2415,7 +2436,8 @@ def analyze_content(pdf_data: PDFData) -> ModuleResult:
     all_flags.extend(check_future_document_date(first_page_dates, full_text))
 
     # Check document date vs PDF creation date (first page only)
-    all_flags.extend(check_date_vs_creation(first_page_dates, pdf_data.metadata.creation_date))
+    all_flags.extend(check_date_vs_creation(first_page_dates, pdf_data.metadata.creation_date,
+                                            pdf_data.metadata.producer))
 
     # Run amount checks
     all_flags.extend(check_duplicate_amounts(full_text))

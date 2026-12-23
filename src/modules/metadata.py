@@ -31,6 +31,11 @@ from src.extractors.pdf_extractor import PDFData, parse_pdf_date
 
 # Online PDF converters and editors - presence suggests document was modified
 # We store them lowercase for case-insensitive matching
+# Programs whose main use is to change an existing PDF. No issuer writes its invoices
+# with them: the origin cannot be verified (scoring.UNVERIFIED_ORIGIN_CODES).
+# Whole words: "MuPDF", an honest library, ends with "updf".
+PDF_EDITORS = re.compile(r"\b(?:pdfgear|updf|stirling[- ]pdf)\b")
+
 SUSPICIOUS_PRODUCERS = [
     # Online converters (free tools people use to edit PDFs)
     "ilovepdf",
@@ -257,6 +262,14 @@ def check_producer(
             ))
             break
 
+    # LibreOffice names the part of it that made the file: "Writer", "Calc"...
+    # "Draw" is the one that opens an existing PDF to change it.
+    if (creator or "").strip() == "Draw" and "office" in (producer or "").lower():
+        flags.append(Flag(
+            severity="medium", code="META_REOPENED_IN_DRAW",
+            message="The file was exported by LibreOffice Draw, which opens and edits PDF files",
+            details={"producer": producer, "creator": creator}))
+
     # Check for AI/LLM tools first (most suspicious for invoices).
     # MEDIUM, not critical (2026-07 judge panel): a bare substring match on a
     # self-reported, spoofable metadata field, and several keywords are brand
@@ -292,6 +305,15 @@ def check_producer(
             ))
             # Return early - no need to check for medium suspicious if high found
             return flags
+
+    # Desktop programs made to change a finished PDF
+    if editor := PDF_EDITORS.search(combined):
+        flags.append(Flag(
+            severity="medium",
+            code="META_PDF_EDITOR",
+            message=f"Document was saved by a PDF editor: {editor[0]}",
+            details={"producer": producer, "creator": creator, "detected_tool": editor[0]}))
+        return flags
 
     # Check for moderately suspicious producers
     for suspicious in SUSPICIOUS_PRODUCERS:
