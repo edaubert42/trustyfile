@@ -137,6 +137,13 @@ def test_document_that_names_itself_is_classified():
     assert detect_document_type(FakePDFData("FACTURE " + _FILLER)) == "invoice"
 
 
+def test_short_paper_is_named_by_its_heading():
+    page = "Agence Exemple\n" + _FILLER + "\n{}\nLoyer : 690,00"
+    assert detect_document_type(FakePDFData(page.format("QUITTANCE DE LOYER"))) == "attestation"
+    # A sentence that quotes one is not a heading
+    assert detect_document_type(FakePDFData(page.format("Quittance de loyer à fournir."))) == "unknown"
+
+
 def test_received_in_a_letter_opening_is_not_a_title():
     text = "Nous avons bien reçu votre courrier du 3 mars. " + _FILLER
     assert detect_document_type(FakePDFData(text)) == "unknown"
@@ -234,3 +241,10 @@ def test_undeclarable_type_falls_back_to_the_detection(tmp_path):
     path = _plain_pdf(tmp_path)
     result = TrustyFileAnalyzer(enable_external=False).analyze(path, document_type="scientific")
     assert result.document_type == "unknown"
+
+
+def test_legal_terms_at_the_foot_of_an_invoice_do_not_change_its_type():
+    invoice = "FACTURE N° FA-2026-7\nSIRET 1\nTotal HT 100,00 €\nTVA 20 % 20,00 €\nTotal TTC 120,00 €\nIBAN\nÉchéance\n"
+    terms = ("notice d'information conditions générales mentions légales règlement intérieur modalités en vigueur "
+             "préambule cgu cgv article 1 article 2 conformément terms and conditions legal notice privacy policy")
+    assert detect_document_type(FakePDFData(invoice + terms)) == "invoice"
