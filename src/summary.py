@@ -2305,6 +2305,17 @@ def _flag_to_sentence(flag: Flag, lang: str = "en") -> str:
     return flag.message
 
 
+def _names_change(flag: Flag) -> bool:
+    """
+    True when the finding gives the value before and after the edit.
+
+    Example:
+        "04/11/2026" became "14/11/2026" -> True; "3 revisions saved" -> False
+    """
+    details = flag.details or {}
+    return "new_value" in details or "replacement" in details
+
+
 def _build_bullets(
     grouped: dict[str, list[Flag]],
     module_results: list[ModuleResult],
@@ -2313,8 +2324,9 @@ def _build_bullets(
     """
     Build a concise list of issues found.
 
-    Only shows problems — no positive signals. Keeps it short:
-    one bullet per theme, only the most severe flag.
+    Only shows problems — no positive signals. Keeps it short: the 2 most
+    severe findings per theme, one per code. At equal severity, a finding that
+    names the changed value comes first; a critical one is always shown.
 
     Args:
         grouped: Flags grouped by theme.
@@ -2347,12 +2359,17 @@ def _build_bullets(
 
         flags = grouped[theme]
 
-        # Sort by severity, pick only the most severe flag per theme
-        sorted_flags = sorted(flags, key=lambda f: severity_order.get(f.severity, 4))
+        sorted_flags = sorted(flags, key=lambda f: (
+            severity_order.get(f.severity, 4), not _names_change(f)))
 
+        shown = 0
         for flag in sorted_flags:
-            if flag.code in mentioned_codes:
-                continue
+            # Two changed values are two flags of one code: both are shown.
+            if not (flag.severity == "critical" and _names_change(flag)):
+                if shown >= 2:
+                    break  # Max 2 bullets per theme
+                if flag.code in mentioned_codes:
+                    continue
             # Skip low-severity flags — not worth a bullet
             if flag.severity == "low":
                 continue
@@ -2366,8 +2383,7 @@ def _build_bullets(
             if sentence and sentence not in bullets:
                 bullets.append(sentence)
                 mentioned_codes.add(flag.code)
-                if len([c for c in mentioned_codes if c in [f.code for f in flags]]) >= 2:
-                    break  # Max 2 bullets per theme
+                shown += 1
 
     return bullets
 
