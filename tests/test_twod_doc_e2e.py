@@ -22,7 +22,10 @@ _MESSAGE = (
     "25" + "PARIS" + GS +
     "18" + "FAC-2024-001"
 )
-_PAYLOAD = _HEADER + _MESSAGE + US + "FAKESIGNATURE123"
+_PAYLOAD = _HEADER + _MESSAGE + US + "FAKESIGNATURE123"  # scanner tests only
+# For the scored tests: a signature of the right shape (64 bytes in Base32) from
+# an issuer the store does not know. Nothing to check it with, so it is neutral.
+_SCORED_PAYLOAD = _HEADER + _MESSAGE + US + "A" * 103
 
 
 def _pdf_with_datamatrix(tmp_path, visible_text: str) -> str:
@@ -31,7 +34,7 @@ def _pdf_with_datamatrix(tmp_path, visible_text: str) -> str:
     from PIL import Image
     from pylibdmtx.pylibdmtx import encode
 
-    enc = encode(_PAYLOAD.encode("latin-1"))
+    enc = encode(_SCORED_PAYLOAD.encode("latin-1"))
     img = Image.frombytes("RGB", (enc.width, enc.height), enc.pixels)
     buf = io.BytesIO()
     img.save(buf, format="PNG")

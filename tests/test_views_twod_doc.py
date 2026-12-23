@@ -143,10 +143,14 @@ def test_test_certificate_is_neutral_with_its_own_wording():
 
 @pytest.mark.parametrize("status", [
     "cert_not_found", "cert_window_mismatch", "no_signature",
-    "malformed", "unavailable", "error",
+    "unavailable", "error",
 ])
 def test_could_not_check_is_neutral(status):
     assert pdf_signature_badge([status]) == ("neutral", "twod_sig_unverifiable")
+
+
+def test_a_zone_with_no_signature_is_an_alert():
+    assert pdf_signature_badge(["malformed"]) == ("alert", "twod_sig_invalid")
 
 
 def test_no_status_at_all_makes_no_claim():
