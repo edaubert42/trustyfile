@@ -1472,6 +1472,14 @@ _ANOTHER_INVOICE = re.compile(
     r"\b(?:annul|rempla|acompte|avoir|pr[ée]c[ée]den|rectifi|replac|cancel|deposit|previous|credit)", re.I)
 
 
+# The title of a reminder or a statement of account, alone on its line: such a document
+# lists several invoices. A sentence ("Rappel : tout retard...") is not a title.
+_LISTS_INVOICES = re.compile(
+    r"^[ \t]*(?:objet[ \t]*:[ \t]*)?"
+    r"(?:(?:lettre de )?relance|(?:(?:dernier|second|deuxi[èe]me) )?rappel|relev[ée] de (?:compte|factures)"
+    r"|mise en demeure|(?:payment )?reminder|statement of account)\b[^\n.:]{0,40}$", re.I | re.M)
+
+
 def check_reference_consistency(text: str) -> list[Flag]:
     """
     Check if the invoice reference number is consistent across the document.
@@ -1503,10 +1511,11 @@ def check_reference_consistency(text: str) -> list[Flag]:
     if len(unique_refs) > 1:
         # The document's own number differs between occurrences — the classic
         # header-edited-footer-forgotten tamper trace. SOFT high (not critical):
-        # multi-invoice statements/reminders can legitimately cite several
-        # invoice numbers, so a lone hit must not wreck the score.
+        # multi-invoice documents can legitimately cite several invoice
+        # numbers, so a lone hit must not wreck the score. A titled reminder or
+        # statement gets a remark only, which asks for no check.
         flags.append(Flag(
-            severity="high",
+            severity="low" if _LISTS_INVOICES.search(text) else "high",
             code="CONTENT_INCONSISTENT_REFERENCES",
             message=f"Document contains different invoice numbers: {', '.join(sorted(unique_refs))}",
             details={

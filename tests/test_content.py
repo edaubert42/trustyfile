@@ -682,6 +682,15 @@ class TestCheckReferenceConsistency:
 
     """Reference numbers are compared only within the same keyword family."""
 
+    @pytest.mark.parametrize("title, severity", [
+        ("Relance", "low"), ("Objet : Rappel de paiement", "low"), ("RELEVÉ DE COMPTE", "low"),
+        ("Statement of account", "low"),
+        ("Rappel : tout retard de paiement entraîne des pénalités.", "high"),
+    ])
+    def test_reminder_or_statement_lists_several_invoices(self, title, severity):
+        text = f"{title}\nFacture n° 2026-0411 : 120,00\n{'-' * 60}\nFacture n° 2026-0412 : 80,00"
+        assert [f.severity for f in check_reference_consistency(text)] == [severity]
+
     def test_invoice_vs_customer_reference_not_flagged(self):
         """Verified audit FP: invoice number != customer PO is NORMAL.
 

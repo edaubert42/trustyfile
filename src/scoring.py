@@ -289,7 +289,8 @@ UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
 CONTRADICTION_CODES: frozenset[str] = frozenset({
     "CONTENT_INCONSISTENT_REFERENCES",      # two numbers for one invoice
     "CONTENT_FOREIGN_IBAN_FR_ISSUER",       # a French company paid on a foreign account only
-    "CONTENT_INVALID_SIRET", "CONTENT_INVALID_VAT", "CONTENT_INVALID_NIR",
+    "CONTENT_INVALID_SIRET", "CONTENT_INVALID_SIREN", "CONTENT_INVALID_VAT",
+    "CONTENT_INVALID_NIR",
     "STRUCT_CLAIMED_SIG_MISSING",           # "signed electronically", no signature
     "MRZ_US_PASSPORT_CARD_ISSUER_MISMATCH",
     "VISUAL_QR_SUSPICIOUS_TLD",
