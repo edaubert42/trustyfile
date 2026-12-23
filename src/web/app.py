@@ -43,7 +43,8 @@ from starlette.concurrency import run_in_threadpool
 
 from src.web import api as json_api
 from src.web import limited
-from src.batch import TOO_COMPLEX, BatchItem
+from src.api_keys import FREE_PER_DAY
+from src.batch import FREE_LIMIT, TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
 from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, parse_accept_language, translator
@@ -395,7 +396,25 @@ def _too_complex(lang: str) -> tuple[str, str, int]:
     return "too_complex_title", translator(lang)("too_complex_message"), 422
 
 
-def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type: str | None) -> tuple[str, object]:
+def _analyse_free(client: str, name: str, data: bytes, lang: str, document_type: str | None) -> BatchItem:
+    """
+    Analyse one upload on the visitor's free plan, shared with the API (src/api_keys.py).
+
+    `problem` is FREE_LIMIT when nothing is left for today. A document that
+    could not be analysed does not count.
+    """
+    reserved, _ = json_api.free_use.reserve(client)
+    if reserved is None:
+        return BatchItem(name=name, size_bytes=len(data), pages=0, problem=FREE_LIMIT)
+    item = analyse_item(name, data, lang, document_type)
+    if not item.ok:
+        json_api.free_use.release(client)
+    return item
+
+
+def _analyse_single(
+    client: str, name: str, data: bytes, size: int, lang: str, document_type: str | None,
+) -> tuple[str, object]:
     """
     Handle one uploaded file. Runs in the threadpool (CPU bound).
 
@@ -416,7 +435,9 @@ def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type:
             logger.warning("Photo scan stopped: %s (%d bytes)", exc, len(data))
             return "error", _too_complex(lang)
 
-    item = analyse_item(name, data, lang, document_type)
+    item = _analyse_free(client, name, data, lang, document_type)
+    if item.problem == FREE_LIMIT:
+        return "error", ("free_limit_title", t("free_limit_message").format(limit=FREE_PER_DAY), 429)
     if item.problem == NOT_A_PDF:
         return "error", ("not_a_pdf_title", t("batch_problem_not_a_pdf"), 415)
     if item.problem == TOO_MANY_PAGES:
@@ -428,12 +449,13 @@ def _analyse_single(name: str, data: bytes, size: int, lang: str, document_type:
     try:
         document = to_document(name, data, item, lang)
     except limited.Stopped:
+        json_api.free_use.release(client)
         return "error", _too_complex(lang)
     return "redirect", store.put(document, size=len(data))
 
 
 def _analyse_batch(
-    files: list[tuple[str, bytes, int]], truncated: bool, lang: str, document_type: str | None,
+    client: str, files: list[tuple[str, bytes, int]], truncated: bool, lang: str, document_type: str | None,
 ) -> str:
     """Analyse several files one after the other, all as the one declared type
     (or detected each). Returns the batch token."""
@@ -444,7 +466,7 @@ def _analyse_batch(
             item = BatchItem(name=name, size_bytes=size, pages=0, problem="too_large")
             data = b""
         else:
-            item = analyse_item(name, data, lang, document_type)
+            item = _analyse_free(client, name, data, lang, document_type)
         batch.files.append(BatchFile(name=name, data=data if item.ok else b"", item=item, summary_lang=lang))
     return store.put(batch, size=sum(len(f.data) for f in batch.files))
 
@@ -470,16 +492,19 @@ async def analyse(request: Request) -> Response:
         return RedirectResponse(_url("/", lang=lang), status_code=303)
 
     started = time.monotonic()
+    client = json_api.client_key(request)
     try:
         if len(files) == 1:
             name, data, size = files[0]
-            kind, payload = await run_in_threadpool(_with_slot, _analyse_single, name, data, size, lang, document_type)
+            kind, payload = await run_in_threadpool(
+                _with_slot, _analyse_single, client, name, data, size, lang, document_type)
             if kind == "error":
                 title_key, message, status = payload
                 return _error_page(lang, title_key, message, status)
             target = _url(f"/r/{payload}", lang=lang)
         else:
-            token = await run_in_threadpool(_with_slot, _analyse_batch, files, truncated, lang, document_type)
+            token = await run_in_threadpool(
+                _with_slot, _analyse_batch, client, files, truncated, lang, document_type)
             target = _url(f"/b/{token}", lang=lang)
     except Exception:
         logger.exception("upload handling failed (%d file(s))", len(files))

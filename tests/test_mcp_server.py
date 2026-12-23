@@ -20,7 +20,7 @@ import pytest
 import uvicorn
 
 import src.web.api as api_module
-from src.api_keys import DB_ENV, FreeUse, KeyStore
+from src.api_keys import DB_ENV, FREE_PER_DAY, FreeUse, KeyStore
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / "mcp_server" / "trustyfile-mcp.mjs"
@@ -105,8 +105,14 @@ def test_the_report_comes_back(store, api_url, tmp_path):
     assert refused["isError"] and "quota of 1 analyses is used up" in refused["content"][0]["text"]
 
 
+def test_the_texts_give_the_free_limit_of_the_api():
+    assert f"analyses, {FREE_PER_DAY} a day without an API key" in SERVER.read_text(encoding="utf-8")
+    assert f"{FREE_PER_DAY} PDFs a day are free" in MANIFEST["long_description"]
+    assert f"{FREE_PER_DAY} free PDFs a day" in MANIFEST["user_config"]["api_key"]["description"]
+
+
 def test_no_key_uses_the_free_analysis_of_the_day(api_url, monkeypatch):
-    monkeypatch.setattr(api_module, "_free_use", FreeUse())
+    monkeypatch.setattr(api_module, "free_use", FreeUse(per_day=1))
     # What a client may pass when the setting is left empty, then nothing at all.
     assert "isError" not in _analyze(DEMO_PDF, url=api_url, key="${user_config.api_key}")
     refused = _analyze(DEMO_PDF, url=api_url, key="")

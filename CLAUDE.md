@@ -123,7 +123,8 @@ trustyfile/
 │   │                         # owner CSV export at /api/v1/feedback.csv (TRUSTYFILE_ADMIN_TOKEN)
 │   ├── api_keys.py           # API keys (SHA-256 only) + monthly quotas, SQLite
 │   │                         # (TRUSTYFILE_API_DB; unset = a call with a key gets 503);
-│   │                         # FreeUse: 1 analysis a day per address without a key, in memory
+│   │                         # FreeUse: 3 analyses a day per address without a key,
+│   │                         # website and API together, in memory
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Flag, ModuleResult, AnalysisResult
 │   ├── render_safety.py      # safe_zoom + page caps — every raster module
@@ -550,7 +551,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 **Site** (2026-12)
 - [x] Redesign: Geist, dark/light tokens, shared header/footer (`src/site/chrome.py`)
       on the app, guides and API page; landing "piste B", results RV12/RV13
-- [x] Pricing page `/tarifs`, `/en/pricing` — paid plans shown, no billing yet
+- [x] Pricing page `/tarifs`, `/en/pricing` — paid plans shown, no billing yet; the free 3 PDFs
+      a day are enforced on the website and the API (`FREE_PER_DAY`)
 
 ### Known gaps
 - The zero-FP corpus gates parametrize over `samples/`, which is gitignored.

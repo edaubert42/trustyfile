@@ -7,7 +7,7 @@
  * line, requests on stdin, answers on stdout. This server offers one tool,
  * analyze_pdf: it reads the file, sends it to POST /api/v1/analyze
  * (src/web/api.py) and hands the JSON report back. Given a folder, it lists the
- * PDFs in it. One analysis a day is free; an API key gives more.
+ * PDFs in it. A few analyses a day are free; an API key gives more.
  *
  * It runs on the person's computer because Claude only sends files to remote
  * servers listed in its Connectors Directory; here the server reads the file
@@ -55,7 +55,7 @@ const TOOL = {
     "after the analysis. For several documents, call this once for each. The user has a limited number of " +
     (API_KEY
       ? "analyses: only send what they asked to check. "
-      : "analyses, one a day without an API key: when there are several documents, ask which one to check. ") +
+      : "analyses, 3 a day without an API key: when there are more documents than that, ask which ones to check. ") +
     "Given a folder, it sends nothing and lists the PDFs in it, the newest first: use it to find " +
     "a document the user names without its path. Returns a JSON report: " +
     "`band` (GENUINE, REVIEW, SUSPICIOUS or UNVERIFIABLE), `trust_score` from 0 to 100 (null when " +

@@ -24,8 +24,8 @@ Why the guards:
   analyzer takes a path) and is unlinked in a ``finally`` — the same "not
   retained" promise the UI makes.
 - A call carries an API key (``Authorization: Bearer tf_live_...``) with a
-  monthly quota (``src/api_keys.py``), or none: the free plan, one analysis a
-  day per client address. Only successful analyses count. The owner manages
+  monthly quota (``src/api_keys.py``), or none: the free plan, a few analyses a
+  day per client address, shared with the website. Only successful analyses count. The owner manages
   keys through the ``/api/v1/admin/keys`` routes at the end of this file.
 
 Run locally:
@@ -103,7 +103,7 @@ MSG_KEY_INVALID = "This API key is not valid."
 MSG_KEY_EXPIRED = "This API key expired on {date}."
 MSG_QUOTA_EXCEEDED = "The monthly quota of {limit} analyses is used up. It resets on {date}."
 MSG_FREE_USED = (
-    "Without an API key, {limit} analysis a day is free, and it is used up. It comes back on {date} "
+    "Without an API key, {limit} analyses a day are free, and they are used up. They come back on {date} "
     "at 00:00 UTC. For more, ask for a key: contact@trustyfile.com."
 )
 MSG_KEYS_UNAVAILABLE = "API keys cannot be checked right now. Retry shortly."
@@ -173,7 +173,7 @@ api = FastAPI(
         "on the results page (`schema_version` in the body). Documents are analysed "
         "in memory and on a temporary file that is deleted when the answer is sent; "
         "nothing is retained.\n\n"
-        f"Without a key, {FREE_PER_DAY} analysis a day is free. For more, send an API key as "
+        f"Without a key, {FREE_PER_DAY} analyses a day are free. For more, send an API key as "
         "`Authorization: Bearer tf_live_...`. "
         "Keys are issued on request for now: write to contact@trustyfile.com. "
         "Each key has a monthly quota of analyses (calendar month, UTC); only "
@@ -227,25 +227,29 @@ DOCS_CONTACT = (
 _MCP_COMMAND = "<code>claude mcp add trustyfile --scope user -- node /{folder}/trustyfile-mcp.mjs</code>"
 _MCP_KEY = "<code>--env TRUSTYFILE_API_KEY=tf_live_...</code>"
 DOCS_MCP = (
-    "<h2>Use it from Claude (MCP)</h2>"
+    "<h2>Use it from Claude, ChatGPT and other assistants (MCP)</h2>"
     "<p>Ask &ldquo;check the last invoice I downloaded&rdquo; and read the report in the conversation. "
-    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDF a day is free, without a key. "
-    "With a key, check several at once: &ldquo;check the invoices in my Downloads folder&rdquo;.</p>"
+    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDFs a day are free, without a key. "
+    "Check several at once: &ldquo;check the invoices in my Downloads folder&rdquo;.</p>"
     "<ul>"
     '<li>Claude Desktop: download <a href="/trustyfile.mcpb">trustyfile.mcpb</a> and open it. '
     "The API key is optional.</li>"
     '<li>Claude Code: download <a href="/trustyfile-mcp.mjs">trustyfile-mcp.mjs</a> (needs Node 18 or later), then '
     f"{_MCP_COMMAND.format(folder='path/to')}. With an API key, add {_MCP_KEY} before the <code>--</code>.</li>"
+    "<li>ChatGPT on the computer (Settings, MCP servers, STDIO), Codex, Gemini CLI, Mistral Vibe CLI and the other MCP "
+    "clients that run a local server: the same file, with the command <code>node /path/to/trustyfile-mcp.mjs</code>.</li>"
     "</ul>"
-    '<div lang="fr"><h2>Depuis Claude (MCP)</h2>'
+    '<div lang="fr"><h2>Depuis Claude, ChatGPT ou un autre assistant (MCP)</h2>'
     "<p>Demandez « vérifie la dernière facture que j'ai téléchargée » et lisez le rapport dans la conversation. "
-    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour est gratuit, sans clé. "
-    "Avec une clé, vérifiez-en plusieurs à la fois : « vérifie les factures de mon dossier Téléchargements ».</p>"
+    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour sont gratuits, sans clé. "
+    "Vérifiez-en plusieurs à la fois : « vérifie les factures de mon dossier Téléchargements ».</p>"
     "<ul>"
     '<li>Claude Desktop : téléchargez <a href="/trustyfile.mcpb">trustyfile.mcpb</a> et ouvrez-le. '
     "La clé API est facultative.</li>"
     '<li>Claude Code : téléchargez <a href="/trustyfile-mcp.mjs">trustyfile-mcp.mjs</a> (il faut Node 18 ou plus récent), puis '
     f"{_MCP_COMMAND.format(folder='chemin/vers')}. Avec une clé API, ajoutez {_MCP_KEY} avant le <code>--</code>.</li>"
+    "<li>ChatGPT sur ordinateur (Settings, MCP servers, STDIO), Codex, Gemini CLI, Mistral Vibe CLI et les autres clients "
+    "MCP qui lancent un serveur local : le même fichier, avec la commande <code>node /chemin/vers/trustyfile-mcp.mjs</code>.</li>"
     "</ul></div>"
 )
 
@@ -288,7 +292,7 @@ def api_docs() -> HTMLResponse:
 # Module-level so tests can swap them; one of each per process.
 _limiter = SlidingWindowLimiter(limit=RATE_LIMIT, window_s=RATE_WINDOW_S)
 _analysis_slots = threading.BoundedSemaphore(MAX_CONCURRENT_ANALYSES)
-_free_use = FreeUse()
+free_use = FreeUse()
 
 
 @contextmanager
@@ -316,7 +320,7 @@ def _error(status: int, code: str, message: str, retry_after: int | None = None)
     return JSONResponse({"error": {"code": code, "message": message}}, status_code=status, headers=headers)
 
 
-def _client_key(request: Request) -> str:
+def client_key(request: Request) -> str:
     """
     Who is calling, for the rate limit and the free plan.
 
@@ -425,7 +429,7 @@ def health() -> dict:
         413: {"description": "File larger than 10 MB"},
         415: {"description": "Not a PDF"},
         422: {"description": "More than 20 pages, too long to analyse, or invalid parameters"},
-        429: {"description": "Rate limit, monthly quota or free analysis of the day reached (Retry-After header)"},
+        429: {"description": "Rate limit, monthly quota or free analyses of the day reached (Retry-After header)"},
         503: {"description": "Every analysis slot busy (Retry-After header)"},
     },
 )
@@ -470,7 +474,7 @@ async def analyze(
         caller = bucket = f"key:{key.id}"
         quota_message = MSG_QUOTA_EXCEEDED
     else:
-        store, key = _free_use, _client_key(request)
+        store, key = free_use, client_key(request)
         caller, bucket = "free plan", f"free:{key}"  # the address stays out of the logs
         quota_message = MSG_FREE_USED
     if not _limiter.allow(bucket):
@@ -598,7 +602,7 @@ def _admin_refusal(request: Request, credentials: HTTPBasicCredentials | None) -
     if not token:
         return _error(404, "NOT_FOUND", "Not found.")
     # Shares the analysis rate limit: caps password guessing per client.
-    client = _client_key(request)
+    client = client_key(request)
     if not _limiter.allow(client):
         return _error(429, "RATE_LIMITED", MSG_RATE_LIMITED, retry_after=_limiter.retry_after(client))
     # compare_digest takes the same time whatever the input, so response time

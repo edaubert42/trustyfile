@@ -35,8 +35,8 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def free_use(monkeypatch) -> None:
-    """A day nobody has used yet: the count is one object for the whole process."""
-    monkeypatch.setattr(api_module, "_free_use", FreeUse())
+    """One free analysis a day, to reach the limit in two calls."""
+    monkeypatch.setattr(api_module, "free_use", FreeUse(per_day=1))
 
 
 def _analyze(client: TestClient, secret: str | None, data: bytes | None = None):

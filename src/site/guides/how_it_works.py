@@ -1,5 +1,6 @@
 """The how it works guide, French and English."""
 
+from src.api_keys import FREE_PER_DAY
 from src.site.content import Guide, Section
 
 # The method page: what an answer engine needs to describe trustyfile
@@ -145,8 +146,8 @@ FR = Guide(
                 "fichier et les identifiants d'entreprise (SIRET, TVA) peuvent "
                 "être envoyés à des services externes (VirusTotal, INSEE, VIES) "
                 "pour les vérifier.",
-                "L'analyse sur le site est gratuite et sans inscription. Elle "
-                'existe aussi par <a href="/api/docs">API</a>, avec une clé : '
+                f"L'analyse est gratuite et sans inscription, pour {FREE_PER_DAY} PDF par jour. Elle "
+                'existe aussi <a href="/api/docs">depuis Claude et par API</a> : '
                 "POST /api/v1/analyze renvoie le même rapport JSON que la page "
                 "de résultats.",
             ],
@@ -310,8 +311,8 @@ EN = Guide(
                 "being viewed, one hour at most. Only the file's hash and the "
                 "company identifiers (SIRET, VAT) may be sent to outside "
                 "services (VirusTotal, INSEE, VIES) to check them.",
-                "The analysis on the site is free, with no sign-up. It is also "
-                'available through the <a href="/api/docs">API</a>, with a key: '
+                f"The analysis is free, with no sign-up, for {FREE_PER_DAY} PDFs a day. It is also "
+                'available <a href="/api/docs">from Claude and through the API</a>: '
                 "POST /api/v1/analyze returns the same JSON report as the "
                 "results page.",
             ],

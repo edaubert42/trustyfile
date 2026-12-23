@@ -4,8 +4,8 @@ API keys and monthly quotas for ``POST /api/v1/analyze``.
 Every API call carries a key (``Authorization: Bearer tf_live_...``). A key
 belongs to one customer and has a monthly quota of analyses; the owner
 creates, edits and revokes keys through the admin routes in
-``src/web/api.py``. A call without a key gets the free plan (`FreeUse`). The
-website's own uploads use no key and no quota.
+``src/web/api.py``. The website's uploads and the calls without a key share the
+free plan (`FreeUse`).
 
 Storage: a SQLite file named by ``TRUSTYFILE_API_DB`` — on Railway a path on
 the Volume (e.g. ``/data/api.db``), since the container's disk is wiped on
@@ -58,7 +58,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
 # Environment variable holding the database path. Unset -> the API refuses
-# every call (no key can be checked), the website is unaffected.
+# every call that carries a key (it cannot be checked), the rest is unaffected.
 DB_ENV = "TRUSTYFILE_API_DB"
 
 # "tf_" says trustyfile, "live_" leaves room for a "test_" kind later. A
@@ -68,9 +68,9 @@ KEY_PREFIX = "tf_live_"
 # Characters kept in clear: the prefix plus 4 random ones, e.g. tf_live_AbCd.
 SHOWN_CHARS = len(KEY_PREFIX) + 4
 
-# Analyses a day without a key: the free plan of the pricing page
-# (src/web/views/pricing.py).
-FREE_PER_DAY = 1
+# Analyses a day without a key, website and API together: the free plan of the
+# pricing page, for the launch (src/web/views/pricing.py).
+FREE_PER_DAY = 3
 
 # An analysis takes seconds; a pending row this old belongs to a dead process.
 PENDING_TTL = timedelta(minutes=10)
@@ -366,9 +366,9 @@ class FreeUse:
     place of the key, so the route treats both alike. Held in memory only: an
     address is never written to disk.
 
-    shortcut: a restart forgets the day's count, so it hands out a few more
-    free analyses (the website has no limit either). Move it to the SQLite file
-    if the free plan is abused.
+    shortcut: a restart (or a wake-up: the service sleeps when idle) forgets the
+    day's count, and everyone behind one address shares it. Count per account,
+    in the database, when the paid plans open.
 
     Example:
         >>> free = FreeUse(per_day=1)
