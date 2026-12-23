@@ -358,6 +358,12 @@ class KeyStore:
         return Quota(limit=limit, used=used, resets_at=resets_at)
 
 
+def next_free_day(now: datetime | None = None) -> datetime:
+    """When the free analyses come back: the next midnight, UTC."""
+    today = (now or _now()).astimezone(timezone.utc).date()
+    return datetime.combine(today + timedelta(days=1), time.min, timezone.utc)
+
+
 class FreeUse:
     """
     The free plan: `per_day` analyses per client address and UTC day, no key.
@@ -385,7 +391,7 @@ class FreeUse:
     def reserve(self, client: str, now: datetime | None = None) -> tuple[str | None, Quota]:
         """Take one of the day's analyses; None in place of the address when none is left."""
         today = (now or _now()).astimezone(timezone.utc).date()
-        resets_at = datetime.combine(today + timedelta(days=1), time.min, timezone.utc)
+        resets_at = next_free_day(now)
         with self._lock:
             if today != self._day:
                 self._day = today

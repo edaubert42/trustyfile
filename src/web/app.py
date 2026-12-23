@@ -30,7 +30,7 @@ import logging
 import re
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -43,7 +43,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.web import api as json_api
 from src.web import limited
-from src.api_keys import FREE_PER_DAY
+from src.api_keys import FREE_PER_DAY, next_free_day
 from src.batch import FREE_LIMIT, TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
@@ -76,7 +76,7 @@ from src.web.documents import (
 )
 from src.web.store import TTLStore
 from src.web.viewmodel import module_checks
-from src.web.views import actions, details, errors, findings, pricing, properties, verdict
+from src.web.views import actions, details, errors, findings, limit, pricing, properties, verdict
 from src.web.views import batch as batch_views
 from src.web.views.links import GUIDES, TOOLS
 
@@ -237,6 +237,14 @@ def _error_page(lang: str, title_key: str, message: str, status: int) -> HTMLRes
     t = translator(lang)
     body = errors.error_card_html(t(title_key), message, lang)
     return _page("message.html", lang, status=status, body=Markup(body))
+
+
+def _limit_page(lang: str, names: list[str]) -> HTMLResponse:
+    """The free PDFs of the day are used: none of the files `names` was analysed."""
+    wait = next_free_day() - datetime.now(timezone.utc)
+    body = limit.limit_html(names, FREE_PER_DAY, wait, lang)
+    return _page("pricing.html", lang, status=429, head=_app_head(lang, stylesheet="pricing.css"),
+                 themable=True, lang_urls={"fr": "/", "en": "/en"}, body=Markup(body))
 
 
 # --- Static files -------------------------------------------------------------
@@ -419,7 +427,8 @@ def _analyse_single(
     Handle one uploaded file. Runs in the threadpool (CPU bound).
 
     Returns:
-        ("redirect", token) when there is a page to show, or
+        ("redirect", token) when there is a page to show,
+        ("limit", None) when the free PDFs of the day are used, or
         ("error", (title key, message, HTTP status)) when the file is refused.
     """
     t = translator(lang)
@@ -437,7 +446,7 @@ def _analyse_single(
 
     item = _analyse_free(client, name, data, lang, document_type)
     if item.problem == FREE_LIMIT:
-        return "error", ("free_limit_title", t("free_limit_message").format(limit=FREE_PER_DAY), 429)
+        return "limit", None
     if item.problem == NOT_A_PDF:
         return "error", ("not_a_pdf_title", t("batch_problem_not_a_pdf"), 415)
     if item.problem == TOO_MANY_PAGES:
@@ -456,9 +465,10 @@ def _analyse_single(
 
 def _analyse_batch(
     client: str, files: list[tuple[str, bytes, int]], truncated: bool, lang: str, document_type: str | None,
-) -> str:
+) -> str | None:
     """Analyse several files one after the other, all as the one declared type
-    (or detected each). Returns the batch token."""
+    (or detected each). Returns the batch token, or None when the free PDFs of
+    the day were already used and no file was analysed."""
     batch = StoredBatch(truncated=truncated)
     for name, data, size in files:
         if size > MAX_BYTES:
@@ -468,6 +478,8 @@ def _analyse_batch(
         else:
             item = _analyse_free(client, name, data, lang, document_type)
         batch.files.append(BatchFile(name=name, data=data if item.ok else b"", item=item, summary_lang=lang))
+    if all(f.item.problem == FREE_LIMIT for f in batch.files):
+        return None
     return store.put(batch, size=sum(len(f.data) for f in batch.files))
 
 
@@ -498,6 +510,8 @@ async def analyse(request: Request) -> Response:
             name, data, size = files[0]
             kind, payload = await run_in_threadpool(
                 _with_slot, _analyse_single, client, name, data, size, lang, document_type)
+            if kind == "limit":
+                return _limit_page(lang, [name])
             if kind == "error":
                 title_key, message, status = payload
                 return _error_page(lang, title_key, message, status)
@@ -505,6 +519,8 @@ async def analyse(request: Request) -> Response:
         else:
             token = await run_in_threadpool(
                 _with_slot, _analyse_batch, client, files, truncated, lang, document_type)
+            if token is None:
+                return _limit_page(lang, [name for name, _, _ in files])
             target = _url(f"/b/{token}", lang=lang)
     except Exception:
         logger.exception("upload handling failed (%d file(s))", len(files))
