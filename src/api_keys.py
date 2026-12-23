@@ -52,10 +52,11 @@ import secrets
 import sqlite3
 import threading
 from collections import Counter
-from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+
+from src.database import from_text, to_text, utc_now, write_transaction
 
 # Environment variable holding the database path. Unset -> the API refuses
 # every call that carries a key (it cannot be checked), the rest is unaffected.
@@ -102,24 +103,6 @@ _KEY_COLUMNS = "id, shown, name, email, monthly_quota, created_at, expires_at, r
 
 # Sentinel for update(): "leave this field as it is" (None means "clear it").
 UNCHANGED = object()
-
-
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _iso(moment: datetime) -> str:
-    """UTC, to the second, fixed width — so stored times sort as text.
-
-    Example:
-        >>> _iso(datetime(2026, 11, 13, 9, 30, 5, 123, tzinfo=timezone.utc))
-        '2026-11-13T09:30:05+00:00'
-    """
-    return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
-
-
-def _parse(text: str | None) -> datetime | None:
-    return datetime.fromisoformat(text) if text else None
 
 
 def hash_key(secret: str) -> str:
@@ -180,12 +163,7 @@ class Quota:
 
 
 class KeyStore:
-    """The keys and their usage, in the SQLite file at `path`.
-
-    Every method opens and closes its own connection: calls come from several
-    threads (FastAPI's threadpool), and a sqlite3 connection must not be
-    shared between threads.
-    """
+    """The keys and their usage, in the SQLite file at `path`."""
 
     def __init__(self, path: str):
         self.path = path
@@ -196,27 +174,9 @@ class KeyStore:
         path = os.environ.get(DB_ENV, "").strip()
         return cls(path) if path else None
 
-    @contextmanager
-    def _transaction(self) -> Iterator[sqlite3.Connection]:
-        """One write transaction, taken up front (BEGIN IMMEDIATE).
-
-        IMMEDIATE grabs the write lock before the first read, so the
-        count-then-insert in `reserve` cannot interleave with another
-        process's: the second one waits (up to `timeout`) instead.
-        """
-        # isolation_level=None: we issue BEGIN/COMMIT ourselves.
-        conn = sqlite3.connect(self.path, timeout=5, isolation_level=None)
-        try:
-            conn.executescript(_SCHEMA)
-            conn.execute("BEGIN IMMEDIATE")
-            try:
-                yield conn
-            except BaseException:
-                conn.execute("ROLLBACK")
-                raise
-            conn.execute("COMMIT")
-        finally:
-            conn.close()
+    def _transaction(self) -> AbstractContextManager[sqlite3.Connection]:
+        """The count-then-insert in `reserve` cannot interleave with another one."""
+        return write_transaction(self.path, _SCHEMA)
 
     # --- keys ------------------------------------------------------------
 
@@ -230,7 +190,7 @@ class KeyStore:
     ) -> tuple[str, ApiKey]:
         """Make a new key. Returns the secret — shown once, never stored —
         and the stored record."""
-        now = now or _now()
+        now = now or utc_now()
         # 32 random bytes = 256 bits, written as 43 URL-safe characters.
         secret = KEY_PREFIX + secrets.token_urlsafe(32)
         with self._transaction() as conn:
@@ -243,8 +203,8 @@ class KeyStore:
                     name,
                     email,
                     monthly_quota,
-                    _iso(now),
-                    _iso(expires_at) if expires_at else None,
+                    to_text(now),
+                    to_text(expires_at) if expires_at else None,
                 ),
             )
             key = self._get(conn, cur.lastrowid)
@@ -281,7 +241,7 @@ class KeyStore:
         if monthly_quota is not UNCHANGED:
             changes["monthly_quota"] = monthly_quota
         if expires_at is not UNCHANGED:
-            changes["expires_at"] = _iso(expires_at) if expires_at else None
+            changes["expires_at"] = to_text(expires_at) if expires_at else None
         with self._transaction() as conn:
             if changes:
                 # Column names come from the fixed keys above, never from input.
@@ -294,7 +254,7 @@ class KeyStore:
         with self._transaction() as conn:
             conn.execute(
                 "UPDATE api_keys SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
-                (_iso(now or _now()), key_id),
+                (to_text(now or utc_now()), key_id),
             )
             return self._get(conn, key_id)
 
@@ -302,7 +262,7 @@ class KeyStore:
 
     def quota(self, key: ApiKey, now: datetime | None = None) -> Quota:
         """Where `key` stands in the current month."""
-        now = now or _now()
+        now = now or utc_now()
         with self._transaction() as conn:
             return self._quota(conn, key.id, key.monthly_quota, now)
 
@@ -313,7 +273,7 @@ class KeyStore:
             (usage_id, quota after the reservation), or (None, quota) when
             the quota is used up. Pass usage_id to `confirm` or `release`.
         """
-        now = now or _now()
+        now = now or utc_now()
         with self._transaction() as conn:
             # Re-read the quota inside the lock: the owner may just have changed it.
             row = conn.execute("SELECT monthly_quota FROM api_keys WHERE id = ?", (key.id,)).fetchone()
@@ -324,7 +284,7 @@ class KeyStore:
             period, _ = billing_period(now)
             cur = conn.execute(
                 "INSERT INTO api_usage (key_id, created_at, period, status) VALUES (?, ?, ?, 'pending')",
-                (key.id, _iso(now), period),
+                (key.id, to_text(now), period),
             )
             return cur.lastrowid, Quota(limit=limit, used=quota.used + 1, resets_at=quota.resets_at)
 
@@ -349,7 +309,7 @@ class KeyStore:
     def _quota(conn: sqlite3.Connection, key_id: int, limit: int, now: datetime) -> Quota:
         """Count this month's spent units plus the reservations still live."""
         period, resets_at = billing_period(now)
-        stale_before = _iso(now - PENDING_TTL)
+        stale_before = to_text(now - PENDING_TTL)
         (used,) = conn.execute(
             "SELECT COUNT(*) FROM api_usage WHERE key_id = ? AND period = ?"
             " AND (status = 'done' OR created_at > ?)",
@@ -360,7 +320,7 @@ class KeyStore:
 
 def next_free_day(now: datetime | None = None) -> datetime:
     """When the free analyses come back: the next midnight, UTC."""
-    today = (now or _now()).astimezone(timezone.utc).date()
+    today = (now or utc_now()).astimezone(timezone.utc).date()
     return datetime.combine(today + timedelta(days=1), time.min, timezone.utc)
 
 
@@ -390,7 +350,7 @@ class FreeUse:
 
     def reserve(self, client: str, now: datetime | None = None) -> tuple[str | None, Quota]:
         """Take one of the day's analyses; None in place of the address when none is left."""
-        today = (now or _now()).astimezone(timezone.utc).date()
+        today = (now or utc_now()).astimezone(timezone.utc).date()
         resets_at = next_free_day(now)
         with self._lock:
             if today != self._day:
@@ -419,7 +379,7 @@ def _key_from_row(row: tuple) -> ApiKey:
         name=name,
         email=email,
         monthly_quota=monthly_quota,
-        created_at=_parse(created_at),
-        expires_at=_parse(expires_at),
-        revoked_at=_parse(revoked_at),
+        created_at=from_text(created_at),
+        expires_at=from_text(expires_at),
+        revoked_at=from_text(revoked_at),
     )
