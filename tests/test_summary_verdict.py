@@ -107,3 +107,40 @@ class TestVerdictNotDrivenByGenuineFlag:
         assert "edited" not in lowered
         assert "altered" not in lowered
         assert "modification" not in lowered
+
+
+class TestChangedValuesInBullets:
+    """Issue 221: on the demo invoice, the number of revisions came first and
+    the limit of 2 bullets per theme left the changed date out."""
+
+    REVISIONS = Flag(severity="critical", code="STRUCT_INCREMENTAL_UPDATES", message="revisions")
+    EDITOR = Flag(severity="critical", code="STRUCT_EDITOR_MARKER", message="editor")
+    AMOUNT = Flag(severity="critical", code="OVERLAY_COVER_AND_RETYPE", message="amount",
+                  details={"covered": "1 025,00 €", "replacement": "2 025,00 €"})
+    DATE = Flag(severity="critical", code="OVERLAY_REVISION_VALUE_CHANGED", message="date",
+                details={"old_value": "04/11/2026", "new_value": "14/11/2026"})
+    DUE_DATE = Flag(severity="critical", code="OVERLAY_REVISION_VALUE_CHANGED", message="due date",
+                    details={"old_value": "04/12/2026", "new_value": "14/12/2026"})
+    NAME = Flag(severity="high", code="OVERLAY_REVISION_TEXT_CHANGED", message="name",
+                details={"old_value": "Client A", "new_value": "Client B"})
+
+    @staticmethod
+    def _bullets(*flags):
+        result = create_analysis_result(
+            file_hash="sha256:test", document_type="invoice",
+            module_results=[ModuleResult(module="overlay", flags=list(flags), score=0, confidence=1.0)],
+        )
+        return generate_rich_summary(result).bullets
+
+    def test_every_changed_value_is_shown_before_the_revisions(self):
+        """Two dates changed the same way are two flags of one code: both stay."""
+        bullets = self._bullets(self.REVISIONS, self.AMOUNT, self.DATE, self.DUE_DATE)
+        assert len(bullets) == 3
+        for bullet, value in zip(bullets, ("2 025,00 €", "14/11/2026", "14/12/2026")):
+            assert value in bullet
+
+    def test_the_rest_keeps_the_limit_and_the_severity_order(self):
+        assert self._bullets(self.REVISIONS, self.EDITOR, self.DATE) == (
+            self._bullets(self.DATE) + self._bullets(self.REVISIONS))
+        assert self._bullets(self.REVISIONS, self.EDITOR, self.NAME) == (
+            self._bullets(self.REVISIONS) + self._bullets(self.EDITOR))
