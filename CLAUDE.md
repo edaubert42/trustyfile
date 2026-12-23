@@ -522,7 +522,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   - Match document content against known website templates
 
 **Phase 8 - Detection depth** (current)
-- [x] Coverage gate — blind documents fail closed to UNVERIFIABLE
+- [x] Coverage gate — blind documents fail closed to UNVERIFIABLE; the hidden
+      text copy of a scan (OCR layer) does not count as text
 - [x] MRZ checksums on digital-native identity documents
 - [x] Evidence highlighting — tamper-region boxes drawn on the preview
 - [x] Producer structural fingerprints (`provenance`) — catches a forged or

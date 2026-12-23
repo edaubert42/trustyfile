@@ -312,11 +312,10 @@ def _legit_real_redaction(dst: str) -> None:
 def _legit_ocr_sandwich(dst: str) -> None:
     """Scan with a REALISTIC full-page invisible OCR layer (render_mode=3).
     Real OCR tools emit the whole page's text, not one span — the full layer
-    both keeps this doc above the coverage gate's 50-chars/page threshold
-    (it IS machine-readable, so it is verifiable) and stays >=50% invisible
-    text so invisible.py's dominance gate correctly skips it. The SIRET (valid
-    Luhn) keeps the French-invoice-shaped text from tripping
-    CONTENT_MISSING_COMPANY_ID."""
+    stays >=50% invisible text, so invisible.py's dominance gate correctly
+    skips it. Honest, but UNVERIFIABLE: nothing compares the hidden copy with
+    the picture (issue 224). The SIRET (valid Luhn) keeps the
+    French-invoice-shaped text from tripping CONTENT_MISSING_COMPANY_ID."""
     doc = fitz.open(); page = doc.new_page(width=595, height=842)
     pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 595, 842))
     pix.clear_with(255)
@@ -440,7 +439,7 @@ corpus_expectations = {
     "legit_footer_band.pdf":           {"label": "legit", "expect_no_overlay": True},
     "legit_form_field.pdf":            {"label": "legit", "expect_no_overlay": True},
     "legit_real_redaction.pdf":        {"label": "legit", "expect_no_overlay": True},
-    "legit_ocr_sandwich.pdf":          {"label": "legit", "expect_no_overlay": True},
+    "legit_ocr_sandwich.pdf":          {"label": "legit", "expect_no_overlay": True, "band": "UNVERIFIABLE"},   # a scan: a picture is never proven fine
     "legit_french_accents.pdf":        {"label": "legit", "expect_no_overlay": True},
     "legit_rightaligned_template.pdf": {"label": "legit", "expect_no_overlay": True},   # placeholder + real value, high IoU, no fill -> Signal-2 placeholder guard clears it
     "legit_flattened_form.pdf":        {"label": "legit", "expect_no_overlay": True},   # editor Producer ("Adobe Acrobat Form Filler") but value painted OVER field bg -> no under-span, no HARD

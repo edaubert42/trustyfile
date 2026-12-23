@@ -15,6 +15,7 @@ Usage:
 
 import time
 import logging
+from collections.abc import Collection
 from pathlib import Path
 from typing import Optional
 
@@ -60,6 +61,7 @@ def _coverage_blind(
     text_by_page: list[str],
     page_count: int,
     module_results: list[ModuleResult],
+    ocr_layer_pages: Collection[int] = (),
 ) -> tuple[bool, float]:
     """Decide whether the document is blind (no usable text layer).
 
@@ -69,10 +71,15 @@ def _coverage_blind(
     scanned IDs are expected to be image-only and get real OCR analysis
     (spec D4). An identity crash or an MRZ-less run stays blind: fail closed.
 
+    The text of an `ocr_layer_pages` page counts for nothing: it is a hidden
+    copy of a picture, and no module compares the two. Changing the pixels, or
+    the copy, would go unseen.
+
     Returns:
         (blind, avg_non_whitespace_chars_per_page)
     """
-    non_ws = sum(len("".join(page.split())) for page in text_by_page)
+    non_ws = sum(len("".join(page.split())) for number, page in enumerate(text_by_page)
+                 if number not in ocr_layer_pages)
     avg = non_ws / max(1, page_count)
     if avg >= MIN_TEXT_CHARS_PER_PAGE:
         return False, avg
@@ -337,16 +344,21 @@ class TrustyFileAnalyzer:
         # Runs after all modules so the identity MRZ exemption can consult
         # the identity module's actual outcome.
         coverage_blind, avg_chars = _coverage_blind(
-            pdf_data.text_by_page, pdf_data.page_count, module_results)
+            pdf_data.text_by_page, pdf_data.page_count, module_results,
+            pdf_data.ocr_layer_pages)
         if coverage_blind:
             module_results.append(ModuleResult(
                 module="coverage",
                 flags=[Flag(
                     severity="low",  # display plumbing, not tamper evidence
                     code="COVERAGE_NO_TEXT_LAYER",
-                    message=("Document has no machine-readable text layer "
-                             "(scan or photo); content checks could not run"),
+                    message=(
+                        "Document is a scan; its text is a hidden copy of the picture"
+                        if pdf_data.ocr_layer_pages else
+                        "Document has no machine-readable text layer "
+                        "(scan or photo); content checks could not run"),
                     details={"avg_chars_per_page": round(avg_chars, 1),
+                             "ocr_layer": bool(pdf_data.ocr_layer_pages),
                              "threshold": MIN_TEXT_CHARS_PER_PAGE},
                 )],
                 score=0,

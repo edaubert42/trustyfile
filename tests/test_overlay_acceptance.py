@@ -23,7 +23,7 @@ def test_truly_benign_legit_stays_genuine(analyzed, name):
     r = analyzed[name]
     overlay_flags = [f.code for m in r.modules if m.module == "overlay" for f in m.flags]
     assert overlay_flags == [], f"{name}: unexpected overlay flags {overlay_flags}"
-    assert r.band == "GENUINE", f"{name}: {r.band} score={r.trust_score}"
+    assert r.band == corpus_expectations[name].get("band", "GENUINE"), f"{name}: {r.band} score={r.trust_score}"
 
 
 @pytest.mark.parametrize("name", [n for n, e in corpus_expectations.items()

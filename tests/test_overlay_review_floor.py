@@ -103,4 +103,4 @@ def test_review_floor_does_not_demote_legit_corpus(legit_corpus, name):
     r = legit_corpus[name]
     overlay = [f.code for m in r.modules if m.module == "overlay" for f in m.flags]
     assert overlay == [], f"{name}: unexpected overlay flag {overlay}"
-    assert r.band == "GENUINE", f"{name}: {r.band}/{r.trust_score}"
+    assert r.band == corpus_expectations[name].get("band", "GENUINE"), f"{name}: {r.band}/{r.trust_score}"

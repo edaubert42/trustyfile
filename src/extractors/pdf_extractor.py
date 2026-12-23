@@ -75,6 +75,8 @@ class PDFData:
         metadata: Structured metadata (see PDFMetadata)
         raw_metadata: Original metadata dict from PyMuPDF (for edge cases)
         text_by_page: List of text content, one string per page
+        ocr_layer_pages: 0-based numbers of the pages that are a picture with
+            a hidden text copy laid over it (see find_ocr_layer_pages).
         is_repaired: True if PyMuPDF had to repair the file to open it
             (a strong tamper/corruption signal).
         is_encrypted: True if the PDF requires a password.
@@ -93,6 +95,7 @@ class PDFData:
     metadata: PDFMetadata
     raw_metadata: dict = field(default_factory=dict)
     text_by_page: list[str] = field(default_factory=list)
+    ocr_layer_pages: list[int] = field(default_factory=list)
     is_repaired: bool = False
     is_encrypted: bool = False
     is_pdf: bool = True
@@ -256,6 +259,102 @@ def extract_text(doc: fitz.Document) -> list[str]:
     return text_by_page
 
 
+# A scan rarely fills the sheet to the edge, and some scanners cut the page into
+# strips: the pictures together must cover at least this share of the page.
+SCAN_MIN_COVERAGE = 0.5
+
+
+def _is_ocr_layer_page(page: fitz.Page) -> bool:
+    """Tell whether a page is a picture whose text is a hidden copy.
+
+    A scanner that "makes the PDF searchable" keeps the picture and adds the
+    text it recognised where nobody sees it: in the "paint nothing" mode, fully
+    transparent, or painted first and then covered by the picture.
+
+    A text counts as covered only where the picture lies over it: a quote with a
+    large photo under its text is a digital page.
+
+    The hidden characters must be at least as many as the visible ones, so a few
+    words typed on a scan do not turn it into a digital page, and a digital page
+    with a background picture stays one.
+
+    Args:
+        page: An open PyMuPDF page.
+
+    Returns:
+        True for a scan with a text layer.
+
+    Examples:
+        A scan made searchable by OCR                 -> True
+        The same scan, one line typed over it         -> True
+        A scan without any text                       -> False (no copy at all)
+        An invoice printed over a letterhead picture  -> False (visible text)
+    """
+    # Pictures and texts are placed on the sheet before /Rotate turns it
+    sheet = page.rect * page.derotation_matrix
+    info = page.get_image_info(xrefs=True)
+    pictures = [fitz.Rect(picture["bbox"]) & sheet for picture in info]
+    # Cheap test first: most pages hold no large picture
+    if sum(abs(box) for box in pictures if not box.is_empty) < SCAN_MIN_COVERAGE * abs(sheet):
+        return False
+
+    # What the pictures cover, unless one of them lets the text show through:
+    # a transparent watermark, a background blended with the page
+    covers = []
+    if not any(_see_through(page.parent, picture["xref"]) for picture in info) and not _blends(page):
+        covers = [(order, fitz.Rect(box)) for order, (kind, box) in enumerate(page.get_bboxlog())
+                  if kind == "fill-image"]
+
+    hidden = visible = 0
+    for span in page.get_texttrace():
+        count = sum(1 for char in span["chars"] if not chr(char[0]).isspace())
+        x0, y0, x1, y1 = span["bbox"]
+        middle = fitz.Point((x0 + x1) / 2, (y0 + y1) / 2)
+        if (span["type"] == 3 or span["opacity"] == 0             # paints nothing
+                or any(order > span["seqno"] and middle in box for order, box in covers)):
+            hidden += count
+        else:
+            visible += count
+    return hidden > 0 and hidden >= visible
+
+
+def _see_through(doc: fitz.Document, xref: int) -> bool:
+    """True for a picture with a transparency mask (a PNG watermark)."""
+    return xref > 0 and doc.xref_get_key(xref, "SMask")[0] == "xref"
+
+
+def _blends(page: fitz.Page) -> bool:
+    """True when the page mixes a layer with what is under it ("multiply"...)."""
+    states = page.parent.xref_get_key(page.xref, "Resources/ExtGState")
+    texts = [states[1]]
+    if states[0] == "xref":
+        texts = [page.parent.xref_object(int(states[1].split()[0]))]
+    texts += [page.parent.xref_object(int(xref)) for xref in re.findall(r"(\d+) 0 R", texts[0])]
+    return any(re.search(r"/BM\s*\[?\s*/(?!Normal|Compatible)", text) for text in texts)
+
+
+def find_ocr_layer_pages(doc: fitz.Document) -> list[int]:
+    """List the pages that are a picture with a hidden text copy.
+
+    Args:
+        doc: An open PyMuPDF document.
+
+    Returns:
+        0-based page numbers. A page that cannot be read is left out.
+
+    Example:
+        A two-page scan made searchable by OCR -> [0, 1]
+    """
+    pages = []
+    for number in range(len(doc)):
+        try:
+            if _is_ocr_layer_page(doc[number]):
+                pages.append(number)
+        except Exception as exc:  # one bad page must not lose the whole extraction
+            logger.warning("OCR layer check failed on page %d: %s", number, exc)
+    return pages
+
+
 def extract_pdf_data(file_path: str | Path) -> PDFData:
     """
     Main extraction function - extracts all data from a PDF file.
@@ -326,6 +425,7 @@ def extract_pdf_data(file_path: str | Path) -> PDFData:
                 metadata=metadata,
                 raw_metadata=raw_metadata,
                 text_by_page=text_by_page,
+                ocr_layer_pages=find_ocr_layer_pages(doc),
                 is_repaired=bool(getattr(doc, "is_repaired", False)),
                 is_encrypted=is_encrypted,
                 is_pdf=bool(getattr(doc, "is_pdf", True)),

@@ -170,4 +170,4 @@ def test_no_new_false_positive_on_legit_corpus(legit_corpus, name):
     r = legit_corpus[name]
     overlay = [f.code for m in r.modules if m.module == "overlay" for f in m.flags]
     assert overlay == [], f"{name}: new overlay FP {overlay}"
-    assert r.band == "GENUINE", f"{name}: {r.band}/{r.trust_score}"
+    assert r.band == corpus_expectations[name].get("band", "GENUINE"), f"{name}: {r.band}/{r.trust_score}"
