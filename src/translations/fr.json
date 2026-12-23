@@ -350,6 +350,7 @@
     "check_structure": "Structure du PDF",
     "check_overlay": "Superposition",
     "check_invisible": "Texte invisible",
+    "check_layout": "Écriture de la page",
     "check_provenance": "Empreinte du logiciel",
     "check_arithmetic": "Facture électronique",
     "check_forensics": "Analyse d'erreur (ELA)",

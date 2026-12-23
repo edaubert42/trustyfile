@@ -29,6 +29,7 @@ from src.modules.images import analyze_images
 from src.modules.structure import analyze_structure
 from src.modules.overlay import analyze_overlay
 from src.modules.invisible import analyze_invisible
+from src.modules.layout import analyze_layout
 from src.modules.provenance import analyze_provenance
 from src.modules.arithmetic import analyze_arithmetic
 from src.modules.payslip import analyze_payslip
@@ -278,6 +279,7 @@ class TrustyFileAnalyzer:
         _run("invisible", lambda: analyze_invisible(pdf_data))                    # Tr-3 shadow values
         _run("provenance", lambda: analyze_provenance(pdf_data))                  # producer fingerprint
         _run("arithmetic", lambda: analyze_arithmetic(pdf_data))                  # totals + e-invoice XML
+        _run("layout", lambda: analyze_layout(pdf_data))                          # a value written apart
         _run("forensics", lambda: analyze_forensics(file_path))                   # Module H (ELA)
         # The slower identity-card scan only when the uploader picked that type.
         _run("twod_doc", lambda: analyze_twod_doc(pdf_data, identity=document_type == "identity"))
