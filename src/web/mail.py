@@ -2,8 +2,9 @@
 The sign-in e-mail, sent by Brevo (HTTPS: the hosting plan blocks SMTP).
 
 One call, no SDK: https://developers.brevo.com/reference/send-transac-email.
-The sender must be registered in the Brevo account, and its domain signed
-there: trustyfile.com asks mailboxes to reject an unsigned e-mail (DMARC).
+It leaves from a subdomain of its own, the one Brevo signs for: mailboxes
+reject an unsigned e-mail of trustyfile.com (DMARC), and the main domain stays
+with the ordinary mailbox. Nobody reads the subdomain, hence the reply address.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ from src.web.views.common import esc
 logger = logging.getLogger(__name__)
 
 BREVO_URL = "https://api.brevo.com/v3/smtp/email"
-SENDER = {"name": "trustyfile", "email": "contact@trustyfile.com"}
+SENDER = {"name": "trustyfile", "email": "connexion@mail.trustyfile.com"}
+REPLY_TO = {"email": "contact@trustyfile.com"}
 TIMEOUT_S = 10
 
 COPY = {
@@ -61,6 +63,7 @@ def send_sign_in_link(email: str, url: str, lang: str) -> bool:
             headers={"api-key": os.environ[MAIL_KEY_ENV].strip(), "accept": "application/json"},
             json={
                 "sender": SENDER,
+                "replyTo": REPLY_TO,
                 "to": [{"email": email}],
                 "subject": copy["subject"],
                 "htmlContent": (
