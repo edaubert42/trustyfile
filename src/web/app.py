@@ -460,6 +460,9 @@ def _analyse_single(
     except limited.Stopped:
         json_api.free_use.release(client)
         return "error", _too_complex(lang)
+    except Exception:
+        json_api.free_use.release(client)  # no results page: the file does not count
+        raise
     return "redirect", store.put(document, size=len(data))
 
 

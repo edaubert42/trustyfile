@@ -589,8 +589,21 @@ def test_the_free_plan_stops_the_website_and_the_api_together(client, monkeypatc
     assert several.status_code == 429 and "Vos 2 fichiers n'ont pas été analysés" in several.text
 
 
+@pytest.mark.parametrize("error", [RuntimeError("boom"), web_app.limited.Stopped("over 30 s")])
+def test_a_results_page_that_fails_does_not_count(client, monkeypatch, error):
+    monkeypatch.setattr(web_app.json_api, "free_use", FreeUse(per_day=1))
+    pdf = DEMO_PDF.read_bytes()
+    with monkeypatch.context() as broken:
+        def fail(*args, **kwargs):
+            raise error
+
+        broken.setattr(web_app, "to_document", fail)
+        assert _upload(client, ("a.pdf", pdf)).status_code in (422, 500)
+    assert _upload(client, ("a.pdf", pdf)).status_code == 303
+
+
 @pytest.mark.parametrize("wait, text", [
-    (timedelta(hours=8, minutes=31, seconds=5), "8 h 32 min"),
+    (timedelta(hours=8,minutes=31, seconds=5), "8 h 32 min"),
     (timedelta(hours=2), "2 h"),
     (timedelta(seconds=20), "1 min"),
 ])
