@@ -20,7 +20,7 @@ import pytest
 import uvicorn
 
 import src.web.api as api_module
-from src.api_keys import DB_ENV, KeyStore
+from src.api_keys import DB_ENV, FreeUse, KeyStore
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / "mcp_server" / "trustyfile-mcp.mjs"
@@ -105,6 +105,14 @@ def test_the_report_comes_back(store, api_url, tmp_path):
     assert refused["isError"] and "quota of 1 analyses is used up" in refused["content"][0]["text"]
 
 
+def test_no_key_uses_the_free_analysis_of_the_day(api_url, monkeypatch):
+    monkeypatch.setattr(api_module, "_free_use", FreeUse())
+    # What a client may pass when the setting is left empty, then nothing at all.
+    assert "isError" not in _analyze(DEMO_PDF, url=api_url, key="${user_config.api_key}")
+    refused = _analyze(DEMO_PDF, url=api_url, key="")
+    assert refused["isError"] and "contact@trustyfile.com" in refused["content"][0]["text"]
+
+
 def test_a_refused_key_says_so(api_url):
     result = _analyze(DEMO_PDF, url=api_url, key="tf_live_wrong")
     assert result["isError"] and "not valid" in result["content"][0]["text"]
@@ -155,6 +163,5 @@ def test_clients_ask_before_a_document_leaves():
     assert tool["annotations"]["readOnlyHint"] is False
 
 
-def test_no_key_and_no_network_are_explained():
-    assert "contact@trustyfile.com" in _analyze(DEMO_PDF, key="")["content"][0]["text"]
+def test_no_network_is_explained():
     assert "could not be reached" in _analyze(DEMO_PDF)["content"][0]["text"]

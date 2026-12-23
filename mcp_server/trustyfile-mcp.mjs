@@ -6,7 +6,8 @@
  * MCP is the protocol between an assistant and its tools: one JSON message per
  * line, requests on stdin, answers on stdout. This server offers one tool,
  * analyze_pdf: it reads the file, sends it to POST /api/v1/analyze
- * (src/web/api.py) with the person's API key and hands the JSON report back.
+ * (src/web/api.py) and hands the JSON report back. One analysis a day is free;
+ * an API key gives more.
  *
  * It runs on the person's computer because Claude only sends files to remote
  * servers listed in its Connectors Directory; here the server reads the file
@@ -28,7 +29,8 @@ import { basename } from "node:path";
 import { createInterface } from "node:readline";
 
 const SITE = process.env.TRUSTYFILE_URL || "https://www.trustyfile.com";
-const API_KEY = process.env.TRUSTYFILE_API_KEY ?? "";
+// Optional. A client that leaves the bundle's setting empty may pass its placeholder, "${user_config.api_key}".
+const API_KEY = (process.env.TRUSTYFILE_API_KEY ?? "").replace(/^\$\{.*\}$/, "");
 const MAX_BYTES = 10 * 1024 * 1024; // as in src/intake.py
 const TIMEOUT_MS = 120_000; // the API stops an analysis after 60 s; the rest is for the upload
 
@@ -43,7 +45,8 @@ const TOOL = {
   description:
     "Check whether a PDF on the user's computer (invoice, payslip, bank statement, tax notice, " +
     "certificate, ID) shows signs of tampering. The file is sent to trustyfile.com, which deletes it " +
-    "after the analysis; each analysis counts in the user's monthly quota. Returns a JSON report: " +
+    "after the analysis. The user has a limited number of analyses (one a day without an API key): call " +
+    "this once per document, and only when asked to check it. Returns a JSON report: " +
     "`band` (GENUINE, REVIEW, SUSPICIOUS or UNVERIFIABLE), `trust_score` from 0 to 100 (null when " +
     "UNVERIFIABLE), `summary`, and the findings of each module. A high score means few signs of " +
     "tampering, not proof that the document is authentic: say so when you report it. " +
@@ -72,8 +75,8 @@ const TOOL = {
 /** Send one PDF to the API and return its report, as text. Throws a message meant for the user. */
 async function analyzePdf({ path, lang }) {
   // Checked here because fetch quotes a malformed key in its error, which the assistant would read.
-  if (!/^tf_[\w-]+$/.test(API_KEY)) {
-    throw new Error("TRUSTYFILE_API_KEY is missing or malformed. To get a key, write to contact@trustyfile.com.");
+  if (API_KEY && !/^tf_[\w-]+$/.test(API_KEY)) {
+    throw new Error("The API key is malformed. Copy it again, or remove it to use the free analysis of the day.");
   }
   if (typeof path !== "string") throw new Error("`path` is required: the absolute path of the PDF.");
   // Opening \\host\share makes Windows send the hashed password of the person to that host.
@@ -92,7 +95,7 @@ async function analyzePdf({ path, lang }) {
   try {
     response = await fetch(`${SITE}/api/v1/analyze?lang=${encodeURIComponent(lang ?? "en")}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${API_KEY}` },
+      headers: API_KEY ? { Authorization: `Bearer ${API_KEY}` } : {},
       body,
       redirect: "error", // never carry the document to another address
       signal: AbortSignal.timeout(TIMEOUT_MS),

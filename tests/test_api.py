@@ -30,7 +30,7 @@ DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
 
 @pytest.fixture(autouse=True)
 def api_db(monkeypatch, tmp_path_factory):
-    """A fresh key database per test (src/api_keys.py); every call needs a key.
+    """A fresh key database per test (src/api_keys.py); the calls below carry a key.
     Kept out of tmp_path, which the not-retained tests expect to stay empty."""
     path = str(tmp_path_factory.mktemp("keys") / "api.db")
     monkeypatch.setenv(KeyStore_DB_ENV, path)

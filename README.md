@@ -344,7 +344,7 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 
 | | |
 |---|---|
-| Key | required, `Authorization: Bearer tf_live_...` — `401` when missing, unknown, revoked or expired |
+| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 1 analysis a day per client address (`FREE_PER_DAY`), counted in memory only |
 | Quota | per key, per calendar month (UTC); only successful analyses count. Every answer carries `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset`; `429 QUOTA_EXCEEDED` once used up. `GET /api/v1/usage` shows it for free |
 | `lang` | `fr` (default) or `en` — language of the sentences and verdict |
 | `external` | `true` (default, as in the web app) verifies SIRET/VAT against INSEE/VIES; `false` analyses the file alone, offline |
@@ -359,18 +359,20 @@ sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
 ### MCP server
 
 `mcp_server/trustyfile-mcp.mjs` gives an assistant one tool, `analyze_pdf`: it
-reads a PDF saved on the person's computer, sends it to the API above with
-their key, and returns the same JSON report. Same limits, same quota. A file
-that is not a PDF is never sent.
+reads a PDF saved on the person's computer, sends it to the API above and
+returns the same JSON report. Same limits: one PDF a day without a key, more
+with one. A file that is not a PDF is never sent.
 
 - **Claude Desktop**: open [trustyfile.mcpb](https://www.trustyfile.com/trustyfile.mcpb)
-  and enter the API key. The Dockerfile zips this bundle from `mcp_server/`.
+  (the API key is optional). The Dockerfile zips this bundle from `mcp_server/`.
 - **Claude Code**: download [trustyfile-mcp.mjs](https://www.trustyfile.com/trustyfile-mcp.mjs)
   (Node 18 or later, no dependency), then:
 
 ```bash
-claude mcp add trustyfile --scope user --env TRUSTYFILE_API_KEY=tf_live_... -- node /path/to/trustyfile-mcp.mjs
+claude mcp add trustyfile --scope user -- node /path/to/trustyfile-mcp.mjs
 ```
+
+With an API key, add `--env TRUSTYFILE_API_KEY=tf_live_...` before the `--`.
 
 It runs on the person's computer because Claude only sends files to remote MCP
 servers [listed in its directory](https://claude.com/docs/connectors/building/files).

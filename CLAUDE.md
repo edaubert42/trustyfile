@@ -122,7 +122,8 @@ trustyfile/
 │   ├── feedback.py           # Thumbs up/down: log line + SQLite (TRUSTYFILE_FEEDBACK_DB);
 │   │                         # owner CSV export at /api/v1/feedback.csv (TRUSTYFILE_ADMIN_TOKEN)
 │   ├── api_keys.py           # API keys (SHA-256 only) + monthly quotas, SQLite
-│   │                         # (TRUSTYFILE_API_DB; unset = API answers 503)
+│   │                         # (TRUSTYFILE_API_DB; unset = a call with a key gets 503);
+│   │                         # FreeUse: 1 analysis a day per address without a key, in memory
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Flag, ModuleResult, AnalysisResult
 │   ├── render_safety.py      # safe_zoom + page caps — every raster module
@@ -133,7 +134,7 @@ trustyfile/
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
 │   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
 │   │   │                     # 2D-Doc phone photo upload; mounts the JSON API
-│   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota),
+│   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota, or free plan),
 │   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
 │   │   │                     # StoredBatch, StoredPhoto) and how it is produced
@@ -226,7 +227,7 @@ trustyfile/
 │       ├── pdf_extractor.py  # PDF text/image extraction
 │       └── ocr.py            # OCR of scanned IDs only: MRZ (eng), issuance date (fra)
 ├── mcp_server/               # MCP server people install on their computer (Claude Desktop, Claude
-│   │                         # Code...): sends a local PDF to the JSON API with their key
+│   │                         # Code...): sends a local PDF to the JSON API
 │   ├── trustyfile-mcp.mjs    # The server: Node, one file, no dependency
 │   └── manifest.json         # Claude Desktop bundle; the Dockerfile zips trustyfile.mcpb.
 │                             # Same `version` in both files (tests/test_mcp_server.py)
