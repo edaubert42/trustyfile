@@ -201,6 +201,7 @@ trustyfile/
 │   │   ├── pdf_objects.py    # Shared helper: the objects of a PDF, what leads to them, where each version ends
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
+│   │   ├── hand_signature.py # Shared helper: a pen stroke in the place kept for a signature (structure, overlay)
 │   │   ├── kept_text.py      # A text kept out of sight (comment, /ActualText, XFA data, property,
 │   │   │                     # earlier title) that the page contradicts
 │   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save

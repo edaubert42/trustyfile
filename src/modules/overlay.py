@@ -15,6 +15,7 @@ import fitz
 
 from src.models import Flag, ModuleResult
 from src.modules.annotation_values import _same_value, check_annotation_values
+from src.modules.hand_signature import Ink, without_signatures
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.revision_diff import (
     _is_value_bearing, _signal_revision_value_changed, value_spans, visual_rows,
@@ -1098,16 +1099,15 @@ def _signal_freehand_stroke(page, page_num: int) -> list[Flag]:
     When an online editor "flattens" an ink annotation, the stroke stops
     being an annotation and becomes page drawing — the annotation check no
     longer sees it. Measured 2026-11-12: 0 hits in the 171 non-suspicious
-    local samples; 2 test invoices drawn on online.
+    local samples; 2 test invoices drawn on online. A signature in the place
+    the page keeps for it is not one (hand_signature).
     """
-    strokes = []
+    inks = []
     for d in page.get_drawings():
-        ops = [item[0] for item in d.get("items", [])]
-        if d.get("type") == "s" and not d.get("closePath") \
-                and ops.count("c") >= FREEHAND_MIN_CURVES:
-            r = d["rect"]
-            strokes.append({"rect": [round(r.x0), round(r.y0), round(r.x1), round(r.y1)],
-                            "curves": ops.count("c")})
+        curves = sum(item[0] == "c" for item in d.get("items", []))
+        if d.get("type") == "s" and not d.get("closePath") and curves >= FREEHAND_MIN_CURVES:
+            inks.append(Ink(d["rect"], d.get("width") or 0, d.get("color") or ()))
+    strokes = [{"rect": [round(value) for value in ink.rect]} for ink in without_signatures(page, inks)]
     if not strokes:
         return []
     return [Flag(
