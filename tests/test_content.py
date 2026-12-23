@@ -662,6 +662,14 @@ class TestCheckFutureInvoiceDate:
 # =============================================================================
 
 class TestCheckReferenceConsistency:
+    @pytest.mark.parametrize("other", [
+        "Annule et remplace la facture n° 2026-0411", "Acompte déjà réglé : facture n° 2026-0411",
+        "Previous invoice n° 2026-0411",
+    ])
+    def test_number_of_an_earlier_invoice_is_not_a_contradiction(self, other):
+        text = f"Facture n° 2026-0412\nTotal TTC 120,00\n{'-' * 60}\n{other}"
+        assert check_reference_consistency(text) == []
+
     """Reference numbers are compared only within the same keyword family."""
 
     def test_invoice_vs_customer_reference_not_flagged(self):
@@ -767,15 +775,25 @@ class TestCheckIbanValidity:
 # =============================================================================
 
 class TestCheckNirValidity:
-    """Labelled NIR key check runs by default (no network), LOW like the IBAN one."""
+    """Labelled NIR key check runs by default (no network)."""
 
-    def test_labelled_invalid_nir_flagged_low(self):
+    @pytest.mark.parametrize("number", ["1 23 45 67 890 123 45", "2 22 22 22 222 222 22"])
+    def test_template_number_stays_low(self, number):
+        from src.modules.content import check_nir_validity
+        assert [f.severity for f in check_nir_validity(f"N° de sécurité sociale : {number}\n")] in ([], ["low"])
+
+    def test_labelled_invalid_nir_flagged(self):
         from src.modules.content import check_nir_validity
         flags = check_nir_validity("Salarié : M. Exemple\nN° de sécurité sociale : 1 85 05 78 006 084 92\n")
         assert len(flags) == 1
         assert flags[0].code == "CONTENT_INVALID_NIR"
-        assert flags[0].severity == "low"
+        assert flags[0].severity == "medium"
         assert flags[0].details["nir"] == "185057800608492"
+
+    @pytest.mark.parametrize("after", ["\n35 heures par semaine", " 35 heures", " 12 rue des Lilas", " 15/10/2026"])
+    def test_number_printed_without_its_key(self, after):
+        from src.modules.content import check_nir_validity
+        assert check_nir_validity(f"N° de sécurité sociale : 1 85 05 78 006 084{after}\n") == []
 
     def test_labelled_valid_nir_not_flagged(self):
         from src.modules.content import check_nir_validity
