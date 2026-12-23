@@ -270,20 +270,40 @@ def _redone_rows(stable: int, old_rows: list[dict], differing: list[tuple[dict, 
     if stable < len(old_rows) / 4:
         return 0
     for old, new in differing:
-        texts = [" ".join(word[4] for word in row["words"]) for row in (old, new)]
+        texts = [_spaced_text(row) for row in (old, new)]
         before, after = (sum(any(digit in "123456789" for digit in number)
-                             for number in re.findall(r"\d+(?:[.,]\d+)*", text)) for text in texts)
-        dates = {tuple(_DATED.findall(text.casefold())) for text in texts}
+                             for number in _NUMBER.findall(text)) for text in texts)
+        dates = {tuple(found.casefold() for found in _DATED.findall(text)) for text in texts}
         if before < after or len(dates) > 1:
             return 0
     return sum(_has_label(old) and _row_label(old) == _row_label(new) for old, new in differing)
 
 
-# What says when a paper was made: "14/10/2026", "2026", "octobre", "march"
-_DATED = re.compile(r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b(?![.,]?\d)|\b(?:19|20)\d\d\b|"
-                    r"\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|"
-                    r"d[ée]cembre|january|february|march|april|may|june|july|august|september|october|"
-                    r"november|december)\b")
+def _spaced_text(row: dict) -> str:
+    """The text of a row (_split_values), its columns apart.
+
+    Words farther apart than a space (half their height) are not one number.
+
+    Example:
+        "Cumul", "1 ", "200" and, far to the right, "300" -> "Cumul 1 200 | 300"
+    """
+    words = row["words"]
+    return words[0][4].strip() + "".join(
+        (" | " if word[0] - left[2] > (word[3] - word[1]) / 2 else " ") + word[4].strip()
+        for left, word in zip(words, words[1:]))
+
+
+# One figure, thousands apart included: "27 000" is one, not "27" and a zero
+_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}(?:[   ]\d{3}(?!\d))+(?:[.,]\d+)?|\d+(?:[.,]\d+)*")
+
+# What says when a paper was made: "14/10/2026", "2026", "3 mai", "Sept. 17", "march"
+_DATED = re.compile(
+    r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b(?![.,]?\d)|\b(?:19|20)\d\d\b|"
+    r"(?:\b(?:0?[1-9]|[12]\d|3[01])(?:er|st|nd|rd|th)? (?:of )?)?"         # the day before the month
+    rf"\b{MONTH}"
+    # ... or after it, never the start of a sum: "mars 27 480"
+    r"(?: (?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?\b(?:(?=,? (?:19|20)\d\d\b)|(?![ .,]?\d)))?",
+    re.I)
 
 
 def _around_values(row: dict) -> str:
