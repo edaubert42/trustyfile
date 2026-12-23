@@ -49,7 +49,9 @@ def test_the_stroke_itself_is_seen(tmp_path):
 
 
 @pytest.mark.parametrize("annotation", [False, True])
-@pytest.mark.parametrize("label", ["Bon pour accord, signature :", "Lu et approuvé", "Signature du client", "Signed by:"])
+@pytest.mark.parametrize("label", ["Bon pour accord, signature :", "Lu et approuvé", "Signature du client", "Signed by:",
+                                   "Signature précédée de la mention « Lu et approuvé, bon pour accord »",
+                                   "Date et signature, précédées de la mention manuscrite « Bon pour accord »"])
 def test_signature_in_its_place_is_not_a_drawing(tmp_path, label, annotation):
     assert _codes(_document(tmp_path, label=label, annotation=annotation)) == set()
 

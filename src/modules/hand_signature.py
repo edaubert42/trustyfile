@@ -18,6 +18,9 @@ _PLACE = re.compile(
     r"\bsignatures?\b|\bsignataires?\b|\bsigned\s+by\b|\bsign\s+here\b|\bbon\s+pour\s+accord\b"
     r"|\blu\s+et\s+approuv[ée]|\bparaphes?\b|\binitials\b", re.I)
 _PLACE_MAX_CHARS = 60
+# The instruction that quotes what to write before signing is often longer:
+# "Signature précédée de la mention « Lu et approuvé, bon pour accord »".
+_MENTION = re.compile(r"\bmention\b.{0,20}?\b(?:lu\s+et\s+approuv[ée]|bon\s+pour\s+accord\b)", re.I)
 
 # People sign under the line or at its right, sometimes across it (points).
 _LEFT, _ABOVE, _RIGHT, _BELOW = 40, 20, 180, 110
@@ -64,6 +67,8 @@ def _is_dark_pen(ink: Ink) -> bool:
 def _signature_places(page: fitz.Page) -> list[fitz.Rect]:
     """Return the areas around the lines of the page that ask for a signature.
 
+    Such a line is short, or quotes the mention to write before signing.
+
     Example:
         "Bon pour accord :" at (330, 600) -> [Rect(290, 580, 600, 720)]
     """
@@ -71,7 +76,7 @@ def _signature_places(page: fitz.Page) -> list[fitz.Rect]:
     for block in page.get_text("dict", flags=fitz.TEXTFLAGS_TEXT)["blocks"]:
         for line in block.get("lines", []):
             text = "".join(span["text"] for span in line["spans"]).strip()
-            if len(text) <= _PLACE_MAX_CHARS and _PLACE.search(text):
+            if _MENTION.search(text) or (len(text) <= _PLACE_MAX_CHARS and _PLACE.search(text)):
                 x0, y0, x1, y1 = line["bbox"]
                 places.append(fitz.Rect(x0 - _LEFT, y0 - _ABOVE, x1 + _RIGHT, y1 + _BELOW))
     return places
