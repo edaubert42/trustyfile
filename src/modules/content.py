@@ -652,6 +652,10 @@ def check_impossible_dates(dates: list[ExtractedDate]) -> list[Flag]:
         Python's datetime already validates dates during parsing,
         so truly impossible dates like Feb 30 won't make it here.
         But we check for "logically impossible" dates like far future.
+
+    Returns:
+        At most one flag of each kind, on the first date found.
+        Example: 24 instalments from 2028 to 2030 -> [CONTENT_FAR_FUTURE_DATE]
     """
     flags = []
     now = datetime.now()
@@ -741,7 +745,11 @@ def check_impossible_dates(dates: list[ExtractedDate]) -> list[Flag]:
                     }
                 ))
 
-    return flags
+    # One finding per kind: a loan schedule repeats the same remark at each row
+    first: dict[str, Flag] = {}
+    for flag in flags:
+        first.setdefault(flag.code, flag)
+    return list(first.values())
 
 
 # "du 01/03/2024 au 31/03/2024", "from 1 March 2024 to 31 March 2024": the
