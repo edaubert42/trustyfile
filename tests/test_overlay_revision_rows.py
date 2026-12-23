@@ -15,6 +15,7 @@ from src.modules.revision_diff import (
     _is_value_change,
     _signal_revision_value_changed,
 )
+from src.summary import get_flag_sentence
 
 LINES = [
     "FACTURE N 2026-0412",
@@ -536,3 +537,60 @@ def test_iban_spans(text, expected):
 ], ids=["same text", "respaced", "line added", "label", "other document"])
 def test_honest_new_layout_is_not_reported(tmp_path, lines):
     assert _flags(_rewritten(tmp_path / "i.pdf", lines)) == []
+
+
+def _removed(tmp_path, lines, edit):
+    """What the flag says was removed, after `edit(page)` saved as a second revision."""
+    path = _base(tmp_path / "paid.pdf", lines)
+    with fitz.open(str(path)) as doc:
+        edit(doc[0])
+        doc.saveIncr()
+    flags = [flag for flag in _flags(path) if flag.code == "OVERLAY_REVISION_TEXT_CHANGED"]
+    return flags, [c["old"] for f in flags for c in f.details["instances"] if not c["new"]]
+
+
+@pytest.mark.parametrize("line, reported", [
+    ("FACTURE ACQUITTEE", True), ("Facture réglée le 12/03/2026", True), ("PAID", True), ("Paid in full", True),
+    ("Balance due: $0.00", True), ("Reste à payer : 0,00 EUR", True), ("Solde : 0", True), ("ANNULÉE", True),
+    ("Merci de votre confiance", False), ("Paid holidays are included", False), ("Collection soldée", False),
+    ("In case of cancellation, amounts paid are kept", False), ("Solde : 120,00 EUR", False),
+])
+def test_paid_mention_taken_off_by_a_revision(tmp_path, line, reported):
+    flags, removed = _removed(tmp_path, [*LINES, line], lambda page: _replace(page, line, ""))
+    assert [text.replace("$ ", "$") for text in removed] == ([line] if reported else [])
+    if flags:
+        assert f'The mention "{removed[0]}" was removed' in get_flag_sentence(flags[0], "en")
+        assert "a été retirée" in get_flag_sentence(flags[0], "fr")
+        x0, y0, x1, y1 = flags[0].details["instances"][0]["bbox"]
+        assert y1 - y0 < 30 and x1 - x0 < 300              # the line, not the page
+
+
+def test_three_paid_lines_taken_off_together(tmp_path):
+    lines = ["PAID", "Paid on 12/03/2026 by card", "Balance due: 0.00"]
+    _, removed = _removed(tmp_path, [*LINES, *lines], lambda page: [_replace(page, li, "") for li in lines[::-1]])
+    assert removed == lines
+
+
+@pytest.mark.parametrize("old, new, y", [
+    ("Paid", "Paid on 12/03/2026 by card", None),       # a fuller mention
+    ("FACTURE ACQUITTEE", "FACTURE ACQUITTEE", 80),     # moved next to the title
+    ("Solde : 0,00 EUR", "Solde : 960,00 EUR", None),   # reported as a changed amount
+])
+def test_paid_mention_still_on_the_page(tmp_path, old, new, y):
+    def edit(page):
+        _replace(page, old, "" if y else new)
+        if y:
+            page.insert_text((380, y), new, fontname="helv", fontsize=12)
+    assert _removed(tmp_path, [*LINES, old], edit)[1] == []
+
+
+def test_paid_mention_of_a_page_taken_away(tmp_path):
+    """Page 1 taken away: page 2 is the copy of the invoice without the mention."""
+    path = tmp_path / "two.pdf"
+    with fitz.open(str(_base(tmp_path / "paid.pdf", [*LINES, "PAID"]))) as doc:
+        doc.insert_pdf(fitz.open(str(_base(tmp_path / "copy.pdf"))))
+        doc.save(str(path))
+    with fitz.open(str(path)) as doc:
+        doc.delete_page(0)
+        doc.saveIncr()
+    assert _flags(path) == []
