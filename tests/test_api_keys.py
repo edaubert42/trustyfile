@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import src.web.api as api_module
-from src.api_keys import DB_ENV, KEY_PREFIX, PENDING_TTL, KeyStore, billing_period, hash_key
+from src.api_keys import DB_ENV, KEY_PREFIX, PENDING_TTL, FreeUse, KeyStore, billing_period, hash_key
 from src.web.api import SlidingWindowLimiter, api
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +31,12 @@ def store(tmp_path, monkeypatch):
     monkeypatch.setenv(api_module.ADMIN_TOKEN_ENV, ADMIN[1])
     monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=10_000, window_s=60))
     return KeyStore(str(tmp_path / "api.db"))
+
+
+@pytest.fixture
+def free_use(monkeypatch) -> None:
+    """A day nobody has used yet: the count is one object for the whole process."""
+    monkeypatch.setattr(api_module, "_free_use", FreeUse())
 
 
 def _analyze(client: TestClient, secret: str | None, data: bytes | None = None):
@@ -142,11 +148,63 @@ def test_update_leaves_unsent_fields_alone(store):
 # --------------------------------------------------------------------------
 
 
-def test_no_key_is_refused_with_401(store):
-    response = _analyze(TestClient(api), None)
-    assert response.status_code == 401
-    assert response.json()["error"]["code"] == "API_KEY_MISSING"
-    assert response.headers["www-authenticate"] == "Bearer"
+def test_without_a_key_one_analysis_a_day_is_free(store, free_use):
+    client = TestClient(api)
+    first = _analyze(client, None)
+    assert first.status_code == 200, first.text
+    assert first.headers["x-quota-remaining"] == "0"
+    second = _analyze(client, None)
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "QUOTA_EXCEEDED"
+    assert "contact@trustyfile.com" in second.json()["error"]["message"]
+    assert 1 <= int(second.headers["retry-after"]) <= 24 * 3600
+    # A customer behind the same address keeps their own quota.
+    secret, _ = store.create("Acme", monthly_quota=1)
+    assert _analyze(client, secret).status_code == 200
+
+
+def test_the_free_analysis_is_counted_on_the_address_the_edge_saw(free_use):
+    """X-Forwarded-For can be forged, X-Real-IP is set by Railway's edge."""
+    def post(real_ip: str, forged: str) -> int:
+        client = TestClient(api, headers={"X-Real-IP": real_ip, "X-Forwarded-For": forged})
+        return _analyze(client, None).status_code
+
+    assert post("203.0.113.5", "1.1.1.1") == 200
+    assert post("203.0.113.5", "2.2.2.2") == 429
+    assert post("198.51.100.7", "1.1.1.1") == 200
+
+
+def test_a_refused_or_failed_free_analysis_is_not_counted(free_use, monkeypatch):
+    client = TestClient(api)
+    assert _analyze(client, None, data=b"not a pdf").status_code == 415
+
+    def boom(self, path):
+        raise RuntimeError("module exploded")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(api_module.TrustyFileAnalyzer, "analyze", boom)
+        assert _analyze(client, None).status_code == 500
+    assert _analyze(client, None).status_code == 200
+
+
+def test_a_wrong_authorization_header_is_not_the_free_plan(free_use):
+    for value in ("Bearer", "Basic eDp5", "tf_live_x"):
+        response = TestClient(api).post(
+            "/api/v1/analyze", files={"file": ("a.pdf", DEMO_PDF.read_bytes())}, headers={"Authorization": value}
+        )
+        assert response.status_code == 401, value
+        assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_the_free_plan_starts_again_each_day_and_never_goes_below_zero():
+    free = FreeUse(per_day=1)
+    assert free.reserve("a", now=NOV)[0] == "a"
+    assert free.reserve("a", now=NOV)[0] is None
+    assert free.reserve("b", now=NOV)[0] == "b"
+    assert free.reserve("a", now=NOV + timedelta(days=1))[0] == "a"
+    free.release("b")  # b's analysis failed after midnight: already given back
+    assert free.reserve("b", now=NOV + timedelta(days=1))[0] == "b"
+    assert free.reserve("b", now=NOV + timedelta(days=1))[0] is None
 
 
 def test_unknown_and_revoked_keys_get_the_same_answer(store):

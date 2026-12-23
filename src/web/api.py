@@ -23,9 +23,9 @@ Why the guards:
 - The upload lives on disk only for the duration of the analysis (the
   analyzer takes a path) and is unlinked in a ``finally`` — the same "not
   retained" promise the UI makes.
-- Every call needs an API key (``Authorization: Bearer tf_live_...``) with a
-  monthly quota (``src/api_keys.py``). Only successful analyses count; the
-  key's per-minute budget replaces the old per-IP one. The owner manages
+- A call carries an API key (``Authorization: Bearer tf_live_...``) with a
+  monthly quota (``src/api_keys.py``), or none: the free plan, one analysis a
+  day per client address. Only successful analyses count. The owner manages
   keys through the ``/api/v1/admin/keys`` routes at the end of this file.
 
 Run locally:
@@ -61,7 +61,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.analyzer import TrustyFileAnalyzer
 from src.api_keys import DB_ENV as API_DB_ENV
-from src.api_keys import UNCHANGED, ApiKey, KeyStore, Quota
+from src.api_keys import FREE_PER_DAY, UNCHANGED, ApiKey, FreeUse, KeyStore, Quota
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import export_csv
 from src.intake import MAX_BYTES, MAX_PAGES, looks_like_pdf, page_count
@@ -102,6 +102,10 @@ MSG_KEY_MISSING = "An API key is required: send it as 'Authorization: Bearer <ke
 MSG_KEY_INVALID = "This API key is not valid."
 MSG_KEY_EXPIRED = "This API key expired on {date}."
 MSG_QUOTA_EXCEEDED = "The monthly quota of {limit} analyses is used up. It resets on {date}."
+MSG_FREE_USED = (
+    "Without an API key, {limit} analysis a day is free, and it is used up. It comes back on {date} "
+    "at 00:00 UTC. For more, ask for a key: contact@trustyfile.com."
+)
 MSG_KEYS_UNAVAILABLE = "API keys cannot be checked right now. Retry shortly."
 
 
@@ -169,7 +173,8 @@ api = FastAPI(
         "on the results page (`schema_version` in the body). Documents are analysed "
         "in memory and on a temporary file that is deleted when the answer is sent; "
         "nothing is retained.\n\n"
-        "Every call needs an API key, sent as `Authorization: Bearer tf_live_...`. "
+        f"Without a key, {FREE_PER_DAY} analysis a day is free. For more, send an API key as "
+        "`Authorization: Bearer tf_live_...`. "
         "Keys are issued on request for now: write to contact@trustyfile.com. "
         "Each key has a monthly quota of analyses (calendar month, UTC); only "
         "successful analyses count. Each answer to `/api/v1/analyze` carries "
@@ -219,26 +224,26 @@ DOCS_CONTACT = (
 )
 
 # The MCP server (mcp_server/). Caddy serves the two files.
-_MCP_COMMAND = (
-    "<code>claude mcp add trustyfile --scope user --env TRUSTYFILE_API_KEY=tf_live_... "
-    "-- node /{folder}/trustyfile-mcp.mjs</code>"
-)
+_MCP_COMMAND = "<code>claude mcp add trustyfile --scope user -- node /{folder}/trustyfile-mcp.mjs</code>"
+_MCP_KEY = "<code>--env TRUSTYFILE_API_KEY=tf_live_...</code>"
 DOCS_MCP = (
     "<h2>Use it from Claude (MCP)</h2>"
     "<p>Ask &ldquo;check the invoice in ~/Downloads/invoice.pdf&rdquo; and read the report in the conversation. "
-    "The PDF has to be saved on your computer.</p>"
+    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDF a day is free, without a key.</p>"
     "<ul>"
-    '<li>Claude Desktop: download <a href="/trustyfile.mcpb">trustyfile.mcpb</a>, open it, enter your API key.</li>'
+    '<li>Claude Desktop: download <a href="/trustyfile.mcpb">trustyfile.mcpb</a> and open it. '
+    "The API key is optional.</li>"
     '<li>Claude Code: download <a href="/trustyfile-mcp.mjs">trustyfile-mcp.mjs</a> (needs Node 18 or later), then '
-    f"{_MCP_COMMAND.format(folder='path/to')}. Any other MCP client runs the same file with the same variable.</li>"
+    f"{_MCP_COMMAND.format(folder='path/to')}. With an API key, add {_MCP_KEY} before the <code>--</code>.</li>"
     "</ul>"
     '<div lang="fr"><h2>Depuis Claude (MCP)</h2>'
     "<p>Demandez « vérifie la facture ~/Downloads/facture.pdf » et lisez le rapport dans la conversation. "
-    "Le PDF doit être enregistré sur votre ordinateur.</p>"
+    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour est gratuit, sans clé.</p>"
     "<ul>"
-    '<li>Claude Desktop : téléchargez <a href="/trustyfile.mcpb">trustyfile.mcpb</a>, ouvrez-le, entrez votre clé API.</li>'
+    '<li>Claude Desktop : téléchargez <a href="/trustyfile.mcpb">trustyfile.mcpb</a> et ouvrez-le. '
+    "La clé API est facultative.</li>"
     '<li>Claude Code : téléchargez <a href="/trustyfile-mcp.mjs">trustyfile-mcp.mjs</a> (il faut Node 18 ou plus récent), puis '
-    f"{_MCP_COMMAND.format(folder='chemin/vers')}. Tout autre client MCP lance le même fichier avec la même variable.</li>"
+    f"{_MCP_COMMAND.format(folder='chemin/vers')}. Avec une clé API, ajoutez {_MCP_KEY} avant le <code>--</code>.</li>"
     "</ul></div>"
 )
 
@@ -281,6 +286,7 @@ def api_docs() -> HTMLResponse:
 # Module-level so tests can swap them; one of each per process.
 _limiter = SlidingWindowLimiter(limit=RATE_LIMIT, window_s=RATE_WINDOW_S)
 _analysis_slots = threading.BoundedSemaphore(MAX_CONCURRENT_ANALYSES)
+_free_use = FreeUse()
 
 
 @contextmanager
@@ -310,15 +316,17 @@ def _error(status: int, code: str, message: str, retry_after: int | None = None)
 
 def _client_key(request: Request) -> str:
     """
-    Who is calling, for the rate limit.
+    Who is calling, for the rate limit and the free plan.
 
-    Behind Caddy every connection comes from 127.0.0.1, so the client is the
+    Behind Caddy every connection comes from 127.0.0.1. In production the
+    client is X-Real-IP, which Railway's edge sets itself. Elsewhere it is the
     first address in X-Forwarded-For (Caddy forwards the edge's header — see
-    `trusted_proxies` in the Caddyfile). A caller who forges that header can
-    dodge the per-client budget; the concurrency cap, not this, is what
-    protects the container. Without the header (local runs, tests) the peer
-    address is used.
+    `trusted_proxies` in the Caddyfile), which a caller can forge; the
+    concurrency cap, not this, is what protects the container. Without either
+    header (local runs, tests) the peer address is used.
     """
+    if real_ip := request.headers.get("x-real-ip"):
+        return real_ip.strip()
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
         return forwarded.split(",")[0].strip()
@@ -411,15 +419,16 @@ def health() -> dict:
     summary="Analyse one PDF",
     response_description="The analysis report (see src/report.py for the schema).",
     responses={
-        401: {"description": "API key missing, invalid, revoked or expired"},
+        401: {"description": "API key invalid, revoked or expired"},
         413: {"description": "File larger than 10 MB"},
         415: {"description": "Not a PDF"},
         422: {"description": "More than 20 pages, too long to analyse, or invalid parameters"},
-        429: {"description": "Rate limit or monthly quota reached (Retry-After header)"},
+        429: {"description": "Rate limit, monthly quota or free analysis of the day reached (Retry-After header)"},
         503: {"description": "Every analysis slot busy (Retry-After header)"},
     },
 )
 async def analyze(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     file: UploadFile = File(..., description="The PDF to analyse — 10 MB and 20 pages at most."),
     lang: Literal["fr", "en"] = Query("fr", description="Language of the sentences and verdict."),
@@ -450,11 +459,18 @@ async def analyze(
     (413, 415, 422) spends no quota: the unit is taken only once the file is
     known to be analysable.
     """
-    auth = _authenticate(credentials)
-    if isinstance(auth, JSONResponse):
-        return auth
-    store, key = auth
-    bucket = f"key:{key.id}"
+    # Any Authorization header has to hold a good key: a typo must not pass for the free plan.
+    if "authorization" in request.headers:
+        auth = _authenticate(credentials)
+        if isinstance(auth, JSONResponse):
+            return auth
+        store, key = auth
+        caller = bucket = f"key:{key.id}"
+        quota_message = MSG_QUOTA_EXCEEDED
+    else:
+        store, key = _free_use, _client_key(request)
+        caller, bucket = "free plan", f"free:{key}"  # the address stays out of the logs
+        quota_message = MSG_FREE_USED
     if not _limiter.allow(bucket):
         return _error(429, "RATE_LIMITED", MSG_RATE_LIMITED, retry_after=_limiter.retry_after(bucket))
 
@@ -483,13 +499,13 @@ async def analyze(
     try:
         usage_id, quota = await run_in_threadpool(store.reserve, key)
     except sqlite3.Error:
-        logger.exception("API quota reservation failed (key %d)", key.id)
+        logger.exception("API quota reservation failed (%s)", caller)
         return _error(503, "API_KEYS_UNAVAILABLE", MSG_KEYS_UNAVAILABLE, retry_after=60)
     if usage_id is None:
         response = _error(
             429,
             "QUOTA_EXCEEDED",
-            MSG_QUOTA_EXCEEDED.format(limit=quota.limit, date=quota.resets_at.date().isoformat()),
+            quota_message.format(limit=quota.limit, date=quota.resets_at.date().isoformat()),
             retry_after=max(1, math.ceil((quota.resets_at - datetime.now(timezone.utc)).total_seconds())),
         )
         response.headers.update(_quota_headers(quota))
@@ -529,11 +545,11 @@ async def analyze(
     except sqlite3.Error:
         # The customer has their report; the row stays pending and stops
         # counting after PENDING_TTL. One unbilled analysis beats a lost answer.
-        logger.exception("API usage confirmation failed (usage %d)", usage_id)
+        logger.exception("API usage confirmation failed (%s)", caller)
 
     logger.info(
-        "API analysis done: key %d, %d bytes, %d pages, %.1fs",
-        key.id, total, pages, time.monotonic() - started,
+        "API analysis done: %s, %d bytes, %d pages, %.1fs",
+        caller, total, pages, time.monotonic() - started,
     )
     return Response(content=text, media_type="application/json", headers=_quota_headers(quota))
 

@@ -4,7 +4,8 @@ API keys and monthly quotas for ``POST /api/v1/analyze``.
 Every API call carries a key (``Authorization: Bearer tf_live_...``). A key
 belongs to one customer and has a monthly quota of analyses; the owner
 creates, edits and revokes keys through the admin routes in
-``src/web/api.py``. The website's own uploads use no key and no quota.
+``src/web/api.py``. A call without a key gets the free plan (`FreeUse`). The
+website's own uploads use no key and no quota.
 
 Storage: a SQLite file named by ``TRUSTYFILE_API_DB`` — on Railway a path on
 the Volume (e.g. ``/data/api.db``), since the container's disk is wiped on
@@ -49,10 +50,12 @@ import hashlib
 import os
 import secrets
 import sqlite3
+import threading
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 # Environment variable holding the database path. Unset -> the API refuses
 # every call (no key can be checked), the website is unaffected.
@@ -64,6 +67,10 @@ DB_ENV = "TRUSTYFILE_API_DB"
 KEY_PREFIX = "tf_live_"
 # Characters kept in clear: the prefix plus 4 random ones, e.g. tf_live_AbCd.
 SHOWN_CHARS = len(KEY_PREFIX) + 4
+
+# Analyses a day without a key: the free plan of the pricing page
+# (src/web/views/pricing.py).
+FREE_PER_DAY = 1
 
 # An analysis takes seconds; a pending row this old belongs to a dead process.
 PENDING_TTL = timedelta(minutes=10)
@@ -349,6 +356,53 @@ class KeyStore:
             (key_id, period, stale_before),
         ).fetchone()
         return Quota(limit=limit, used=used, resets_at=resets_at)
+
+
+class FreeUse:
+    """
+    The free plan: `per_day` analyses per client address and UTC day, no key.
+
+    Same `reserve`, `confirm` and `release` as KeyStore, with the address in
+    place of the key, so the route treats both alike. Held in memory only: an
+    address is never written to disk.
+
+    shortcut: a restart forgets the day's count, so it hands out a few more
+    free analyses (the website has no limit either). Move it to the SQLite file
+    if the free plan is abused.
+
+    Example:
+        >>> free = FreeUse(per_day=1)
+        >>> free.reserve("203.0.113.7")[0], free.reserve("203.0.113.7")[0]
+        ('203.0.113.7', None)
+    """
+
+    def __init__(self, per_day: int = FREE_PER_DAY):
+        self.per_day = per_day
+        self._day: date | None = None
+        self._used: Counter[str] = Counter()  # address -> analyses on self._day
+        self._lock = threading.Lock()
+
+    def reserve(self, client: str, now: datetime | None = None) -> tuple[str | None, Quota]:
+        """Take one of the day's analyses; None in place of the address when none is left."""
+        today = (now or _now()).astimezone(timezone.utc).date()
+        resets_at = datetime.combine(today + timedelta(days=1), time.min, timezone.utc)
+        with self._lock:
+            if today != self._day:
+                self._day = today
+                self._used.clear()
+            if self._used[client] >= self.per_day:
+                return None, Quota(limit=self.per_day, used=self._used[client], resets_at=resets_at)
+            self._used[client] += 1
+            return client, Quota(limit=self.per_day, used=self._used[client], resets_at=resets_at)
+
+    def confirm(self, client: str, pages: int) -> None:
+        """The analysis succeeded: it was counted by `reserve`."""
+
+    def release(self, client: str) -> None:
+        """The analysis did not happen: give it back (unless midnight already did)."""
+        with self._lock:
+            if self._used[client] > 0:
+                self._used[client] -= 1
 
 
 def _key_from_row(row: tuple) -> ApiKey:

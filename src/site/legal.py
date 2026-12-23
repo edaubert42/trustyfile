@@ -80,6 +80,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
+            modified="2026-12-23",
             title="Confidentialité et données personnelles | trustyfile",
             description=(
                 "Ce que trustyfile fait de vos documents et de vos données : "
@@ -131,6 +132,10 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "donnés à sa création, et le nombre d'analyses faites chaque "
                         "mois pour appliquer le quota. La clé elle-même n'est pas "
                         "conservée : seulement ses premiers caractères et une empreinte.",
+                        "Sans clé (depuis Claude, par exemple), une analyse par jour est "
+                        "gratuite. Pour la compter, votre adresse IP est gardée en "
+                        "mémoire, jamais sur disque, et effacée à la première analyse "
+                        "gratuite d'un autre jour.",
                     ],
                 ),
                 Section(
@@ -208,6 +213,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
+            modified="2026-12-23",
             title="Privacy Policy | trustyfile",
             description=(
                 "What trustyfile does with your documents and data: analysed in "
@@ -257,6 +263,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "when it was created, and the number of analyses run each "
                         "month to apply the quota. The key itself is not stored: only "
                         "its first characters and a fingerprint.",
+                        "Without a key (from Claude, for example), one analysis a day is "
+                        "free. To count it, your IP address is kept in memory, never on "
+                        "disk, and erased at the first free analysis of another day.",
                     ],
                 ),
                 Section(

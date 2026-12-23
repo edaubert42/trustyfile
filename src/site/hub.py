@@ -229,13 +229,13 @@ def render_llms_txt() -> str:
         f"- [Documentation de l'API / API docs]({SITE}/api/docs): "
         "POST /api/v1/analyze — un PDF en entrée, le rapport d'analyse JSON en "
         "sortie (le même que le téléchargement de la page de résultats) ; "
-        "clé d'API requise, quota mensuel. "
+        "un PDF par jour sans clé, plus avec une clé d'API. "
         "One PDF in, the JSON analysis report out — same schema as the "
-        "results-page download; API key required, monthly quota.",
+        "results-page download; one PDF a day without a key, more with an API key.",
         f"- [Serveur MCP / MCP server]({SITE}/api/docs): analyser un PDF de son "
         "ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, "
-        "avec la même clé. Analyse a PDF saved on your computer from Claude "
-        "Desktop, Claude Code or another MCP client, with the same key.",
+        "sans clé pour un PDF par jour. Analyse a PDF saved on your computer from Claude "
+        "Desktop, Claude Code or another MCP client, without a key for one PDF a day.",
         "",
     ]
     headings = {
