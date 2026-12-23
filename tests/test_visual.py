@@ -13,9 +13,11 @@ and watermark detection are pure text functions.
 
 import pytest
 from src.models import Flag
+from src.summary import get_flag_sentence
 from src.modules.visual import (
     QRCodeInfo,
     extract_domain_from_url,
+    check_qr_amounts,
     check_qr_codes,
     check_watermarks,
     check_converter_watermarks,
@@ -270,3 +272,28 @@ class TestExtractSenderDomains:
         text = "Plain text with no emails or URLs"
         domains = extract_sender_domains(text)
         assert len(domains) == 0
+
+
+# =============================================================================
+# TEST check_qr_amounts: a code that repeats the invoice
+# =============================================================================
+
+PAGE = "Facture FA-2026-7 du 15/10/2026\nTVA FR40303265045\nConseil 100,00\nTVA 20,00\nTotal TTC : 1 120,00 EUR"
+
+
+@pytest.mark.parametrize("data, amount", [
+    ("Facture FA-2026-7 total 1420.00 EUR", "1420.00"),             # the total was changed
+    ("Facture FA-2026-7 total 100.00 EUR", "100.00"),               # an amount of the page, not its total
+    ("Facture FA-2026-7 total 1120.00 EUR", None),
+    ("Facture FA-2026-7 HT 100.00 TTC 1120.00", None),
+    ("Bon de reduction 15.00 EUR", None),                           # says nothing of this invoice
+    ("Facture FA-2026-8 total 15.00 EUR", None),                    # another invoice
+    ("FR40303265045 capital 15.00 EUR le 15/10/2026", None),        # about the company
+    ("https://exemple.fr/FA-2026-7?total=1420.00", None),
+    ("BCD\n002\n1\nSCT\n\nExemple\nFR76\nEUR1420.00\n\nFA-2026-7", None),      # check_payment_qr
+])
+def test_amount_of_the_invoice_code(data, amount):
+    flags = check_qr_amounts([QRCodeInfo(data=data, page=0, rect=(0, 0, 9, 9), qr_type="QR")], PAGE)
+    assert [f.details["amount"] for f in flags] == ([amount] if amount else [])
+    if flags:
+        assert amount in get_flag_sentence(flags[0], "en") and amount in get_flag_sentence(flags[0], "fr")

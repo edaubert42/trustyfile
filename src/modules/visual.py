@@ -185,6 +185,45 @@ def extract_domain_from_url(url: str) -> str | None:
         return None
 
 
+_QR_AMOUNT = re.compile(r"(?<![\d.,])\d{1,3}(?:[ .,]?\d{3})*[.,]\d{2}(?![\d.,])")
+_PRINTED_TOTAL = re.compile(r"\b(?:total ttc|net [àa] payer|total due)\s*:?\s*(" + _QR_AMOUNT.pattern + ")", re.I)
+# The number of a paper: "FA-2026-7", "20261042". Not a date, a SIRET or a VAT number,
+# which other codes of the same company repeat too.
+_QR_REFERENCE = re.compile(r"(?<![\w/.-])(?!(?:[A-Z]{2})?\d{9,})(?=[\w/.-]*\d)"
+                           r"(?:\d{5,8}|(?=[\d/.-]*[A-Z])[A-Z0-9][A-Z0-9/._-]{3,}[A-Z0-9])(?![\w/-])", re.I)
+
+
+def check_qr_amounts(qr_codes: list[QRCodeInfo], text: str) -> list[Flag]:
+    """VISUAL_QR_AMOUNT_MISMATCH: the invoice's own QR code gives another amount.
+
+    Billing programs print a code that repeats the invoice ("Facture FA-12 du
+    15/10, total 120.00"). Only a code that names a number printed on the page
+    counts, and only when none of its amounts is printed.
+
+    Example:
+        "Facture FA-2026-7 total 120.00 EUR" on a page that totals 420,00 -> one flag
+    """
+    def cents(amount: str) -> str:
+        return re.sub(r"\D", "", amount)
+
+    text = re.sub(r"[\u00a0\u202f]", " ", text)
+    # The total to pay when the page names it, else any amount of the page
+    printed = {cents(amount) for amount in _PRINTED_TOTAL.findall(text) or _QR_AMOUNT.findall(text)}
+    for qr in qr_codes:
+        amounts = [cents(amount) for amount in _QR_AMOUNT.findall(qr.data)]
+        # A payment code (EPC069-12, "BCD") has its own check
+        if not amounts or not printed or qr.data.startswith(("http", "BCD")) or printed & set(amounts):
+            continue
+        if any(re.search(rf"(?<![\w/-]){re.escape(number)}(?![\w/-])", text)
+               for number in _QR_REFERENCE.findall(qr.data)):
+            return [Flag(severity="critical", code="VISUAL_QR_AMOUNT_MISMATCH",
+                         message=f"The QR code of the document says {_QR_AMOUNT.findall(qr.data)[-1]!r}, "
+                                 "an amount the page does not show",
+                         details={"qr_data": qr.data[:200], "amount": _QR_AMOUNT.findall(qr.data)[-1],
+                                  "page": qr.page})]
+    return []
+
+
 def check_qr_codes(
     qr_codes: list[QRCodeInfo],
     expected_domains: list[str] | None = None,
@@ -486,6 +525,7 @@ def analyze_visual(
                     expected_domains=expected_domains,
                     document_text=full_text,
                 ))
+                all_flags.extend(check_qr_amounts(qr_codes, full_text))
                 all_flags.extend(check_payment_qr(
                     [(qr.page, qr.data) for qr in qr_codes], full_text))
             all_flags.extend(check_kept_payment_qr(
