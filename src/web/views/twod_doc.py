@@ -245,8 +245,9 @@ def pdf_signature_badge(statuses: list[str]) -> tuple[str, str]:
     - green ("ok") only if EVERY code on the page has a valid signature —
       one unchecked code must not ride on another one's proof;
     - red ("alert") as soon as one code is "invalid" (certificate resolved,
-      maths failed). Cautious wording ("does not match"), because certificate
-      resolution is candidate matching (see twod_doc._signature_flags);
+      maths failed) or "malformed" (its signature zone holds no signature).
+      Cautious wording ("does not match"), because certificate resolution is
+      candidate matching (see twod_doc._signature_flags);
     - neutral ("neutral") for everything else: test certificate, issuer
       missing from our snapshot, no signature... We could not check, which
       proves nothing either way.
@@ -268,7 +269,7 @@ def pdf_signature_badge(statuses: list[str]) -> tuple[str, str]:
     if not statuses:
         # No status at all (crypto check crashed): no claim.
         return "neutral", "twod_sig_unverifiable"
-    if "invalid" in statuses:
+    if "invalid" in statuses or "malformed" in statuses:
         return "alert", "twod_sig_invalid"
     if all(status == "valid" for status in statuses):
         return "ok", "twod_sig_valid"

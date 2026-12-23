@@ -133,7 +133,7 @@ def load_photo(data: bytes, max_side: int = MAX_PHOTO_SIDE) -> Image.Image | Non
 DECODE_DEADLINE_S = 3.0
 
 # Extra budget for the double-read guard's second read. It only runs after an
-# "invalid" signature, which should be rare.
+# "invalid" or "malformed" signature, which should be rare.
 GUARD_DEADLINE_S = 1.5
 
 # libdmtx timeout for one WHOLE-IMAGE attempt, in milliseconds (same value as
@@ -469,9 +469,9 @@ class PhotoScanResult:
             (no readable 2D-Doc in time) or "decoded".
         twod_doc: The parsed barcode when decoded.
         signature: Outcome of the ECDSA check when decoded.
-        invalid_confirmed: For an "invalid" signature only: True when a second,
-            independent read of the photo gave the very same bytes. An
-            unconfirmed "invalid" is shown as neutral, never as an alert.
+        invalid_confirmed: For an "invalid" or "malformed" signature only: True
+            when a second, independent read of the photo gave the very same
+            bytes. An unconfirmed one is shown as neutral, never as an alert.
         attempt: Name of the decode attempt that succeeded (diagnostics).
         guard_attempt: Name of the attempt that produced the second read of
             the double-read guard, None when the guard did not run or read
@@ -500,10 +500,10 @@ def scan_photo(
     verify_twod_doc_signature, plus the double-read guard.
 
     Double-read guard (anti false positive): the only verdict that accuses a
-    document is an "invalid" signature. Before trusting it, the photo is read
-    a second time through every OTHER preprocessing (guard_attempts). The
-    accusation stands only if both reads give the same bytes. It costs
-    nothing on the normal path: it only runs for an "invalid" signature.
+    document is an "invalid" or "malformed" signature. Before trusting it, the
+    photo is read a second time through every OTHER preprocessing
+    (guard_attempts). The accusation stands only if both reads give the same
+    bytes. It costs nothing on the normal path: it only runs for those two.
 
     Args:
         data: Raw bytes of the uploaded photo.
@@ -546,12 +546,12 @@ def scan_photo(
 
     confirmed = False
     guard_attempt = None
-    if signature.status == "invalid":
+    if signature.status in ("invalid", "malformed"):
         second = decode_photo(img, attempts=guard_attempts(attempt),
                               deadline_s=GUARD_DEADLINE_S, decoder=decoder)
         confirmed = second is not None and second[0] == text
         guard_attempt = second[1] if second else None
-        logger.info("Photo decode: invalid signature, second read %s",
+        logger.info("Photo decode: %s signature, second read %s", signature.status,
                     "confirms" if confirmed else "does not confirm")
 
     return done(status="decoded", twod_doc=twod_doc, signature=signature,
@@ -560,7 +560,7 @@ def scan_photo(
 
 
 # Verdict levels: "ok" (green), "alert" (red), "neutral" (gray). Only ONE
-# outcome can be "alert": a confirmed invalid signature.
+# outcome can be "alert": a confirmed invalid (or malformed) signature.
 VerdictLevel = Literal["ok", "alert", "neutral"]
 
 
@@ -584,12 +584,12 @@ def photo_verdict(result: PhotoScanResult) -> tuple[VerdictLevel, str]:
     status = result.signature.status
     if status == "valid":
         return "ok", "photo_sig_valid"
-    if status == "invalid":
+    if status in ("invalid", "malformed"):
         if result.invalid_confirmed:
             return "alert", "photo_sig_invalid"
         return "neutral", "photo_sig_unconfirmed"
     if status == "test_cert":
         return "neutral", "photo_sig_test_cert"
-    # cert_not_found, cert_window_mismatch, no_signature, malformed,
+    # cert_not_found, cert_window_mismatch, no_signature,
     # unavailable, error: we could not check, which proves nothing.
     return "neutral", "photo_sig_unverifiable"

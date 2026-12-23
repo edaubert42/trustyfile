@@ -33,8 +33,10 @@ things for scoring:
 - "invalid": cert resolved, bytes exact, math failed -> tamper-direction
   evidence (the caller decides severity).
 - "cert_not_found": our snapshot may simply predate a new issuer -> neutral.
-- "no_signature" / "malformed" / "unavailable" / "error": nothing provable
-  either way -> neutral. This function never raises.
+- "malformed": the signature zone holds no signature -> same weight as
+  "invalid".
+- "no_signature" / "unavailable" / "error": nothing provable either way ->
+  neutral. This function never raises.
 """
 
 from __future__ import annotations

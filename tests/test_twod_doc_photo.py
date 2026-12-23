@@ -626,7 +626,8 @@ def test_dc_symbol_that_does_not_parse_counts_as_no_code():
     ("cert_not_found", False, ("neutral", "photo_sig_unverifiable")),
     ("cert_window_mismatch", False, ("neutral", "photo_sig_unverifiable")),
     ("no_signature", False, ("neutral", "photo_sig_unverifiable")),
-    ("malformed", False, ("neutral", "photo_sig_unverifiable")),
+    ("malformed", True, ("alert", "photo_sig_invalid")),
+    ("malformed", False, ("neutral", "photo_sig_unconfirmed")),
     ("unavailable", False, ("neutral", "photo_sig_unverifiable")),
     ("error", False, ("neutral", "photo_sig_unverifiable")),
 ])
@@ -644,7 +645,7 @@ def test_only_a_confirmed_invalid_signature_can_alert():
             level, _ = photo_verdict(PhotoScanResult(
                 status="decoded", signature=SignatureCheck(status), invalid_confirmed=confirmed))
             if level == "alert":
-                assert (status, confirmed) == ("invalid", True)
+                assert status in ("invalid", "malformed") and confirmed
 
 
 def test_scan_budget_includes_loading_the_photo(monkeypatch):

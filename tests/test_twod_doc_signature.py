@@ -157,6 +157,11 @@ class TestVerifySignature:
         td = parse_twod_doc(_HEADER + _MESSAGE + US + "@@@not-base32@@@")
         assert verify_twod_doc_signature(td, store=store).status == "malformed"
 
+    def test_annex_after_the_signature_is_not_part_of_it(self, keypair, store):
+        key, _ = keypair
+        td = parse_twod_doc(_signed_barcode(key, _MESSAGE) + GS + "01ANNEX")
+        assert verify_twod_doc_signature(td, store=store).status == "valid"
+
     def test_missing_signature_zone(self, store):
         td = parse_twod_doc(_HEADER + _MESSAGE)
         assert verify_twod_doc_signature(td, store=store).status == "no_signature"

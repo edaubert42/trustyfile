@@ -649,8 +649,9 @@ def parse_twod_doc(raw_data: str) -> TwoDocData | None:
         signature_data = None
     else:
         message_data = raw_data[message_start:message_end]
-        # Signature is everything after US
-        signature_data = raw_data[message_end + 1:]
+        # The signature follows US and ends at GS: an optional annex (ANTS
+        # spec) may come after it, and is not part of the signature.
+        signature_data = raw_data[message_end + 1:].split(GS, 1)[0]
 
     # Parse message fields
     fields = parse_message(message_data)
