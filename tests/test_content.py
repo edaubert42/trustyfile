@@ -672,6 +672,8 @@ class TestCheckFutureInvoiceDate:
 # =============================================================================
 
 class TestCheckReferenceConsistency:
+    """Reference numbers are compared only within the same keyword family."""
+
     @pytest.mark.parametrize("other", [
         "Annule et remplace la facture n° 2026-0411", "Acompte déjà réglé : facture n° 2026-0411",
         "Previous invoice n° 2026-0411",
@@ -679,8 +681,6 @@ class TestCheckReferenceConsistency:
     def test_number_of_an_earlier_invoice_is_not_a_contradiction(self, other):
         text = f"Facture n° 2026-0412\nTotal TTC 120,00\n{'-' * 60}\n{other}"
         assert check_reference_consistency(text) == []
-
-    """Reference numbers are compared only within the same keyword family."""
 
     @pytest.mark.parametrize("title, severity", [
         ("Relance", "low"), ("Objet : Rappel de paiement", "low"), ("RELEVÉ DE COMPTE", "low"),
@@ -809,10 +809,20 @@ class TestCheckNirValidity:
         assert flags[0].severity == "medium"
         assert flags[0].details["nir"] == "185057800608492"
 
-    @pytest.mark.parametrize("after", ["\n35 heures par semaine", " 35 heures", " 12 rue des Lilas", " 15/10/2026"])
+    @pytest.mark.parametrize("after", [
+        "\n35 heures par semaine", " 35 heures", " 12 rue des Lilas", " 15/10/2026",
+        " 35 Heures", " 35H00", " 12 Rue des Lilas", " 12 BIS AVENUE DES LILAS",
+        " 12, Grande Rue", " 15 Octobre 2026",
+    ])
     def test_number_printed_without_its_key(self, after):
         from src.modules.content import check_nir_validity
         assert check_nir_validity(f"N° de sécurité sociale : 1 85 05 78 006 084{after}\n") == []
+
+    @pytest.mark.parametrize("label", ["Emploi : Comptable", "M. Exemple", "Mois : Octobre", "Horaire : 35 Heures"])
+    def test_wrong_key_before_the_next_label_is_flagged(self, label):
+        from src.modules.content import check_nir_validity
+        flags = check_nir_validity(f"N° de sécurité sociale : 1 85 05 78 006 084 92 {label}\n")
+        assert [f.severity for f in flags] == ["medium"]
 
     def test_labelled_valid_nir_not_flagged(self):
         from src.modules.content import check_nir_validity
