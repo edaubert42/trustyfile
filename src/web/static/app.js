@@ -1,4 +1,4 @@
-// trustyfile — the page's script. Five small jobs, none of them required for
+// trustyfile — the page's script. Six small jobs, none of them required for
 // the site to work: without JavaScript the upload form still posts, the page
 // selector is simply absent of effect and the thumbs do nothing.
 //
@@ -7,7 +7,7 @@
 //   3. Preview: the page selector swaps the image.
 //   4. Before / after: the comparison bar follows the pointer or the keys.
 //   5. Feedback: thumbs up/down and the optional comment.
-//   6. Theme: the header button switches dark / light and remembers it.
+//   6. Account: a second press on a button does not send its form twice.
 (function () {
     'use strict';
 
@@ -186,4 +186,17 @@
 
         show();
     }
+
+    // ---- Account -----------------------------------------------------------
+    // The sign-in link works once: a double click would use it up, then show
+    // that it no longer works.
+    document.querySelectorAll('.tf-account form').forEach(function (form) {
+        var pressed = false;
+        form.addEventListener('submit', function (event) {
+            if (pressed) event.preventDefault();
+            pressed = true;
+        });
+        // Back to this page with the Back button: the form can be sent again.
+        window.addEventListener('pageshow', function () { pressed = false; });
+    });
 })();

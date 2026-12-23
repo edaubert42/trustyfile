@@ -113,9 +113,9 @@ def test_header_links_the_guides_tools_api_and_the_other_language(client):
 
 def test_theme_toggle_only_on_pages_that_opt_in():
     """A page whose HTML still hard-codes dark colours must not offer light."""
-    plain = web_app._page("message.html", "fr", body="").body.decode()
+    plain = rendering.render_page("message.html", "fr", body="").body.decode()
     assert "tf-theme-toggle" not in plain and "data-themable" not in plain
-    themable = web_app._page("message.html", "fr", body="", themable=True).body.decode()
+    themable = rendering.render_page("message.html", "fr", body="", themable=True).body.decode()
     assert 'data-themable' in themable and 'class="tf-chip tf-theme-toggle"' in themable
     assert 'localStorage.getItem("tf-theme")' in themable
 

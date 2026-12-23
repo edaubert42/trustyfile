@@ -26,6 +26,9 @@ LEGAL_PATHS = {
     "en": {"legal": "/en/legal-notice", "privacy": "/en/privacy"},
 }
 
+# "My account", served by the app (src/web/account.py): the sign-in form, or the account.
+ACCOUNT_PATHS = {"fr": "/compte", "en": "/en/account"}
+
 STATIC = Path(__file__).resolve().parent.parent / "web" / "static"
 
 # The theme the visitor chose (the toggle saves it), else the system's;
@@ -44,6 +47,10 @@ _SUN = ('<svg class="tf-sun" viewBox="0 0 24 24" width="16" height="16" fill="no
         'stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/>'
         '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>')
 
+_PERSON = ('<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" '
+           'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/>'
+           '<path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>')
+
 
 def _version() -> str:
     """Short hash of chrome.css and chrome.js: a change reaches browsers at once."""
@@ -56,12 +63,15 @@ def _version() -> str:
 VERSION = _version()
 
 # What a page's <head> needs for the shared header and footer.
-HEAD_TAGS = (
+HEAD_TAGS_NO_ANALYTICS = (
     '    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>\n'
     f'    <link rel="stylesheet" href="/assets/chrome.css?v={VERSION}">\n'
     f'    <script defer src="/assets/chrome.js?v={VERSION}"></script>\n'
-    # Analytics on every page, generated ones included (they have no other head hook).
-    '    <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>'
+)
+# Analytics on every page, generated ones included (they have no other head hook).
+HEAD_TAGS = (
+    HEAD_TAGS_NO_ANALYTICS
+    + '    <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>'
 )
 
 
@@ -70,8 +80,8 @@ def _guides_url(lang: str) -> str:
 
 
 def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
-                themable: bool = True, languages: bool = True) -> str:
-    """Logo, menu, theme toggle and FR · EN.
+                themable: bool = True, languages: bool = True, account: bool = False) -> str:
+    """Logo, menu, "My account", theme toggle and FR · EN.
 
     Args:
         lang: "fr" or "en", the page's language.
@@ -80,6 +90,10 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
         themable: show the theme toggle (pages that still hard-code dark
             colours leave it out).
         languages: show FR · EN (the API reference exists in English only).
+        account: show "My account", the same link signed in or not. The app
+            shows it when sign-in is on (src/accounts.py: sign_in_enabled);
+            the generated pages always hold it, alone on its line, and
+            start.sh takes it out when sign-in is off.
 
     Example:
         >>> 'href="/en/guides/"' in header_html("en")
@@ -89,6 +103,8 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
     guides = _guides_url(lang)
     toggle = (f'            <button type="button" class="tf-chip tf-theme-toggle" aria-label="{t("theme_toggle")}">\n'
               f"                {_MOON}\n                {_SUN}\n            </button>\n") if themable else ""
+    account_link = (f'            <a class="tf-chip tf-account-link" href="{ACCOUNT_PATHS[lang]}" aria-label="{t("nav_account")}">'
+                    f"{_PERSON}<span>{t('nav_account')}</span></a>\n") if account else ""
     switch = ""
     if languages:
         links = []
@@ -109,7 +125,7 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
             <a class="tf-navlink" href="/api/docs">API</a>
             <a class="tf-navlink" href="{PRICING_PATHS[lang]}">{t('nav_pricing')}</a>
             <span class="tf-chips">
-{toggle}{switch}            </span>
+{account_link}{toggle}{switch}            </span>
         </nav>
     </header>
 """

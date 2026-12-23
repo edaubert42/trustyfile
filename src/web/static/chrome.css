@@ -51,7 +51,8 @@ body {
 }
 
 /* Header: logo and name on the left, the menu and the two chips on the right.
-   On a phone only the chips stay; the menu links are repeated in the footer. */
+   On a phone only the chips stay ("My account" as its icon); the menu links
+   are repeated in the footer. */
 .tf-header {
     max-width: 1200px;
     margin: 0 auto;
@@ -91,12 +92,14 @@ body {
 [data-theme="dark"] .tf-moon, [data-theme="light"] .tf-sun { display: none; }
 .tf-lang { padding: 0 10px; font-family: "Geist Mono", monospace; font-size: 12px; white-space: pre; }
 .tf-nav .tf-lang a { color: var(--muted); }
+.tf-nav .tf-account-link { gap: 7px; padding: 0 10px; color: var(--text); font-size: 13px; }
 .tf-chip:focus-visible, .tf-nav a:focus-visible, .tf-footer a:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 @media (max-width: 900px) {
-    .tf-navlink { display: none; }
+    .tf-navlink, .tf-account-link span { display: none; }
+    .tf-nav .tf-account-link { width: 32px; padding: 0; justify-content: center; }
 }
 
 .tf-footer {

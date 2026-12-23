@@ -11,6 +11,15 @@
 	servers {
 		trusted_proxies static private_ranges
 	}
+	# When the app does not answer, Caddy logs the address asked for: the token
+	# of a sign-in link (/compte/lien?token=...) must not be in it.
+	log {
+		format filter {
+			request>uri query {
+				replace token REDACTED
+			}
+		}
+	}
 }
 
 :{$PORT}
@@ -27,14 +36,15 @@ encode zstd gzip
 #   nosniff: never let a browser guess a content type.
 #   SAMEORIGIN: the site is never meant to be framed by another origin.
 #   Referrer-Policy: full URL to our own pages, origin only to third parties
-#         (the links to gouv.fr registers in the guides).
+#         (the links to gouv.fr registers in the guides). "?": only when the
+#         app has not set its own, as it does behind a sign-in link.
 #   Permissions-Policy: the app uploads files; it never needs camera,
 #         microphone or location.
 header {
 	Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	X-Content-Type-Options "nosniff"
 	X-Frame-Options "SAMEORIGIN"
-	Referrer-Policy "strict-origin-when-cross-origin"
+	?Referrer-Policy "strict-origin-when-cross-origin"
 	Permissions-Policy "camera=(), microphone=(), geolocation=()"
 	defer
 }

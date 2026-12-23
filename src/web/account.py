@@ -1,0 +1,209 @@
+"""
+The routes of the accounts: ask for a link, open it, press its button,
+"My account", sign out, delete the account. French and English.
+
+    POST /compte              the address typed: the link leaves by e-mail
+    GET  /compte/lien?token=  the link: a page with a button, nothing is used up
+    POST /compte/lien         the button: the session opens -> 303 /compte
+    GET  /compte              the account, or the sign-in form
+    POST /compte/deconnexion, POST /compte/suppression
+
+Mounted by src/web/app.py. Storage: src/accounts.py; HTML: src/web/views/account.py;
+the e-mail: src/web/mail.py. No address, link or session is ever logged.
+"""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+from urllib.parse import parse_qsl, urlsplit
+
+from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse, Response
+from markupsafe import Markup
+from starlette.concurrency import run_in_threadpool
+
+from src.accounts import SESSION_TTL, Account, AccountStore, clean_email, sign_in_enabled
+from src.site.content import SITE
+from src.web.api import SlidingWindowLimiter, client_key
+from src.web.mail import send_sign_in_link
+from src.web.rendering import app_head, not_found_page, render_page, url_with
+from src.web.views import account as views
+from src.web.views.account import PATHS
+
+logger = logging.getLogger(__name__)
+
+# __Host-: the browser takes it over HTTPS only, for this exact host and every path.
+SESSION_COOKIE = "__Host-session"
+_COOKIE = {"path": "/", "secure": True, "httponly": True, "samesite": "lax"}
+# A form here holds one address or one token.
+MAX_FORM_BYTES = 4096
+
+# E-mails sent, tried in this order: a caller over their own limit takes nothing
+# from the others'. An office shares one internet address; Brevo's free plan
+# stops at 300 a day.
+# shortcut: counted in memory, so a restart starts again from zero; count in the
+# database if somebody ever gets past the 300 that way.
+HOUR_S = 3600
+per_client = SlidingWindowLimiter(limit=20, window_s=HOUR_S)
+per_email = SlidingWindowLimiter(limit=5, window_s=HOUR_S)
+per_day = SlidingWindowLimiter(limit=250, window_s=24 * HOUR_S)
+
+Form = dict[str, str]
+router = APIRouter()
+
+
+def current_account(request: Request) -> Account | None:
+    """Whose session the request carries; None when signed out, or when sign-in is off."""
+    session = request.cookies.get(SESSION_COOKIE)
+    return AccountStore.from_env().session_account(session) if session and sign_in_enabled() else None
+
+
+# --- What every route goes through --------------------------------------------
+
+
+def _from_this_site(request: Request) -> bool:
+    """
+    Whether one of our own pages sent this form.
+
+    Every current browser says so in Sec-Fetch-Site. Older ones only send
+    Origin; a request with neither is refused.
+    """
+    if site := request.headers.get("sec-fetch-site"):
+        return site == "same-origin"
+    return urlsplit(request.headers.get("origin", "")).netloc == request.headers.get("host")
+
+
+async def _read_form(request: Request) -> Form | None:
+    """The fields of a form, None when it is longer than any of ours."""
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_FORM_BYTES:
+            return None
+    return dict(parse_qsl(body.decode("utf-8", "replace")))
+
+
+def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Callable[[Request], Awaitable[Response]]:
+    """`handler` in one language, behind the checks common to all of them."""
+
+    async def route(request: Request) -> Response:
+        if not sign_in_enabled():
+            return not_found_page(request)
+        form: Form | None = {}
+        if request.method == "POST":
+            form = await _read_form(request) if _from_this_site(request) else None
+        if form is None:
+            response = _notice(lang, "other_site", 403)
+        else:
+            try:
+                response = await run_in_threadpool(handler, request, lang, form)
+            except sqlite3.Error:
+                logger.exception("The accounts database failed")
+                response = _notice(lang, "unavailable", 503)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    return route
+
+
+def _add(method: str, key: str, handler: Callable[[Request, str, Form], Response]) -> None:
+    for lang, paths in PATHS.items():
+        router.add_api_route(paths[key], _route(handler, lang), methods=[method], include_in_schema=False)
+
+
+def _page(lang: str, body: str, status: int = 200, lang_urls: dict[str, str] | None = None,
+          analytics: bool = True) -> Response:
+    return render_page(
+        "pricing.html", lang, status=status, analytics=analytics, themable=True, body=Markup(body),
+        head=app_head(lang, stylesheets=("pricing.css", "account.css"),
+                      title=f"{views.COPY[lang]['account_title']} | trustyfile"),
+        lang_urls=lang_urls or {code: paths["account"] for code, paths in PATHS.items()},
+    )
+
+
+def _notice(lang: str, notice: str, status: int, wait: timedelta = timedelta(), analytics: bool = True) -> Response:
+    return _page(lang, views.notice_html(lang, notice, wait), status, analytics=analytics)
+
+
+# --- The routes ---------------------------------------------------------------
+
+
+def _show_account(request: Request, lang: str, _: Form) -> Response:
+    """The account, or the sign-in form."""
+    account = current_account(request)
+    return _page(lang, views.account_html(lang, account) if account else views.sign_in_html(lang))
+
+
+def _ask_for_link(request: Request, lang: str, form: Form) -> Response:
+    """Send a link. Nothing here looks for the account: the answer cannot tell whether it exists."""
+    typed = form.get("email", "")
+    email = clean_email(typed)
+    if email is None:
+        return _page(lang, views.sign_in_html(lang, refused=typed), 422)
+    for limiter, key in ((per_client, client_key(request)), (per_email, email), (per_day, "")):
+        if not limiter.allow(key):
+            wait = limiter.retry_after(key)
+            response = _notice(lang, "too_many", 429, timedelta(seconds=wait))
+            response.headers["Retry-After"] = str(wait)
+            return response
+    link = AccountStore.from_env().create_link(email)
+    # SITE, never the Host header: a forged one would send our visitor's token elsewhere.
+    if not send_sign_in_link(email, SITE + url_with(PATHS[lang]["link"], token=link), lang):
+        return _notice(lang, "not_sent", 503)
+    return _page(lang, views.sent_html(lang, email))
+
+
+def _show_link(request: Request, lang: str, _: Form) -> Response:
+    """The page behind the link. The token is in its address: no analytics, no referrer."""
+    token = request.query_params.get("token", "")
+    email = AccountStore.from_env().link_email(token)
+    if email is None:
+        response = _notice(lang, "bad_link", 410, analytics=False)
+    else:
+        response = _page(lang, views.link_html(lang, email, token), analytics=False,
+                         lang_urls={code: url_with(paths["link"], token=token) for code, paths in PATHS.items()})
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def _use_link(request: Request, lang: str, form: Form) -> Response:
+    """The button: use the link up and open a new session, in place of this browser's old one."""
+    store = AccountStore.from_env()
+    session = store.sign_in(form.get("token", ""))
+    if session is None:
+        return _notice(lang, "bad_link", 410)
+    if old := request.cookies.get(SESSION_COOKIE):
+        store.sign_out(old)
+    response = RedirectResponse(PATHS[lang]["account"], status_code=303)
+    response.set_cookie(SESSION_COOKIE, session, max_age=int(SESSION_TTL.total_seconds()), **_COOKIE)
+    return response
+
+
+def _sign_out(request: Request, lang: str, _: Form) -> Response:
+    if session := request.cookies.get(SESSION_COOKIE):
+        AccountStore.from_env().sign_out(session)
+    response = RedirectResponse(PATHS[lang]["account"], status_code=303)
+    response.delete_cookie(SESSION_COOKIE, **_COOKIE)
+    return response
+
+
+def _delete_account(request: Request, lang: str, _: Form) -> Response:
+    """Delete the account of the session, never one named by the form."""
+    account = current_account(request)
+    if account is None:
+        return RedirectResponse(PATHS[lang]["account"], status_code=303)
+    AccountStore.from_env().delete(account)
+    response = _notice(lang, "deleted", 200)
+    response.delete_cookie(SESSION_COOKIE, **_COOKIE)
+    return response
+
+
+_add("GET", "account", _show_account)
+_add("POST", "account", _ask_for_link)
+_add("GET", "link", _show_link)
+_add("POST", "link", _use_link)
+_add("POST", "sign_out", _sign_out)
+_add("POST", "delete", _delete_account)

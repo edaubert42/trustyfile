@@ -13,6 +13,13 @@ if [ ! -x "$CADDY" ]; then
 fi
 "$CADDY" version
 
+# Sign-in needs both variables (src/accounts.py: sign_in_enabled). Without them the
+# app hides "My account" on its own pages; the generated ones are files, so the
+# link, alone on its line there, is taken out of them here.
+if [ -z "$TRUSTYFILE_API_DB" ] || [ -z "$BREVO_API_KEY" ]; then
+    find public -name '*.html' -exec sed -i '/tf-account-link/d' {} +
+fi
+
 # The site: one uvicorn process serves the pages and the API
 # (src/web/app.py) on 127.0.0.1:8000; Caddy proxies to it. One worker on
 # purpose: the results of an upload are kept in that process's memory
