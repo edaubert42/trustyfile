@@ -15,6 +15,7 @@ from src.modules.payslip import (
     analyze_payslip,
     line_amounts,
     read_pas_line,
+    visual_lines,
 )
 
 GENUINE = {
@@ -305,3 +306,70 @@ def test_french_sentences_use_french_number_and_date_formats():
 
     paid = analyze_payslip(_PDF(_lines(payment="Date de paiement : 28/02/2024"))).flags[0]
     assert "28/02/2024" in SENTENCE_TEMPLATES_FR["PAYSLIP_PAID_BEFORE_PERIOD"](paid)
+
+
+def test_withholding_line_without_its_base():
+    """"Impôt sur le revenu (7,00 %)   182,86": read when it is that rate of the taxable net."""
+    lines = ["Net imposable 2 612,35", "Impôt sur le revenu prélevé à la source 7,00 % {}"]
+    assert read_pas_line([lines[0], lines[1].format("182,86")]) == {"amount": 182.86}
+    assert read_pas_line([lines[0], lines[1].format("999,99")]) is None
+
+
+@pytest.mark.parametrize("line, net_paid, reported", [
+    ("Titres-restaurant   -80,00", "2 817,14", True),       # vouchers cannot raise the net
+    ("Titres-restaurant   -80,00", "2 137,14", False),
+    ("Acompte versé le 15/03   500,00", "2 817,14", True),
+    ("Prime d'ancienneté   100,00   Titres-restaurant   -80,00", "2 817,14", True),
+    ("Acompte   100,00   Remboursement de frais   700,00", "2 817,14", False),
+])
+def test_deduction_after_tax_only_lowers_the_net(line, net_paid, reported):
+    lines = [*_lines(net_paid=f"Net payé en euros      {net_paid}"), line]
+    codes = [flag.code for flag in analyze_payslip(_PDF(lines)).flags]
+    assert ("PAYSLIP_NET_MISMATCH" in codes) == reported
+
+
+@pytest.mark.parametrize("addition", [
+    "Prime de partage de la valeur   700,00", "Forfait mobilités durables   700,00", "Avance sur salaire versée   700,00",
+    "IJSS subrogation   700,00", "Chèques-vacances   700,00", "Trop-perçu restitué   700,00",
+])
+def test_net_raised_after_tax_next_to_meal_vouchers(addition):
+    lines = [*_lines(net_paid="Net payé en euros      2 837,14"), "Titres-restaurant   -80,00", addition]
+    assert "PAYSLIP_NET_MISMATCH" not in [flag.code for flag in analyze_payslip(_PDF(lines)).flags]
+
+
+def _two_columns(tmp_path, header, **rows):
+    """A payslip file: label at 40, base at 300, month at 400, year so far at 500."""
+    table = {
+        "Net imposable": ("", "2 612,35", "7 837,05"),
+        "Net à payer avant impôt sur le revenu": ("", "2 400,00", "7 200,00"),
+        "Impôt sur le revenu prélevé à la source   7,00 %": ("", "182,86", "548,58"),
+        "Net payé en euros": ("", "2 217,14", "6 651,42"), **rows}
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((40, 40), "BULLETIN DE PAIE   Période du 01/03/2024 au 31/03/2024", fontsize=10)
+    for i, (label, cells) in enumerate([("Rubrique", header), *table.items()]):
+        page.insert_text((40, 80 + i * 20), label, fontsize=10)
+        for x, cell in zip((300, 400, 500), cells):
+            page.insert_text((x, 80 + i * 20), cell, fontsize=10)
+    path = tmp_path / "columns.pdf"
+    doc.save(path)
+    lines = visual_lines(str(path))
+    return type("PDF", (), {"text_by_page": ["\n".join(lines)], "extraction_ok": True, "file_path": str(path)})()
+
+
+@pytest.mark.parametrize("rows, reported", [
+    ({}, False),
+    ({"Net payé en euros": ("", "2 817,14", "7 251,42")}, True),
+    ({"Net payé en euros": ("", "", "2 217,14")}, False),                   # one amount: the net itself
+    # base and amount, the year left empty
+    ({"Impôt sur le revenu prélevé à la source   7,00 %": ("2 612,35", "182,86", "")}, False),
+])
+def test_payslip_with_a_column_for_the_year(tmp_path, rows, reported):
+    pdf = _two_columns(tmp_path, ("", "Mois", "Cumul annuel"), **rows)
+    assert ("PAYSLIP_NET_MISMATCH" in [flag.code for flag in analyze_payslip(pdf).flags]) == reported
+
+
+def test_small_table_of_the_year_at_the_foot_changes_nothing_above(tmp_path):
+    rows = {"Salaire brut": ("151,67", "3 050,00", ""), "Total des cotisations": ("3 050,00", "650,00", ""),
+            "Congés": ("", "Mois", "Cumul annuel")}
+    assert analyze_payslip(_two_columns(tmp_path, ("", "", ""), **rows)).flags == []

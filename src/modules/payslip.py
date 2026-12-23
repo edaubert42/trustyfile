@@ -105,6 +105,13 @@ _ADDITION_WORDS = _CORRECTION_WORDS + (
     "panier", "non soumis", "interessement", "participation", "ijss", "subrogation",
     "activite partielle", "teletravail", "mobilite", "forfaitaire", "forfait velo",
 )
+# With one of these the net may be higher than what is left after tax: an advance
+# handed over, a loan, a refund, a bonus paid apart.
+_RAISES_NET = _ADDITION_WORDS + (
+    "avance", "pret ", "kilometr", "vacances", "trop-percu", "trop percu", "navigo", "depense",
+)
+# Always part of the gross pay, and on many payslips
+_GROSS_BONUS = re.compile(r"primes? d'(?:anciennete|assiduite)")
 # "Versement mobilité", paid to the city, is on most payslips: no money for the
 # employee, unlike "versement mobilités durables" or "transport domicile-travail".
 _EMPLOYER_TRANSPORT_TAX = re.compile(r"versement (?:mobilite|transport)\b(?!\s*(?:durable|domicile|travail|salarie|en commun))")
@@ -292,12 +299,17 @@ def read_pas_line(lines: list[str]) -> dict | None:
 
     if len(amounts) == 1 and not rates:
         return {"amount": amounts[0]}
-    if len(amounts) != 2 or len(rates) != 1:
+    if len(amounts) not in (1, 2) or len(rates) != 1:
         return None
 
     taxable_net = _taxable_net(lines)
     if taxable_net is None:
         return None
+    if len(amounts) == 1:
+        # "Impôt sur le revenu (7,00 %)   182,86": the base is not on the line. The
+        # amount is known when it is that rate of the taxable net, else we cannot tell.
+        due = abs(taxable_net * rates[0] / 100 - amounts[0]) <= TOLERANCE
+        return {"amount": amounts[0]} if due else None
     first, second = amounts
     if abs(first - taxable_net) <= TOLERANCE:
         base, amount = first, second
@@ -320,7 +332,11 @@ def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag |
     """
     if pas is None or pas.get("consistent") is False:
         return None  # PAS amount unknown or itself contradictory: nothing reliable to subtract
-    if _has_adjustment(full_text_norm):
+    # An advance, a garnishment or meal vouchers only lower the net: a net paid
+    # above what is left after tax is still wrong.
+    only_lower = _has_adjustment(full_text_norm)
+    if only_lower and any(
+            word in _GROSS_BONUS.sub("", _EMPLOYER_TRANSPORT_TAX.sub("", full_text_norm)) for word in _RAISES_NET):
         return None
 
     before_tax = _single_value(_remainders(lines, _BEFORE_TAX_LABELS))
@@ -329,7 +345,7 @@ def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag |
         return None
 
     expected = round(before_tax - pas["amount"], 2)
-    if abs(expected - net_paid) <= TOLERANCE:
+    if abs(expected - net_paid) <= TOLERANCE or only_lower and net_paid < expected:
         return None
     return Flag(
         # Critical but SOFT, like ARITH_XML_INTERNAL_INCONSISTENT: a lone
@@ -498,7 +514,40 @@ def check_paid_before_period(full_text_norm: str) -> Flag | None:
     )
 
 
-def visual_lines(file_path: str) -> list[str] | None:
+def _cells(words: list[tuple]) -> list[list[tuple]]:
+    """The words of a row grouped by column: a gap wider than a space starts a new cell."""
+    cells = [[words[0]]]
+    for previous, word in zip(words, words[1:]):
+        # An ordinary space is ~0.25-0.3 em; a column gap is wider.
+        if word[0] - previous[2] > 0.5 * max(word[3] - word[1], 1.0):
+            cells.append([])
+        cells[-1].append(word)
+    return cells
+
+
+def _cumul_column(cells: list[list[tuple]]) -> tuple[float, float] | None:
+    """Where the columns "Mois" and "Cumul annuel" start, when the row is such a header."""
+    if len(cells) < 2:
+        return None
+    month, year = (_normalize(" ".join(word[4] for word in cell)) for cell in cells[-2:])
+    return (cells[-2][0][0], cells[-1][0][0]) if month == "mois" and year in ("cumul", "cumul annuel") else None
+
+
+def _without_cumul(cells: list[list[tuple]], columns: tuple[float, float]) -> list[list[tuple]]:
+    """The row without its amount of the year so far.
+
+    Only when both columns are filled: an amount below "Mois", another one below
+    "Cumul". A row with a single amount, or with a base and an amount, is whole.
+    """
+    month, year = columns
+    amounts = [line_amounts(" ".join(word[4] for word in cell)) for cell in cells[-2:]]
+    ends = [cell[-1][2] for cell in cells[-2:]]
+    if len(cells) > 2 and all(amounts) and month < ends[0] <= year < ends[1]:
+        return cells[:-1]
+    return cells
+
+
+def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
     """The PDF's text as a reader sees it: one string per visual row.
 
     Payroll software lays a payslip out as a table: label in one column,
@@ -511,6 +560,11 @@ def visual_lines(file_path: str) -> list[str] | None:
     separated by an ordinary space with one: the thousands separator in
     _AMOUNT_RE accepts a single space only, so two columns ("35" | "100,00")
     can never be glued into one amount ("35 100,00").
+
+    Args:
+        file_path: Path to the PDF.
+        month_only: Leave out the column of the year so far, below a header
+            "Rubrique | Mois | Cumul annuel" ("Net payé   2 217,14   6 651,42").
 
     Returns:
         The rows of every page, top to bottom, or None if the file cannot
@@ -527,16 +581,13 @@ def visual_lines(file_path: str) -> list[str] | None:
     try:
         lines = []
         for page in doc:
+            columns = None
             for row in visual_rows(page.get_text("words")):
-                words = row["words"]
-                parts = [words[0][4]]
-                for previous, word in zip(words, words[1:]):
-                    gap = word[0] - previous[2]
-                    height = max(word[3] - word[1], 1.0)
-                    # An ordinary space is ~0.25-0.3 em; a column gap is wider.
-                    parts.append("   " if gap > 0.5 * height else " ")
-                    parts.append(word[4])
-                lines.append("".join(parts))
+                cells = _cells(row["words"])
+                if month_only:
+                    columns = _cumul_column(cells) or columns
+                    cells = _without_cumul(cells, columns) if columns else cells
+                lines.append("   ".join(" ".join(word[4] for word in cell) for cell in cells))
         return lines
     except Exception as exc:
         logger.debug("payslip: visual rows failed: %s", exc)
@@ -557,7 +608,7 @@ def analyze_payslip(pdf_data) -> ModuleResult:
     text = "\n".join(getattr(pdf_data, "text_by_page", []) or [])
     # Visual rows when the file can be read (table layouts), plain text
     # lines otherwise.
-    lines = visual_lines(getattr(pdf_data, "file_path", "")) or [
+    lines = visual_lines(getattr(pdf_data, "file_path", ""), month_only=True) or [
         line for line in text.splitlines() if line.strip()]
     full_text_norm = _normalize(text)
     flags: list[Flag] = []
