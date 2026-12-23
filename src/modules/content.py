@@ -1275,7 +1275,9 @@ def extract_all_invoice_references(text: str) -> list[tuple[str, str, str]]:
 
     # Pattern for the reference number itself
     # Matches: 2024-001, FAC-202401-0023, INV2024001234, 20240115-042, etc.
-    ref_pattern = r"([A-Z]{0,5}[-]?\d{4,}[-]?\d*[A-Z]?)"
+    # A year and a month each in its own group are captured with the counter that
+    # follows them ("FA-2026-10-014"): without it the month cannot be told apart.
+    ref_pattern = r"([A-Z]{0,5}[-]?(?:20\d\d-(?:0[1-9]|1[0-2])[-/]\d+|\d{4,}[-]?\d*)[A-Z]?)"
 
     for family, keywords in keyword_families.items():
         for keyword in keywords:
@@ -1335,6 +1337,8 @@ def extract_date_from_reference(reference: str) -> dict | None:
     - "FAC-202401-0023", "FA-2024-01-023" → January 2024 (YYYYMM)
     - "20240115-042" → 15 January 2024 (YYYYMMDD)
     - "FAC2024001234", "2048157" → None: a plain number may start with 20
+    - "FA-20260314001", "F2026001" → None too: a counter glued to a date or a
+      year cannot be told from a plain number
 
     Args:
         reference: The invoice reference number

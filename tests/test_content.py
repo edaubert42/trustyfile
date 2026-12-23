@@ -896,7 +896,9 @@ class TestExtractDateFromReference:
     def test_number_without_a_year_of_its_own(self, reference):
         assert extract_date_from_reference(reference) is None
 
-    @pytest.mark.parametrize("reference, flagged", [("FA-2026-0418", False), ("FA-202604-18", True), ("FA-2025-0418", True)])
+    @pytest.mark.parametrize("reference, flagged", [("FA-2026-0418", False), ("FA-202604-18", True), ("FA-2025-0418", True),
+                                                    ("FA-2026-10-014", False), ("FA-2026-04-014", True),
+                                                    ("FA-2026-04/014", True)])
     def test_invoice_of_october(self, reference, flagged):
         text = f"Facture n° {reference}\nDate de facture : 14/10/2026"
         flags = check_reference_date_match(text, extract_dates_from_text(text))
