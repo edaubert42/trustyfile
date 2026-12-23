@@ -234,6 +234,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "VISUAL_QR_SUSPICIOUS_TLD": "visual",
     "VISUAL_QR_DOMAIN_MISMATCH": "visual",
     "VISUAL_QR_EPC_IBAN_MISMATCH": "tampering",
+    "VISUAL_QR_AMOUNT_MISMATCH": "tampering",
     "VISUAL_QR_EPC_AMOUNT_MISMATCH": "tampering",
     "VISUAL_QR_EPC_KEPT_MISMATCH": "tampering",
     "VISUAL_CONVERTER_WATERMARK": "visual",
@@ -1062,6 +1063,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
            f"asks for {(f.details or {}).get('qr_amount', 0):.2f} EUR, an amount printed nowhere in the document")
         + ". Either the document was changed, or the image comes from an older one used as a model."
     ),
+    "VISUAL_QR_AMOUNT_MISMATCH": lambda f: (
+        f"The QR code of the document says {f.details['amount']}, which is not the total printed."
+    ),
     "VISUAL_QR_EPC_AMOUNT_MISMATCH": lambda f: (
         f"The payment QR code asks for {(f.details or {}).get('qr_amount', 0):.2f} EUR, "
         "an amount printed nowhere in the document."
@@ -1888,6 +1892,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
            if "qr_iban" in (f.details or {}) else
            f"demande {_eur_fr((f.details or {}).get('qr_amount', 0))} EUR, un montant absent du document")
         + ". Soit le document a été modifié, soit l'image vient d'un ancien document qui a servi de modèle."
+    ),
+    "VISUAL_QR_AMOUNT_MISMATCH": lambda f: (
+        f"Le QR code du document indique {f.details['amount']}, ce n'est pas le total imprimé."
     ),
     "VISUAL_QR_EPC_AMOUNT_MISMATCH": lambda f: (
         f"Le QR code de paiement demande {(f.details or {}).get('qr_amount', 0):.2f} EUR, "
