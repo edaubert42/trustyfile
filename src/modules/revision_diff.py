@@ -103,11 +103,11 @@ def _is_value_bearing(text: str) -> bool:
     return bool(text) and bool(_VALUE_BEARING_RE.search(text))
 
 
-def _value_spans(text: str) -> list[tuple[int, int, str]]:
+def value_spans(text: str) -> list[tuple[int, int, str]]:
     """(start, end, kind) of each IBAN, full date and amount, in order.
 
     Example:
-        >>> _value_spans("Total:1 200,00 EUR le 14/10/2026")
+        >>> value_spans("Total:1 200,00 EUR le 14/10/2026")
         [(6, 14, '<amount>'), (22, 32, '<date>')]
     """
     spans = [(start, end, "<iban>") for start, end in iban_spans(text)]
@@ -142,7 +142,7 @@ def _is_value_change(old_text: str, new_text: str) -> bool:
     for text in (old_text, new_text):
         if not _is_value_bearing(text):
             return False
-        for start, end, _ in reversed(_value_spans(text)):
+        for start, end, _ in reversed(value_spans(text)):
             text = text[:start] + " " + text[end:]
         for word in re.findall(r"[^\W\d_]{3,}", text):     # runs of 3+ letters
             if word.casefold() not in CURRENCY_WORDS:
@@ -185,7 +185,7 @@ def visual_rows(words: list[tuple]) -> list[dict]:
 
 
 def _split_values(row: dict) -> dict:
-    """The row with each IBAN, date and amount (_value_spans) as one word of its own.
+    """The row with each IBAN, date and amount (value_spans) as one word of its own.
 
     So a value is compared with a value: neither the label or the BIC printed
     against it nor the word that changed next to it can hide or fake a change.
@@ -203,7 +203,7 @@ def _split_values(row: dict) -> dict:
     text = " ".join(w[4] for w in row["words"])
     starts = [0, *itertools.accumulate(len(w[4]) + 1 for w in row["words"][:-1])]
     pieces, done = [], 0
-    for start, end, kind in [*_value_spans(text), (len(text), len(text), None)]:
+    for start, end, kind in [*value_spans(text), (len(text), len(text), None)]:
         pieces += [(done + m.start(), done + m.end(), None)
                    for m in re.finditer(r"[^ ]+ ?", text[done:start])]
         done = end + text.startswith(" ", end)
@@ -557,7 +557,7 @@ def _revision_value_flag(old_text: str, new_text: str, page_num: int, confirmed:
     # money_value() reads the DAY of a date as an amount ("14/03/1992" -> 19.0),
     # which turned a birth-year change into "a change of +0.00". A date has no
     # money delta, so we skip it there. Nor has an account number.
-    if any(kind != "<amount>" for text in (old_text, new_text) for *_, kind in _value_spans(text)):
+    if any(kind != "<amount>" for text in (old_text, new_text) for *_, kind in value_spans(text)):
         old_v = new_v = None
     details = {"page": page_num, "old_value": old_text.strip(), "new_value": new_text.strip(),
               "bbox": tuple(nw[:4])}

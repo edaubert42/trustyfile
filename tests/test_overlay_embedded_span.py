@@ -144,6 +144,54 @@ def test_white_box_over_four_digit_year_date_not_confirmed(tmp_path):
     assert "OVERLAY_COVER_AND_RETYPE" not in codes, codes
 
 
+_IBAN_LINE = "Payable sous 30 jours. IBAN FR76 3000 4000 0312 3456 7890 143"
+
+
+@pytest.mark.parametrize("line, hidden, new, covered", [
+    (_IBAN_LINE, "FR76 3000 4000 0312 3456 7890 143", "FR14 2004 1010 0505 0001 3000 606",
+     "FR76 3000 4000 0312 3456 7890 143"),
+    ("Ordered on 04/03/2026 from your account", "04/03/2026", "14/12/2026", "04/03/2026"),
+    ("Ordered on 04.03.2026 from your account", "04.03.2026", "14/12/2026", "04.03.2026"),
+    ("Tenant : Paul Martin, flat 12", "Paul Martin,", "Sean O'Neil", "Paul Martin"),
+    # The same value printed again
+    ("Ordered on 04/03/2026 from your account", "on 04/03/2026", "04/03/2026", None),
+    (_IBAN_LINE, "IBAN FR76 3000 4000 0312 3456 7890 143", "IBAN: FR76 3000 4000 0312 3456 7890 143", None),
+    ("Tenant : Paul Martin, flat 12", "Paul Martin,", "Paul", None),
+    # A template: what is covered was there to be covered
+    ("Period : XX/XX/XXXX to be filled in", "XX/XX/XXXX", "14/12/2026", None),
+    ("Tenant : (write the full name here) - flat 12", "(write the full name here)", "Jean Durand", None),
+    ("Name of the tenant : ..........................", "..............", "Jean Durand", None),
+    # A long cell of a table that runs under the white box of the next one
+    ("Annual maintenance of the heating system and boiler room", "ystem and boiler room", "Monthly", None),
+])
+def test_value_covered_inside_a_long_line(tmp_path, line, hidden, new, covered):
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((60, 300), line, fontsize=10)
+    box = page.search_for(hidden)[0]
+    page.draw_rect(box, color=(1, 1, 1), fill=(1, 1, 1), width=0)
+    page.insert_text((box.x0, 300), new, fontsize=10)
+    path = str(tmp_path / "line.pdf")
+    doc.save(path)
+    found = [flag for module in _analyze(path).modules for flag in module.flags
+             if flag.code.startswith("OVERLAY_COVER")]
+    assert [flag.details["covered"] for flag in found] == ([covered] if covered else [])
+    assert all("delta" not in flag.details for flag in found)       # a date is not an amount
+
+
+def test_date_of_the_next_column_is_not_the_one_under_its_box(tmp_path):
+    """A long cell holds a date, hidden by the white cell on its right, which holds its own."""
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((60, 300), "Contract renewed since 04/03/2026 unless cancelled", fontsize=10)
+    x = page.search_for("04/03/2026")[0].x0
+    page.draw_rect((x - 25, 289, x + 90, 304), color=None, fill=(1, 1, 1), width=0)
+    page.insert_text((x - 20, 300), "14/12/2026", fontsize=10)
+    path = str(tmp_path / "table.pdf")
+    doc.save(path)
+    assert not [code for code in _codes(_analyze(path)) if code.startswith("OVERLAY_COVER")]
+
+
 def test_white_box_same_value_restamp_not_confirmed(tmp_path):
     # Same amount re-stamped in a different style ("1.200,00" -> "1 200,00") is
     # not a value change; money_value equality must suppress it.

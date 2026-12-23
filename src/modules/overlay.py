@@ -7,6 +7,7 @@ phase2-overlay-detector-design.md. Geometry alone is SOFT (heuristic); it
 escalates to HARD only with a tampering-provenance corroborator.
 """
 import logging
+import re
 import statistics
 import struct
 
@@ -16,7 +17,7 @@ from src.models import Flag, ModuleResult
 from src.modules.annotation_values import check_annotation_values
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.revision_diff import (
-    _is_value_bearing, _signal_revision_value_changed, visual_rows,
+    _is_value_bearing, _signal_revision_value_changed, value_spans, visual_rows,
 )
 from src.modules.pdf_objects import find_eof_positions
 from src.modules.span_conflict import (
@@ -24,7 +25,7 @@ from src.modules.span_conflict import (
     span_text, char_class, amount_token, is_horizontal,
     boxes_disjoint, is_placeholder, page_angle as _page_angle,
     pair_is_conflict as _pair_is_conflict,
-    money_value, split_lines,
+    money_value, norm, same_writing, split_lines,
 )
 
 logger = logging.getLogger(__name__)
@@ -242,7 +243,7 @@ def _signal_cover_and_retype(fills: list[dict], spans: list[dict], page_angle: f
             a, b = found
             hits.append({"fill": f, "under": a, "over": b})
             consumed_fills.add(id(f))
-            consumed_spans.add(id(a))
+            consumed_spans.add(id(a.get("whole", a)))
             consumed_spans.add(id(b))
     return hits, consumed_spans, consumed_fills
 
@@ -261,19 +262,90 @@ def _find_cover_pair(under: list, over: list, page_angle: float):
 def _find_embedded_cover_pair(f, frect, over: list, spans: list, page_angle: float):
     """Embedded path: the box sits WITHIN a wider original span. A qualifying
     original A is painted before the box, has the box contained in its bbox, and
-    carries an amount that differs from a retyped amount B inside the box."""
-    over_amt = [b for b in over if amount_token(span_text(b))]
-    if not over_amt:
+    carries an amount that differs from a retyped amount B inside the box, or
+    has under the box a value (IBAN, date, name) that B replaces.
+
+    Example:
+        "Payable sous 30 jours. IBAN FR76 3000 ..." with a box and another IBAN
+        on its second half -> (the letters under the box, the other IBAN)
+    """
+    if not over:
         return None
+    over_amt = [b for b in over if amount_token(span_text(b))]
+    fbox = tuple(frect)
     for a in spans:
-        if a.get("seqno", 0) >= f.get("seqno", 0):
-            continue                       # A must be painted before the box
+        if a.get("seqno", 0) >= f.get("seqno", 0) or boxes_disjoint(a["bbox"], fbox):
+            continue                       # A must be painted before the box, and be under it
         if not _box_on_span_row(frect, fitz.Rect(a["bbox"])):
             continue                       # the box must sit on A's row, within its width
         for b in over_amt:
             if _amounts_conflict(a, b, page_angle, size_frac=COVER_SIZE_MATCH_FRAC):
                 return (a, b)
+        hidden = _value_under(a, frect)
+        for b in over if hidden else ():
+            if _replaces(hidden, b) and same_writing(hidden, b, page_angle, COVER_SIZE_MATCH_FRAC):
+                return (hidden, b)
     return None
+
+
+def _value_under(span: dict, frect: fitz.Rect) -> dict | None:
+    """The IBAN, the date or the name that a box hides in a longer line, as a span.
+
+    The value must be hidden whole. A name is only known by its label: the words
+    between a colon and the end of the box. A long table cell that runs under the
+    white box of the next one is cut anywhere, and has no label there.
+
+    Examples (between brackets: what the box hides):
+        "Payable now. IBAN [FR76 3000 4000 0312 3456 7890 143]" -> the IBAN
+        "Tenant : [Paul Martin], flat 12"                       -> "Paul Martin"
+        "Maintenance of the heating sy[stem and boiler room]"   -> None
+    """
+    chars = span.get("chars", ())
+    text = "".join(chr(char[0]) for char in chars)
+    under = [frect.x0 <= (char[3][0] + char[3][2]) / 2 <= frect.x1
+             and frect.y0 <= (char[3][1] + char[3][3]) / 2 <= frect.y1 for char in chars]
+    found = next(((start, end, kind) for start, end, kind in value_spans(text)
+                  if kind != "<amount>" and all(under[start:end])), None)
+    if found is None and any(under):
+        first, last = under.index(True), len(under) - under[::-1].index(True)
+        name = _LABELLED_WORDS.search(text[:last], max(0, text.rfind(":", 0, last)))
+        if (name and name.start(1) >= first and not text[last:last + 1].isalnum()
+                and not is_placeholder(name[1])):
+            found = (*name.span(1), "<words>")
+    if found is None:
+        return None
+    start, end, kind = found
+    x0, y0, x1, y1 = zip(*(char[3] for char in chars[start:end]))
+    return {**span, "chars": chars[start:end], "bbox": (min(x0), min(y0), max(x1), max(y1)),
+            "kind": kind, "whole": span}
+
+
+# ": Paul Martin," -> "Paul Martin". Not "(write your name here)", a guide to be covered.
+_LABELLED_WORDS = re.compile(r":\s*([^\W\d_][^\d:()]*[^\W\d_])[^\w()]*$")
+
+
+def _replaces(hidden: dict, typed: dict) -> bool:
+    """True when `typed` is another value of the kind that the box hides.
+
+    Examples:
+        "04.03.2026" hidden, "14/12/2026" typed    -> True
+        "04/03/2026" hidden, "le 2026-03-04" typed -> False, the same date
+        "Paul Martin" hidden, "Paul" typed         -> False, printed again in two pieces
+    """
+    old, text = span_text(hidden), span_text(typed)
+    if hidden["kind"] == "<words>":
+        a, b = ("".join(char for char in words.casefold() if char.isalpha()) for words in (old, text))
+        return len(b) >= 3 and not any(char.isdigit() for char in text) and a not in b and b not in a
+    values = [(start, text[start:end]) for start, end, kind in value_spans(text) if kind == hidden["kind"]]
+    if len(values) != 1:
+        return False
+    start, new = values[0]
+    if abs(typed["chars"][start][3][0] - hidden["bbox"][0]) > hidden.get("size", 0.0):
+        return False                       # not typed in its place: the next column of a table
+    if hidden["kind"] == "<iban>":
+        return norm(old) != norm(new)
+    parts, others = re.findall(r"\w+", old.casefold()), re.findall(r"\w+", new.casefold())
+    return others not in (parts, parts[::-1])
 
 
 def _box_on_span_row(frect: fitz.Rect, sbbox: fitz.Rect) -> bool:
@@ -313,13 +385,7 @@ def _amounts_conflict(a: dict, b: dict, page_angle: float,
         return False                       # covered a placeholder -> benign scaffolding
     if av == bv:
         return False                       # same value (any styling) = re-stamp, not a change
-    da, db = a.get("dir", (1.0, 0.0)), b.get("dir", (1.0, 0.0))
-    if not (is_horizontal(da, page_angle) and is_horizontal(db, page_angle)):
-        return False
-    sa, sb = a.get("size", 0.0), b.get("size", 0.0)
-    if max(sa, sb) <= 0 or abs(sa - sb) / max(sa, sb) > size_frac:
-        return False                       # different font size = different field
-    return True
+    return same_writing(a, b, page_angle, size_frac)
 
 
 def _signal_opaque_fill_over_text(fills: list[dict], spans: list[dict],
@@ -868,6 +934,9 @@ def _cover_and_retype_flag(hit: dict, page_num: int, confirmed: bool) -> Flag:
     details = {"page": page_num, "covered": under_txt, "replacement": over_txt,
               "bbox": tuple(hit["fill"]["rect"])}
     old_v, new_v = money_value(under_txt), money_value(over_txt)
+    # money_value reads "04/03/2026" as 4 and an IBAN as a huge number
+    if any(kind != "<amount>" for text in (under_txt, over_txt) for *_, kind in value_spans(text)):
+        old_v = None
     if old_v is not None and new_v is not None:
         delta = new_v - old_v
         details["delta"] = delta

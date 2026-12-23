@@ -322,10 +322,12 @@ def pair_is_conflict(a: dict, b: dict, page_angle: float,
     ca = char_class(ta)
     if ca == "excluded" or ca != char_class(tb):
         return False
-    da, db = a.get("dir", (1.0, 0.0)), b.get("dir", (1.0, 0.0))
-    if not (is_horizontal(da, page_angle) and is_horizontal(db, page_angle)):
+    return same_writing(a, b, page_angle, size_frac)
+
+
+def same_writing(a: dict, b: dict, page_angle: float, size_frac: float = SIZE_MATCH_FRAC) -> bool:
+    """Both spans run along the page and have the same size: one may stand for the other."""
+    if not all(is_horizontal(span.get("dir", (1.0, 0.0)), page_angle) for span in (a, b)):
         return False
     sa, sb = a.get("size", 0.0), b.get("size", 0.0)
-    if max(sa, sb) <= 0 or abs(sa - sb) / max(sa, sb) > size_frac:
-        return False                       # different font sizes = different fields
-    return True
+    return max(sa, sb) > 0 and abs(sa - sb) / max(sa, sb) <= size_frac
