@@ -300,7 +300,9 @@ def read_pas_line(lines: list[str]) -> dict | None:
         ...                "Impôt sur le revenu prélevé à la source 2 612,35 7,00 % 182,86"])
         {'base': 2612.35, 'rate': 7.0, 'amount': 182.86, 'consistent': True}
     """
-    pas_rows = [row for row in _remainders(lines, _PAS_LABELS) if not _names_only_a_rate(row)]
+    # "Cumul prélèvement à la source" is the year so far, never this month's tax.
+    pas_rows = [row for row in _remainders(lines, _PAS_LABELS, exclude=_YEAR_TO_DATE_WORDS)
+                if not _names_only_a_rate(row)]
     if len(pas_rows) != 1 or not _only_filler_words(pas_rows[0]):
         return None
     line = pas_rows[0]

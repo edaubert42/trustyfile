@@ -149,6 +149,14 @@ def test_two_rows_with_a_tax_amount_stay_unread():
     assert read_pas_line(rows) is None
 
 
+def test_year_to_date_tax_is_not_read_as_this_months():
+    # The tax row has a title we do not know: only the rate and the total remain.
+    rows = (RATE_APART + "Impôt sur le revenu   2 612,35   7,00 %   182,86\n"
+            "Cumul prélèvement à la source   2 194,32")
+    assert read_pas_line(rows.splitlines()) is None
+    assert _codes(pas=rows) == []
+
+
 def test_payment_before_the_period_started_is_flagged():
     assert _codes(payment="Date de paiement : 28/02/2024") == ["PAYSLIP_PAID_BEFORE_PERIOD"]
 
