@@ -21,6 +21,8 @@ from PIL import Image
 
 import src.web.app as web_app
 import src.web.documents as documents
+import src.web.rendering as rendering
+from src.accounts import MAIL_KEY_ENV
 from src.analyzer import TrustyFileAnalyzer
 from src.api_keys import DB_ENV as API_DB_ENV
 from src.api_keys import FreeUse, KeyStore
@@ -164,11 +166,13 @@ def test_head_request_on_the_landing_page(client):
 # second test below fails.
 SHARED_STYLESHEETS = {"chrome.css", "app.css"}
 PAGE_STYLESHEETS = {"/": {"landing.css"}, "/tarifs": {"pricing.css"}, "/demo": {"results.css"},
-                    "/page-qui-n-existe-pas": set()}
+                    "/compte": {"pricing.css", "account.css"}, "/page-qui-n-existe-pas": set()}
 
 
 @pytest.mark.parametrize("path, sheets", PAGE_STYLESHEETS.items())
-def test_a_page_links_the_shared_css_and_only_its_own_stylesheet(client, path, sheets):
+def test_a_page_links_the_shared_css_and_only_its_own_stylesheet(client, path, sheets, tmp_path, monkeypatch):
+    monkeypatch.setenv(API_DB_ENV, str(tmp_path / "api.db"))  # /compte exists only with both
+    monkeypatch.setenv(MAIL_KEY_ENV, "xkeysib-test")
     page = client.get(path).text
     linked = set(re.findall(r'href="/assets/([\w-]+\.css)\?v=', page))
     assert linked == SHARED_STYLESHEETS | sheets

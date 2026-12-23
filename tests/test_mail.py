@@ -61,6 +61,7 @@ def test_the_link_goes_to_the_one_address(brevo, lang, caplog):
     (500, b'["unexpected"]', "HTTP 500, code ?"),
 ])
 def test_a_refusal_is_logged_without_the_address(brevo, caplog, status, body, logged):
+    caplog.set_level(logging.ERROR)  # the corpus tests switch logging off when imported
     brevo.status, brevo.body = status, body
     assert not mail.send_sign_in_link(EMAIL, URL, "fr")
     assert logged in caplog.text
@@ -68,6 +69,7 @@ def test_a_refusal_is_logged_without_the_address(brevo, caplog, status, body, lo
 
 
 def test_brevo_unreachable(brevo, caplog):
+    caplog.set_level(logging.ERROR)  # the corpus tests switch logging off when imported
     brevo.error = requests.ConnectionError(f"failed for {EMAIL}")
     assert not mail.send_sign_in_link(EMAIL, URL, "fr")
     assert "ConnectionError" in caplog.text
