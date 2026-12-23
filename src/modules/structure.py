@@ -46,6 +46,7 @@ from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.editor_marks import find_editor_marks
 from src.modules.einvoice_traces import check_einvoice_traces
 from src.modules.form_fields import check_form_fields
+from src.modules.hand_signature import ink_strokes, without_signatures
 from src.modules.kept_text import check_kept_text
 from src.modules.later_dates import check_later_dates
 from src.modules.other_version import check_other_versions
@@ -2005,6 +2006,7 @@ def check_hidden_annotations(pdf_path: str) -> list[Flag]:
 
             for page_num in range(len(doc)):
                 page = doc[page_num]
+                inks = []
 
                 for annot in page.annots() or []:
                     annot_type = annot.type[1]  # Get annotation type name
@@ -2026,8 +2028,12 @@ def check_hidden_annotations(pdf_path: str) -> list[Flag]:
                             "reason": f"suspicious type: {annot_type}"
                         })
 
-                    if annot_type in MARKUP_ANNOTATION_TYPES:
+                    if annot_type == "Ink":
+                        inks += ink_strokes(annot)
+                    elif annot_type in MARKUP_ANNOTATION_TYPES:
                         markup_annots.append({"page": page_num + 1, "type": annot_type})
+
+                markup_annots += [{"page": page_num + 1, "type": "Ink"}] if without_signatures(page, inks) else []
         finally:
             doc.close()
 

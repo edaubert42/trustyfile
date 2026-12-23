@@ -282,6 +282,7 @@ trustyfile/
 │   │   ├── pdf_objects.py    # reads the objects of a PDF, follows their references, finds its versions (shared)
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
+│   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
 │   │   ├── later_dates.py    # dates in the file after its last recorded save
 │   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
