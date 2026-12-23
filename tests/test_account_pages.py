@@ -280,7 +280,8 @@ def test_a_form_too_long_for_ours_is_refused(client, outbox):
 def test_nobody_signs_out_or_deletes_by_opening_an_address(outbox):
     client = signed_in(outbox)
     for path in ("/compte/deconnexion", "/compte/suppression"):
-        assert client.get(path).status_code in (404, 405)
+        opened = client.get(path)
+        assert (opened.status_code, opened.headers["location"]) == (303, "/compte")
     assert EMAIL in client.get("/compte").text
 
 
@@ -324,6 +325,17 @@ def test_without_the_database_or_the_key_sign_in_is_hidden(outbox, monkeypatch, 
 ])
 def test_the_header_links_the_account(client, path, href):
     assert f'class="tf-chip tf-account-link" href="{href}"' in client.get(path).text
+
+
+def test_link_checkers_find_the_account_page(client):
+    assert client.head("/compte").status_code == 200
+
+
+def test_caddy_keeps_the_token_out_of_its_log_and_the_referrer_policy_of_the_link_page():
+    """Both were seen on the production image; a plain `Referrer-Policy` line would overwrite the app's."""
+    caddyfile = (ROOT / "Caddyfile").read_text()
+    assert "replace token REDACTED" in caddyfile
+    assert re.findall(r"^\s*(\S*Referrer-Policy) ", caddyfile, re.M) == ["?Referrer-Policy"]
 
 
 def test_start_sh_hides_the_link_of_the_generated_pages(tmp_path):

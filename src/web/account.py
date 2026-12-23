@@ -110,15 +110,17 @@ def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Call
 
 
 def _add(method: str, key: str, handler: Callable[[Request, str, Form], Response]) -> None:
+    # HEAD as well as GET: "My account" is on every page, and link checkers ask for the headers only.
+    methods = ["GET", "HEAD"] if method == "GET" else [method]
     for lang, paths in PATHS.items():
-        router.add_api_route(paths[key], _route(handler, lang), methods=[method], include_in_schema=False)
+        router.add_api_route(paths[key], _route(handler, lang), methods=methods, include_in_schema=False)
 
 
 def _page(lang: str, body: str, status: int = 200, lang_urls: dict[str, str] | None = None,
           analytics: bool = True) -> Response:
     return render_page(
         "pricing.html", lang, status=status, analytics=analytics, themable=True, body=Markup(body),
-        head=app_head(lang, stylesheets=("pricing.css", "account.css"),
+        head=app_head(lang, views.COPY[lang]["lead"], stylesheets=("pricing.css", "account.css"),
                       title=f"{views.COPY[lang]['account_title']} | trustyfile"),
         lang_urls=lang_urls or {code: paths["account"] for code, paths in PATHS.items()},
     )
@@ -182,6 +184,11 @@ def _use_link(request: Request, lang: str, form: Form) -> Response:
     return response
 
 
+def _to_account(request: Request, lang: str, _: Form) -> Response:
+    """The address of a button, opened by hand or reloaded: nothing happens, here is the account."""
+    return RedirectResponse(PATHS[lang]["account"], status_code=303)
+
+
 def _sign_out(request: Request, lang: str, _: Form) -> Response:
     if session := request.cookies.get(SESSION_COOKIE):
         AccountStore.from_env().sign_out(session)
@@ -207,3 +214,5 @@ _add("GET", "link", _show_link)
 _add("POST", "link", _use_link)
 _add("POST", "sign_out", _sign_out)
 _add("POST", "delete", _delete_account)
+_add("GET", "sign_out", _to_account)
+_add("GET", "delete", _to_account)
