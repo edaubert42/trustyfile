@@ -44,6 +44,8 @@ def test_the_link_goes_to_the_one_address(brevo, lang, caplog):
     assert url == mail.BREVO_URL
     assert call["headers"]["api-key"] == "xkeysib-test"
     assert call["json"]["to"] == [{"email": EMAIL}]
+    assert call["json"]["sender"]["email"].endswith("@mail.trustyfile.com"), "the domain Brevo signs for"
+    assert call["json"]["replyTo"] == {"email": "contact@trustyfile.com"}
     assert call["json"]["subject"] == mail.COPY[lang]["subject"]
     assert f'href="{URL}"' in call["json"]["htmlContent"]
     assert call["timeout"], "a silent Brevo must not hold a thread for ever"

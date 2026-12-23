@@ -429,8 +429,9 @@ one of them, sign-in is hidden and the rest of the site works as usual.
 
 In the [Brevo](https://www.brevo.com) account:
 
-- register `contact@trustyfile.com` as a sender and add the DNS records Brevo
-  gives for the domain: it has DMARC `p=reject`, so an unsigned e-mail is rejected;
+- the e-mail leaves from `connexion@mail.trustyfile.com`, replies go to
+  `contact@trustyfile.com`. The domain `mail.trustyfile.com` must stay
+  authenticated (the DNS records Brevo gives): mailboxes reject an unsigned e-mail;
 - turn off the blocking of unknown IP addresses for API keys (Settings >
   Security > Authorized IPs). Brevo turns it on by itself after 30 days without
   a new address, and Railway's outbound address is not fixed: sign-in would
