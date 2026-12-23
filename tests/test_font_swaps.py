@@ -351,6 +351,21 @@ def test_amount_in_a_second_copy_of_the_font(tmp_path):
     assert _band(path) != "LOW"
 
 
+@pytest.mark.parametrize("patch, found", [
+    ("IBAN : FR14 2004 1010 0505 0001 3000 606", True), ("Total TTC : 9 450,00 EUR", True),
+    ("Merci de votre confiance", False), ("Livraison : sous 8 jours", False),
+    ("TVA : FR40303265045", False), ("Ref : CP26030042", False), ("BL26000123", False),
+    ("Capital : 10 000 EUR", False), ("Indemnité de recouvrement : 40,00 EUR", False),
+    ("Total TTC : 120,00 EUR", False),                      # what the invoice already says
+])
+def test_what_a_second_copy_of_the_font_is_brought_in_for(tmp_path, patch, found):
+    flags = [f for f in find_font_swaps(str(_two_copies_pdf(tmp_path, patch, main_lines=20))) if f.code == SUBSET]
+    assert bool(flags) == found
+    if found:
+        assert [hit["text"] for hit in flags[0].details["hits"]] == [patch]
+        assert len(flags[0].details["instances"]) == 1
+
+
 def test_earlier_small_copies_do_not_hide_the_amount(tmp_path):
     """60 more copies of the font, two letters each, drawn before the amount."""
     doc = fitz.open(_two_copies_pdf(tmp_path))

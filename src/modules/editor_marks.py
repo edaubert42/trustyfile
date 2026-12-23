@@ -55,7 +55,7 @@ from dataclasses import dataclass, field
 import fitz  # PyMuPDF
 
 from src.modules.acrobat_edit import (
-    MAX_LINES, MAX_PAGES, Token, TouchedLine, _vanished_lines, content_streams, tokenize,
+    MAX_LINES, MAX_PAGES, Token, TouchedLine, _vanished_lines, content_streams, plain_names, tokenize,
 )
 
 logger = logging.getLogger(__name__)
@@ -305,6 +305,7 @@ def find_editor_marks(file_path: str) -> EditorMarks:
             for page in doc.pages(0, min(doc.page_count, MAX_PAGES)):
                 page_blanked = False
                 for xref, stream in content_streams(doc, page):
+                    stream = plain_names(stream)
                     # Cheap tests first: most streams stop here, untokenized.
                     has_marker = any(name in stream for name in EDITOR_MARKERS)
                     has_empty_tj = _EMPTY_TJ_HINT.search(stream) is not None

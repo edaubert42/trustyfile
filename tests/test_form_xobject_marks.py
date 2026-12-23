@@ -230,7 +230,7 @@ def test_nesting_is_followed_down_to_the_limit_only(tmp_path):
 
 
 def test_oversized_form_is_not_scanned(tmp_path, monkeypatch):
-    path = _nested(tmp_path, _ACROBAT + b" " * 2000, 1)
+    path = _nested(tmp_path, _ACROBAT + b"0 g " * 500, 1)
     monkeypatch.setattr(acrobat_edit, "MAX_STREAM_BYTES", 1000)
 
     assert find_acrobat_text_edits(path).marker_count == 0
@@ -252,3 +252,27 @@ def test_reference_to_a_missing_object_does_not_hide_the_next_form(tmp_path):
     pdf.draw_on_page(99999, pdf.form(_ACROBAT))
 
     assert find_acrobat_text_edits(pdf.save(tmp_path)).marker_count == 1
+
+
+@pytest.mark.parametrize("name", [b"/TouchUp#5fTextEdit", b"/#54ouchUp_Text#45dit"])
+def test_marker_written_with_escaped_letters(tmp_path, name):
+    path = _nested(tmp_path, _ACROBAT.replace(b"/TouchUp_TextEdit", name), 1)
+    assert find_acrobat_text_edits(path).marker_count == 1
+
+
+def test_editor_marker_written_with_escaped_letters(tmp_path):
+    path = _nested(tmp_path, _WONDERSHARE.replace(b"/WS", b"/#57S"), 1)
+    assert find_editor_marks(path).editors
+
+
+def test_blanks_do_not_push_a_marker_out_of_reach(tmp_path, monkeypatch):
+    path = _nested(tmp_path, b" " * 5000 + _ACROBAT, 1)
+    monkeypatch.setattr(acrobat_edit, "MAX_STREAM_BYTES", 1000)
+    assert find_acrobat_text_edits(path).marker_count == 1
+
+
+def test_blanks_and_escaped_names_are_read_in_linear_time():
+    start = time.perf_counter()
+    acrobat_edit._readable((b" " * 999 + b"q") * (acrobat_edit.MAX_STREAM_BYTES // 1000 + 100))
+    acrobat_edit.plain_names(b"/a#41 " * 100_000)
+    assert time.perf_counter() - start < 5

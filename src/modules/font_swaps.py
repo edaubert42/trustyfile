@@ -36,6 +36,7 @@ from src.modules.digit_shapes import (
     SAME_DRAWING, PageImage, is_a_digit, likeness, reads_as_another,
 )
 from src.modules.font_names import extract_base_font_name, font_family
+from src.modules.iban import iban_spans
 from src.modules.text_operators import INVISIBLE, page_fonts, text_operations
 
 logger = logging.getLogger(__name__)
@@ -65,6 +66,9 @@ VALUE_FAMILY_MAX_SPANS = 2
 _CURRENCY = r"(?:€|EUR|\$|USD|£|GBP|CHF)"
 _AMOUNT = re.compile(rf"[-+]?\d[\d .,'\u00a0\u202f]*[.,]\d{{2}}\s?{_CURRENCY}?"
                      rf"|[-+]?\d[\d \u00a0\u202f]*\s?{_CURRENCY}")
+# The label written with the value that replaces another one: "Total TTC : ", "IBAN "
+_RETYPED_LABEL = re.compile(r"(?:iban|rib|(?:grand |montant )?total(?: ttc| ht| due)?|net [àa] payer|montant(?: ttc| d[uû])?"
+                            r"|(?:amount|balance) due|solde)\s*:?\s*", re.I)
 # An amount, a date, a number: digits and separators, nothing else.
 _VALUE = re.compile(rf"[-+]?\d[\d\s.,'/\-]*{_CURRENCY}?")
 
@@ -176,19 +180,35 @@ def _codes(doc: "fitz.Document", font: int, text: bytes) -> list[int]:
     return [int.from_bytes(text[i:i + 2], "big") for i in range(0, len(text) - 1, 2)]
 
 
-def _amount_only(doc: "fitz.Document", font: int, texts: list[bytes],
-                 tables: ToUnicodeTables) -> str | None:
-    """The amount these strings write, None when they write anything else."""
+def _retyped_values(doc: "fitz.Document", font: int, texts: list[bytes],
+                    tables: ToUnicodeTables, page_text: str) -> list[str]:
+    """The amounts or accounts these strings write, [] when they write anything else.
+
+    An amount alone counts. With its label, or for an IBAN, the value must be
+    written nowhere else: a payment slip or a stamp added to an invoice repeats
+    what the invoice says.
+
+    Example:
+        "9 450,00 EUR" -> ["9 450,00 EUR"]; "Merci de votre visite" -> []
+    """
     strings = [_codes(doc, font, text) for text in texts]
     used = frozenset(code for string in strings for code in string)
     if len(used) > MAX_AMOUNT_CODES:
-        return None
+        return []
     table = tables.characters(font, used)
     parts = ["".join(table.get(code, "?") for code in string).strip() for string in strings]
     whole = " ".join(parts)
-    if _AMOUNT.fullmatch(whole) or all(_AMOUNT.fullmatch(part) for part in parts):
-        return whole
-    return None
+    if _AMOUNT.fullmatch(whole):
+        return [whole]
+    if all(_AMOUNT.fullmatch(part) for part in parts):
+        return parts
+    everything = re.sub(r"\W", "", page_text)
+    for found in ([whole], parts):
+        values = [_RETYPED_LABEL.sub("", text, count=1) for text in found]
+        if all((_AMOUNT.fullmatch(value) or iban_spans(value) == [(0, len(value))])
+               and everything.count(re.sub(r"\W|EUR", "", value)) < 2 for value in values):
+            return found
+    return []
 
 
 # =============================================================================
@@ -320,10 +340,11 @@ def check_micro_subset(doc: "fitz.Document", page: "fitz.Page",
                     or not 1 <= len(texts[font]) <= PATCH_MAX_OPERATIONS):
                 continue
             program = _font_program(doc, font)
-            amount = _amount_only(doc, font, texts[font], tables)
-            if amount and program and main_program and program != main_program:
-                places = page.search_for(amount)
-                found.append({"font": name, "text": amount,
+            if not program or not main_program or program == main_program:
+                continue
+            for value in _retyped_values(doc, font, texts[font], tables, page.get_text()):
+                places = page.search_for(value)
+                found.append({"font": name, "text": value,
                               # printed twice: which one is the patch is unknown
                               "bboxes": [tuple(places[0])] if len(places) == 1 else []})
     return found

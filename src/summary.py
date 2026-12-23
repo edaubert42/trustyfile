@@ -617,7 +617,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "FONTS_DUPLICATE_MICRO_SUBSET": lambda f: (
         f"\"{f.details['hits'][0]['text']}\" is written with its own copy of the font, "
-        f"as if this amount had been retyped."
+        f"as if it had been retyped."
         if f.details and f.details.get('hits')
         else "An amount is written with its own copy of the font, as if it had been retyped."
     ),
@@ -1433,7 +1433,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "FONTS_DUPLICATE_MICRO_SUBSET": lambda f: (
         f"« {f.details['hits'][0]['text']} » est écrit avec sa propre copie de la police, "
-        f"comme si ce montant avait été retapé."
+        f"comme si on l'avait retapé."
         if f.details and f.details.get('hits')
         else "Un montant est écrit avec sa propre copie de la police, comme s'il avait été retapé."
     ),
