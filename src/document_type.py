@@ -306,6 +306,17 @@ TITLES: dict[str, list[str]] = {
 _SUBJECT_LINE = re.compile(r"(?<!\w)objet\s*:\s*")
 
 
+# A line that names the paper and its number: "FACTURE N° FA-2026-7", "Invoice no. 12"
+_INVOICE_HEADING = re.compile(r"^\s*(?:facture|invoice|rechnung|factura)\s*(?:n[°ºo]\.?|no\.?|nr\.?|#)\s*:?\s*[\w/-]*\d",
+                              re.I | re.M)
+# A line that is the heading of a paper too short to hold three keywords
+_ATTESTATION_HEADING = re.compile(
+    r"^\s*(?:quittance de loyer|attestation d['’]assurance)[^.\n]{0,40}$",
+    re.I | re.M)
+# With _INVOICE_HEADING, enough words of an invoice to stop comparing with the other types
+INVOICE_FOR_SURE = 7
+
+
 def _title_types(first_page: str) -> set[str]:
     """Return the types named in the title area or on the subject line of page 1.
 
@@ -434,6 +445,11 @@ def detect_document_type(pdf_data) -> DocumentType:
             hit_count += TITLE_BONUS
         scores[doc_type] = hit_count
 
+    # A page headed "invoice no. ..." with the words of one stays an invoice whatever is
+    # written at its foot: legal terms added there must not switch the rules off.
+    if _INVOICE_HEADING.search(pdf_data.text_by_page[0]) and scores["invoice"] >= INVOICE_FOR_SURE:
+        return "invoice"
+
     # Find the winner. A TIE between two types means the document is ambiguous
     # — classify as "unknown" rather than letting dict order pick arbitrarily
     # (doc-type confidence suppression must only apply to CLEAR classifications).
@@ -446,8 +462,10 @@ def detect_document_type(pdf_data) -> DocumentType:
     # Require at least 3 keyword matches to classify.
     # 2 is too low — generic words like "introduction" + "results" can appear
     # in any document and falsely trigger the "scientific" category.
+    # A rent receipt has few words, but its heading names it. Not a bank details slip:
+    # banks and their customers save it again with any program.
     if best_score < 3 or len(winners) > 1:
-        return "unknown"
+        return "attestation" if _ATTESTATION_HEADING.search(pdf_data.text_by_page[0]) else "unknown"
 
     # An invoice must say what it is (word or number), see _has_invoice_identity
     if winners[0] == "invoice" and not _has_invoice_identity(full_text):
