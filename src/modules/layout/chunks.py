@@ -7,7 +7,7 @@ import fitz  # PyMuPDF
 
 # An IBAN, or an amount with its cents that is not a rate ("20,00 %")
 IBAN = r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b"
-VALUE = re.compile(rf"{IBAN}|(?<![\d.,])\d{{1,3}}(?:[ .,\u00a0\u202f]\d{{3}})*[.,]\d{{2}}(?![\d%])")
+VALUE = re.compile(rf"{IBAN}|(?<![\d.,])(?:\d{{1,3}}(?:[ .,\u00a0\u202f]\d{{3}})*|\d{{4,}})[.,]\d{{2}}(?![\d%])")
 
 _WEB_ENGINES = re.compile(r"weasyprint|skia|chrome|prince|qt \d|pdfreactor|flying saucer|openhtmltopdf", re.I)
 

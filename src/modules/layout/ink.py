@@ -21,7 +21,7 @@ CODE = "LAYOUT_VALUE_APART"
 
 _VALUE = re.compile(rf"{VALUE.pattern}|\b\d{{1,2}}[/.]\d{{1,2}}[/.]\d{{4}}\b")
 # Added after the document was made, and it says so
-_SAID = re.compile(r"\b(?:signe|signé|signature|recu|reçu|paye|payé|acquitt|tampon|signed|received|paid)", re.I)
+_SAID = re.compile(r"\b(?:signe|signé|signature|recu|reçu|pay[eé]e?s?\b|acquitt[eé]e?s?\b|tampon|signed|received|paid)", re.I)
 MIN_TEXTS = 12                  # with the usual ink, before another one means anything
 MAX_INKS = 20                   # a page with more is a colourful one
 ALMOST = 0.17                   # on a scale from 0 (black) to 1
