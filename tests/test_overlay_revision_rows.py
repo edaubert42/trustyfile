@@ -578,6 +578,8 @@ def _removed(tmp_path, lines, edit):
 @pytest.mark.parametrize("line, reported", [
     ("FACTURE ACQUITTEE", True), ("Facture réglée le 12/03/2026", True), ("PAID", True), ("Paid in full", True),
     ("Balance due: $0.00", True), ("Reste à payer : 0,00 EUR", True), ("Solde : 0", True), ("ANNULÉE", True),
+    ("MENTION : FACTURE DEJA REGLEE PAR CHEQUE", True), ("Statut : Payée", True), ("Status: paid", True),
+    ("Note : payable sous 30 jours", False), ("Statut : en attente", False),
     ("Merci de votre confiance", False), ("Paid holidays are included", False), ("Collection soldée", False),
     ("In case of cancellation, amounts paid are kept", False), ("Solde : 120,00 EUR", False),
 ])

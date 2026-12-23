@@ -678,10 +678,11 @@ def _revision_text_flag(changes: list[dict], page_num: int) -> Flag:
 
 
 # What the page says is left to pay, alone on its row and without accents: "Facture
-# acquittee", "Deja regle", "Paid on 12/03/2026", "Solde : 0,00 EUR". Not "Paid
+# acquittee", "Deja regle", "Paid on 12/03/2026", "Statut : payee", "Solde : 0,00 EUR". Not "Paid
 # holidays are included" nor "amounts paid are kept".
 _STATUS_ROW = re.compile(
-    r"\W*(?:(?:cette |this )?(?:facture|invoice|bill|quittance|loyer) )?"
+    r"\W*(?:(?:mention|statut|status|etat|note|nota) ?: ?)?"
+    r"(?:(?:cette |this )?(?:facture|invoice|bill|quittance|loyer) )?"
     r"(?:(?:est|a ete|is|has been|deja|already|integralement|entierement|fully) )*"
     r"(?:(?P<word>acquittee?|reglee?|payee?|soldee?|annulee?|annulation|paid|settled|void|cancell?ed"
     r"|paiement recu|paiement effectue|payment received)(?: (?:in full|(?:le|on|par|by|en) .*))?"
