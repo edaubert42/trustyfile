@@ -296,6 +296,25 @@ def test_tick_painted_on_the_page_over_an_empty_box(tmp_path, mark, reported, ro
     assert _codes(_form(tmp_path, paint)) == (["STRUCT_FORM_BOX_MISMATCH"] if reported else [])
 
 
+@pytest.mark.parametrize("grouped", [False, True])
+def test_painted_tick_over_a_box_stored_as_ticked(tmp_path, grouped):
+    """Only the appearance state is "Off": the file does not store an empty box."""
+    def paint(doc, xrefs):
+        page, box = doc[0], fitz.Rect(60, 200, 72, 212)
+        page.draw_line(box.tl + (1, 1), box.br - (1, 1))
+        page.draw_line(box.tr + (-1, 1), box.bl + (1, -1))
+        doc.xref_set_key(xrefs["yes"], "AS", "/Off")
+        if grouped:
+            parent = doc.get_new_xref()
+            doc.update_object(parent, f"<</FT/Btn/T(choice)/V/Yes/Kids[{xrefs['yes']} 0 R]>>")
+            for key in ("V", "T"):
+                doc.xref_set_key(xrefs["yes"], key, "null")
+            doc.xref_set_key(xrefs["yes"], "Parent", f"{parent} 0 R")
+        else:
+            doc.xref_set_key(xrefs["yes"], "V", "/Yes")
+    assert _codes(_form(tmp_path, paint)) == []
+
+
 @pytest.mark.parametrize("stored, drawn, reported", [
     ("/Yes", ("/Off", "/No"), True),
     ("/No", ("/Off", "/No"), False),
@@ -326,6 +345,8 @@ def test_group_of_buttons_that_draws_another_choice(tmp_path, stored, drawn, rep
     ("event.value = 'XXXX XXXX 0123';", False), ("event.value = 'Voir annexe';", False),
     ('AFNumber_Format(2, 0, 0, 0, " EUR", false);', False),
     ("if (event.value == '') event.value = 'to be filled in';", False),
+    ('event.value = "N° " + event.value + " / 2026";', False),           # not one fixed text
+    ("event.value = 'N° ' + event.value + ' / 2026';", False),
 ])
 def test_script_that_shows_a_fixed_text(tmp_path, script, reported):
     doc = fitz.open()

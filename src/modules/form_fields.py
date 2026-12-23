@@ -74,7 +74,8 @@ _SUM_SCRIPT = re.compile(
 _QUOTED = re.compile(r'"([^"]*)"')
 _DATE = re.compile(r"\d{1,4}([/.-])\d{1,2}\1\d{1,4}")
 # event.value = '4 200,00 EUR';  as the whole format script
-_FIXED_TEXT = re.compile(r"""\s*event\.value\s*=\s*(['"])(.*?)\1\s*;?\s*""")
+# The quotes hold one literal: '"N° " + event.value' builds a text, it does not set one.
+_FIXED_TEXT = re.compile(r"""\s*event\.value\s*=\s*(?:"([^"\\]*)"|'([^'\\]*)')\s*;?\s*""")
 _TICKS = frozenset("xX✓✔✗✘☒☑")
 
 # "16000", "1 234,50", "1.234,50 EUR", "$1,234.50", "20 %"
@@ -283,7 +284,7 @@ def _painted_ticks(doc: fitz.Document, fields: list[_Field]) -> list[FormConflic
     """
     empty = defaultdict(list)
     for f in fields:
-        if f.kind == "CheckBox" and doc.xref_get_key(f.xref, "AS")[1] == "/Off":
+        if f.kind == "CheckBox" and doc.xref_get_key(f.xref, "AS")[1] == "/Off" and not _stored_ticked(doc, f):
             empty[f.page].append(f)
     conflicts = []
     for number, boxes in empty.items():
@@ -297,6 +298,24 @@ def _painted_ticks(doc: fitz.Document, fields: list[_Field]) -> list[FormConflic
             if ((typed and typed in _TICKS) or _crossed(strokes, f.rect)) and _has_ink(page, f.rect):
                 conflicts.append(FormConflict(number, tuple(f.rect), f.name, "", ""))
     return conflicts
+
+
+def _stored_ticked(doc: fitz.Document, f: _Field) -> bool:
+    """True when /V ticks this box, whatever its appearance state /AS says.
+
+    In a group, /V is on the parent and names the one box it ticks: the box
+    that has a drawing for that state.
+
+    Example:
+        a lone box with "/V /Yes /AS /Off" -> True
+    """
+    grouped = doc.xref_get_key(f.xref, "Parent")[0] == "xref"
+    kind, stored = doc.xref_get_key(f.xref, "V")
+    if kind == "null" and grouped:
+        kind, stored = doc.xref_get_key(f.xref, "Parent/V")
+    if kind != "name" or stored == "/Off":
+        return False
+    return not grouped or doc.xref_get_key(f.xref, f"AP/N/{stored[1:]}")[0] != "null"
 
 
 def _crossed(strokes: np.ndarray, box: fitz.Rect) -> bool:
@@ -351,7 +370,7 @@ def _script_conflicts(fields: list[_Field]) -> list[FormConflict]:
     conflicts = []
     for f in fields:
         fixed = _FIXED_TEXT.fullmatch(f.format_script)
-        shown = fixed[2].strip() if fixed and f.kind == "Text" else ""
+        shown = (fixed[1] or fixed[2] or "").strip() if fixed and f.kind == "Text" else ""
         # "XXXX XXXX 0123" hides an account number, "see annex" stands for an amount
         hidden = re.search(r"([xX*•])\1\1", shown) or (re.search(r"\d", f.value) and not re.search(r"\d", shown))
         if f.value and shown and not hidden and not same_value(f.value, shown):
