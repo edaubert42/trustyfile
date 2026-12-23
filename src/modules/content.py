@@ -1466,6 +1466,12 @@ def check_reference_date_match(
     return flags
 
 
+# "Annule et remplace la facture n° 12", "Acompte réglé : facture n° 12": the number of an
+# earlier invoice, not a second number for this one.
+_ANOTHER_INVOICE = re.compile(
+    r"\b(?:annul|rempla|acompte|avoir|pr[ée]c[ée]den|rectifi|replac|cancel|deposit|previous|credit)", re.I)
+
+
 def check_reference_consistency(text: str) -> list[Flag]:
     """
     Check if the invoice reference number is consistent across the document.
@@ -1485,7 +1491,8 @@ def check_reference_consistency(text: str) -> list[Flag]:
     # number. External references (customer PO, order number) legitimately
     # differ from the invoice number, so they are never compared (audit FP).
     all_refs = extract_all_invoice_references(text)
-    invoice_refs = [(ref, ctx) for ref, ctx, family in all_refs if family == "invoice"]
+    invoice_refs = [(ref, ctx) for ref, ctx, family in all_refs
+                    if family == "invoice" and not _ANOTHER_INVOICE.search(ctx)]
 
     if len(invoice_refs) < 2:
         return flags  # Only one or no invoice number found, nothing to compare
@@ -2092,8 +2099,10 @@ def check_legal_mentions(text: str) -> list[Flag]:
                 {key: value, "context": context}
             )
             return
+        # 999999998, 000000000: the number of a template, nobody's company
+        placeholder = len(set(root)) <= 2
         flag = Flag(
-            severity="high",
+            severity="low" if placeholder else "high",
             code=code,
             message=message,
             details={key: value, "context": context},
@@ -2340,7 +2349,10 @@ SEVERITY_POINTS = {
 # on. Label variants seen on pay slips and certificates: "N° de sécurité
 # sociale", "N° Sécu", "N° SS", "NIR", "Numéro SS".
 _NIR_LABEL = r"(?:s[ée]curit[ée]\s+sociale|n[°o]?\s*s[ée]cu\b|n[°o]\s*ss\b|num[ée]ro\s+ss\b|\bnir\b)"
-_NIR_NUMBER = r"([1-8]\s?\d{2}\s?\d{2}\s?(?:\d{2}|2[AB])\s?\d{3}\s?\d{3}\s?\d{2})"
+_NIR_NUMBER = r"([1-8]\s?\d{2}\s?\d{2}\s?(?:\d{2}|2[AB])\s?\d{3}\s?\d{3}[^\S\n]?\d{2})(?!\d)"
+# The number was printed without its key, and what follows is not one: "12 rue des
+# Lilas", "35 heures", "15/10/2026".
+_NOT_A_KEY = re.compile(r"[^\S\n]*(?:[a-z]|[/.,:-]\d)")
 
 
 def extract_nir(text: str) -> list[tuple[str, bool, str]]:
@@ -2362,7 +2374,7 @@ def extract_nir(text: str) -> list[tuple[str, bool, str]]:
     pattern = _NIR_LABEL + r"[^0-9\n]{0,30}?" + _NIR_NUMBER
     for match in re.finditer(pattern, text, re.IGNORECASE):
         nir = re.sub(r"\s", "", match.group(1)).upper()
-        if nir in seen:
+        if nir in seen or not is_valid_nir(nir) and _NOT_A_KEY.match(text, match.end()):
             continue
         seen.add(nir)
         start = max(0, match.start() - 20)
@@ -2374,17 +2386,18 @@ def extract_nir(text: str) -> list[tuple[str, bool, str]]:
 def check_nir_validity(text: str) -> list[Flag]:
     """Flag a labelled social security number whose two-digit key is wrong.
 
-    LOW severity, for the same reasons as the IBAN check: pay-slip templates
-    carry placeholder numbers, and fake-pay-slip generators compute a correct
-    key — so the check catches typos and sloppy fabrication, and is recorded
-    rather than alarming. Fully local, runs by default.
+    Pay-slip templates carry placeholder numbers: those stay LOW. Any other
+    wrong key is MEDIUM and asks for a check (scoring.CONTRADICTION_CODES): a
+    pay program never prints one. Generators of fake pay slips compute a
+    correct key, so this catches typing by hand. Fully local, runs by default.
     """
     flags: list[Flag] = []
     for nir, is_valid, context in extract_nir(text):
         if is_valid:
             continue
         flags.append(Flag(
-            severity="low",
+            # 1 23 45 67 890 123, 1 11 11...: the number of a template
+            severity="low" if len(set(nir[1:])) <= 3 or "1234567" in nir else "medium",
             code="CONTENT_INVALID_NIR",
             message=f"Social security number fails its check key: {nir}",
             details={"nir": nir, "context": context,

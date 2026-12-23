@@ -3,8 +3,8 @@
 
 A signed PDF holds a signature its reader can check (pades.py). A page that only
 SAYS it is certified, in a file without any signature, asks to be believed on
-its word. The flag stays mild: a signed document that was printed again to PDF
-honestly loses its signature and keeps the sentence.
+its word. It never goes further than "to be checked": a signed document that was
+printed again to PDF honestly loses its signature and keeps the sentence.
 
 Skipped: "signed electronically" alone (a stamp in a workflow, a name typed in a
 box), and contract clauses about how a document may be signed.
@@ -35,6 +35,7 @@ _CHECKABLE = re.compile(
 _NOT_THIS_DOCUMENT = re.compile(
     r"\b(?:peut|peuvent|pourra|pourront|sera|seront|[êe]tre|doit|doivent|devra|devront|si|lorsqu\w*"
     r"|(?:retourn|renvoy|return)\w*|selon|suite|votre|vos|convien\w*|convenu|accept\w*|reconna\w*|non|pas|d[ée]tach[ée]e"
+    r"|nos|our|mandat\s+de\s+pr[ée]l[èe]vement|documents\s+contractuels|order\s+form"
     r"|may|can|will|shall|must|should|if|when|your|agree[ds]?|not|detached)\b", re.I)
 # What must stand before the claim for it to speak of THIS document: nothing, its title
 # ("Devis n° 1042 et annexes", "Le présent contrat", "Ceci est un document"), or a verb
@@ -111,7 +112,7 @@ def check_signature_claim(text_by_page: list[str]) -> list[Flag]:
     if claim is None:
         return []
     return [Flag(
-        severity="high",        # soft: alone it does not leave GENUINE
+        severity="high",        # soft: alone it asks for a check (scoring.CONTRADICTION_CODES)
         code="STRUCT_CLAIMED_SIG_MISSING",
         message="The page says it holds a certified electronic signature, but the file has none",
         details={"claim": claim[:200]},

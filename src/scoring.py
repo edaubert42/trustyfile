@@ -282,6 +282,20 @@ UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
 })
 
 
+# The document contradicts itself, or announces something it does not hold. The
+# issuer may have made the mistake, so nothing is proven: a person must look at
+# it. One such finding is enough for that, while in the ledger a lone "high"
+# weighs 1.5 nats and scores 92, GENUINE. Low-severity flags never count.
+CONTRADICTION_CODES: frozenset[str] = frozenset({
+    "CONTENT_INCONSISTENT_REFERENCES",      # two numbers for one invoice
+    "CONTENT_FOREIGN_IBAN_FR_ISSUER",       # a French company paid on a foreign account only
+    "CONTENT_INVALID_SIRET", "CONTENT_INVALID_VAT", "CONTENT_INVALID_NIR",
+    "STRUCT_CLAIMED_SIG_MISSING",           # "signed electronically", no signature
+    "MRZ_US_PASSPORT_CARD_ISSUER_MISMATCH",
+    "VISUAL_QR_SUSPICIOUS_TLD",
+})
+
+
 # The e-invoice XML disagrees with the visible page: the visible layer was
 # edited after the XML was written. Cancels the e-invoice date excuse below.
 _EINVOICE_MISMATCH_CODES: frozenset[str] = frozenset({
@@ -599,8 +613,10 @@ def create_analysis_result(
         scored_flags, document_type, coverage_blind, einvoice_xml=einvoice_xml)
     unverified = sorted({f.code for f in scored_flags if f.code in UNVERIFIED_ORIGIN_CODES}
                         if document_type in ISSUED_DOCUMENT_TYPES and not verified else set())
-    # Both lists cap the band at REVIEW (never GENUINE), see evidence.py
+    # These lists cap the band at REVIEW (never GENUINE), see evidence.py
     unverified += edited_unknown_codes(scored_flags, document_type, einvoice_xml)
+    unverified += sorted({f.code for f in scored_flags if f.code in CONTRADICTION_CODES
+                          and f.severity != "low" and f.code not in outweighed and not verified})
     level = modification_level(proven)
     agg = aggregate_evidence(evidence, analyzable=analyzable,
                              coverage_blind=coverage_blind,

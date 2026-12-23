@@ -408,3 +408,21 @@ class TestNonEvidenceCodes:
         res = create_analysis_result("h", [mod])
         shown = [f.code for m in res.modules for f in m.flags]
         assert "META_NO_PRODUCER" in shown
+
+
+@pytest.mark.parametrize("code, severity, band", [
+    ("CONTENT_INCONSISTENT_REFERENCES", "high", "REVIEW"),
+    ("CONTENT_INVALID_NIR", "medium", "REVIEW"),
+    ("CONTENT_INVALID_NIR", "low", "GENUINE"),              # the number of a template
+    ("FONTS_HIGH_DIVERSITY", "medium", "GENUINE"),          # says nothing against the document
+])
+@pytest.mark.parametrize("document_type", ["invoice", "unknown"])
+def test_one_contradiction_is_enough_to_ask_for_a_check(code, severity, band, document_type):
+    module = ModuleResult(module="content", score=80, confidence=1.0, flags=[Flag(severity, code, "found")])
+    assert create_analysis_result("hash", [module], document_type=document_type).band == band
+
+
+def test_verified_document_is_not_capped_by_a_contradiction():
+    flags = [Flag("medium", "TWOD_DOC_SIGNATURE_VALID", "signed"), Flag("medium", "CONTENT_INVALID_NIR", "found")]
+    module = ModuleResult(module="twod_doc", score=100, confidence=1.0, flags=flags)
+    assert create_analysis_result("hash", [module], document_type="tax_document").band == "GENUINE"
