@@ -291,9 +291,23 @@ PAGE = "Facture FA-2026-7 du 15/10/2026\nTVA FR40303265045\nConseil 100,00\nTVA 
     ("FR40303265045 capital 15.00 EUR le 15/10/2026", None),        # about the company
     ("https://exemple.fr/FA-2026-7?total=1420.00", None),
     ("BCD\n002\n1\nSCT\n\nExemple\nFR76\nEUR1420.00\n\nFA-2026-7", None),      # check_payment_qr
+    ("FA-2026-7 1120.00", None),                                    # not 7 1120.00
+    ("FA-2026-7 420.00", "420.00"),
+    ("Facture FA-2026-7 total 1'120.00 EUR", None),                 # Swiss thousands
 ])
 def test_amount_of_the_invoice_code(data, amount):
     flags = check_qr_amounts([QRCodeInfo(data=data, page=0, rect=(0, 0, 9, 9), qr_type="QR")], PAGE)
     assert [f.details["amount"] for f in flags] == ([amount] if amount else [])
     if flags:
         assert amount in get_flag_sentence(flags[0], "en") and amount in get_flag_sentence(flags[0], "fr")
+
+
+@pytest.mark.parametrize("data, page", [
+    ("FA-2026-7 120.00", "Facture FA-2026-7\nTotal TTC : 120,00"),
+    ("20261042 120.00", "Facture 20261042 120,00"),
+    # Totals extracted by columns: the line after the label holds the net
+    ("Facture FA-2026-7 total 120.00", "FA-2026-7\nTotal HT\nTVA\nTotal TTC\n100,00\n20,00\n120,00"),
+    ("Facture FA-2026-7 1'949.75", "Facture FA-2026-7\nTotal TTC : 1'949.75"),
+])
+def test_honest_invoice_code_is_silent(data, page):
+    assert check_qr_amounts([QRCodeInfo(data=data, page=0, rect=(0, 0, 9, 9), qr_type="QR")], page) == []
