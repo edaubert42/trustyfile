@@ -263,7 +263,14 @@ def _only(rows: list[Row], kind: str) -> float | None:
 
 
 def _is_charge(row: Row) -> bool:
-    return bool(_CHARGE.search(row.text)) and not _NOTICE.search(row.text)
+    """A row that may explain a difference."""
+    return bool(_CHARGE.search(row.text)) and not _NOTICE.search(row.text) and not _is_nothing(row)
+
+
+def _is_nothing(row: Row) -> bool:
+    """A row that only gives 0,00, as "Frais de livraison : 0,00 EUR": it explains no difference."""
+    amounts = [_amount(money) for money in _ANY_MONEY.findall(row.text)]
+    return bool(amounts) and not any(amounts)
 
 
 def _same(a: float, b: float, slack: float = TOLERANCE) -> bool:
@@ -400,7 +407,7 @@ def check_rows(rows: list[str]) -> Flag | None:
         return None
     charged = any(row.kind in ("other", "number") and _is_charge(row) for row in read)
     if not (charged or vat is None or gross is None
-            or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates)
+            or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates) and not _is_nothing(row)
                    for row in _totals_block(read))):
         flag = _check_totals(read, net, vat, gross) or _check_rate(read, net, vat)
         if flag:

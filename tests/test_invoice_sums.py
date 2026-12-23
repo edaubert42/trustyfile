@@ -89,6 +89,13 @@ def test_totals_with_something_else_are_silent(change):
     assert _code(**change) is None
 
 
+@pytest.mark.parametrize("place", ["between", "after"])
+def test_charge_of_zero_explains_nothing(place):
+    row = ["Frais de port   0,00 EUR"]
+    assert _code(**{place: row}) is None
+    assert _code(**{place: row, "gross": "Total TTC :   4 200,00 EUR"}) == TOTALS
+
+
 BIG = {"net": "Total HT   3 000,00", "vat": "TVA 20 %   600,00", "gross": "Total TTC   3 600,00"}
 
 
