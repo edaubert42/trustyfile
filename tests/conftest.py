@@ -25,7 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from src.web import limited
+from src.api_keys import FreeUse
+from src.web import api, limited
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 REQUIRE_ENV = "TRUSTYFILE_REQUIRE_CORPUS"
@@ -96,3 +97,9 @@ def work_in_this_process(monkeypatch: pytest.MonkeyPatch) -> None:
         return pickle.loads(pickle.dumps(work(*args, **kwargs)))
 
     monkeypatch.setattr(limited, "run", run)
+
+
+@pytest.fixture(autouse=True)
+def free_plan_unused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test starts a new day: the count of the free plan is one object for the whole process."""
+    monkeypatch.setattr(api, "free_use", FreeUse())

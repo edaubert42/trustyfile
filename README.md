@@ -97,7 +97,7 @@ flowchart LR
 - **JSON report** — Download the analysis as a versioned JSON file (`src/report.py`), or print the results page as a PDF
 - **API** — `POST /api/v1/analyze` returns the same JSON report for a PDF (see [API](#api))
 - **MCP server** — analyse a PDF of your computer from Claude or another assistant (see [MCP server](#mcp-server))
-- **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch
+- **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch. The free plan (3 PDFs a day, `FREE_PER_DAY`) applies
 
 ## Quick Start
 
@@ -344,7 +344,7 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 
 | | |
 |---|---|
-| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 1 analysis a day per client address (`FREE_PER_DAY`), counted in memory only |
+| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 3 analyses a day per client address (`FREE_PER_DAY`), counted in memory only, together with the website's |
 | Quota | per key, per calendar month (UTC); only successful analyses count. Every answer carries `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset`; `429 QUOTA_EXCEEDED` once used up. `GET /api/v1/usage` shows it for free |
 | `lang` | `fr` (default) or `en` — language of the sentences and verdict |
 | `external` | `true` (default, as in the web app) verifies SIRET/VAT against INSEE/VIES; `false` analyses the file alone, offline |
@@ -360,7 +360,7 @@ sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
 
 `mcp_server/trustyfile-mcp.mjs` gives an assistant one tool, `analyze_pdf`: it
 reads a PDF saved on the person's computer, sends it to the API above and
-returns the same JSON report. Same limits: one PDF a day without a key, more
+returns the same JSON report. Same limits: 3 PDFs a day without a key, more
 with one. A file that is not a PDF is never sent. Given a folder, it sends
 nothing and lists the PDFs in it, newest first, so "check the last invoice I
 downloaded" works; several documents are analysed one after the other.
@@ -375,6 +375,10 @@ claude mcp add trustyfile --scope user -- node /path/to/trustyfile-mcp.mjs
 ```
 
 With an API key, add `--env TRUSTYFILE_API_KEY=tf_live_...` before the `--`.
+
+- **ChatGPT desktop, Codex, Gemini CLI, Mistral Vibe CLI**, and any MCP client that
+  runs a local (stdio) server: the same file, command `node /path/to/trustyfile-mcp.mjs`.
+  Their web and phone apps only take a server by URL, which this is not.
 
 It runs on the person's computer because Claude only sends files to remote MCP
 servers [listed in its directory](https://claude.com/docs/connectors/building/files).

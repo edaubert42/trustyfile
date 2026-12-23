@@ -1,5 +1,6 @@
 """The rental application guide, French and English."""
 
+from src.api_keys import FREE_PER_DAY
 from src.site.content import Guide, Section
 
 FR = Guide(
@@ -148,8 +149,8 @@ FR = Guide(
         Section(
             heading="Vérifier tout le dossier d'un coup",
             paragraphs=[
-                "trustyfile accepte jusqu'à dix fichiers à la fois : "
-                "déposez toutes les pièces PDF du dossier et chacune reçoit "
+                f"trustyfile accepte plusieurs fichiers à la fois, {FREE_PER_DAY} PDF gratuits "
+                "par jour : déposez les pièces du dossier et chacune reçoit "
                 "son analyse (retouches, révisions, logiciel d'origine, "
                 "code 2D-Doc, identifiants d'entreprise).",
             ],
@@ -316,8 +317,8 @@ EN = Guide(
         Section(
             heading="Check the whole file at once",
             paragraphs=[
-                "trustyfile takes up to ten files at a time: drop every PDF "
-                "in the application and each one gets its own analysis "
+                f"trustyfile takes several files at a time, {FREE_PER_DAY} free PDFs a day: drop "
+                "the PDFs of the application and each one gets its own analysis "
                 "(edits, revisions, originating software, 2D-Doc code, "
                 "company identifiers).",
             ],

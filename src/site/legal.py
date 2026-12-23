@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.api_keys import FREE_PER_DAY
 from src.site.content import Section
 
 CONTACT = '<a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a>'
@@ -132,8 +133,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "donnés à sa création, et le nombre d'analyses faites chaque "
                         "mois pour appliquer le quota. La clé elle-même n'est pas "
                         "conservée : seulement ses premiers caractères et une empreinte.",
-                        "Sans clé (depuis Claude, par exemple), une analyse par jour est "
-                        "gratuite. Pour la compter, votre adresse IP est gardée en "
+                        f"Sans clé, sur le site comme depuis Claude, {FREE_PER_DAY} analyses par jour sont "
+                        "gratuites. Pour les compter, votre adresse IP est gardée en "
                         "mémoire, jamais sur disque, et effacée à la première analyse "
                         "gratuite d'un autre jour.",
                     ],
@@ -263,8 +264,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "when it was created, and the number of analyses run each "
                         "month to apply the quota. The key itself is not stored: only "
                         "its first characters and a fingerprint.",
-                        "Without a key (from Claude, for example), one analysis a day is "
-                        "free. To count it, your IP address is kept in memory, never on "
+                        f"Without a key, on the website or from Claude, {FREE_PER_DAY} analyses a day are "
+                        "free. To count them, your IP address is kept in memory, never on "
                         "disk, and erased at the first free analysis of another day.",
                     ],
                 ),

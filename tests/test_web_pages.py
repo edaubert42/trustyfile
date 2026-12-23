@@ -22,7 +22,7 @@ import src.web.app as web_app
 import src.web.documents as documents
 from src.analyzer import TrustyFileAnalyzer
 from src.api_keys import DB_ENV as API_DB_ENV
-from src.api_keys import KeyStore
+from src.api_keys import FreeUse, KeyStore
 from src.intake import MAX_PAGES
 from src.web.store import TTLStore
 
@@ -563,6 +563,35 @@ def test_batch_keeps_ten_files_and_says_so(client, monkeypatch):
     assert "doc0.pdf" in page and "doc1.pdf" in page
     assert "doc2.pdf" not in page
     assert web_app.store.get(location.split("?")[0].split("/")[-1]).truncated is True
+
+
+def test_the_free_plan_stops_the_website_and_the_api_together(client, monkeypatch):
+    monkeypatch.setattr(web_app.json_api, "free_use", FreeUse(per_day=2))
+    pdf = DEMO_PDF.read_bytes()
+    # Neither a refused file nor the sample document counts.
+    assert _upload(client, ("notes.pdf", b"not a pdf")).status_code == 415
+    assert client.get("/demo").status_code == 200
+
+    assert _upload(client, ("a.pdf", pdf)).status_code == 303
+    from_the_api = client.post("/api/v1/analyze", files={"file": ("b.pdf", pdf)}, params={"external": "false"})
+    assert from_the_api.status_code == 200, from_the_api.text
+
+    refused = _upload(client, ("c.pdf", pdf))
+    assert refused.status_code == 429
+    assert "Limite gratuite atteinte" in refused.text and "mailto:contact@trustyfile.com" in refused.text
+
+
+def test_a_batch_over_the_free_limit_analyses_what_is_left(client, monkeypatch):
+    monkeypatch.setattr(web_app.json_api, "free_use", FreeUse(per_day=2))
+    one_page = _pdf_with_pages(1)
+    location = _upload(
+        client, ("a.pdf", one_page), ("notes.pdf", b"not a pdf"), ("b.pdf", one_page), ("c.pdf", one_page),
+    ).headers["location"]
+    problems = [f.item.problem for f in web_app.store.get(location.split("?")[0].split("/")[-1]).files]
+    assert problems == [None, "not_a_pdf", None, "free_limit"]
+    assert "vos PDF gratuits du jour sont utilisés" in client.get(location).text
+    report = client.get(location.split("?")[0] + "/report.json?lang=fr").text
+    assert "FREE_LIMIT" in report
 
 
 def test_batch_report_lists_every_row(client):

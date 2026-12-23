@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.api_keys import FREE_PER_DAY
+
 # Repository root — this file lives in src/site/, so two levels up.
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUTPUT_DIR = ROOT / "public" / "guides"
@@ -313,7 +315,7 @@ CHROME = {
             ),
             (
                 "trustyfile est-il gratuit ?",
-                "Oui, entièrement gratuit et sans inscription.",
+                f"Oui : {FREE_PER_DAY} PDF par jour, sans inscription.",
             ),
             (
                 "Quels formats et quelles limites ?",
@@ -494,7 +496,7 @@ CHROME = {
             ),
             (
                 "Is trustyfile free?",
-                "Yes, completely free, with no registration.",
+                f"Yes: {FREE_PER_DAY} PDFs a day, with no registration.",
             ),
             (
                 "Which formats and limits?",

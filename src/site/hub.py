@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass
 
+from src.api_keys import FREE_PER_DAY
 from src.site.chrome import PRICING_MODIFIED, PRICING_PATHS
 from src.site.content import AUDIENCES, CHROME, SITE
 from src.site.guides import GUIDES
@@ -229,13 +230,13 @@ def render_llms_txt() -> str:
         f"- [Documentation de l'API / API docs]({SITE}/api/docs): "
         "POST /api/v1/analyze — un PDF en entrée, le rapport d'analyse JSON en "
         "sortie (le même que le téléchargement de la page de résultats) ; "
-        "un PDF par jour sans clé, plus avec une clé d'API. "
+        f"{FREE_PER_DAY} PDF par jour sans clé, plus avec une clé d'API. "
         "One PDF in, the JSON analysis report out — same schema as the "
-        "results-page download; one PDF a day without a key, more with an API key.",
+        f"results-page download; {FREE_PER_DAY} PDFs a day without a key, more with an API key.",
         f"- [Serveur MCP / MCP server]({SITE}/api/docs): analyser un PDF de son "
         "ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, "
-        "sans clé pour un PDF par jour. Analyse a PDF saved on your computer from Claude "
-        "Desktop, Claude Code or another MCP client, without a key for one PDF a day.",
+        f"sans clé pour {FREE_PER_DAY} PDF par jour. Analyse a PDF saved on your computer from Claude "
+        f"Desktop, Claude Code or another MCP client, without a key for {FREE_PER_DAY} PDFs a day.",
         "",
     ]
     headings = {
