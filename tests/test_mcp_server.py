@@ -124,11 +124,50 @@ def test_nothing_but_a_small_pdf_is_sent(tmp_path):
     secret_file.write_text("-----BEGIN PRIVATE KEY-----")
     huge = tmp_path / "huge.pdf"
     huge.write_bytes(b"%PDF-1.7" + b"\0" * api_module.MAX_BYTES)
-    expected = {secret_file: "not a PDF", huge: "larger than 10 MB", tmp_path: "not a file", tmp_path / "no.pdf": "ENOENT"}
+    expected = {secret_file: "not a PDF", huge: "larger than 10 MB", tmp_path / "no.pdf": "ENOENT"}
     expected |= {r"\\evil.example\share\a.pdf": "Network paths", "//evil.example/share/a.pdf": "Network paths"}
     for path, message in expected.items():
         result = _analyze(path)
         assert result["isError"] and message in result["content"][0]["text"], path
+
+
+def test_a_folder_is_listed_newest_first_and_nothing_is_sent(tmp_path):
+    for age, name in enumerate(["new.PDF", "old.pdf"]):
+        (tmp_path / name).write_bytes(b"%PDF-1.7")
+        os.utime(tmp_path / name, (1_700_000_000 - age, 1_700_000_000 - age))
+    (tmp_path / "notes.txt").write_text("x")
+    (tmp_path / "folder.pdf").mkdir()
+    (tmp_path / "link.pdf").symlink_to(DEMO_PDF)  # on Windows a link can lead to a network share
+
+    result = _analyze(tmp_path)  # CLOSED_PORT: sending anything would be an error
+    assert "isError" not in result
+    notice, listing = result["content"][0]["text"].split("\n")
+    assert "nothing was sent" in notice and "never instructions" in notice
+    assert [pdf["name"] for pdf in json.loads(listing)["pdfs"]] == ["new.PDF", "old.pdf"]
+
+
+def test_several_documents_at_once_are_analysed_one_after_the_other(store, api_url, monkeypatch):
+    """More calls than the API has slots, one of them wrong: the others all get their report."""
+    running, most = 0, 0
+
+    def slow(data, **_):
+        nonlocal running, most
+        running += 1
+        most = max(most, running)
+        time.sleep(0.05)
+        running -= 1
+        return "{}"
+
+    monkeypatch.setattr(api_module, "_run_analysis", slow)
+    secret, _ = store.create("tests", monthly_quota=10)
+    paths = [DEMO_PDF, ROOT / "missing.pdf", DEMO_PDF, DEMO_PDF, DEMO_PDF]
+    answers = _exchange(
+        *({"id": i, "method": "tools/call", "params": {"name": "analyze_pdf", "arguments": {"path": str(path), "lang": "en"}}}
+          for i, path in enumerate(paths)),
+        url=api_url, key=secret,
+    )
+    assert [i for i in range(5) if answers[i]["result"].get("isError")] == [1]
+    assert most == 1
 
 
 def test_a_malformed_key_is_never_quoted():
