@@ -67,6 +67,11 @@ def test_amounts_keep_thousands_groups_and_skip_percentages():
     assert line_amounts("Impôt prélevé à la source  2 612,35  4,30 %  112,33") == [2612.35, 112.33]
 
 
+def test_amount_followed_by_a_comma():
+    assert line_amounts("base 2 612,35, taux 7,00 %   182,86") == [2612.35, 182.86]
+    assert line_amounts("coefficient 1,25,30") == []
+
+
 def test_amounts_with_narrow_no_break_space_thousands():
     assert line_amounts("Net payé 2 217,14") == [2217.14]
 
@@ -123,6 +128,25 @@ def test_edited_withholding_amount_is_flagged_on_the_rate_not_twice():
     # check stands down because the PAS amount itself is now unreliable.
     assert _codes(pas="Impôt sur le revenu prélevé à la source   2 612,35   7,00 %   82,86") == [
         "PAYSLIP_PAS_RATE_MISMATCH"]
+
+
+# The rate in a box of its own, next to another box, and the tax itself further down.
+RATE_APART = "Taux de prélèvement à la source : 7,00 %   Montant net social   2 410,00\n"
+TAX = "Prélèvement à la source : base 2 612,35, taux 7,00 %   "
+
+
+@pytest.mark.parametrize("tax, net_paid, codes", [
+    ("182,86", "2 217,14", []),
+    ("182,86", "2 817,14", ["PAYSLIP_NET_MISMATCH"]),
+    ("82,86", "2 217,14", ["PAYSLIP_PAS_RATE_MISMATCH"]),
+])
+def test_rate_printed_apart_does_not_hide_the_tax(tax, net_paid, codes):
+    assert _codes(pas=RATE_APART + TAX + tax, net_paid="Net payé   " + net_paid) == codes
+
+
+def test_two_rows_with_a_tax_amount_stay_unread():
+    rows = ["Net imposable 2 612,35", TAX + "182,86", "Impôt prélevé à la source   2 612,35   7,00 %   82,86"]
+    assert read_pas_line(rows) is None
 
 
 def test_payment_before_the_period_started_is_flagged():

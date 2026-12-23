@@ -121,8 +121,9 @@ _OTHER_PAYMENT_WORDS = ("cheque", "especes")
 # French-format money amount: "2 400,00", "2.400,00", "168,00", "-168,00".
 # Thousands groups need exactly three digits, so two amounts separated by
 # spaces ("2 612,35   112,33") are read as two values, not one.
+# A comma may follow: "base 2 612,35, taux 7,00 %".
 _AMOUNT_RE = re.compile(
-    r"(?<![\d.,])(-?)(\d{1,3}(?:[   .]\d{3})+|\d+),(\d{2})(?![\d,])"
+    r"(?<![\d.,])(-?)(\d{1,3}(?:[   .]\d{3})+|\d+),(\d{2})(?!,?\d)"
 )
 # A percentage ("7,00 %", "4.3%"). Removed from a line before reading amounts,
 # otherwise "7,00 %" would be read as 7.00 euros.
@@ -262,6 +263,22 @@ def _taxable_net(lines: list[str]) -> float | None:
     return _single_value(_remainders(lines, _TAXABLE_NET_LABELS, exclude=_YEAR_TO_DATE_WORDS))
 
 
+def _names_only_a_rate(remainder: str) -> bool:
+    """True for "Taux de prélèvement à la source : 7,00 %", printed apart from the tax itself.
+
+    What follows on the same row is another box, with its own label.
+
+    Example:
+        >>> _names_only_a_rate(" : 7,00 %   montant net social   2 199,74")
+        True
+        >>> _names_only_a_rate("   7,00 %   161,96")
+        False
+    """
+    other_label = next((word.start() for word in re.finditer(r"[a-z]+", remainder) if word[0] not in _FILLER_WORDS), None)
+    own_box = remainder[:other_label]
+    return not line_amounts(own_box) and bool(line_percents(own_box))
+
+
 def read_pas_line(lines: list[str]) -> dict | None:
     """Read the withholding-tax line: base, rate and amount.
 
@@ -283,7 +300,7 @@ def read_pas_line(lines: list[str]) -> dict | None:
         ...                "Impôt sur le revenu prélevé à la source 2 612,35 7,00 % 182,86"])
         {'base': 2612.35, 'rate': 7.0, 'amount': 182.86, 'consistent': True}
     """
-    pas_rows = _remainders(lines, _PAS_LABELS)
+    pas_rows = [row for row in _remainders(lines, _PAS_LABELS) if not _names_only_a_rate(row)]
     if len(pas_rows) != 1 or not _only_filler_words(pas_rows[0]):
         return None
     line = pas_rows[0]
