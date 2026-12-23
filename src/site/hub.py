@@ -232,6 +232,10 @@ def render_llms_txt() -> str:
         "clé d'API requise, quota mensuel. "
         "One PDF in, the JSON analysis report out — same schema as the "
         "results-page download; API key required, monthly quota.",
+        f"- [Serveur MCP / MCP server]({SITE}/api/docs): analyser un PDF de son "
+        "ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, "
+        "avec la même clé. Analyse a PDF saved on your computer from Claude "
+        "Desktop, Claude Code or another MCP client, with the same key.",
         "",
     ]
     headings = {

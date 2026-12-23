@@ -203,6 +203,9 @@ DOCS_THEME = (
     "    .tf-docs-intro h1 { margin: 0; font-size: 1.5rem; color: var(--text); letter-spacing: -0.02em; }\n"
     "    .tf-docs-intro p { margin: 0.5rem 0 0; font-size: 0.95rem; }\n"
     "    .tf-docs-intro a { color: var(--accent); }\n"
+    "    .tf-docs-intro h2 { margin: 1.5rem 0 0; font-size: 1.1rem; color: var(--text); }\n"
+    "    .tf-docs-intro li { margin-top: 0.4rem; font-size: 0.95rem; }\n"
+    "    .tf-docs-intro code { overflow-wrap: anywhere; color: var(--text); }\n"
     '    html[data-theme="dark"] .swagger-ui { filter: invert(88%) hue-rotate(180deg); }\n'
     "    </style>"
 )
@@ -213,6 +216,30 @@ DOCS_CONTACT = (
     f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.<br>'
     '<span lang="fr">Besoin d\'une clé API ? Elles sont délivrées sur demande pour le moment : '
     f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.</span></p>'
+)
+
+# The MCP server (mcp_server/). Caddy serves the two files.
+_MCP_COMMAND = (
+    "<code>claude mcp add trustyfile --scope user --env TRUSTYFILE_API_KEY=tf_live_... "
+    "-- node /{folder}/trustyfile-mcp.mjs</code>"
+)
+DOCS_MCP = (
+    "<h2>Use it from Claude (MCP)</h2>"
+    "<p>Ask &ldquo;check the invoice in ~/Downloads/invoice.pdf&rdquo; and read the report in the conversation. "
+    "The PDF has to be saved on your computer.</p>"
+    "<ul>"
+    '<li>Claude Desktop: download <a href="/trustyfile.mcpb">trustyfile.mcpb</a>, open it, enter your API key.</li>'
+    '<li>Claude Code: download <a href="/trustyfile-mcp.mjs">trustyfile-mcp.mjs</a> (needs Node 18 or later), then '
+    f"{_MCP_COMMAND.format(folder='path/to')}. Any other MCP client runs the same file with the same variable.</li>"
+    "</ul>"
+    '<div lang="fr"><h2>Depuis Claude (MCP)</h2>'
+    "<p>Demandez « vérifie la facture ~/Downloads/facture.pdf » et lisez le rapport dans la conversation. "
+    "Le PDF doit être enregistré sur votre ordinateur.</p>"
+    "<ul>"
+    '<li>Claude Desktop : téléchargez <a href="/trustyfile.mcpb">trustyfile.mcpb</a>, ouvrez-le, entrez votre clé API.</li>'
+    '<li>Claude Code : téléchargez <a href="/trustyfile-mcp.mjs">trustyfile-mcp.mjs</a> (il faut Node 18 ou plus récent), puis '
+    f"{_MCP_COMMAND.format(folder='chemin/vers')}. Tout autre client MCP lance le même fichier avec la même variable.</li>"
+    "</ul></div>"
 )
 
 
@@ -243,6 +270,7 @@ def api_docs() -> HTMLResponse:
         + '    <div class="tf-docs-intro">\n'
         "    <h1>trustyfile API - documentation</h1>\n"
         f"    {DOCS_CONTACT}\n"
+        f"    {DOCS_MCP}\n"
         "    </div>\n"
         '    <div id="swagger-ui">',
         1,

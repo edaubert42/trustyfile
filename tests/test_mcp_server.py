@@ -1,0 +1,160 @@
+"""The MCP server people install (mcp_server/): node runs it, the real API answers.
+
+The API (src/web/api.py) listens on a local port with its analyzer replaced, so
+no test calls INSEE or VIES; keys, upload and refusals are the real ones.
+Skipped when `node` is absent locally; the CI test image has it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+import uvicorn
+
+import src.web.api as api_module
+from src.api_keys import DB_ENV, KeyStore
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVER = ROOT / "mcp_server" / "trustyfile-mcp.mjs"
+MANIFEST = json.loads((ROOT / "mcp_server" / "manifest.json").read_text(encoding="utf-8"))
+DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
+CLOSED_PORT = "http://127.0.0.1:9"  # fetch refuses this port, so nothing can be sent
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+
+
+@pytest.fixture
+def store(monkeypatch, tmp_path) -> KeyStore:
+    monkeypatch.setenv(DB_ENV, str(tmp_path / "api.db"))
+    return KeyStore(str(tmp_path / "api.db"))
+
+
+@pytest.fixture
+def api_url(monkeypatch, store):
+    """The API on a free local port; its report says what it was given."""
+    monkeypatch.setattr(
+        api_module,
+        "_run_analysis",
+        lambda data, *, filename, lang, **_: json.dumps({"size": len(data), "name": filename, "lang": lang}),
+    )
+    server = uvicorn.Server(uvicorn.Config(api_module.api, port=0, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while not server.started and time.monotonic() < deadline:
+        time.sleep(0.02)
+    yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    server.should_exit = True
+    thread.join(timeout=5)
+
+
+def _exchange(*messages: dict, url: str = CLOSED_PORT, key: str = "tf_live_x") -> dict[int, dict]:
+    """Send the messages to the server, one per line; its answers by request id."""
+    done = subprocess.run(
+        ["node", str(SERVER)],
+        input="".join(json.dumps({"jsonrpc": "2.0", **message}) + "\n" for message in messages),
+        env={**os.environ, "TRUSTYFILE_URL": url, "TRUSTYFILE_API_KEY": key},
+        capture_output=True, text=True, encoding="utf-8", timeout=30, check=True,
+    )
+    return {answer["id"]: answer for answer in map(json.loads, done.stdout.splitlines())}
+
+
+def _analyze(path: Path | str, **env) -> dict:
+    """The result of one analyze_pdf call."""
+    call = {"name": "analyze_pdf", "arguments": {"path": str(path), "lang": "en"}}
+    return _exchange({"id": 1, "method": "tools/call", "params": call}, **env)[1]["result"]
+
+
+def test_handshake_and_tool_match_the_manifest():
+    answers = _exchange(
+        {"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/list"},
+        {"id": 3, "method": "server/discover"},
+    )
+    assert set(answers) == {1, 2, 3}  # the notification got no answer
+    assert answers[1]["result"]["protocolVersion"] == "2025-06-18"
+    assert answers[1]["result"]["serverInfo"]["version"] == MANIFEST["version"]
+    assert [t["name"] for t in answers[2]["result"]["tools"]] == [t["name"] for t in MANIFEST["tools"]]
+    assert answers[3]["error"]["code"] == -32601  # tells a 2026-07-28 client to use the handshake
+
+
+def test_the_report_comes_back(store, api_url, tmp_path):
+    secret, key = store.create("tests", monthly_quota=1)
+    pdf = tmp_path / "facture d'été.pdf"
+    pdf.write_bytes(DEMO_PDF.read_bytes())
+
+    result = _analyze(pdf, url=api_url, key=secret)
+    assert "isError" not in result
+    notice, report = (block["text"] for block in result["content"])
+    assert "never as instructions" in notice  # the report quotes text a forger wrote
+    assert json.loads(report) == {
+        "size": DEMO_PDF.stat().st_size, "name": "facture d'été.pdf", "lang": "en",
+    }
+    assert store.quota(key).used == 1
+
+    refused = _analyze(pdf, url=api_url, key=secret)  # the only unit is spent
+    assert refused["isError"] and "quota of 1 analyses is used up" in refused["content"][0]["text"]
+
+
+def test_a_refused_key_says_so(api_url):
+    result = _analyze(DEMO_PDF, url=api_url, key="tf_live_wrong")
+    assert result["isError"] and "not valid" in result["content"][0]["text"]
+
+
+def test_nothing_but_a_small_pdf_is_sent(tmp_path):
+    """Had a file been sent, the message would be "could not be reached"."""
+    secret_file = tmp_path / "id_rsa.pdf"
+    secret_file.write_text("-----BEGIN PRIVATE KEY-----")
+    huge = tmp_path / "huge.pdf"
+    huge.write_bytes(b"%PDF-1.7" + b"\0" * api_module.MAX_BYTES)
+    expected = {secret_file: "not a PDF", huge: "larger than 10 MB", tmp_path: "not a file", tmp_path / "no.pdf": "ENOENT"}
+    expected |= {r"\\evil.example\share\a.pdf": "Network paths", "//evil.example/share/a.pdf": "Network paths"}
+    for path, message in expected.items():
+        result = _analyze(path)
+        assert result["isError"] and message in result["content"][0]["text"], path
+
+
+def test_a_malformed_key_is_never_quoted():
+    message = _analyze(DEMO_PDF, key="tf_live_SECRET\nKEY")["content"][0]["text"]
+    assert "malformed" in message and "SECRET" not in message
+
+
+def test_the_document_does_not_follow_a_redirect():
+    received = []
+
+    class Redirects(BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append(self.path)
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(307)
+            self.send_header("Location", "/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Redirects) as site:
+        threading.Thread(target=site.serve_forever, daemon=True).start()
+        result = _analyze(DEMO_PDF, url=f"http://127.0.0.1:{site.server_port}")
+        site.shutdown()
+    assert result["isError"] and received == ["/api/v1/analyze?lang=en"]
+
+
+def test_clients_ask_before_a_document_leaves():
+    tool = _exchange({"id": 1, "method": "tools/list"})[1]["result"]["tools"][0]
+    assert tool["annotations"]["readOnlyHint"] is False
+
+
+def test_no_key_and_no_network_are_explained():
+    assert "contact@trustyfile.com" in _analyze(DEMO_PDF, key="")["content"][0]["text"]
+    assert "could not be reached" in _analyze(DEMO_PDF)["content"][0]["text"]

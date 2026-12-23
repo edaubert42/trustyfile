@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "trustyfile",
+  "display_name": "trustyfile",
+  "version": "1.0.0",
+  "description": "Check a PDF of your computer for signs of forgery.",
+  "long_description": "Ask Claude to check an invoice, a payslip or a bank statement saved on your computer. The PDF is sent to trustyfile.com, analysed, then deleted; Claude receives the report: a trust score and the signs of tampering found.\n\nAn API key is required: write to contact@trustyfile.com.",
+  "author": { "name": "trustyfile", "email": "contact@trustyfile.com", "url": "https://www.trustyfile.com" },
+  "documentation": "https://www.trustyfile.com/api/docs",
+  "privacy_policies": ["https://www.trustyfile.com/en/privacy"],
+  "icon": "logo.png",
+  "server": {
+    "type": "node",
+    "entry_point": "trustyfile-mcp.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/trustyfile-mcp.mjs"],
+      "env": { "TRUSTYFILE_API_KEY": "${user_config.api_key}" }
+    }
+  },
+  "tools": [{ "name": "analyze_pdf", "description": "Check a PDF for signs of tampering and return the trustyfile report." }],
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=18.0.0" } },
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "API key",
+      "description": "Your trustyfile key (tf_live_...). To get one, write to contact@trustyfile.com.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

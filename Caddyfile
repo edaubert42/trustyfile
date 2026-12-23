@@ -143,6 +143,18 @@ handle /llms.txt {
 	root * /app/public
 	file_server
 }
+# The MCP server, to download (/api/docs says how to install it): the bundle of
+# Claude Desktop, zipped by the Dockerfile, and the bare file for other clients.
+handle /trustyfile.mcpb {
+	root * /app/public
+	header Content-Disposition attachment
+	file_server
+}
+handle /trustyfile-mcp.mjs {
+	root * /app/mcp_server
+	header Content-Disposition attachment
+	file_server
+}
 # IndexNow ownership key (scripts/indexnow.py): Bing and the other IndexNow
 # engines fetch this file to check that a "these pages changed" ping really
 # comes from the site. Public by design; the name must match the script's KEY.
