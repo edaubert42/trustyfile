@@ -8,7 +8,8 @@ and a contact address, the identity being known to the host.
 Every statement about data must stay true to the code: documents in memory
 only (src/web/store.py), what may leave the server (src/modules/external.py,
 src/web/virustotal.py, the disclaimer_api string), the feedback columns
-(src/feedback.py), the API-key columns (src/api_keys.py).
+(src/feedback.py), the API-key columns (src/api_keys.py), the accounts and
+their delays (src/accounts.py), the limits on the links sent (src/web/account.py).
 """
 
 from __future__ import annotations
@@ -127,6 +128,24 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                     ],
                 ),
                 Section(
+                    heading="Votre compte",
+                    paragraphs=[
+                        "Si vous créez un compte, nous gardons votre adresse e-mail, la "
+                        "date de création et celle de votre dernière visite, jusqu'à ce "
+                        "que vous supprimiez le compte dans « Mon compte », ou après "
+                        "2 ans sans visite. Pas de mot de passe : vous recevez un lien, "
+                        "valable 15 minutes.",
+                        "L'e-mail est envoyé par Brevo, société française, qui reçoit "
+                        "votre adresse et peut noter l'ouverture de l'e-mail et le clic "
+                        "sur le lien. Pour limiter les envois, votre adresse IP est "
+                        "gardée en mémoire, jamais sur disque.",
+                        "Une fois connecté, un cookie nommé <code>__Host-session</code> "
+                        "garde votre session ouverte 30 jours au plus. Il ne sert qu'à "
+                        "cela : il ne demande donc pas de consentement. Nous ne gardons "
+                        "qu'une empreinte du lien et du cookie.",
+                    ],
+                ),
+                Section(
                     heading="Clés API",
                     paragraphs=[
                         "Pour une clé API, nous gardons le nom et l'adresse e-mail "
@@ -160,7 +179,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                 Section(
                     heading="Base légale et vos droits",
                     paragraphs=[
-                        "L'analyse est faite parce que vous la demandez ; les avis et "
+                        "L'analyse est faite, et le compte tenu, parce que vous le demandez ; les avis et "
                         "la mesure d'audience reposent sur l'intérêt légitime à "
                         "améliorer le service.",
                         "Vous pouvez demander l'accès à vos données, leur "
@@ -258,6 +277,23 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                     ],
                 ),
                 Section(
+                    heading="Your account",
+                    paragraphs=[
+                        "If you create an account, we keep your e-mail address, the date "
+                        "it was created and the date of your last visit, until you delete "
+                        "the account in “My account”, or after 2 years without a visit. No "
+                        "password: you receive a link, valid for 15 minutes.",
+                        "The e-mail is sent by Brevo, a French company, which receives "
+                        "your address and may record that the e-mail was opened and the "
+                        "link clicked. To limit the e-mails sent, your IP address is kept "
+                        "in memory, never on disk.",
+                        "Once you are signed in, a cookie named "
+                        "<code>__Host-session</code> keeps your session open for 30 days "
+                        "at most. It serves nothing else, so no consent is asked. We keep "
+                        "only a fingerprint of the link and of the cookie.",
+                    ],
+                ),
+                Section(
                     heading="API keys",
                     paragraphs=[
                         "For an API key, we keep the name and email address given "
@@ -288,7 +324,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                 Section(
                     heading="Legal basis and your rights",
                     paragraphs=[
-                        "The analysis is run because you ask for it; feedback and "
+                        "The analysis is run, and the account kept, because you ask for it; feedback and "
                         "analytics rest on the legitimate interest in improving the "
                         "service.",
                         "You may ask to access, correct or erase your data, or object "

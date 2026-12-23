@@ -10,7 +10,7 @@
      2. Layout: page padding, stacks and columns, sized like Streamlit's.
      3. Widgets: buttons, dropdown, the loading splash, the batch page exports.
    A page with its own look has its own stylesheet, linked from that page
-   only: landing.css, pricing.css, results.css. A class is styled in one
+   only: landing.css, pricing.css, account.css, results.css. A class is styled in one
    stylesheet, never two (tests/test_css_ownership.py).
    The HTML blocks themselves (gauge, findings, panels) come from
    src/web/views and carry their own inline styles. */

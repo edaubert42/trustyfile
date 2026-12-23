@@ -161,8 +161,9 @@ uvicorn src.web.app:app --port 8000
 
 Open http://localhost:8000 in your browser. The site is one FastAPI
 application that renders its pages on the server (Jinja templates) and also
-serves the API. Two optional keys are read from the environment:
-`IBAN_API_KEY` (IBAN verification) and `VIRUSTOTAL_API_KEY` (file-hash lookup).
+serves the API. Three optional keys are read from the environment:
+`IBAN_API_KEY` (IBAN verification), `VIRUSTOTAL_API_KEY` (file-hash lookup) and
+`BREVO_API_KEY` (sign-in e-mails, see [Accounts](#accounts)).
 
 ## Scoring: the evidence ledger
 
@@ -238,6 +239,9 @@ trustyfile/
 ├── src/
 │   ├── web/                  # The website
 │   │   ├── app.py            # Pages: upload, results, batch, pricing (FastAPI)
+│   │   ├── account.py        # Accounts: sign-in link, "My account", sign out, delete
+│   │   ├── mail.py           # The sign-in e-mail (Brevo)
+│   │   ├── rendering.py      # Language, <head> and template of a page (app.py, account.py)
 │   │   ├── api.py            # JSON API (/api/v1/*), mounted in the app
 │   │   ├── limited.py        # Runs each analysis in a child process: 60 s and 1.5 GB at most
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
@@ -253,6 +257,8 @@ trustyfile/
 │   ├── before_after.py       # Earlier version still in the file (before/after bar)
 │   ├── render_safety.py      # Render caps against hostile page geometry
 │   ├── feedback.py           # Thumbs up/down storage + owner CSV export
+│   ├── api_keys.py, accounts.py  # API keys and quotas; accounts, sign-in links, sessions
+│   ├── database.py           # The write transaction these two share (one SQLite file)
 │   ├── evidence.py           # Evidence ledger — the scoring engine (log-odds)
 │   ├── scoring.py            # Builds the ledger from module flags
 │   ├── summary.py            # Rich EN/FR summary generation
@@ -410,10 +416,14 @@ curl -u admin:$TOKEN -X DELETE https://www.trustyfile.com/api/v1/admin/keys/1
 
 </details>
 
-<details>
-<summary><b>Sign-in by e-mail (owner)</b></summary>
+## Accounts
 
-Needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same
+A free account needs no password: type an e-mail address, receive a link that
+works once for 15 minutes, press the button of the page it opens (`/compte`,
+`/en/account`). The database holds the address and two dates, and only the
+SHA-256 of the links and the sessions.
+
+Sign-in needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same
 file) and `BREVO_API_KEY`, the key of the service that sends the link. Without
 one of them, sign-in is hidden and the rest of the site works as usual.
 
@@ -428,8 +438,6 @@ In the [Brevo](https://www.brevo.com) account:
 
 When an e-mail does not leave, the log says why: `Sign-in e-mail refused by
 Brevo: HTTP 401, code unauthorized` (never the address).
-
-</details>
 
 ## Next
 

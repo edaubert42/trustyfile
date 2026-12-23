@@ -189,7 +189,7 @@ def head(*, lang: str, **kwargs) -> str:
 def nav(lang: str, other_url: str) -> str:
     """The site's header (logo, menu, theme, FR · EN), then the page column opens."""
     other = "en" if lang == "fr" else "fr"
-    return header_html(lang, lang_urls={lang: "", other: other_url}) + '    <main class="guide">\n'
+    return header_html(lang, lang_urls={lang: "", other: other_url}, account=True) + '    <main class="guide">\n'
 
 
 def footer(lang: str) -> str:

@@ -1,6 +1,8 @@
 /* trustyfile — the pricing page (/tarifs, /en/pricing), as drawn on the
    canvas boards Tarifs (1440 px) and TarifsPhone (390 px), and the page of
-   the daily limit (views/limit.py). Linked only by these two; the design tokens (--card, --line, ...) come from app.css. */
+   the daily limit (views/limit.py). The account pages use its cards and buttons
+   too, with account.css. The design tokens (--card, --line, ...) come from
+   chrome.css. */
 
 .tf-pricing {
     width: 100%;

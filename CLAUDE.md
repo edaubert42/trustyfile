@@ -85,7 +85,8 @@ trustyfile/
 │                             # System deps (tesseract-ocr-fra, libdmtx0t64) and
 │                             # Caddy 2.11.9 live here, nowhere else
 ├── .dockerignore             # Keeps samples/ (real documents) out of every image
-├── start.sh                  # uvicorn (src.web.app:app) + Caddy (/usr/local/bin/caddy)
+├── start.sh                  # uvicorn (src.web.app:app) + Caddy (/usr/local/bin/caddy);
+│                             # sign-in off: takes "My account" out of the generated pages
 ├── Caddyfile                 # Static files served directly, the rest -> :8000;
 │                             # every visitor gets the same bytes, crawler or not
 ├── .github/workflows/        # CI: builds the Dockerfile, pytest inside the image
@@ -125,6 +126,9 @@ trustyfile/
 │   │                         # (TRUSTYFILE_API_DB; unset = a call with a key gets 503);
 │   │                         # FreeUse: 3 analyses a day per address without a key,
 │   │                         # website and API together, in memory
+│   ├── accounts.py           # Accounts, sign-in links, sessions (SHA-256 only), in the same
+│   │                         # SQLite file; sign_in_enabled: needs BREVO_API_KEY too
+│   ├── database.py           # The write transaction the two above share
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Flag, ModuleResult, AnalysisResult
 │   ├── render_safety.py      # safe_zoom + page caps — every raster module
@@ -135,6 +139,11 @@ trustyfile/
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
 │   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
 │   │   │                     # 2D-Doc phone photo upload; mounts the JSON API
+│   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it, press
+│   │   │                     # its button, sign out, delete); current_account(request)
+│   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
+│   │   ├── rendering.py      # Language, <head>, template and error card of a page,
+│   │   │                     # shared by app.py and account.py
 │   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota, or free plan),
 │   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
@@ -147,8 +156,8 @@ trustyfile/
 │   │   │                     # capped in count and bytes, nothing on disk)
 │   │   ├── templates/        # Jinja: base, landing, results, batch, message, pricing
 │   │   ├── static/           # chrome.css/.js (shared header, footer, themes) and app.css
-│   │   │                     # on every page; landing.css, pricing.css (and the daily limit),
-│   │   │                     # results.css on one page each (a class is styled in one file only,
+│   │   │                     # on every page; landing.css, pricing.css (and the daily limit, the
+│   │   │                     # accounts), account.css, results.css on their own pages (a class is styled in one file only,
 │   │   │                     # tests/test_css_ownership.py); app.js, fonts/ (/assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
@@ -156,7 +165,7 @@ trustyfile/
 │   │                         # free of any web framework: batch,
 │   │                         # verdict, findings, properties, details,
 │   │                         # actions, errors, links, common, twod_doc,
-│   │                         # history, pricing, limit (free PDFs of the day used)
+│   │                         # history, pricing, limit (free PDFs of the day used), account
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN)
 │   │   ├── content.py        # Constants, data classes, per-language CHROME
@@ -453,7 +462,7 @@ pip install -r requirements-dev.txt
 docker build -t trustyfile . && docker run --rm -p 8080:8080 trustyfile
 
 # Run the site (pages + API). Optional keys are read from the environment:
-# IBAN_API_KEY, VIRUSTOTAL_API_KEY
+# IBAN_API_KEY, VIRUSTOTAL_API_KEY, BREVO_API_KEY (sign-in, with TRUSTYFILE_API_DB)
 uvicorn src.web.app:app --port 8000
 
 # Run tests (-n auto: one process per CPU, as in CI; drop it to debug one test)
@@ -553,6 +562,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       on the app, guides and API page; landing "piste B", results RV12/RV13
 - [x] Pricing page `/tarifs`, `/en/pricing` — paid plans shown, no billing yet; the free 3 PDFs
       a day are enforced on the website and the API (`FREE_PER_DAY`)
+- [x] Accounts: sign in with a link sent by e-mail, "My account", delete
+      (`src/accounts.py`, `src/web/account.py`). The limit per account, its API
+      key and the history of results come next.
 
 ### Known gaps
 - The zero-FP corpus gates parametrize over `samples/`, which is gitignored.

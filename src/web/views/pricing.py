@@ -2,7 +2,7 @@
 
 The grid was decided on 2026-12-09 and revised on 2026-12-10: the pack is
 shown with VAT (individuals buy it), the subscriptions without (businesses).
-Nothing is sold yet: no billing, no accounts. The free plan gives a few
+Nothing is sold yet: no billing. The free plan gives a few
 PDFs a day for the launch (FREE_PER_DAY in src/api_keys.py, enforced per
 internet address). The page shows the prices and sends anyone who needs more
 (or an API key) to the contact address. Like the guides (src/site/guides),

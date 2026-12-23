@@ -25,29 +25,26 @@ Run locally:
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import re
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
+from src.web import account, limited
 from src.web import api as json_api
-from src.web import limited
 from src.api_keys import FREE_PER_DAY, next_free_day
 from src.batch import FREE_LIMIT, TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
-from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, parse_accept_language, translator
+from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, translator
 from src.intake import MAX_BYTES, NOT_A_PDF, TOO_MANY_PAGES, looks_like_photo
 from src.preview import first_flagged_page
 from src.report import (
@@ -74,9 +71,19 @@ from src.web.documents import (
     summary_for,
     to_document,
 )
+from src.web.rendering import (
+    STYLE_TAGS,
+    app_head,
+    error_page,
+    not_found_page,
+    render_page,
+    resolve_lang,
+    stylesheet_tag,
+    url_with,
+)
 from src.web.store import TTLStore
 from src.web.viewmodel import module_checks
-from src.web.views import actions, details, errors, findings, limit, pricing, properties, verdict
+from src.web.views import actions, details, findings, limit, pricing, properties, verdict
 from src.web.views import batch as batch_views
 from src.web.views.links import GUIDES, TOOLS
 
@@ -122,129 +129,22 @@ async def _lifespan(_: FastAPI):
 app = FastAPI(title="trustyfile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 store = TTLStore()
 
-_templates = Environment(
-    loader=FileSystemLoader(WEB_DIR / "templates"),
-    # Templates escape by default; only the HTML built by src/web/views
-    # (which escapes its own inputs) is passed through as Markup.
-    autoescape=select_autoescape(["html"]),
-)
-
-
-def _asset_version() -> str:
-    """Short hash of the stylesheet and script, appended to their URLs so a
-    deploy is picked up at once while browsers cache the files for long."""
-    digest = hashlib.sha256()
-    static = WEB_DIR / "static"
-    for path in [*sorted(static.glob("*.css")), static / "app.js"]:
-        digest.update(path.read_bytes())
-    return digest.hexdigest()[:10]
-
-
-ASSET_VERSION = _asset_version()
-# The font preload, chrome.css and chrome.js come from base.html (src/site/chrome.py).
-STYLE_TAGS = f'    <link rel="stylesheet" href="/assets/app.css?v={ASSET_VERSION}">'
-
-
-# --- Language and URLs --------------------------------------------------------
-
-
-def resolve_lang(request: Request, path_lang: str | None = None) -> str:
-    """
-    Language of a request.
-
-    Order: `?lang=` in the URL (the footer toggle, always wins), then the
-    language the path stands for (`/en`), then the browser's Accept-Language
-    header, then French.
-    """
-    asked = request.query_params.get("lang")
-    if asked in SUPPORTED_LANGS:
-        return asked
-    if path_lang:
-        return path_lang
-    return parse_accept_language(request.headers.get("accept-language", "")) or DEFAULT_LANG
-
-
-def _url(path: str, **params: str | int | None) -> str:
-    """`path` with a query string, skipping parameters that are None."""
-    kept = {key: value for key, value in params.items() if value is not None}
-    return f"{path}?{urlencode(kept)}" if kept else path
-
 
 # --- Rendering ----------------------------------------------------------------
 
 
-def _stylesheet(name: str) -> str:
-    """<link> to a page's own stylesheet, after app.css."""
-    return f'\n    <link rel="stylesheet" href="/assets/{name}?v={ASSET_VERSION}">'
-
-
-def _app_head(lang: str, description: str | None = None, stylesheet: str | None = None) -> Markup:
-    """<head> of a page that is about one visitor's document: not indexed.
-
-    `description` adds a meta description, for the one such page a crawler
-    reaches through a link (the demo): Bing reports any crawled page without one.
-    `stylesheet` links the page's own stylesheet (results.css).
-    """
-    t = translator(lang)
-    description_tag = (
-        f'    <meta name="description" content="{Markup.escape(description)}">\n'
-        if description
-        else ""
-    )
-    return Markup(
-        '    <meta charset="UTF-8">\n'
-        '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
-        f"    <title>{Markup.escape(t('page_title'))}</title>\n"
-        f"{description_tag}"
-        '    <meta name="robots" content="noindex, nofollow">\n'
-        '    <meta name="theme-color" content="#07090d">\n'
-        '    <link rel="icon" href="/favicon.ico" type="image/x-icon">\n'
-        '    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">\n'
-        '    <link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
-        f"{STYLE_TAGS}{_stylesheet(stylesheet) if stylesheet else ''}\n"
-    )
-
-
 def _landing_head(lang: str) -> Markup:
     """<head> of the landing page: the same metadata the crawler copy declares."""
-    style = STYLE_TAGS + _stylesheet("landing.css")
+    style = STYLE_TAGS + stylesheet_tag("landing.css")
     return Markup(head_inner(**landing_head_args(lang), style=style))
-
-
-def _page(template: str, lang: str, *, status: int = 200, head: Markup | None = None, **context) -> HTMLResponse:
-    """Render a template with what every page needs (language, header, footer)."""
-    html = _templates.get_template(template).render(
-        lang=lang,
-        other_lang="en" if lang == "fr" else "fr",
-        t=translator(lang),
-        head=head if head is not None else _app_head(lang),
-        asset_version=ASSET_VERSION,
-        chrome_head=chrome.HEAD_TAGS,
-        theme_script=chrome.THEME_SCRIPT,
-        site_header=chrome.header_html,
-        site_footer=chrome.footer_html,
-        **context,
-    )
-    response = HTMLResponse(html, status_code=status)
-    # Without ?lang= the language comes from Accept-Language: a cache must not
-    # hand one visitor's language to the next.
-    response.headers.add_vary_header("Accept-Language")
-    return response
-
-
-def _error_page(lang: str, title_key: str, message: str, status: int) -> HTMLResponse:
-    """The "Oops..." card, as a whole page."""
-    t = translator(lang)
-    body = errors.error_card_html(t(title_key), message, lang)
-    return _page("message.html", lang, status=status, body=Markup(body))
 
 
 def _limit_page(lang: str, names: list[str]) -> HTMLResponse:
     """The free PDFs of the day are used: none of the files `names` was analysed."""
     wait = next_free_day() - datetime.now(timezone.utc)
     body = limit.limit_html(names, FREE_PER_DAY, wait, lang)
-    return _page("pricing.html", lang, status=429, head=_app_head(lang, stylesheet="pricing.css"),
-                 themable=True, lang_urls={"fr": "/", "en": "/en"}, body=Markup(body))
+    return render_page("pricing.html", lang, status=429, head=app_head(lang, stylesheets=("pricing.css",)),
+                       themable=True, lang_urls={"fr": "/", "en": "/en"}, body=Markup(body))
 
 
 # --- Static files -------------------------------------------------------------
@@ -271,7 +171,7 @@ LANDING_PATHS = {"fr": "/?lang=fr", "en": "/en"}
 
 def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
     lang = resolve_lang(request, path_lang)
-    return _page(
+    return render_page(
         "landing.html",
         lang,
         head=_landing_head(lang),
@@ -313,10 +213,10 @@ def _pricing(lang: str) -> HTMLResponse:
     head = head_inner(
         lang=lang, title=title, description=description, canonical=urls[lang],
         alternates={**urls, "x-default": urls["fr"]}, json_ld=[], og_type="website",
-        style=STYLE_TAGS + _stylesheet("pricing.css"),
+        style=STYLE_TAGS + stylesheet_tag("pricing.css"),
     )
-    return _page("pricing.html", lang, head=Markup(head), themable=True,
-                 lang_urls=PRICING_PATHS, body=Markup(pricing.pricing_html(lang)))
+    return render_page("pricing.html", lang, head=Markup(head), themable=True,
+                       lang_urls=PRICING_PATHS, body=Markup(pricing.pricing_html(lang)))
 
 
 @app.api_route("/tarifs", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -504,7 +404,7 @@ async def analyse(request: Request) -> Response:
     files, truncated, form_lang, document_type = await _read_uploads(request)
     lang = form_lang if form_lang in SUPPORTED_LANGS else resolve_lang(request)
     if not files:
-        return RedirectResponse(_url("/", lang=lang), status_code=303)
+        return RedirectResponse(url_with("/", lang=lang), status_code=303)
 
     started = time.monotonic()
     client = json_api.client_key(request)
@@ -517,18 +417,18 @@ async def analyse(request: Request) -> Response:
                 return _limit_page(lang, [name])
             if kind == "error":
                 title_key, message, status = payload
-                return _error_page(lang, title_key, message, status)
-            target = _url(f"/r/{payload}", lang=lang)
+                return error_page(lang, title_key, message, status)
+            target = url_with(f"/r/{payload}", lang=lang)
         else:
             token = await run_in_threadpool(
                 _with_slot, _analyse_batch, client, files, truncated, lang, document_type)
             if token is None:
                 return _limit_page(lang, [name for name, _, _ in files])
-            target = _url(f"/b/{token}", lang=lang)
+            target = url_with(f"/b/{token}", lang=lang)
     except Exception:
         logger.exception("upload handling failed (%d file(s))", len(files))
         t = translator(lang)
-        return _error_page(lang, "render_error_title", t("render_error_message"), 500)
+        return error_page(lang, "render_error_title", t("render_error_message"), 500)
     logger.info("Upload handled: %d file(s) in %.1fs", len(files), time.monotonic() - started)
     # 303: the browser follows with a GET, so reloading the results page
     # does not send the document again.
@@ -570,7 +470,7 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
                              result.analysis_time_ms, document.analysed_at, lang, demo=document.demo)
     blocks = {
         "print_header": verdict.print_header_html(document.name, result.file_hash, document.analysed_at, lang),
-        "top_row": actions.top_row_html(document.name, meta, _url(f"/r/{token}/report.json", lang=lang),
+        "top_row": actions.top_row_html(document.name, meta, url_with(f"/r/{token}/report.json", lang=lang),
                                         lang, demo=document.demo),
         "score_card": verdict.score_card_html(result, summary, lang),
         "reasons": findings.reasons_html(result, view, lang),
@@ -605,18 +505,18 @@ def _results_page(request: Request, token: str, document: StoredDocument, lang: 
         # traceback. Full trace in the server log.
         logger.exception("results rendering failed")
         t = translator(lang)
-        return _error_page(lang, "render_error_title", t("render_error_message"), 500)
+        return error_page(lang, "render_error_title", t("render_error_message"), 500)
 
     page_count = document.view.page_count
     # Default page: the first one carrying a highlighted finding.
     page_number = min(first_flagged_page(document.result) + 1, page_count)
     came_from = request.query_params.get("from", "")
-    batch_url = _url(f"/b/{came_from}", lang=lang) if _TOKEN_RE.match(came_from) else None
+    batch_url = url_with(f"/b/{came_from}", lang=lang) if _TOKEN_RE.match(came_from) else None
     description = translator(lang)("demo_meta_description") if document.demo else None
-    return _page(
+    return render_page(
         "results.html",
         lang,
-        head=_app_head(lang, description, stylesheet="results.css"),
+        head=app_head(lang, description, stylesheets=("results.css",)),
         token=token,
         demo=document.demo,
         batch_url=batch_url,
@@ -639,7 +539,7 @@ async def demo_page(request: Request) -> Response:
     lang = resolve_lang(request)
     document = await run_in_threadpool(_demo_document, lang)
     if document is None:
-        return RedirectResponse(_url("/", lang=lang), status_code=303)
+        return RedirectResponse(url_with("/", lang=lang), status_code=303)
     return await run_in_threadpool(_results_page, request, DEMO_TOKEN, document, lang)
 
 
@@ -650,11 +550,11 @@ def results_page(request: Request, token: str) -> Response:
     entry = store.get(token)
     if isinstance(entry, StoredPhoto):
         body = photo_result_html(entry.result, entry.level, entry.message_key, lang)
-        return _page("message.html", lang, body=Markup(body))
+        return render_page("message.html", lang, body=Markup(body))
     if isinstance(entry, StoredDocument):
         return _results_page(request, token, entry, lang)
     # Unknown or expired: back to the upload page, as a lost session was.
-    return RedirectResponse(_url("/", lang=lang), status_code=303)
+    return RedirectResponse(url_with("/", lang=lang), status_code=303)
 
 
 def _stored_document(token: str) -> StoredDocument | None:
@@ -809,7 +709,7 @@ def batch_page(request: Request, token: str) -> Response:
     lang = resolve_lang(request)
     batch = _stored_batch(token)
     if batch is None:
-        return RedirectResponse(_url("/", lang=lang), status_code=303)
+        return RedirectResponse(url_with("/", lang=lang), status_code=303)
     rows = []
     for index, item in enumerate(_items_in(batch, lang)):
         band, score, finding = batch_views.row_cells_html(item, lang)
@@ -818,10 +718,10 @@ def batch_page(request: Request, token: str) -> Response:
             "band": Markup(band),
             "score": Markup(score),
             "finding": Markup(finding),
-            "open_url": _url(f"/b/{token}/open/{index}", lang=lang) if item.ok else None,
+            "open_url": url_with(f"/b/{token}/open/{index}", lang=lang) if item.ok else None,
         })
     total = sum(batch_views.COLUMN_WIDTHS)
-    return _page(
+    return render_page(
         "batch.html",
         lang,
         title=Markup(batch_views.title_html(len(rows), lang)),
@@ -830,7 +730,7 @@ def batch_page(request: Request, token: str) -> Response:
         # Column widths as percentages, the way Streamlit laid them out.
         widths=[f"{100 * weight / total:.4f}%" for weight in batch_views.COLUMN_WIDTHS],
         rows=rows,
-        report_url=_url(f"/b/{token}/report.json", lang=lang),
+        report_url=url_with(f"/b/{token}/report.json", lang=lang),
     )
 
 
@@ -840,9 +740,9 @@ def batch_open(request: Request, token: str, index: int) -> Response:
     lang = resolve_lang(request)
     batch = _stored_batch(token)
     if batch is None:
-        return RedirectResponse(_url("/", lang=lang), status_code=303)
+        return RedirectResponse(url_with("/", lang=lang), status_code=303)
     if not 0 <= index < len(batch.files) or not batch.files[index].item.ok:
-        return RedirectResponse(_url(f"/b/{token}", lang=lang), status_code=303)
+        return RedirectResponse(url_with(f"/b/{token}", lang=lang), status_code=303)
     file = batch.files[index]
     if file.document_token is None or store.get(file.document_token) is None:
         # Built on first opening: the view model reads the PDF once more
@@ -850,10 +750,10 @@ def batch_open(request: Request, token: str, index: int) -> Response:
         try:
             document = to_document(file.name, file.data, file.item, file.summary_lang)
         except limited.Stopped:
-            return _error_page(lang, *_too_complex(lang))
+            return error_page(lang, *_too_complex(lang))
         # size=0: the bytes are already counted with the batch entry.
         file.document_token = store.put(document, size=0)
-    return RedirectResponse(_url(f"/r/{file.document_token}", lang=lang, **{"from": token}), status_code=303)
+    return RedirectResponse(url_with(f"/r/{file.document_token}", lang=lang, **{"from": token}), status_code=303)
 
 
 @app.get("/b/{token}/report.json")
@@ -874,8 +774,10 @@ def batch_report(request: Request, token: str) -> Response:
     )
 
 
-# --- Assets and API -----------------------------------------------------------
+# --- Accounts, assets and API -------------------------------------------------
 
+# Before the mounts: the last one answers every address left.
+app.include_router(account.router)
 app.mount("/assets", StaticFiles(directory=WEB_DIR / "static"), name="assets")
 
 
@@ -890,11 +792,7 @@ async def _api_or_not_found(scope, receive, send) -> None:
     if scope["type"] != "http" or scope["path"].startswith("/api/"):
         await json_api.api(scope, receive, send)
         return
-    request = Request(scope, receive)
-    lang = resolve_lang(request)
-    t = translator(lang)
-    response = _error_page(lang, "not_found_title", t("not_found_message"), 404)
-    await response(scope, receive, send)
+    await not_found_page(Request(scope, receive))(scope, receive, send)
 
 
 app.mount("/", _api_or_not_found)

@@ -1,0 +1,89 @@
+/* trustyfile — the account pages (/compte, /en/account): sign in, the mailbox,
+   the link, "My account" (views/account.py). Loaded after pricing.css, whose
+   cards and buttons (tf-pr-*) they use. */
+
+.tf-account { max-width: 480px; }
+.tf-account h1 { font-size: 36px; line-height: 1.15; text-wrap: balance; }
+.tf-account strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.tf-account button { border: 0; font-family: inherit; cursor: pointer; }
+.tf-ac-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.tf-ac-card { margin-top: 32px; padding: 24px; }
+.tf-ac-card + .tf-ac-card { margin-top: 16px; }
+.tf-ac-card h2 { margin: 0 !important; font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.tf-ac-main { height: 44px; }
+.tf-account .tf-ac-help { margin-top: 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.tf-ac-help a { color: var(--accent); }
+
+.tf-ac-label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+/* 16px: under it, an iPhone zooms the page in when the field takes the focus. */
+.tf-ac-input {
+    width: 100%;
+    height: 44px;
+    margin-bottom: 12px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--sunk);
+    color: var(--text);
+    font-size: 16px;
+}
+.tf-ac-input::placeholder { color: var(--muted); }
+.tf-ac-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tf-ac-input[aria-invalid] { border-color: var(--sus); }
+.tf-account .tf-ac-error { margin-bottom: 12px; color: var(--sus); font-size: 14px; line-height: 1.6; }
+
+.tf-ac-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tf-ac-row form { flex: none; }
+.tf-ac-who { min-width: 0; }
+.tf-account .tf-ac-email { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.tf-account .tf-ac-since { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.tf-account .tf-ac-out { border: 1px solid var(--line); }
+
+/* Deleting takes two presses: the first one unfolds the second. */
+.tf-ac-delete summary {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    margin-top: 16px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--sus);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+}
+.tf-ac-delete summary::-webkit-details-marker { display: none; }
+.tf-ac-confirm { margin-top: 14px; padding-top: 2px; border-top: 1px solid var(--line); }
+.tf-ac-danger {
+    height: 40px;
+    margin-top: 12px;
+    padding: 0 16px;
+    border-radius: 10px;
+    background: var(--sus);
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 600;
+}
+.tf-ac-delete summary:focus-visible, .tf-ac-danger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+    .tf-ac-icon { margin-left: 0; }
+}
+@media (max-width: 480px) {
+    .tf-account h1 { font-size: 30px; }
+    .tf-ac-row { flex-direction: column; align-items: stretch; }
+    .tf-ac-out { width: 100%; justify-content: center; }
+}

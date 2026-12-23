@@ -60,6 +60,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from src.analyzer import TrustyFileAnalyzer
+from src.accounts import sign_in_enabled
 from src.api_keys import DB_ENV as API_DB_ENV
 from src.api_keys import FREE_PER_DAY, UNCHANGED, ApiKey, FreeUse, KeyStore, Quota
 from src.document_type import DECLARABLE_TYPES
@@ -277,7 +278,7 @@ def api_docs() -> HTMLResponse:
     page = page.replace(
         '<div id="swagger-ui">',
         # English only, so no FR · EN switch.
-        chrome.header_html("en", languages=False)
+        chrome.header_html("en", languages=False, account=sign_in_enabled())
         + '    <div class="tf-docs-intro">\n'
         "    <h1>trustyfile API - documentation</h1>\n"
         f"    {DOCS_CONTACT}\n"
