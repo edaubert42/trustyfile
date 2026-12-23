@@ -361,7 +361,9 @@ sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
 `mcp_server/trustyfile-mcp.mjs` gives an assistant one tool, `analyze_pdf`: it
 reads a PDF saved on the person's computer, sends it to the API above and
 returns the same JSON report. Same limits: one PDF a day without a key, more
-with one. A file that is not a PDF is never sent.
+with one. A file that is not a PDF is never sent. Given a folder, it sends
+nothing and lists the PDFs in it, newest first, so "check the last invoice I
+downloaded" works; several documents are analysed one after the other.
 
 - **Claude Desktop**: open [trustyfile.mcpb](https://www.trustyfile.com/trustyfile.mcpb)
   (the API key is optional). The Dockerfile zips this bundle from `mcp_server/`.

@@ -228,8 +228,9 @@ _MCP_COMMAND = "<code>claude mcp add trustyfile --scope user -- node /{folder}/t
 _MCP_KEY = "<code>--env TRUSTYFILE_API_KEY=tf_live_...</code>"
 DOCS_MCP = (
     "<h2>Use it from Claude (MCP)</h2>"
-    "<p>Ask &ldquo;check the invoice in ~/Downloads/invoice.pdf&rdquo; and read the report in the conversation. "
-    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDF a day is free, without a key.</p>"
+    "<p>Ask &ldquo;check the last invoice I downloaded&rdquo; and read the report in the conversation. "
+    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDF a day is free, without a key. "
+    "With a key, check several at once: &ldquo;check the invoices in my Downloads folder&rdquo;.</p>"
     "<ul>"
     '<li>Claude Desktop: download <a href="/trustyfile.mcpb">trustyfile.mcpb</a> and open it. '
     "The API key is optional.</li>"
@@ -237,8 +238,9 @@ DOCS_MCP = (
     f"{_MCP_COMMAND.format(folder='path/to')}. With an API key, add {_MCP_KEY} before the <code>--</code>.</li>"
     "</ul>"
     '<div lang="fr"><h2>Depuis Claude (MCP)</h2>'
-    "<p>Demandez « vérifie la facture ~/Downloads/facture.pdf » et lisez le rapport dans la conversation. "
-    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour est gratuit, sans clé.</p>"
+    "<p>Demandez « vérifie la dernière facture que j'ai téléchargée » et lisez le rapport dans la conversation. "
+    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour est gratuit, sans clé. "
+    "Avec une clé, vérifiez-en plusieurs à la fois : « vérifie les factures de mon dossier Téléchargements ».</p>"
     "<ul>"
     '<li>Claude Desktop : téléchargez <a href="/trustyfile.mcpb">trustyfile.mcpb</a> et ouvrez-le. '
     "La clé API est facultative.</li>"
