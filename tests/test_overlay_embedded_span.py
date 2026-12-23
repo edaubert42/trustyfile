@@ -157,7 +157,12 @@ _IBAN_LINE = "Payable sous 30 jours. IBAN FR76 3000 4000 0312 3456 7890 143"
     ("Ordered on 04/03/2026 from your account", "on 04/03/2026", "04/03/2026", None),
     (_IBAN_LINE, "IBAN FR76 3000 4000 0312 3456 7890 143", "IBAN: FR76 3000 4000 0312 3456 7890 143", None),
     ("Tenant : Paul Martin, flat 12", "Paul Martin,", "Paul", None),
+    ("Ordered on 04/03/2026 from your account", "04/03/2026", "4 mars 2026", None),
+    ("Ordered on 04/03/2026 from your account", "04/03/2026", "4/3/2026", None),
+    ("Ordered on 04/03/2026 from your account", "04/03/2026", "04/03/26", None),
+    ("Ordered on 04/03/2026 from your account", "04/03/2026", "2026-03-04", None),
     # A template: what is covered was there to be covered
+    ("Tenant : XXXXXXXX, flat 12", "XXXXXXXX", "Jean Durand", None),
     ("Period : XX/XX/XXXX to be filled in", "XX/XX/XXXX", "14/12/2026", None),
     ("Tenant : (write the full name here) - flat 12", "(write the full name here)", "Jean Durand", None),
     ("Name of the tenant : ..........................", "..............", "Jean Durand", None),
