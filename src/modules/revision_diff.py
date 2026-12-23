@@ -247,9 +247,43 @@ def _rows_by_height(old_rows: list[dict], new_rows: list[dict]) -> tuple[int, li
     return stable, differing
 
 
-def _same_layout(stable: int, old_rows: list[dict]) -> bool:
-    """Reflow guard: enough rows are unchanged for the others to be compared."""
-    return stable >= MIN_STABLE_ROWS and stable >= MIN_STABLE_FRACTION * len(old_rows)
+def _same_layout(stable: int, old_rows: list[dict], redone: int = 0) -> bool:
+    """Reflow guard: enough rows are unchanged for the others to be compared.
+
+    `redone`: see _redone_rows.
+    """
+    return stable >= MIN_STABLE_ROWS and stable + redone >= MIN_STABLE_FRACTION * len(old_rows)
+
+
+def _redone_rows(stable: int, old_rows: list[dict], differing: list[tuple[dict, dict]]) -> int:
+    """How many rows kept their words and only changed their figures, 0 for an honest update.
+
+    A forger who redoes every sum of a table changes half of the rows of the page.
+    So does an issuer who saves the next month over the last one, or somebody who
+    fills a form in several times. There, another date changes too, or a row gets
+    a figure in place of nothing or of 0,00; when nearly every row changes, it is a new page.
+
+    Example:
+        "Salaires 27 480", "Impôt 1 472" -> "Salaires 47 480", "Impôt 5 872"  -> 2
+        the same two rows, and "Mai 2026" -> "Juin 2026" or "le 02/05/2026" -> "le 02/06/2026"  -> 0
+    """
+    if stable < len(old_rows) / 4:
+        return 0
+    for old, new in differing:
+        texts = [" ".join(word[4] for word in row["words"]) for row in (old, new)]
+        before, after = (sum(any(digit in "123456789" for digit in number)
+                             for number in re.findall(r"\d+(?:[.,]\d+)*", text)) for text in texts)
+        dates = {tuple(_DATED.findall(text.casefold())) for text in texts}
+        if before < after or len(dates) > 1:
+            return 0
+    return sum(_has_label(old) and _row_label(old) == _row_label(new) for old, new in differing)
+
+
+# What says when a paper was made: "14/10/2026", "2026", "octobre", "march"
+_DATED = re.compile(r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b(?![.,]?\d)|\b(?:19|20)\d\d\b|"
+                    r"\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|"
+                    r"d[ée]cembre|january|february|march|april|may|june|july|august|september|october|"
+                    r"november|december)\b")
 
 
 def _around_values(row: dict) -> str:
@@ -657,7 +691,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     used: list[tuple[float, float, tuple]] = []     # (old row, new row, box of a text it explains)
     for pair_rows in (_rows_by_order, _rows_by_height):
         stable, differing = pair_rows(old_rows, new_rows)
-        if not _same_layout(stable, old_rows):
+        redone = _redone_rows(stable, old_rows, differing) if pair_rows is _rows_by_height else 0
+        if not _same_layout(stable, old_rows, redone):
             continue                      # reflowed page: a row diff would be noise
         for old_row, new_row in differing:
             changes = _row_changes(old_row, new_row, old_rows, new_rows)
