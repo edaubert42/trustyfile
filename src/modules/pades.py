@@ -71,6 +71,7 @@ class SignatureCheck:
         identifiers: Company identifiers read from the certificate
             (VAT number and/or SIREN), see company_identifiers().
         signed_at: The signing time the signer's software claims, if any.
+        self_signed: The signer made the certificate: no authority checked the name.
     """
 
     intact: bool
@@ -84,6 +85,7 @@ class SignatureCheck:
     organisation: str | None
     identifiers: tuple[str, ...]
     signed_at: datetime | None
+    self_signed: bool = False
 
 
 @lru_cache(maxsize=1)
@@ -234,6 +236,7 @@ def _check_one(embedded, roots: tuple) -> SignatureCheck:
         organisation=_attribute(cert, "organization_name"),
         identifiers=company_identifiers(_attribute(cert, "organization_identifier")),
         signed_at=claimed,
+        self_signed=cert.issuer == cert.subject,
     )
 
 

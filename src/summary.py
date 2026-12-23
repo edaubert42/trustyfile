@@ -281,6 +281,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "STRUCT_SIGNATURE_TRUSTED_EXPIRED": "signature",
     "STRUCT_SIGNATURE_UNVERIFIED": "signature",
     "STRUCT_SIGNATURE_NOT_TRUSTED": "signature",
+    "STRUCT_SIGNATURE_SELF_SIGNED": "signature",
     "STRUCT_SIGNATURE_UNVERIFIABLE": "signature",
     "STRUCT_SIGNATURE_INVALID": "signature",
     "STRUCT_CLAIMED_SIG_MISSING": "signature",
@@ -1210,6 +1211,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "The document's digital signature failed cryptographic verification: "
         "it was not made with the key of the certificate it carries."
     ),
+    "STRUCT_SIGNATURE_SELF_SIGNED": lambda f: (
+        "The document is signed with a certificate its signer made: anyone can write any name in it."
+    ),
     "STRUCT_SIGNATURE_NOT_TRUSTED": lambda f: (
         "The document is signed, but the certificate is not on the EU trusted list."
     ),
@@ -2060,6 +2064,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "La signature numérique du document a échoué à la vérification "
         "cryptographique : elle n'a pas été faite avec la clé du certificat "
         "qu'elle porte."
+    ),
+    "STRUCT_SIGNATURE_SELF_SIGNED": lambda f: (
+        "Le document est signé avec un certificat fait par le signataire : on peut y écrire n'importe quel nom."
     ),
     "STRUCT_SIGNATURE_NOT_TRUSTED": lambda f: (
         "Le document est signé, mais le certificat ne figure pas sur la liste "

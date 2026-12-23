@@ -1471,7 +1471,7 @@ def verify_signature(pdf_path: str, page_text: str = "") -> dict:
         "has_signature": False, "checked": False, "count": 0,
         "is_invalid": False, "modified_after": False, "is_valid": False,
         "is_trusted": False, "issuer_verified": False, "cert_expired": False,
-        "signer": None, "signed_at": None,
+        "signer": None, "signed_at": None, "self_signed": False,
     }
     try:
         info["has_signature"] = has_digital_signature(pdf_path)
@@ -1501,6 +1501,8 @@ def verify_signature(pdf_path: str, page_text: str = "") -> dict:
     described = (verified or trusted or checks)[-1]
     info["cert_expired"] = described.cert_expired
     info["signer"] = described.signer
+    # A client who signs after the issuer often uses a certificate of their own
+    info["self_signed"] = all(c.self_signed for c in checks)
     info["signed_at"] = described.signed_at.isoformat() if described.signed_at else None
     return info
 
@@ -1517,6 +1519,8 @@ def check_signature(signature_info: dict) -> list[Flag]:
       TRUSTED / TRUSTED_EXPIRED  low, soft positive: trusted, but the signer
                               is not the issuer the page names (or the
                               document changed in permitted ways since)
+      SELF_SIGNED             medium: valid, but the signer made the certificate:
+                              anyone can write any name in it
       NOT_TRUSTED             medium: valid, but no EU qualified CA vouches
       UNVERIFIABLE            low: pyHanko could not read the signature
       UNVERIFIED              low: a signature field with nothing pyHanko sees
@@ -1557,6 +1561,9 @@ def check_signature(signature_info: dict) -> list[Flag]:
                         f"Document has EU trusted signature (certificate expired since): {signer}")
         return flag("low", "STRUCT_SIGNATURE_TRUSTED",
                     f"Document has EU trusted signature: {signer}")
+    if info.get("self_signed"):
+        return flag("medium", "STRUCT_SIGNATURE_SELF_SIGNED",
+                    f"Signed with a certificate the signer made: {signer}")
     return flag("medium", "STRUCT_SIGNATURE_NOT_TRUSTED",
                 f"Document has signature but NOT from EU trusted list: {signer}")
 
