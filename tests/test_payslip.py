@@ -244,6 +244,15 @@ def test_analyzer_runs_the_module_on_payslips_only(tmp_path):
     assert all(m.module != "payslip" for m in invoice.modules)
 
 
+def test_payslip_declared_as_an_invoice_is_still_checked(tmp_path):
+    from src.analyzer import TrustyFileAnalyzer
+
+    path = _pdf_file(tmp_path, _lines(net_paid="Net payé en euros   2 817,14"))
+    result = TrustyFileAnalyzer(enable_external=False).analyze(path, document_type="invoice")
+    assert result.document_type == "invoice"
+    assert "PAYSLIP_NET_MISMATCH" in [f.code for m in result.modules for f in m.flags]
+
+
 @pytest.mark.parametrize("overrides", [{}, {"payment": "Date de paiement : 25/03/2024"}])
 def test_genuine_payslip_end_to_end_has_no_payslip_flag(tmp_path, overrides):
     from src.analyzer import TrustyFileAnalyzer

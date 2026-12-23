@@ -218,12 +218,11 @@ class TrustyFileAnalyzer:
         # Document type before running modules: it decides which conditional
         # modules run and which scoring rules apply. The uploader's choice wins
         # over the keyword detection, within the issued genres only.
-        if document_type in DECLARABLE_TYPES:
-            doc_type = document_type
-            logger.info(f"Document type declared: {doc_type}")
-        else:
-            doc_type = detect_document_type(pdf_data)
-            logger.info(f"Document type detected: {doc_type}")
+        # The checks of the detected type run as well: declaring a payslip as an
+        # invoice must not switch the payslip arithmetic off.
+        detected_type = detect_document_type(pdf_data)
+        doc_type = document_type if document_type in DECLARABLE_TYPES else detected_type
+        logger.info(f"Document type: {doc_type} (detected: {detected_type})")
 
         # Run all modules with per-module crash isolation. Adversarial PDFs
         # are this tool's threat model — one MuPDF error inside one module
@@ -285,7 +284,7 @@ class TrustyFileAnalyzer:
         # Payslip arithmetic (net paid = net before tax - withholding tax...).
         # Only on documents classified as payslips: its labels ("net à payer")
         # also appear on invoices, where the payslip identities mean nothing.
-        if doc_type == "payslip":
+        if "payslip" in (doc_type, detected_type):
             _run("payslip", lambda: analyze_payslip(pdf_data))
 
         # Module Identity: MRZ analysis (passports, ID cards).
@@ -295,8 +294,8 @@ class TrustyFileAnalyzer:
         #     Scanned IDs have no text → classifier returns "unknown" → pre-check saves the day.
         # The pre-check (keywords + face detection at 100 DPI) is much faster than OCR itself.
         try:
-            _run_identity = doc_type == "identity" or (
-                doc_type == "unknown" and is_likely_identity_doc(pdf_data)
+            _run_identity = "identity" in (doc_type, detected_type) or (
+                detected_type == "unknown" and is_likely_identity_doc(pdf_data)
             )
         except Exception as exc:
             logger.warning("Identity pre-check crashed: %s", exc)
@@ -344,7 +343,9 @@ class TrustyFileAnalyzer:
         # Runs after all modules so the identity MRZ exemption can consult
         # the identity module's actual outcome.
         coverage_blind, avg_chars = _coverage_blind(
-            pdf_data.text_by_page, pdf_data.page_count, module_results,
+            pdf_data.text_by_page, pdf_data.page_count,
+            # An identity copy scanned next to an invoice does not make the invoice readable
+            module_results if doc_type == "identity" else [],
             pdf_data.ocr_layer_pages)
         if coverage_blind:
             module_results.append(ModuleResult(
