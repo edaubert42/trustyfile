@@ -44,7 +44,8 @@ def test_value_written_apart(tmp_path, last, kinds):
 
 
 def test_amount_retyped_after_its_label(tmp_path):
-    for left, text, kinds in ((250, "4 800,00 EUR", ["order"]), (300, "Net à payer : 942,00", [])):
+    for left, text, kinds in ((250, "4 800,00 EUR", ["order"]), (300, "Net à payer : 942,00", []),
+                              (250, "4800,00 EUR", ["order"])):    # no thousands separator
         doc = _page()                           # the second one: a box placed by a style sheet
         doc[0].insert_text((left, 200), text, fontsize=10)
         assert _kinds(doc, tmp_path) == kinds
@@ -93,6 +94,18 @@ def test_value_with_its_own_setting(tmp_path, setting, text, kinds):
     doc = _page(["Ligne"])
     lines = b"".join(b"1 0 0 1 50 %d Tm (Ligne %d) Tj\n" % (700 - 20 * i, i) for i in range(15))
     doc.update_stream(doc[0].get_contents()[0], b"BT /helv 10 Tf " + lines + setting + b" 1 0 0 1 50 300 Tm (" + text + b") Tj ET")
+    assert _kinds(doc, tmp_path) == kinds
+
+
+@pytest.mark.parametrize("text, kinds", [
+    ("Net à payer : 1 080,00", ["ink", "setting"]),     # "payer" does not say it was added
+    ("Net à payer : 4800,00", ["ink", "setting"]),
+    ("Payé le 14/12/2026", []),                         # a stamp says so
+])
+def test_label_and_value_in_one_text(tmp_path, text, kinds):
+    doc = _page()
+    doc[0].insert_text((50, 400), text, fontsize=10, color=(0.02, 0.02, 0.03))
+    doc[0].insert_text((250, 400), "EUR", fontsize=10)
     assert _kinds(doc, tmp_path) == kinds
 
 
