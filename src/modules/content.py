@@ -2340,8 +2340,19 @@ SEVERITY_POINTS = {
 _NIR_LABEL = r"(?:s[ée]curit[ée]\s+sociale|n[°o]?\s*s[ée]cu\b|n[°o]\s*ss\b|num[ée]ro\s+ss\b|\bnir\b)"
 _NIR_NUMBER = r"([1-8]\s?\d{2}\s?\d{2}\s?(?:\d{2}|2[AB])\s?\d{3}\s?\d{3}[^\S\n]?\d{2})(?!\d)"
 # The number was printed without its key, and what follows is not one: "12 rue des
-# Lilas", "35 heures", "15/10/2026".
-_NOT_A_KEY = re.compile(r"[^\S\n]*(?:[a-z]|[/.,:-]\d)")
+# Lilas", "35 heures", "15/10/2026". With a capital letter, only the words that follow
+# a number count ("12 Rue", "35 Heures", "15 Octobre"): "Emploi" or "Mois :" is the
+# next label of the pay slip, so the two digits before it are a key.
+_NOT_A_KEY = re.compile(
+    r"[^\S\n]*(?:[a-z]|[/.,:-]\d|,?[^\S\n]*(?i:"
+    r"h\d{0,2}|heures?|hrs?|jours?|mois|ans?|ann[ée]es?|semaines?|euros?"
+    r"|(?:(?:bis|ter|quater|[a-d])[ ,]+)?(?:(?:grande?|petite?|vieille|vieux)[ ]+)?"
+    r"(?:rue|avenue|ave?|boulevard|bl?v?d|place|pl|chemin|che|impasse|imp|all[ée]es?"
+    r"|route|rte|quai|cours|square|passage|r[ée]sidence|lotissement|faubourg|hameau"
+    r"|villa|cit[ée]|sentier|ruelle|mont[ée]e|esplanade|promenade|voie|lieu-dit)"
+    r"|janv(?:ier)?|f[ée]vr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[ûu]t"
+    r"|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?"
+    r")\b(?![^\S\n]*:))")
 
 
 def extract_nir(text: str) -> list[tuple[str, bool, str]]:
