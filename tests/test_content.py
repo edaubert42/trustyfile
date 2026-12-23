@@ -666,11 +666,17 @@ class TestCheckReferenceConsistency:
 
     @pytest.mark.parametrize("other", [
         "Annule et remplace la facture n° 2026-0411", "Acompte déjà réglé : facture n° 2026-0411",
-        "Previous invoice n° 2026-0411",
+        "Previous invoice n° 2026-0411", "Acompte versé le 12/10/2026 sur facture n° 2026-0411",
+        "Acompte versé le 12/10/2026 par virement sur\nfacture n° 2026-0411",
     ])
     def test_number_of_an_earlier_invoice_is_not_a_contradiction(self, other):
         text = f"Facture n° 2026-0412\nTotal TTC 120,00\n{'-' * 60}\n{other}"
         assert check_reference_consistency(text) == []
+
+    @pytest.mark.parametrize("other", ["CREDIT MUTUEL, facture n° 2026-0411", "Remplacement du ballon, facture n° 2026-0411"])
+    def test_a_bank_or_a_repair_is_not_an_earlier_invoice(self, other):
+        text = f"Facture n° 2026-0412\nTotal TTC 120,00\n{'-' * 60}\n{other}"
+        assert [flag.code for flag in check_reference_consistency(text)] == ["CONTENT_INCONSISTENT_REFERENCES"]
 
     @pytest.mark.parametrize("title, severity", [
         ("Relance", "low"), ("Objet : Rappel de paiement", "low"), ("RELEVÉ DE COMPTE", "low"),
@@ -1104,6 +1110,10 @@ class TestCheckLegalMentions:
         flags = check_legal_mentions(text)
         missing = [f for f in flags if f.code == "CONTENT_MISSING_COMPANY_ID"]
         assert len(missing) == 1
+
+    def test_end_of_a_siret_is_not_a_siren(self):
+        """The SIRET is valid; its last nine digits before "RCS" are no company number."""
+        assert check_legal_mentions("SIRET 55208131766522 RCS Paris - Total HT 100,00 - TVA 20,00") == []
 
     def test_siren_vat_same_line_mismatch_flagged(self):
         """

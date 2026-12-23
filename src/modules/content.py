@@ -1303,8 +1303,13 @@ def extract_all_invoice_references(text: str) -> list[tuple[str, str, str]]:
                 seen_positions.add(match.start())
 
                 ref = match.group(1).upper()  # Normalize to uppercase
-                # Get context around the match
-                start = max(0, match.start() - 30)
+                # Get context around the match: the line up to it ("Acompte versé le 12/10/2026
+                # sur facture n° 12"), at least 30 characters. A line that starts with a small
+                # letter goes on from the line above.
+                line = text.rfind("\n", 0, match.start()) + 1
+                if line == match.start() and match.group(0)[0].islower():
+                    line = text.rfind("\n", 0, max(0, line - 1)) + 1
+                start = max(0, min(max(line, match.start() - 90), match.start() - 30))
                 end = min(len(text), match.end() + 10)
                 context = text[start:end].strip()
 
@@ -1449,7 +1454,8 @@ def check_reference_date_match(
 # "Annule et remplace la facture n° 12", "Acompte réglé : facture n° 12": the number of an
 # earlier invoice, not a second number for this one.
 _ANOTHER_INVOICE = re.compile(
-    r"\b(?:annul|rempla|acompte|avoir|pr[ée]c[ée]den|rectifi|replac|cancel|deposit|previous|credit)", re.I)
+    r"\b(?:annul(?:e|ant|ation\s+de)\b|rempla(?:ce|[cç]ant)\b|acompte|avoir\b|pr[ée]c[ée]dent|rectifi"
+    r"|replac(?:es|ing)\b|cancel(?:s|l?ing)\b|deposit|previous|credit\s+note)", re.I)
 
 
 # The title of a reminder or a statement of account, alone on its line: such a document
@@ -1500,7 +1506,7 @@ def check_reference_consistency(text: str) -> list[Flag]:
             message=f"Document contains different invoice numbers: {', '.join(sorted(unique_refs))}",
             details={
                 "references_found": [
-                    {"reference": ref, "context": ctx[:60]}
+                    {"reference": ref, "context": ctx[-60:]}
                     for ref, ctx in invoice_refs
                 ],
                 "unique_references": list(unique_refs),
@@ -1881,9 +1887,9 @@ def extract_siren(text: str) -> list[tuple[str, bool, str]]:
         r"siren\s*:?\s*(\d{3}\s?\d{3}\s?\d{3})",
         r"siren\s*:?\s*(\d{9})",
         r"n[°o]\s*siren\s*:?\s*(\d{3}\s?\d{3}\s?\d{3})",
-        # SIREN before RCS: "732 829 320 RCS Lyon"
-        r"(\d{3}\s\d{3}\s\d{3})\s+rcs\s",
-        r"(\d{9})\s+rcs\s",
+        # SIREN before RCS: "732 829 320 RCS Lyon", not the end of a SIRET
+        r"(?<!\d)(\d{3}\s\d{3}\s\d{3})\s+rcs\s",
+        r"(?<!\d)(\d{9})\s+rcs\s",
     ]
 
     for pattern in patterns:
