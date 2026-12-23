@@ -2479,8 +2479,12 @@ def _signature_flags(check, verification_flags: list[Flag]) -> list[Flag]:
       PROVISIONAL until a real signed corpus exists (same posture as the
       field severities).
 
-    - Everything else (cert_not_found / no_signature / malformed /
-      unavailable / error) is neutral: recorded in the module details,
+    - "malformed" gives the same finding. The barcode corrects its own reading
+      errors: when its text is read, its signature zone is read too, and a
+      zone that cannot be a signature was never signed by anybody.
+
+    - Everything else (cert_not_found / no_signature / unavailable /
+      error) is neutral: recorded in the module details,
       never scored. An issuer missing from our committed snapshot is a
       snapshot-freshness problem, not evidence about the document.
 
@@ -2510,14 +2514,16 @@ def _signature_flags(check, verification_flags: list[Flag]) -> list[Flag]:
                      "fields_cross_checked": True},
         )]
 
-    if check.status == "invalid":
+    if check.status in ("invalid", "malformed"):
+        message = (f"The 2D-Doc barcode's ECDSA signature does NOT verify against the issuer's "
+                   f"certificate ({check.ca_id} {check.cert_id}): the barcode data was altered "
+                   "or the barcode was fabricated.")
+        if check.status == "malformed":
+            message = "The signature zone of the 2D-Doc barcode holds no signature: the barcode was fabricated."
         return [Flag(
             severity="critical",
             code="TWOD_DOC_SIGNATURE_INVALID",
-            message=("The 2D-Doc barcode's ECDSA signature does NOT verify "
-                     f"against the issuer's certificate ({check.ca_id} "
-                     f"{check.cert_id}): the barcode data was altered or the "
-                     "barcode was fabricated."),
+            message=message,
             details={"ca_id": check.ca_id, "cert_id": check.cert_id,
                      "cert_subject": check.cert_subject,
                      "detail": check.detail},

@@ -375,13 +375,14 @@ class TestHolderIdentity:
         assert result.comparisons == []
         assert _flags_from_verification(result) == []
 
-    def test_invalid_is_critical_soft_flag(self):
+    @pytest.mark.parametrize("status", ["invalid", "malformed"])
+    def test_invalid_is_critical_soft_flag(self, status):
         # CRITICAL, not high: a lone high scored 92/GENUINE under the -4.0-nat
         # prior, so a fabricated government barcode was reported as "no issues
         # detected". Still SOFT — see test_signature_invalid_is_soft_tamper —
         # so a resolver mismatch lands the document in REVIEW, never in the
         # fraud bands.
-        check = SignatureCheck("invalid", _CA_ID, _CERT_ID)
+        check = SignatureCheck(status, _CA_ID, _CERT_ID)
         flags = _signature_flags(check, [_consistent_flag()])
         assert [f.code for f in flags] == ["TWOD_DOC_SIGNATURE_INVALID"]
         assert flags[0].severity == "critical"
@@ -397,8 +398,7 @@ class TestHolderIdentity:
         assert res.band != "GENUINE"
 
     @pytest.mark.parametrize("status", [
-        "cert_not_found", "test_cert", "no_signature", "malformed",
-        "unavailable", "error"])
+        "cert_not_found", "test_cert", "no_signature", "unavailable", "error"])
     def test_neutral_statuses_emit_no_flags(self, status):
         check = SignatureCheck(status, _CA_ID, _CERT_ID)
         assert _signature_flags(check, [_consistent_flag()]) == []
