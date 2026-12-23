@@ -291,3 +291,27 @@ def test_scan_declared_as_an_invoice_stays_blind_with_an_mrz_on_it(tmp_path, mon
     analyzer = analyzer_module.TrustyFileAnalyzer(enable_external=False)
     assert analyzer.analyze(path, document_type="invoice").band == "UNVERIFIABLE"
     assert analyzer.analyze(path).band != "UNVERIFIABLE"          # taken for an identity paper
+
+
+def test_undeclared_id_scan_with_a_hidden_text_copy_keeps_the_mrz_exemption(tmp_path, monkeypatch):
+    """Detected "unknown", text under the picture, MRZ read by OCR: readable."""
+    from src import analyzer as analyzer_module
+    from src.models import ModuleResult
+
+    monkeypatch.setattr(analyzer_module, "is_likely_identity_doc", lambda pdf_data: True)
+    monkeypatch.setattr(analyzer_module, "analyze_identity", lambda pdf_data: ModuleResult(
+        module="identity", flags=[], score=100, confidence=1.0,
+        details={"mrz_found": True, "mrz_source": "ocr"}))
+    pixels = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 400, 600), False)
+    pixels.clear_with(240)
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_image((0, 0, 595, 842), pixmap=pixels, keep_proportion=False)
+    for number in range(8):
+        page.insert_text((40, 80 + 24 * number), "lorem ipsum dolor sit amet consectetur", render_mode=3)
+    path = str(tmp_path / "scan.pdf")
+    doc.save(path)
+    analyzer = analyzer_module.TrustyFileAnalyzer(enable_external=False)
+    assert "coverage" not in [module.module for module in analyzer.analyze(path).modules]
+    declared = analyzer.analyze(path, document_type="invoice")
+    assert "coverage" in [module.module for module in declared.modules]
