@@ -183,6 +183,15 @@ def test_the_link_page_keeps_its_address_to_itself(client, outbox):
     assert "umami" in client.get("/compte").text
 
 
+def test_the_link_page_keeps_its_address_to_itself_when_the_database_fails(client, outbox, monkeypatch):
+    link = ask(client, outbox)
+    monkeypatch.setenv(DB_ENV, "/nowhere/api.db")
+    page = client.get(link)
+    assert page.status_code == 503
+    assert page.headers["referrer-policy"] == "no-referrer"
+    assert "umami" not in page.text, "the token is still good once the database is back"
+
+
 def test_the_link_page_in_the_other_language_is_still_the_link(client, outbox):
     link = ask(client, outbox)
     href = re.search(r'<a href="([^"]+)" hreflang="en"', client.get(link).text)[1]

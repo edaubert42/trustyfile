@@ -92,6 +92,8 @@ def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Call
     async def route(request: Request) -> Response:
         if not sign_in_enabled():
             return not_found_page(request)
+        # The link carries its token in the address, whatever the answer turns out to be.
+        secret = "token" in request.query_params
         form: Form | None = {}
         if request.method == "POST":
             form = await _read_form(request) if _from_this_site(request) else None
@@ -102,8 +104,10 @@ def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Call
                 response = await run_in_threadpool(handler, request, lang, form)
             except sqlite3.Error:
                 logger.exception("The accounts database failed")
-                response = _notice(lang, "unavailable", 503)
+                response = _notice(lang, "unavailable", 503, analytics=not secret)
         response.headers["Cache-Control"] = "no-store"
+        if secret:
+            response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
     return route
@@ -163,12 +167,9 @@ def _show_link(request: Request, lang: str, _: Form) -> Response:
     token = request.query_params.get("token", "")
     email = AccountStore.from_env().link_email(token)
     if email is None:
-        response = _notice(lang, "bad_link", 410, analytics=False)
-    else:
-        response = _page(lang, views.link_html(lang, email, token), analytics=False,
-                         lang_urls={code: url_with(paths["link"], token=token) for code, paths in PATHS.items()})
-    response.headers["Referrer-Policy"] = "no-referrer"
-    return response
+        return _notice(lang, "bad_link", 410, analytics=False)
+    return _page(lang, views.link_html(lang, email, token), analytics=False,
+                 lang_urls={code: url_with(paths["link"], token=token) for code, paths in PATHS.items()})
 
 
 def _use_link(request: Request, lang: str, form: Form) -> Response:
