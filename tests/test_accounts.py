@@ -1,0 +1,142 @@
+"""Accounts, sign-in links and sessions: src/accounts.py, with explicit times.
+
+The pages are tested in tests/test_account_pages.py.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+from src.accounts import LINK_TTL, SESSION_TTL, UNUSED_TTL, AccountStore, clean_email
+from src.api_keys import KeyStore, hash_key
+
+NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+SECOND = timedelta(seconds=1)
+EMAIL = "camille@exemple.fr"
+
+
+@pytest.fixture
+def store(tmp_path):
+    return AccountStore(str(tmp_path / "api.db"))
+
+
+def rows(store: AccountStore) -> dict[str, int]:
+    """How many rows each table holds, read without going through the store."""
+    conn = sqlite3.connect(store.path)
+    try:
+        return {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                for table in ("accounts", "sign_in_links", "sessions")}
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize(("text", "email"), [
+    (" Camille@Exemple.fr ", EMAIL),
+    ("camille+paie@mail.exemple.co.uk", "camille+paie@mail.exemple.co.uk"),
+    ("camille", None),
+    ("camille@exemple", None),
+    ("camille@exemple.", None),
+    ("camille@exemple.fr, autre@exemple.fr", None),
+    ("camille@exemple.fr\nautre@exemple.fr", None),
+    ("Camille <camille@exemple.fr>", None),
+    ("a" * 250 + "@exemple.fr", None),
+    ("", None),
+])
+def test_clean_email(text, email):
+    assert clean_email(text) == email
+
+
+def test_the_first_sign_in_creates_the_account_and_the_next_one_finds_it(store):
+    first = store.session_account(store.sign_in(store.create_link(EMAIL, NOW), NOW), NOW)
+    later = NOW + timedelta(days=3)
+    again = store.session_account(store.sign_in(store.create_link("CAMILLE@exemple.fr", later), later), later)
+    assert first == again
+    assert (first.email, first.created_at) == (EMAIL, NOW)
+
+
+def test_asking_for_a_link_creates_no_account(store):
+    store.create_link(EMAIL, NOW)
+    assert rows(store) == {"accounts": 0, "sign_in_links": 1, "sessions": 0}
+
+
+def test_opening_the_link_does_not_use_it_up_signing_in_does(store):
+    link = store.create_link(EMAIL, NOW)
+    assert [store.link_email(link, NOW) for _ in range(3)] == [EMAIL] * 3
+    assert store.sign_in(link, NOW)
+    assert store.link_email(link, NOW) is None
+    assert store.sign_in(link, NOW) is None
+
+
+def test_two_presses_at_once_open_one_session(store):
+    link = store.create_link(EMAIL)
+    with ThreadPoolExecutor(8) as pool:
+        sessions = list(pool.map(lambda _: store.sign_in(link), range(8)))
+    assert sum(session is not None for session in sessions) == 1
+
+
+def test_a_link_lasts_15_minutes(store):
+    link = store.create_link(EMAIL, NOW)
+    assert store.link_email(link, NOW + LINK_TTL - SECOND) == EMAIL
+    assert store.sign_in(link, NOW + LINK_TTL) is None
+    assert rows(store)["sign_in_links"] == 0, "the address leaves with the link"
+
+
+def test_a_session_lasts_30_days(store):
+    session = store.sign_in(store.create_link(EMAIL, NOW), NOW)
+    assert store.session_account(session, NOW + SESSION_TTL - SECOND)
+    assert store.session_account(session, NOW + SESSION_TTL) is None
+
+
+def test_unknown_link_and_session(store):
+    assert store.link_email("guess") is None
+    assert store.sign_in("guess") is None
+    assert store.session_account("guess") is None
+
+
+def test_signing_out_closes_this_session_only(store):
+    phone, computer = (store.sign_in(store.create_link(EMAIL)) for _ in range(2))
+    store.sign_out(phone)
+    assert store.session_account(phone) is None
+    assert store.session_account(computer)
+
+
+def test_deleting_the_account_leaves_nothing_of_it(store):
+    session, other_device = (store.sign_in(store.create_link(EMAIL)) for _ in range(2))
+    store.create_link(EMAIL)
+    neighbour = store.sign_in(store.create_link("voisin@exemple.fr"))
+    store.delete(store.session_account(session))
+    assert store.session_account(session) is None
+    assert store.session_account(other_device) is None
+    assert rows(store) == {"accounts": 1, "sign_in_links": 0, "sessions": 1}
+    assert EMAIL.encode() not in Path(store.path).read_bytes(), "overwritten, not only unlinked"
+    assert store.session_account(neighbour)
+
+
+def test_two_years_without_a_visit_delete_the_account(store):
+    session = store.sign_in(store.create_link(EMAIL, NOW), NOW)
+    visit = NOW + timedelta(days=20)
+    assert store.session_account(session, visit)
+    store.link_email("any call", visit + UNUSED_TTL - SECOND)
+    assert rows(store)["accounts"] == 1, "counted from the last visit, not from the sign-in"
+    store.link_email("any call", visit + UNUSED_TTL)
+    assert rows(store)["accounts"] == 0
+
+
+def test_the_database_holds_no_token(store):
+    used, waiting = store.create_link(EMAIL), store.create_link("voisin@exemple.fr")
+    session = store.sign_in(used)
+    dump = "\n".join(sqlite3.connect(store.path).iterdump())
+    assert not any(token in dump for token in (used, waiting, session))
+    assert hash_key(waiting) in dump and hash_key(session) in dump
+
+
+def test_the_api_keys_live_in_the_same_file(store):
+    secret, key = KeyStore(store.path).create("Acme", monthly_quota=10)
+    session = store.sign_in(store.create_link(EMAIL))
+    assert KeyStore(store.path).lookup(secret) == key
+    assert store.session_account(session)
