@@ -32,7 +32,8 @@ DOC_TYPE_CODE_MULTIPLIERS: dict[str, dict[str, float]] = {
     "technical": {"STRUCT_JAVASCRIPT_DETECTED": 1.0,  # explicit: NOT suppressed even here
                   "STRUCT_ACROFORM_DETECTED": 0.3, "FONTS_HIGH_DIVERSITY": 0.4},
     "legal_notice": {"FONTS_HIGH_DIVERSITY": 0.4, "STRUCT_INCREMENTAL_UPDATES": 0.4},
-    "identity": {"FONTS_HIGH_DIVERSITY": 0.3, "STRUCT_ACROFORM_DETECTED": 0.5},
+    # No type the uploader can choose (document_type.DECLARABLE_TYPES): a lighter weight
+    # there would be a reason to declare the wrong one.
 }
 
 

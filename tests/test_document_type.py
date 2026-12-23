@@ -1,5 +1,7 @@
 """Tests for the keyword document-type classifier (audit item 24)."""
-from src.document_type import detect_document_type
+import fitz
+
+from src.document_type import DECLARABLE_TYPES, detect_document_type
 
 
 class FakePDFData:
@@ -248,3 +250,44 @@ def test_legal_terms_at_the_foot_of_an_invoice_do_not_change_its_type():
     terms = ("notice d'information conditions générales mentions légales règlement intérieur modalités en vigueur "
              "préambule cgu cgv article 1 article 2 conformément terms and conditions legal notice privacy policy")
     assert detect_document_type(FakePDFData(invoice + terms)) == "invoice"
+
+
+def test_identity_paper_declared_as_an_invoice_keeps_its_mrz_checks(tmp_path):
+    """The document number does not match its check digit, whatever type is declared."""
+    from src.analyzer import TrustyFileAnalyzer
+
+    doc = fitz.open()
+    lines = ["PASSEPORT", "Nom : ERIKSSON", "Nationalité : UTO", "Date de naissance : 12/08/1974",
+             "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<", "L898902C35UTO7408122F1204159ZE184226B<<<<<10"]
+    page = doc.new_page()
+    for number, line in enumerate(lines):
+        page.insert_text((40, 80 + 24 * number), line, fontname="cour", fontsize=11)
+    path = str(tmp_path / "passport.pdf")
+    doc.save(path)
+    result = TrustyFileAnalyzer(enable_external=False).analyze(path, document_type="invoice")
+    assert "MRZ_DOC_NUMBER_CHECK_FAIL" in [flag.code for module in result.modules for flag in module.flags]
+
+
+def test_no_type_the_uploader_can_choose_lightens_a_flag():
+    from src.scoring import DOC_TYPE_CODE_MULTIPLIERS
+
+    assert not set(DECLARABLE_TYPES) & set(DOC_TYPE_CODE_MULTIPLIERS)
+
+
+def test_scan_declared_as_an_invoice_stays_blind_with_an_mrz_on_it(tmp_path, monkeypatch):
+    """A scanned invoice with the copy of a passport: the MRZ says nothing of the invoice."""
+    from src import analyzer as analyzer_module
+    from src.models import ModuleResult
+
+    monkeypatch.setattr(analyzer_module, "is_likely_identity_doc", lambda pdf_data: True)
+    monkeypatch.setattr(analyzer_module, "analyze_identity", lambda pdf_data: ModuleResult(
+        module="identity", flags=[], score=100, confidence=1.0, details={"mrz_found": True}))
+    pixels = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 400, 600), False)
+    pixels.clear_with(240)
+    doc = fitz.open()
+    doc.new_page().insert_image((0, 0, 595, 842), pixmap=pixels, keep_proportion=False)
+    path = str(tmp_path / "scan.pdf")
+    doc.save(path)
+    analyzer = analyzer_module.TrustyFileAnalyzer(enable_external=False)
+    assert analyzer.analyze(path, document_type="invoice").band == "UNVERIFIABLE"
+    assert analyzer.analyze(path).band != "UNVERIFIABLE"          # taken for an identity paper
