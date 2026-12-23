@@ -138,16 +138,17 @@ def test_text_document_is_unaffected(tmp_path):
 
 
 # --- Task 6: corpus-level coverage gate (build_corpus) ---
-from scripts.build_corpus import build_corpus
+from scripts.build_corpus import build_corpus, corpus_expectations
 
 def test_no_legit_corpus_doc_is_blind(tmp_path):
     """Permanent invariant: every synthetic LEGITIMATE trap doc must carry a
-    realistic text layer. If this fails after adding a new trap doc, make the
+    realistic text layer (but the OCR scan, a picture by nature: issue 224). If this fails after adding a new trap doc, make the
     DOC realistic (real documents have text) — never weaken the gate."""
     paths = build_corpus(str(tmp_path))
     analyzer = TrustyFileAnalyzer(enable_external=False, enable_qr_scan=False)
     blind = [p for p in paths["legitimate"]
-             if analyzer.analyze(p).band == "UNVERIFIABLE"]
+             if analyzer.analyze(p).band == "UNVERIFIABLE"
+             and corpus_expectations[p.split("/")[-1]].get("band") != "UNVERIFIABLE"]
     assert not blind, f"legit trap docs banded UNVERIFIABLE: {blind}"
 
 
@@ -263,3 +264,103 @@ def test_crash_and_blind_doc_gets_generic_not_scan_verdict():
     verdict = generate_rich_summary(result, "en").verdict
     assert "could not be read or verified" in verdict
     assert "scanned or photographed" not in verdict
+
+
+# --- A scan with an OCR layer is still a picture (issue 224) ---
+def _write_ocr_scan(path, mode="invisible", typed="") -> None:
+    """A scan of the invoice plus a hidden copy of its text.
+
+    mode: "invisible" (paint nothing), "transparent", "under" (picture on top)
+    or "visible" (the text is painted over the picture: a letterhead, no scan).
+    """
+    src = fitz.open()
+    src.new_page().insert_text((72, 100), INVOICE_TEXT, fontsize=11)
+    pix = src[0].get_pixmap(dpi=150)
+    doc = fitz.open()
+    page = doc.new_page()
+    hide = {"invisible": {"render_mode": 3}, "transparent": {"fill_opacity": 0}}
+    if mode != "under":
+        page.insert_image(page.rect, pixmap=pix)
+    page.insert_text((72, 100), INVOICE_TEXT, fontsize=11, **hide.get(mode, {}))
+    if mode == "under":
+        page.insert_image(page.rect, pixmap=pix)
+    if typed:
+        page.insert_text((72, 400), typed, fontsize=11)
+    doc.save(str(path))
+    from scripts.build_corpus import stamp_issuer_header
+    stamp_issuer_header(str(path))
+
+
+@pytest.mark.parametrize("mode", ["invisible", "transparent", "under"])
+def test_scan_with_ocr_layer_is_unverifiable(tmp_path, mode):
+    pdf = tmp_path / "ocr.pdf"
+    _write_ocr_scan(pdf, mode)
+    result = _analyze(pdf)
+    assert result.band == "UNVERIFIABLE"
+    flag = next(f for m in result.modules for f in m.flags
+                if f.code == "COVERAGE_NO_TEXT_LAYER")
+    assert "hidden copy" in get_flag_sentence(flag, "en")
+    assert "copie cachée" in get_flag_sentence(flag, "fr")
+
+
+def test_words_typed_on_an_ocr_scan_do_not_make_it_digital(tmp_path):
+    """More than 50 visible characters, still fewer than the hidden copy."""
+    typed = "Nouveau compte pour le virement : FR76 3000 4000 0312 3456 7890 143"
+    pdf = tmp_path / "typed.pdf"
+    _write_ocr_scan(pdf, typed=typed)
+    assert len("".join(typed.split())) >= 50
+    assert _analyze(pdf).band != "GENUINE"
+
+
+def test_visible_text_over_a_background_picture_is_not_a_scan(tmp_path):
+    from src.extractors.pdf_extractor import extract_pdf_data
+    pdf = tmp_path / "letterhead.pdf"
+    _write_ocr_scan(pdf, "visible")
+    assert extract_pdf_data(pdf).ocr_layer_pages == []
+
+
+def _picture(width, height, transparent=False):
+    pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, width, height), transparent)
+    pix.clear_with(230)
+    if transparent:
+        pix.set_alpha(bytes([40]) * (width * height))
+    return pix
+
+
+@pytest.mark.parametrize("case", ["photo below", "watermark", "multiply"])
+def test_picture_drawn_after_a_text_that_stays_visible_is_not_a_scan(tmp_path, case):
+    from src.extractors.pdf_extractor import extract_pdf_data
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 100), INVOICE_TEXT, fontsize=11)
+    box = fitz.Rect(20, 380, 575, 830) if case == "photo below" else page.rect
+    page.insert_image(box, pixmap=_picture(200, 200, case == "watermark"), keep_proportion=False)
+    if case == "multiply":
+        state = doc.get_new_xref()
+        doc.update_object(state, "<</Type/ExtGState/BM/Multiply>>")
+        resources = int(doc.xref_get_key(page.xref, "Resources")[1].split()[0])
+        doc.xref_set_key(resources, "ExtGState", f"<</GS9 {state} 0 R>>")
+        last = page.get_contents()[-1]
+        doc.update_stream(last, b"/GS9 gs " + doc.xref_stream(last))
+    doc.save(tmp_path / "page.pdf")
+    assert extract_pdf_data(tmp_path / "page.pdf").ocr_layer_pages == []
+
+
+@pytest.mark.parametrize("strips, turned", [(1, 90), (4, 0)])
+def test_scan_turned_or_cut_into_strips(tmp_path, strips, turned):
+    """A long receipt scanned lying down; a page sent by the scanner in four bands."""
+    from src.extractors.pdf_extractor import extract_pdf_data
+    doc = fitz.open()
+    page = doc.new_page(width=900, height=240)
+    page.insert_text((72, 40), INVOICE_TEXT, fontsize=8)
+    for band in range(strips):
+        page.insert_image(fitz.Rect(900 * band / strips, 0, 900 * (band + 1) / strips, 240),
+                          pixmap=_picture(60, 60), keep_proportion=False)
+    page.set_rotation(turned)
+    doc.save(tmp_path / "page.pdf")
+    assert extract_pdf_data(tmp_path / "page.pdf").ocr_layer_pages == [0]
+
+
+def test_ocr_pages_count_for_nothing_in_the_average():
+    assert _coverage_blind(["x" * 900], 1, [], [0])[0] is True
+    assert _coverage_blind(["x" * 900, "x" * 900], 2, [], [1])[0] is False

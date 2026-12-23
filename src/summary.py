@@ -1229,6 +1229,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "document and was skipped."
         if f.details else "One analysis failed on this document and was skipped."),
     "COVERAGE_NO_TEXT_LAYER": lambda f: (
+        "The document is a scan. The text that software reads in it is a hidden "
+        "copy of the picture, and nothing proves that the two say the same."
+        if (f.details or {}).get("ocr_layer") else
         "The document has no machine-readable text layer (scan or photo), "
         "so content checks could not run."),
 }
@@ -2078,6 +2081,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "document et a été ignorée."
         if f.details else "Une analyse a échoué sur ce document et a été ignorée."),
     "COVERAGE_NO_TEXT_LAYER": lambda f: (
+        "Le document est un scan. Le texte que lisent les logiciels est une copie "
+        "cachée de l'image, et rien ne prouve que les deux disent la même chose."
+        if (f.details or {}).get("ocr_layer") else
         "Le document ne contient aucune couche de texte exploitable (scan ou "
         "photo) ; les vérifications de contenu n'ont pas pu être effectuées."),
 }
