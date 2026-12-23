@@ -1313,15 +1313,28 @@ def extract_all_invoice_references(text: str) -> list[tuple[str, str, str]]:
     return results
 
 
+# A date in one piece ("20240115", "202401"), a year and a month each in its own group
+# ("2026-10-014"), or a year in its own group ("2026-0418").
+_DATE_IN_REFERENCE = re.compile(
+    r"\D*(?P<year>20\d\d)"
+    r"(?:(?P<month>0[1-9]|1[0-2])(?P<day>0[1-9]|[12]\d|3[01])?(?!\d)"
+    r"|[^\da-z]+(?P<month_group>0[1-9]|1[0-2])[^\da-z]+\d"
+    r"|(?!\d))", re.I)
+
+
 def extract_date_from_reference(reference: str) -> dict | None:
     """
     Try to extract a date from an invoice reference number.
 
+    The digits after a year are most often a counter: "FA-2026-0418" is the
+    invoice no. 418 of 2026, not the one of 18 April. They are read as a month
+    and a day only when nothing separates them from the year.
+
     Common patterns:
-    - "2024-001" → year 2024
-    - "FAC-202401-0023" → January 2024 (YYYYMM)
+    - "2024-001", "FA-2026-0418" → the year only
+    - "FAC-202401-0023", "FA-2024-01-023" → January 2024 (YYYYMM)
     - "20240115-042" → 15 January 2024 (YYYYMMDD)
-    - "FAC2024001234" → year 2024
+    - "FAC2024001234", "2048157" → None: a plain number may start with 20
 
     Args:
         reference: The invoice reference number
@@ -1330,38 +1343,12 @@ def extract_date_from_reference(reference: str) -> dict | None:
         Dict with extracted date info, or None if no date pattern found
         Example: {"year": 2024, "month": 1, "day": 15, "pattern": "YYYYMMDD"}
     """
-    # Remove any prefix letters
-    numbers_only = re.sub(r"[^0-9]", "", reference)
-
-    # Try to find date patterns in the numbers
-    # Pattern 1: YYYYMMDD (8 digits starting with 20)
-    if len(numbers_only) >= 8:
-        potential_date = numbers_only[:8]
-        if potential_date.startswith("20"):
-            year = int(potential_date[0:4])
-            month = int(potential_date[4:6])
-            day = int(potential_date[6:8])
-            if 2000 <= year <= 2100 and 1 <= month <= 12 and 1 <= day <= 31:
-                return {"year": year, "month": month, "day": day, "pattern": "YYYYMMDD"}
-
-    # Pattern 2: YYYYMM (6 digits starting with 20)
-    if len(numbers_only) >= 6:
-        potential_date = numbers_only[:6]
-        if potential_date.startswith("20"):
-            year = int(potential_date[0:4])
-            month = int(potential_date[4:6])
-            if 2000 <= year <= 2100 and 1 <= month <= 12:
-                return {"year": year, "month": month, "day": None, "pattern": "YYYYMM"}
-
-    # Pattern 3: YYYY (4 digits starting with 20)
-    if len(numbers_only) >= 4:
-        potential_year = numbers_only[:4]
-        if potential_year.startswith("20"):
-            year = int(potential_year)
-            if 2000 <= year <= 2100:
-                return {"year": year, "month": None, "day": None, "pattern": "YYYY"}
-
-    return None
+    found = _DATE_IN_REFERENCE.match(reference)
+    if not found:
+        return None
+    month, day = found["month"] or found["month_group"], found["day"]
+    return {"year": int(found["year"]), "month": int(month) if month else None, "day": int(day) if day else None,
+            "pattern": "YYYYMMDD" if day else "YYYYMM" if month else "YYYY"}
 
 
 def check_reference_date_match(

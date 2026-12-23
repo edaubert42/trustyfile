@@ -879,11 +879,28 @@ class TestExtractDateFromReference:
         result = extract_date_from_reference("ABC-001")
         assert result is None
 
-    def test_prefixed_reference(self):
-        """Letters before the date should be stripped."""
-        result = extract_date_from_reference("FAC2024001234")
-        assert result is not None
-        assert result["year"] == 2024
+    @pytest.mark.parametrize("reference, year, month, day", [
+        ("FA-2026-0418", 2026, None, None),     # the invoice no. 418, not the one of 18 April
+        ("F2026-1188", 2026, None, None),
+        ("2026/10", 2026, None, None),          # the tenth one, or October: nobody knows
+        ("FA-2026-10-014", 2026, 10, None),
+        ("FAC2024-01/7", 2024, 1, None),
+        ("FA20261014", 2026, 10, 14),
+        ("2026-A-12", 2026, None, None),
+    ])
+    def test_counter_after_the_year_is_not_a_date(self, reference, year, month, day):
+        found = extract_date_from_reference(reference)
+        assert (found["year"], found["month"], found["day"]) == (year, month, day)
+
+    @pytest.mark.parametrize("reference", ["FAC2024001234", "2048157", "20", "A1-2024-001"])
+    def test_number_without_a_year_of_its_own(self, reference):
+        assert extract_date_from_reference(reference) is None
+
+    @pytest.mark.parametrize("reference, flagged", [("FA-2026-0418", False), ("FA-202604-18", True), ("FA-2025-0418", True)])
+    def test_invoice_of_october(self, reference, flagged):
+        text = f"Facture n° {reference}\nDate de facture : 14/10/2026"
+        flags = check_reference_date_match(text, extract_dates_from_text(text))
+        assert [f.code for f in flags] == (["CONTENT_REFERENCE_DATE_MISMATCH"] if flagged else [])
 
 
 # =============================================================================
