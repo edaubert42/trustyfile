@@ -410,6 +410,27 @@ curl -u admin:$TOKEN -X DELETE https://www.trustyfile.com/api/v1/admin/keys/1
 
 </details>
 
+<details>
+<summary><b>Sign-in by e-mail (owner)</b></summary>
+
+Needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same
+file) and `BREVO_API_KEY`, the key of the service that sends the link. Without
+one of them, sign-in is hidden and the rest of the site works as usual.
+
+In the [Brevo](https://www.brevo.com) account:
+
+- register `contact@trustyfile.com` as a sender and add the DNS records Brevo
+  gives for the domain: it has DMARC `p=reject`, so an unsigned e-mail is rejected;
+- turn off the blocking of unknown IP addresses for API keys (Settings >
+  Security > Authorized IPs). Brevo turns it on by itself after 30 days without
+  a new address, and Railway's outbound address is not fixed: sign-in would
+  stop weeks after it first worked.
+
+When an e-mail does not leave, the log says why: `Sign-in e-mail refused by
+Brevo: HTTP 401, code unauthorized` (never the address).
+
+</details>
+
 ## Next
 
 - Template matching: compare a document against known genuine layouts.
