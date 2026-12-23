@@ -160,6 +160,28 @@ def test_reflowed_page_is_not_diffed(tmp_path):
     assert _flags(pdf) == []
 
 
+_TABLE = ["Avis d'impot 2026", "Foyer Exemple", "Annee des revenus : N-1", "Payable en ligne", "Salaires 27 480",
+          "Deduction 2 748", "Revenu global 24 732", "Revenu imposable 24 732", "Impot 1 472"]
+_REDONE = [("27 480", "47 480"), ("2 748", "4 748"), ("24 732", "42 732"), ("24 732", "42 732"), ("1 472", "5 872")]
+
+
+@pytest.mark.parametrize("line, more, reported", [
+    ("Etabli a Lyon", [], 5),
+    ("Etabli le 02/05/2026", [("02/05/2026", "02/06/2026")], 0),        # the next month, saved over the last
+    ("Periode : mai", [("mai", "juin")], 0),
+    ("Autres revenus", [("Autres revenus", "Autres revenus 800")], 0),  # a form filled in another day
+    ("Autres revenus 0,00", [("0,00", "800,00")], 0),
+])
+def test_every_sum_of_a_table_redone(tmp_path, line, more, reported):
+    """Half of the rows change, each keeps its words: not a page laid out again."""
+    path = _base(tmp_path / "table.pdf", [*_TABLE, line])
+    with fitz.open(str(path)) as doc:
+        for old, new in [*_REDONE, *more]:
+            _replace(doc[0], old, new)
+        doc.saveIncr()
+    assert [flag.code for flag in _flags(path)] == ["OVERLAY_REVISION_VALUE_CHANGED"] * reported
+
+
 def test_date_change_has_no_money_delta(tmp_path):
     # money_value() reads "14/10/2026" as 14.0: a date change used to be
     # reported as "a change of +0.00". Dates carry no delta.
