@@ -413,6 +413,7 @@ class TestNonEvidenceCodes:
 @pytest.mark.parametrize("code, severity, band", [
     ("CONTENT_INCONSISTENT_REFERENCES", "high", "REVIEW"),
     ("CONTENT_INVALID_NIR", "medium", "REVIEW"),
+    ("CONTENT_INVALID_SIREN", "high", "REVIEW"),
     ("CONTENT_INVALID_NIR", "low", "GENUINE"),              # the number of a template
     ("FONTS_HIGH_DIVERSITY", "medium", "GENUINE"),          # says nothing against the document
 ])
@@ -420,6 +421,15 @@ class TestNonEvidenceCodes:
 def test_one_contradiction_is_enough_to_ask_for_a_check(code, severity, band, document_type):
     module = ModuleResult(module="content", score=80, confidence=1.0, flags=[Flag(severity, code, "found")])
     assert create_analysis_result("hash", [module], document_type=document_type).band == band
+
+
+def test_impossible_siren_and_its_vat_number_ask_for_a_check():
+    from src.modules.content import check_legal_mentions
+    # One flag per company: the SIREN one absorbs the VAT one
+    flags = check_legal_mentions("SIREN : 732 829 321\nTVA : FR44732829321\n")
+    assert [f.code for f in flags] == ["CONTENT_INVALID_SIREN"]
+    module = ModuleResult(module="content", score=80, confidence=1.0, flags=flags)
+    assert create_analysis_result("hash", [module], document_type="invoice").band == "REVIEW"
 
 
 def test_verified_document_is_not_capped_by_a_contradiction():
