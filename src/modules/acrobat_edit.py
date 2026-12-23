@@ -42,6 +42,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import NamedTuple
 
 import fitz  # PyMuPDF
@@ -212,6 +213,41 @@ def page_form_xrefs(doc: "fitz.Document", page: "fitz.Page") -> list[int]:
     return found
 
 
+_LONG_BLANK = re.compile(rb"(?<![ \t\r\n\x0c\x00])[ \t\r\n\x0c\x00]{1000,}")
+_ESCAPED_NAME = re.compile(rb"/\w*#[0-9A-Fa-f]{2}[\w#]*")
+
+
+def _readable(stream: bytes | None) -> bytes:
+    """The stream, b"" when it is too large to be scanned.
+
+    Millions of blanks draw nothing and only push the rest out of reach: they
+    are taken out before the size is judged.
+    """
+    if stream and len(stream) > MAX_STREAM_BYTES:
+        stream = _LONG_BLANK.sub(b" ", stream)
+    return stream if stream and len(stream) <= MAX_STREAM_BYTES else b""
+
+
+def plain_names(stream: bytes) -> bytes:
+    """The stream with its names written plainly: "/Touch#55p" and "/TouchUp" are one name.
+
+    Only letters, digits and "_" are rewritten: a space or a bracket needs its code.
+
+    Example:
+        >>> plain_names(b"/TouchUp#5fTextEdit MP /Table#20Contents BMC")
+        b'/TouchUp_TextEdit MP /Table#20Contents BMC'
+    """
+    def letter(code: re.Match) -> bytes:
+        character = bytes.fromhex(code[1].decode())
+        return character if re.match(rb"\w", character) else code[0]
+
+    @lru_cache
+    def plain(name: bytes) -> bytes:
+        return re.sub(rb"#([0-9A-Fa-f]{2})", letter, name)
+
+    return _ESCAPED_NAME.sub(lambda name: plain(name[0]), stream)
+
+
 def content_streams(doc: "fitz.Document", page: "fitz.Page") -> Iterator[tuple[int, bytes]]:
     """Yield (xref, decompressed bytes) of each stream that draws a page.
 
@@ -224,19 +260,18 @@ def content_streams(doc: "fitz.Document", page: "fitz.Page") -> Iterator[tuple[i
     """
     page_xrefs = page.get_contents()
     for xref in page_xrefs:
-        stream = doc.xref_stream(xref)
-        if stream and len(stream) <= MAX_STREAM_BYTES:
+        if stream := _readable(doc.xref_stream(xref)):
             yield xref, stream
 
     for xref in page_form_xrefs(doc, page):
         if xref in page_xrefs:
             continue                        # malformed: already read as the page
         try:
-            stream = doc.xref_stream(xref)
+            stream = _readable(doc.xref_stream(xref))
         except Exception as exc:
             logger.debug("form %s: stream not readable: %s", xref, exc)
             continue
-        if stream and len(stream) <= MAX_STREAM_BYTES:
+        if stream:
             yield xref, stream
 
 
@@ -502,6 +537,7 @@ def find_acrobat_text_edits(file_path: str) -> AcrobatTextEdits:
             for page in doc.pages(0, min(doc.page_count, MAX_PAGES)):
                 page_blanked = False
                 for xref, stream in content_streams(doc, page):
+                    stream = plain_names(stream)
                     if MARKER_NAME not in stream:
                         continue        # cheap test first: most pages stop here
 
