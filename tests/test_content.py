@@ -380,6 +380,16 @@ class TestCheckImpossibleDates:
         assert flags[0].code == "CONTENT_FAR_FUTURE_DATE"
         assert flags[0].severity == "medium"
 
+    @pytest.mark.parametrize("first_day, code", [
+        (datetime.now() + timedelta(days=400), "CONTENT_FAR_FUTURE_DATE"),      # a loan schedule
+        (datetime(1985, 1, 5), "CONTENT_VERY_OLD_DATE"),                        # a career statement
+    ])
+    def test_a_table_of_dates_is_one_finding(self, first_day, code):
+        dates = [make_extracted_date(first_day + timedelta(days=30 * row), "Echeance 212,40") for row in range(24)]
+        flags = check_impossible_dates(dates)
+        assert [flag.code for flag in flags] == [code]
+        assert flags[0].details["date"] == first_day.isoformat()
+
     def test_very_old_date(self):
         """Date before year 2000 → medium flag."""
         old = datetime(1999, 12, 31)
