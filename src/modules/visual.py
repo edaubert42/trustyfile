@@ -185,8 +185,12 @@ def extract_domain_from_url(url: str) -> str | None:
         return None
 
 
-_QR_AMOUNT = re.compile(r"(?<![\d.,])\d{1,3}(?:[ .,]?\d{3})*[.,]\d{2}(?![\d.,])")
-_PRINTED_TOTAL = re.compile(r"\b(?:total ttc|net [àa] payer|total due)\s*:?\s*(" + _QR_AMOUNT.pattern + ")", re.I)
+# Thousands may be grouped with a space, a dot, a comma or an apostrophe (Swiss).
+_QR_AMOUNT = re.compile(r"(?<![\d.,'’])\d{1,3}(?:[ .,'’]?\d{3})*[.,]\d{2}(?![\d.,])")
+# The amount must follow its label on the same line: in a table read by columns,
+# the next line holds the first value of the column (the net), not the total.
+_PRINTED_TOTAL = re.compile(
+    r"\b(?:total ttc|net [àa] payer|total due)[ \t]*:?[ \t]*(" + _QR_AMOUNT.pattern + ")", re.I)
 # The number of a paper: "FA-2026-7", "20261042". Not a date, a SIRET or a VAT number,
 # which other codes of the same company repeat too.
 _QR_REFERENCE = re.compile(r"(?<![\w/.-])(?!(?:[A-Z]{2})?\d{9,})(?=[\w/.-]*\d)"
@@ -207,20 +211,27 @@ def check_qr_amounts(qr_codes: list[QRCodeInfo], text: str) -> list[Flag]:
         return re.sub(r"\D", "", amount)
 
     text = re.sub(r"[\u00a0\u202f]", " ", text)
-    # The total to pay when the page names it, else any amount of the page
-    printed = {cents(amount) for amount in _PRINTED_TOTAL.findall(text) or _QR_AMOUNT.findall(text)}
     for qr in qr_codes:
-        amounts = [cents(amount) for amount in _QR_AMOUNT.findall(qr.data)]
         # A payment code (EPC069-12, "BCD") has its own check
-        if not amounts or not printed or qr.data.startswith(("http", "BCD")) or printed & set(amounts):
+        if qr.data.startswith(("http", "BCD")):
             continue
-        if any(re.search(rf"(?<![\w/-]){re.escape(number)}(?![\w/-])", text)
-               for number in _QR_REFERENCE.findall(qr.data)):
+        # Take the invoice's number out of both texts before reading the amounts:
+        # in "FA-2026-7 120.00", its last digit would read as thousands (7 120.00)
+        data, page, named = qr.data, text, False
+        for number in _QR_REFERENCE.findall(qr.data):
+            whole = rf"(?<![\w/-]){re.escape(number)}(?![\w/-]|[.,]\d{{2}}(?!\d))"
+            if re.search(whole, text):
+                data, page, named = re.sub(whole, ";", data), re.sub(whole, ";", page), True
+        if not named:
+            continue
+        # The total to pay when the page names it, else any amount of the page
+        printed = {cents(amount) for amount in _PRINTED_TOTAL.findall(page) or _QR_AMOUNT.findall(page)}
+        amounts = _QR_AMOUNT.findall(data)
+        if amounts and printed and not printed & {cents(amount) for amount in amounts}:
             return [Flag(severity="critical", code="VISUAL_QR_AMOUNT_MISMATCH",
-                         message=f"The QR code of the document says {_QR_AMOUNT.findall(qr.data)[-1]!r}, "
+                         message=f"The QR code of the document says {amounts[-1]!r}, "
                                  "an amount the page does not show",
-                         details={"qr_data": qr.data[:200], "amount": _QR_AMOUNT.findall(qr.data)[-1],
-                                  "page": qr.page})]
+                         details={"qr_data": qr.data[:200], "amount": amounts[-1], "page": qr.page})]
     return []
 
 
