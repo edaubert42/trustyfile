@@ -668,6 +668,8 @@ class TestCheckReferenceConsistency:
         "Annule et remplace la facture n° 2026-0411", "Acompte déjà réglé : facture n° 2026-0411",
         "Previous invoice n° 2026-0411", "Acompte versé le 12/10/2026 sur facture n° 2026-0411",
         "Acompte versé le 12/10/2026 par virement sur\nfacture n° 2026-0411",
+        "En remplacement de la facture n° 2026-0411", "Annulation facture n° 2026-0411",
+        "Cancelled invoice n° 2026-0411", "Replacement for invoice n° 2026-0411", "Avoir sur facture n° 2026-0411",
     ])
     def test_number_of_an_earlier_invoice_is_not_a_contradiction(self, other):
         text = f"Facture n° 2026-0412\nTotal TTC 120,00\n{'-' * 60}\n{other}"

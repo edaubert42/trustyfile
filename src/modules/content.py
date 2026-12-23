@@ -1454,8 +1454,8 @@ def check_reference_date_match(
 # "Annule et remplace la facture n° 12", "Acompte réglé : facture n° 12": the number of an
 # earlier invoice, not a second number for this one.
 _ANOTHER_INVOICE = re.compile(
-    r"\b(?:annul(?:e|ant|ation\s+de)\b|rempla(?:ce|[cç]ant)\b|acompte|avoir\b|pr[ée]c[ée]dent|rectifi"
-    r"|replac(?:es|ing)\b|cancel(?:s|l?ing)\b|deposit|previous|credit\s+note)", re.I)
+    r"\b(?:annul|rempla(?:ce|[cç]ant|cement\s+de\s+(?:la|votre|notre)\s+facture)\b|acompte|avoir\b"
+    r"|pr[ée]c[ée]dent|rectifi|replac(?:es|ing|ement\s+(?:for|of))\b|cancel|deposit|previous|credit\s+note)", re.I)
 
 
 # The title of a reminder or a statement of account, alone on its line: such a document
