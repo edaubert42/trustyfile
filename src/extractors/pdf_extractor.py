@@ -324,13 +324,24 @@ def _see_through(doc: fitz.Document, xref: int) -> bool:
 
 
 def _blends(page: fitz.Page) -> bool:
-    """True when the page mixes a layer with what is under it ("multiply"...)."""
-    states = page.parent.xref_get_key(page.xref, "Resources/ExtGState")
-    texts = [states[1]]
-    if states[0] == "xref":
-        texts = [page.parent.xref_object(int(states[1].split()[0]))]
-    texts += [page.parent.xref_object(int(xref)) for xref in re.findall(r"(\d+) 0 R", texts[0])]
-    return any(re.search(r"/BM\s*\[?\s*/(?!Normal|Compatible)", text) for text in texts)
+    """True when the page paints a layer that lets what is under it show.
+
+    Two ways to do it, both set by a graphics state of the page or of one of
+    its forms: a blend mode ("multiply"...) or an opacity between 0 and 1
+    (``/ca``, a faded watermark). An opacity of 0 is how a hidden text copy
+    is written, so it does not count.
+    """
+    doc = page.parent
+    texts = []
+    for owner in [page.xref] + [form[0] for form in page.get_xobjects()]:
+        kind, states = doc.xref_get_key(owner, "Resources/ExtGState")
+        if kind == "xref":
+            states = doc.xref_object(int(states.split()[0]))
+        texts.append(states)
+        texts += [doc.xref_object(int(xref)) for xref in re.findall(r"(\d+) 0 R", states)]
+    return any(re.search(r"/BM\s*\[?\s*/(?!Normal|Compatible)", text)
+               or any(0 < float(alpha) < 1 for alpha in re.findall(r"/ca\s+(\d*\.?\d+)", text))
+               for text in texts)
 
 
 def find_ocr_layer_pages(doc: fitz.Document) -> list[int]:

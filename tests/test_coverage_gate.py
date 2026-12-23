@@ -327,7 +327,7 @@ def _picture(width, height, transparent=False):
     return pix
 
 
-@pytest.mark.parametrize("case", ["photo below", "watermark", "multiply"])
+@pytest.mark.parametrize("case", ["photo below", "watermark", "multiply", "opacity"])
 def test_picture_drawn_after_a_text_that_stays_visible_is_not_a_scan(tmp_path, case):
     from src.extractors.pdf_extractor import extract_pdf_data
     doc = fitz.open()
@@ -335,9 +335,10 @@ def test_picture_drawn_after_a_text_that_stays_visible_is_not_a_scan(tmp_path, c
     page.insert_text((72, 100), INVOICE_TEXT, fontsize=11)
     box = fitz.Rect(20, 380, 575, 830) if case == "photo below" else page.rect
     page.insert_image(box, pixmap=_picture(200, 200, case == "watermark"), keep_proportion=False)
-    if case == "multiply":
+    if case in ("multiply", "opacity"):
         state = doc.get_new_xref()
-        doc.update_object(state, "<</Type/ExtGState/BM/Multiply>>")
+        setting = "/BM/Multiply" if case == "multiply" else "/ca .15"
+        doc.update_object(state, f"<</Type/ExtGState{setting}>>")
         resources = int(doc.xref_get_key(page.xref, "Resources")[1].split()[0])
         doc.xref_set_key(resources, "ExtGState", f"<</GS9 {state} 0 R>>")
         last = page.get_contents()[-1]
