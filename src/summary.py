@@ -79,6 +79,9 @@ FLAG_THEME_MAP: dict[str, str] = {
     "META_AI_GENERATED": "origin",
     "META_ONLINE_CONVERTER": "origin",
     "META_SUSPICIOUS_PRODUCER": "origin",
+    "META_PDF_EDITOR": "origin",
+    "META_REOPENED_IN_DRAW": "origin",
+    "CONTENT_REMADE_AFTER_ISSUE": "origin",
     "META_NO_METADATA": "origin",
     "META_NO_PRODUCER": "origin",
     "META_NO_CREATION_DATE": "origin",
@@ -435,6 +438,16 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "META_ONLINE_CONVERTER": lambda f: (
         f"Processed by {_get_converter_name(f)}, an online editor: a document "
         f"normally comes from its issuer's software, not from a web editor."
+    ),
+    "CONTENT_REMADE_AFTER_ISSUE": lambda f: (
+        f"The file was written {f.details['gap_days']} days after the date of the document, "
+        f"by {f.details['producer']}, a program that turns a PDF into another one."
+    ),
+    "META_REOPENED_IN_DRAW": lambda f: (
+        "The document was exported by LibreOffice Draw, which opens a PDF to change it."
+    ),
+    "META_PDF_EDITOR": lambda f: (
+        f"The document was saved by {_get_converter_name(f)}, a program made to change PDF files."
     ),
     "META_SUSPICIOUS_PRODUCER": lambda f: (
         f"The document was created with {_get_converter_name(f)}, "
@@ -1253,6 +1266,16 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "META_ONLINE_CONVERTER": lambda f: (
         f"Traité par {_get_converter_name(f)}, un éditeur en ligne : un document "
         f"sort normalement du logiciel de son émetteur, pas d'un éditeur web."
+    ),
+    "CONTENT_REMADE_AFTER_ISSUE": lambda f: (
+        f"Le fichier a été écrit {f.details['gap_days']} jours après la date du document, "
+        f"par {f.details['producer']}, un programme qui transforme un PDF en un autre."
+    ),
+    "META_REOPENED_IN_DRAW": lambda f: (
+        "Le document a été exporté par LibreOffice Draw, qui ouvre un PDF pour le modifier."
+    ),
+    "META_PDF_EDITOR": lambda f: (
+        f"Le document a été enregistré par {_get_converter_name(f)}, un logiciel fait pour modifier des PDF."
     ),
     "META_SUSPICIOUS_PRODUCER": lambda f: (
         f"Le document a été créé avec {_get_converter_name(f)}, "

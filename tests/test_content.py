@@ -1288,3 +1288,29 @@ class TestPrepaidDelivery:
     def test_delivery_after_an_unpaid_invoice_is_still_flagged(self):
         flags = check_date_logic(self._dates(None))
         assert len([f for f in flags if f.code == "CONTENT_ANACHRONISM_SERVICE"]) == 1
+
+
+@pytest.mark.parametrize("producer, days, remade", [
+    ("GPL Ghostscript 10.02", 40, True), ("cairo 1.18.0", 40, True),
+    ("GPL Ghostscript 10.02", 5, False), ("Exemple Facturation 3", 40, False),
+])
+def test_file_written_again_weeks_after_its_date(producer, days, remade):
+    issued = datetime(2026, 9, 1)
+    dates = [ExtractedDate(issued, "Date : 01/09/2026", "invoice", labelled=True)]
+    codes = [flag.code for flag in check_date_vs_creation(dates, issued + timedelta(days=days), producer)]
+    assert ("CONTENT_REMADE_AFTER_ISSUE" in codes) == remade
+
+
+def test_file_written_close_to_another_date_of_the_page_was_not_made_again():
+    """A certificate: "employed since 01/09/2020", signed the day the file was written."""
+    since, signed = datetime(2020, 9, 1), datetime(2026, 10, 14)
+    dates = [ExtractedDate(date, "Date : " + date.strftime("%d/%m/%Y"), kind, labelled=True)
+             for date, kind in ((since, "invoice"), (signed, "letter"))]
+    flags = check_date_vs_creation(dates, signed + timedelta(days=2), "cairo 1.18.0 (https://cairographics.org)")
+    assert "CONTENT_REMADE_AFTER_ISSUE" not in [flag.code for flag in flags]
+
+
+def test_two_old_dates_give_one_finding_with_the_name_of_the_program():
+    dates = [ExtractedDate(datetime(2026, 9, day), f"0{day}/09/2026", "invoice", labelled=True) for day in (1, 2)]
+    flags = check_date_vs_creation(dates, datetime(2026, 12, 1), "cairo 1.18.0 (https://cairographics.org)")
+    assert [f.details["producer"] for f in flags if f.code == "CONTENT_REMADE_AFTER_ISSUE"] == ["cairo 1.18.0"]

@@ -599,3 +599,12 @@ class TestMalformedDates:
                       "D:20240115143052-05'00'", "D:20240115143052+01'00",
                       "2024-01-15T10:00:00", ""]:
             assert check_malformed_dates({"creationDate": value}) == [], value
+
+
+@pytest.mark.parametrize("producer, creator, code", [
+    ("PDFgear 2.1", "", "META_PDF_EDITOR"), ("UPDF", "", "META_PDF_EDITOR"), ("Stirling-PDF v0.30", "", "META_PDF_EDITOR"),
+    ("LibreOffice 24.2", "Draw", "META_REOPENED_IN_DRAW"),
+    ("MuPDF 1.24", "", None), ("LibreOffice 24.2", "Writer", None),         # "MuPDF" ends with "updf"
+])
+def test_programs_that_change_a_finished_pdf(producer, creator, code):
+    assert [flag.code for flag in check_producer(producer, creator)] == ([code] if code else [])

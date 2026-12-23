@@ -278,6 +278,7 @@ _SIGNATURE_PRESENT_CODES: frozenset[str] = frozenset({
 # carries it; all 12 rewritten copies of the 6 forgeries that scored GENUINE do.
 UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
     "META_VIRTUAL_PRINTER", "PROVENANCE_WRITER_UNVERIFIED",
+    "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "CONTENT_REMADE_AFTER_ISSUE",
 })
 
 
