@@ -25,7 +25,7 @@ from cryptography.x509.oid import NameOID
 from src.modules import pades
 from src.modules.pades import company_identifiers, signer_on_page, verify_signatures
 from src.modules.signature_removed import check_removed_signature
-from src.modules.structure import check_signature
+from src.modules.structure import check_signature, verify_signature
 
 # Fictitious issuer: the textbook SIREN of the demo invoice. FR VAT key 44.
 SIREN = "732829320"
@@ -92,7 +92,7 @@ def _invoice(path: Path, issuer_line: str) -> None:
     doc.close()
 
 
-def _sign(pki, src: Path, dst: Path) -> None:
+def _sign(pki, src: Path, dst: Path, field: str = "Seal") -> None:
     from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
     from pyhanko.sign import signers
 
@@ -102,7 +102,7 @@ def _sign(pki, src: Path, dst: Path) -> None:
     with open(src, "rb") as fh:
         writer = IncrementalPdfFileWriter(fh)
         with open(dst, "wb") as out:
-            signers.sign_pdf(writer, signers.PdfSignatureMetadata(field_name="Seal"),
+            signers.sign_pdf(writer, signers.PdfSignatureMetadata(field_name=field),
                              signer=signer, output=out)
 
 
@@ -221,6 +221,29 @@ def test_unsigned_and_unreadable_files(tmp_path):
     assert verify_signatures(str(junk), roots=()) is None
 
 
+def test_certificate_made_by_the_signer(pki, signed, tmp_path):
+    """Anyone can write any company in such a certificate."""
+    key, name = ec.generate_private_key(ec.SECP256R1()), _name(COMPANY, COMPANY)
+    pem = serialization.Encoding.PEM
+    cert = _cert(name, name, key, key, ca=False).public_bytes(pem)
+    for file in ("seal.pem", "ca.pem"):
+        (tmp_path / file).write_bytes(cert)
+    (tmp_path / "seal.key").write_bytes(key.private_bytes(
+        pem, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    _sign({"dir": tmp_path}, signed.parent / "plain.pdf", tmp_path / "self.pdf")
+
+    [flag] = check_signature(verify_signature(str(tmp_path / "self.pdf")))
+    assert flag.code == "STRUCT_SIGNATURE_SELF_SIGNED"
+    assert _analyse(tmp_path / "self.pdf")[0].band != "GENUINE"
+    [flag] = check_signature(verify_signature(str(signed)))
+    assert flag.code == "STRUCT_SIGNATURE_NOT_TRUSTED"          # an authority nobody knows
+
+    # The client signs after the issuer, with a certificate of their own
+    _sign({"dir": tmp_path}, signed, tmp_path / "both.pdf", field="Client")
+    [flag] = check_signature(verify_signature(str(tmp_path / "both.pdf")))
+    assert flag.code == "STRUCT_SIGNATURE_NOT_TRUSTED"
+
+
 # --- From the summary to one flag -------------------------------------------
 
 def _info(**overrides) -> dict:
@@ -236,6 +259,8 @@ def _info(**overrides) -> dict:
     ({"issuer_verified": False}, ("STRUCT_SIGNATURE_TRUSTED", "low")),
     ({"issuer_verified": False, "cert_expired": True}, ("STRUCT_SIGNATURE_TRUSTED_EXPIRED", "low")),
     ({"issuer_verified": False, "is_trusted": False}, ("STRUCT_SIGNATURE_NOT_TRUSTED", "medium")),
+    ({"issuer_verified": False, "is_trusted": False, "self_signed": True},
+     ("STRUCT_SIGNATURE_SELF_SIGNED", "medium")),
     ({"modified_after": True}, ("STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING", "high")),
     ({"is_invalid": True, "is_valid": False, "issuer_verified": False},
      ("STRUCT_SIGNATURE_INVALID", "high")),
