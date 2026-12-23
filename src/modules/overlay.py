@@ -14,7 +14,7 @@ import struct
 import fitz
 
 from src.models import Flag, ModuleResult
-from src.modules.annotation_values import check_annotation_values
+from src.modules.annotation_values import _same_value, check_annotation_values
 from src.modules.outlined_total import find_outlined_totals
 from src.modules.revision_diff import (
     _is_value_bearing, _signal_revision_value_changed, value_spans, visual_rows,
@@ -25,7 +25,7 @@ from src.modules.span_conflict import (
     span_text, char_class, amount_token, is_horizontal,
     boxes_disjoint, is_placeholder, page_angle as _page_angle,
     pair_is_conflict as _pair_is_conflict,
-    money_value, norm, same_writing, split_lines,
+    money_value, same_writing, split_lines,
 )
 
 logger = logging.getLogger(__name__)
@@ -310,7 +310,8 @@ def _value_under(span: dict, frect: fitz.Rect) -> dict | None:
         first, last = under.index(True), len(under) - under[::-1].index(True)
         name = _LABELLED_WORDS.search(text[:last], max(0, text.rfind(":", 0, last)))
         if (name and name.start(1) >= first and not text[last:last + 1].isalnum()
-                and not is_placeholder(name[1])):
+                and not is_placeholder(name[1])
+                and len({c for c in name[1].casefold() if c.isalpha()}) > 1):  # "XXXXXX" is a mask
             found = (*name.span(1), "<words>")
     if found is None:
         return None
@@ -342,10 +343,7 @@ def _replaces(hidden: dict, typed: dict) -> bool:
     start, new = values[0]
     if abs(typed["chars"][start][3][0] - hidden["bbox"][0]) > hidden.get("size", 0.0):
         return False                       # not typed in its place: the next column of a table
-    if hidden["kind"] == "<iban>":
-        return norm(old) != norm(new)
-    parts, others = re.findall(r"\w+", old.casefold()), re.findall(r"\w+", new.casefold())
-    return others not in (parts, parts[::-1])
+    return not _same_value(hidden["kind"], old, new)  # "04/03/26" is "4 mars 2026"
 
 
 def _box_on_span_row(frect: fitz.Rect, sbbox: fitz.Rect) -> bool:
