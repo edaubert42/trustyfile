@@ -103,6 +103,11 @@ jobs:
             http://127.0.0.1:8080/api/v1/analyze -o report.json
           python3 -c "import json; r = json.load(open('report.json')); print('band:', r['band'], 'score:', r['trust_score'])"
 
+          # The MCP server: the bundle opens and holds what its manifest runs
+          curl -fsS http://127.0.0.1:8080/trustyfile.mcpb -o trustyfile.mcpb
+          curl -fsS http://127.0.0.1:8080/trustyfile-mcp.mjs | cmp - mcp_server/trustyfile-mcp.mjs
+          python3 -c "import json, zipfile; z = zipfile.ZipFile('trustyfile.mcpb'); m = json.loads(z.read('manifest.json')); z.getinfo(m['server']['entry_point']); z.getinfo(m['icon'])"
+
           # OCR: the tesseract binary, with French
           docker exec site tesseract --list-langs | grep -qx fra
           # 2D-Doc: libdmtx loads and round-trips a DataMatrix

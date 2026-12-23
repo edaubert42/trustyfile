@@ -225,6 +225,11 @@ trustyfile/
 │   └── extractors/
 │       ├── pdf_extractor.py  # PDF text/image extraction
 │       └── ocr.py            # OCR of scanned IDs only: MRZ (eng), issuance date (fra)
+├── mcp_server/               # MCP server people install on their computer (Claude Desktop, Claude
+│   │                         # Code...): sends a local PDF to the JSON API with their key
+│   ├── trustyfile-mcp.mjs    # The server: Node, one file, no dependency
+│   └── manifest.json         # Claude Desktop bundle; the Dockerfile zips trustyfile.mcpb.
+│                             # Same `version` in both files (tests/test_mcp_server.py)
 ├── public/                   # Files Caddy serves as they are
 │   ├── guides/, tools/, legal/  # GENERATED pages (fr/, en/) — do not hand-edit;
 │   │                         # edit src/site/, then run

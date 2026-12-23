@@ -96,6 +96,7 @@ flowchart LR
 - **External verification** — SIRET/SIREN via INSEE, VAT via VIES; requires internet. On by default in the app (`make_analyzer` in `src/web/documents.py`); pass `enable_external=False` to the analyzer to run fully offline
 - **JSON report** — Download the analysis as a versioned JSON file (`src/report.py`), or print the results page as a PDF
 - **API** — `POST /api/v1/analyze` returns the same JSON report for a PDF (see [API](#api))
+- **MCP server** — analyse a PDF of your computer from Claude or another assistant (see [MCP server](#mcp-server))
 - **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch
 
 ## Quick Start
@@ -230,6 +231,8 @@ for module_result in result.modules:
 trustyfile/
 ├── Dockerfile, railway.json  # The image production and CI both run
 ├── Caddyfile, start.sh        # Deployment: Caddy in front of one uvicorn process
+├── mcp_server/               # MCP server people install to analyse a PDF from Claude: one Node
+│                             # file + the manifest of its Claude Desktop bundle (.mcpb)
 ├── public/                   # Files served as they are: guides/, tools/, legal/ (generated),
 │                             # static/ (icons, sample PDF), sitemap.xml, robots.txt
 ├── src/
@@ -352,6 +355,27 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 
 Documents are analysed on a temporary file that is deleted when the answer is
 sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
+
+### MCP server
+
+`mcp_server/trustyfile-mcp.mjs` gives an assistant one tool, `analyze_pdf`: it
+reads a PDF saved on the person's computer, sends it to the API above with
+their key, and returns the same JSON report. Same limits, same quota. A file
+that is not a PDF is never sent.
+
+- **Claude Desktop**: open [trustyfile.mcpb](https://www.trustyfile.com/trustyfile.mcpb)
+  and enter the API key. The Dockerfile zips this bundle from `mcp_server/`.
+- **Claude Code**: download [trustyfile-mcp.mjs](https://www.trustyfile.com/trustyfile-mcp.mjs)
+  (Node 18 or later, no dependency), then:
+
+```bash
+claude mcp add trustyfile --scope user --env TRUSTYFILE_API_KEY=tf_live_... -- node /path/to/trustyfile-mcp.mjs
+```
+
+It runs on the person's computer because Claude only sends files to remote MCP
+servers [listed in its directory](https://claude.com/docs/connectors/building/files).
+To try it against a local site, add `--env TRUSTYFILE_URL=http://127.0.0.1:8000`.
+After a change, raise `version` in `mcp_server/manifest.json` and in the server.
 
 <details>
 <summary><b>Managing keys (owner)</b></summary>

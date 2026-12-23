@@ -66,6 +66,14 @@ COPY Caddyfile start.sh ./
 COPY src/ src/
 COPY public/ public/
 
+# The MCP server (mcp_server/), as the one-click bundle of Claude Desktop: a
+# .mcpb file is a zip with a manifest.json at its root. Built here, so the
+# download is always the code of this image.
+COPY mcp_server/ mcp_server/
+RUN cp public/static/logo.png mcp_server/ \
+    && cd mcp_server \
+    && python -m zipfile -c ../public/trustyfile.mcpb manifest.json trustyfile-mcp.mjs logo.png
+
 # Compile the bytecode now rather than on the first request: the service
 # sleeps when idle, so every wake-up is a cold start.
 RUN python -m compileall -q src

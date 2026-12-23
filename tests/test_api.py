@@ -97,6 +97,11 @@ def test_openapi_is_served_under_the_api_prefix(client):
     # No self-service signup yet: the page and the schema say how to get a key.
     assert 'href="mailto:contact@trustyfile.com?subject=trustyfile%20API%20key"' in docs.text
     assert "contact@trustyfile.com" in spec.json()["info"]["description"]
+    # The two MCP downloads, which Caddy serves.
+    caddy = (ROOT / "Caddyfile").read_text()
+    for path in ("/trustyfile.mcpb", "/trustyfile-mcp.mjs"):
+        assert f'href="{path}"' in docs.text
+        assert f"handle {path} {{" in caddy
 
 
 # --------------------------------------------------------------------------
