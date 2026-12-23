@@ -147,8 +147,8 @@ trustyfile/
 │   │   │                     # capped in count and bytes, nothing on disk)
 │   │   ├── templates/        # Jinja: base, landing, results, batch, message, pricing
 │   │   ├── static/           # chrome.css/.js (shared header, footer, themes) and app.css
-│   │   │                     # on every page; landing.css, pricing.css, results.css on
-│   │   │                     # one page each (a class is styled in one file only,
+│   │   │                     # on every page; landing.css, pricing.css (and the daily limit),
+│   │   │                     # results.css on one page each (a class is styled in one file only,
 │   │   │                     # tests/test_css_ownership.py); app.js, fonts/ (/assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
@@ -156,7 +156,7 @@ trustyfile/
 │   │                         # free of any web framework: batch,
 │   │                         # verdict, findings, properties, details,
 │   │                         # actions, errors, links, common, twod_doc,
-│   │                         # history, pricing
+│   │                         # history, pricing, limit (free PDFs of the day used)
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN)
 │   │   ├── content.py        # Constants, data classes, per-language CHROME

@@ -1,6 +1,6 @@
 /* trustyfile — the pricing page (/tarifs, /en/pricing), as drawn on the
-   canvas boards Tarifs (1440 px) and TarifsPhone (390 px). Linked only by
-   that page; the design tokens (--card, --line, ...) come from app.css. */
+   canvas boards Tarifs (1440 px) and TarifsPhone (390 px), and the page of
+   the daily limit (views/limit.py). Linked only by these two; the design tokens (--card, --line, ...) come from app.css. */
 
 .tf-pricing {
     width: 100%;
@@ -129,12 +129,29 @@ h3 .tf-pr-pill { margin-left: 2px; vertical-align: 2px; }
 .tf-pr-faq-item h3 { font-size: 15px; font-weight: 600; }
 .tf-pricing .tf-pr-faq-item p { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 
+/* The daily limit: one narrow column, a bar per free PDF used. */
+.tf-pr-limit { max-width: 640px; }
+.tf-pr-used { display: flex; justify-content: center; gap: 6px; margin-bottom: 22px; }
+.tf-pr-used span { width: 40px; height: 6px; border-radius: 3px; background: var(--accent); }
+.tf-pr-limit h1 { font-size: 36px; line-height: 1.15; text-wrap: balance; }
+.tf-pr-limit strong { color: var(--text); font-weight: 600; white-space: nowrap; }
+.tf-pricing .tf-pr-file { margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.tf-pr-more { margin: 32px 0 28px; padding: 24px; }
+.tf-pricing .tf-pr-more h2 { font-size: 17px; font-weight: 600; margin: 0 !important; }
+.tf-pricing .tf-pr-more p { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.tf-pr-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.tf-pr-actions a { flex: 1 1 200px; height: 40px; justify-content: center; }
+.tf-pricing .tf-pr-note { margin-top: 8px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.tf-pr-note a { color: var(--accent); }
+
 @media (max-width: 900px) {
     .tf-pr-plans-2, .tf-pr-plans-3 { grid-template-columns: minmax(0, 1fr); }
-    .tf-pr-hero, .tf-pricing .tf-pr-group { text-align: left; }
+    .tf-pr-hero, .tf-pricing .tf-pr-group, .tf-pricing .tf-pr-note { text-align: left; }
+    .tf-pr-used { justify-content: flex-start; }
     .tf-pr-contact { flex-wrap: wrap; }
 }
 /* app.css narrows the page padding to 0.4rem on phones: the mockup has 24px. */
 @media (max-width: 480px) {
     .tf-pricing { padding-left: 17.6px; padding-right: 17.6px; }
+    .tf-pr-limit h1 { font-size: 30px; }
 }

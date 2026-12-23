@@ -11,6 +11,7 @@ import io
 import json
 import re
 import sqlite3
+from datetime import timedelta
 from pathlib import Path
 
 import fitz
@@ -25,6 +26,7 @@ from src.api_keys import DB_ENV as API_DB_ENV
 from src.api_keys import FreeUse, KeyStore
 from src.intake import MAX_PAGES
 from src.web.store import TTLStore
+from src.web.views.limit import limit_html
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
@@ -576,9 +578,26 @@ def test_the_free_plan_stops_the_website_and_the_api_together(client, monkeypatc
     from_the_api = client.post("/api/v1/analyze", files={"file": ("b.pdf", pdf)}, params={"external": "false"})
     assert from_the_api.status_code == 200, from_the_api.text
 
-    refused = _upload(client, ("c.pdf", pdf))
+    refused = _upload(client, ("<b>c</b>.pdf", pdf))
     assert refused.status_code == 429
-    assert "Limite gratuite atteinte" in refused.text and "mailto:contact@trustyfile.com" in refused.text
+    assert "PDF gratuits du jour sont utilisés" in refused.text and "mailto:contact@trustyfile.com" in refused.text
+    assert "&lt;b&gt;c&lt;/b&gt;.pdf" in refused.text and "<b>c</b>" not in refused.text
+    assert "/assets/pricing.css?v=" in refused.text
+
+    # Several files and nothing left: the same page, not a table where every row says no.
+    several = _upload(client, ("d.pdf", pdf), ("e.pdf", pdf))
+    assert several.status_code == 429 and "Vos 2 fichiers n'ont pas été analysés" in several.text
+
+
+@pytest.mark.parametrize("wait, text", [
+    (timedelta(hours=8, minutes=31, seconds=5), "8 h 32 min"),
+    (timedelta(hours=2), "2 h"),
+    (timedelta(seconds=20), "1 min"),
+])
+def test_the_limit_page_says_how_long_to_wait(wait, text):
+    for lang in ("fr", "en"):
+        page = limit_html(["a.pdf"], 3, wait, lang)
+        assert f"<strong>{text}</strong>" in page and "None" not in page  # None: a tool link that is gone
 
 
 def test_a_batch_over_the_free_limit_analyses_what_is_left(client, monkeypatch):
