@@ -50,7 +50,7 @@ from src.modules.kept_text import check_kept_text
 from src.modules.later_dates import check_later_dates
 from src.modules.other_version import check_other_versions
 from src.modules.page_writers import check_page_writers
-from src.modules.pdf_objects import find_eof_positions
+from src.modules.pdf_objects import attachment_info, find_eof_positions
 from src.modules.signature_claim import check_signature_claim
 from src.modules.signature_removed import check_removed_signature
 
@@ -2208,7 +2208,7 @@ def check_embedded_files(pdf_path: str) -> list[Flag]:
 
             embedded_files = []
             for i in range(embedded_count):
-                info = doc.embfile_info(i)
+                info = attachment_info(doc, i)
                 embedded_files.append({
                     "name": info.get("name", "unknown"),
                     "size": info.get("size", 0),

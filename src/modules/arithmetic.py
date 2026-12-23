@@ -34,6 +34,7 @@ from src.models import Flag, ModuleResult
 # DRY: the e-invoice-attachment recogniser proven in the structure module, and
 # the local mod-97 IBAN validator proven in the content module.
 from src.modules.invoice_sums import check_invoice_sums
+from src.modules.pdf_objects import attachment_info
 from src.modules.structure import is_einvoice_attachment
 from src.modules.iban import validate_iban_checksum, visible_ibans
 from src.modules.bank_statement import check_bank_statement
@@ -133,7 +134,7 @@ def _extract_einvoice_xml(file_path: str) -> bytes | None:
         doc = fitz.open(file_path)
         for i in range(doc.embfile_count()):
             try:
-                name = doc.embfile_info(i).get("filename", "")
+                name = attachment_info(doc, i).get("filename", "")
             except Exception:
                 continue
             if is_einvoice_attachment(name):

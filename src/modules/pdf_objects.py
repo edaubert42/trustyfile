@@ -24,6 +24,23 @@ def read_objects(doc: fitz.Document) -> list[str]:
     return found
 
 
+def attachment_info(doc: fitz.Document, index: int) -> dict:
+    """What the PDF says of an attached file: its "name", "filename", "size"...
+
+    PyMuPDF raises on a checksum that holds a zero byte, one file in sixteen by
+    pure chance: an attached program was then missed. Its name is still readable.
+
+    Example:
+        >>> attachment_info(doc, 0)["filename"]      # doctest: +SKIP
+        'factur-x.xml'
+    """
+    try:
+        return doc.embfile_info(index)
+    except Exception:
+        name = doc.embfile_names()[index]
+        return {"name": name, "filename": name}
+
+
 def references(source: str) -> list[int]:
     """The object numbers `source` refers to.
 
