@@ -342,10 +342,12 @@ class TrustyFileAnalyzer:
         # Coverage gate (spec 2026-07-17): blind documents fail closed.
         # Runs after all modules so the identity MRZ exemption can consult
         # the identity module's actual outcome.
+        # An identity copy scanned next to an invoice does not make the invoice
+        # readable: no MRZ exemption when the uploader declared another type.
+        declared_other = document_type in DECLARABLE_TYPES and document_type != "identity"
         coverage_blind, avg_chars = _coverage_blind(
             pdf_data.text_by_page, pdf_data.page_count,
-            # An identity copy scanned next to an invoice does not make the invoice readable
-            module_results if doc_type == "identity" else [],
+            [] if declared_other else module_results,
             pdf_data.ocr_layer_pages)
         if coverage_blind:
             module_results.append(ModuleResult(
