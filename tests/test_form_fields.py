@@ -1,12 +1,14 @@
 """Form fields that contradict the page (src/modules/form_fields.py, issue #145)."""
 
+import time
+
 import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.modules.acrobat_edit import MAX_PAGES
 from src.modules.form_fields import check_form_fields, numbers, same_value
-from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
+from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR, get_flag_sentence
 
 SUM = 'AFSimple_Calculate("SUM", new Array ("salary", "benefits"));'
 
@@ -259,3 +261,116 @@ def test_verdict_and_sentences(tmp_path):
         for templates in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR):
             assert flag.details["instances"][0]["name"] in templates[flag.code](flag)
     assert "« 16000 », mais le fichier enregistre « 6000 »" in SENTENCE_TEMPLATES_FR[flags[0].code](flags[0])
+
+
+# --- A choice or a value drawn by something else than the field --------------
+
+@pytest.mark.parametrize("rotation", [0, 90])
+@pytest.mark.parametrize("mark, reported", [
+    ("cross", True), ("letter", True),
+    ("frame", False),               # the page draws the outline of the box
+    ("word", False),                # a label printed next to it
+    ("hatch", False), ("white", False), ("covered", False), ("ocr", False),
+])
+def test_tick_painted_on_the_page_over_an_empty_box(tmp_path, mark, reported, rotation):
+    def paint(doc, xrefs):
+        page, box = doc[0], fitz.Rect(60, 200, 72, 212)
+        if mark == "cross":
+            page.draw_line(box.tl + (1, 1), box.br - (1, 1))
+            page.draw_line(box.tr + (-1, 1), box.bl + (1, -1))
+        elif mark == "letter":
+            page.insert_text((62.5, 210), "X", fontsize=10)
+        elif mark == "hatch":
+            page.draw_line((61, 206), (66, 201))
+            page.draw_line((66, 211), (71, 206))
+        elif mark in ("white", "covered", "ocr"):
+            page.insert_text((62.5, 210), "X", fontsize=10, color=(1, 1, 1) if mark == "white" else (0, 0, 0),
+                             render_mode=3 if mark == "ocr" else 0)
+            if mark == "covered":
+                page.draw_rect(box, color=None, fill=(1, 1, 1))
+        elif mark == "frame":
+            page.draw_rect(box)
+        else:
+            page.insert_text((75, 210), "x Yes", fontsize=10)
+        page.set_rotation(rotation)
+    assert _codes(_form(tmp_path, paint)) == (["STRUCT_FORM_BOX_MISMATCH"] if reported else [])
+
+
+@pytest.mark.parametrize("stored, drawn, reported", [
+    ("/Yes", ("/Off", "/No"), True),
+    ("/No", ("/Off", "/No"), False),
+    ("/Yes", ("/Yes", "/No"), False),       # macOS Preview keeps the previous choice drawn
+    ("/Yes", ("/Off", "/Off"), False),      # nothing is drawn: no answer is shown
+])
+def test_group_of_buttons_that_draws_another_choice(tmp_path, stored, drawn, reported):
+    def group(doc, xrefs):
+        parent = doc.get_new_xref()
+        kids = [xrefs["yes"], xrefs["no"]]
+        doc.update_object(parent, f"<</FT/Btn/Ff 32768/T(choice)/V{stored}/Kids[{kids[0]} 0 R {kids[1]} 0 R]>>")
+        for xref, state, name in zip(kids, drawn, ("Yes", "No")):
+            look = doc.xref_get_key(xref, "AP/N/Yes")[1]
+            doc.xref_set_key(xref, "AP", f"<</N<</{name} {look}/Off {look}>>>>")
+            doc.xref_set_key(xref, "AS", state)
+            for key in ("V", "T"):
+                doc.xref_set_key(xref, key, "null")
+            doc.xref_set_key(xref, "Parent", f"{parent} 0 R")
+    path = _form(tmp_path, group)
+    assert ("STRUCT_FORM_VALUE_MISMATCH" in _codes(path)) == reported
+    if reported:
+        assert 'shows "No" on the page, but the file stores "Yes"' in get_flag_sentence(check_form_fields(str(path))[0], "en")
+
+
+@pytest.mark.parametrize("script, reported", [
+    ("event.value = '99 000,00 EUR';", True),
+    ("event.value = '16 000,00';", False),                              # what is stored
+    ("event.value = 'XXXX XXXX 0123';", False), ("event.value = 'Voir annexe';", False),
+    ('AFNumber_Format(2, 0, 0, 0, " EUR", false);', False),
+    ("if (event.value == '') event.value = 'to be filled in';", False),
+])
+def test_script_that_shows_a_fixed_text(tmp_path, script, reported):
+    doc = fitz.open()
+    _widget(doc.new_page(), fitz.PDF_WIDGET_TYPE_TEXT, "salary", (60, 100, 260, 118), "16000",
+            script_format=script)
+    doc.save(tmp_path / "script.pdf")
+    assert _codes(tmp_path / "script.pdf") == (["STRUCT_FORM_VALUE_MISMATCH"] if reported else [])
+
+
+@pytest.mark.parametrize("total, reported", [("38400000", False), ("48400000", True)])
+def test_product_is_checked_like_a_sum(tmp_path, total, reported):
+    """16000 x 2400"""
+    path = _form(tmp_path, total=total, script_calc=SUM.replace("SUM", "PRD"))
+    assert _codes(path) == (["STRUCT_FORM_TOTAL_MISMATCH"] if reported else [])
+
+
+def test_product_of_a_row_left_empty(tmp_path):
+    doc = fitz.open(_form(tmp_path, total="0", script_calc=SUM.replace("SUM", "PRD")))
+    widget = next(w for w in doc[0].widgets() if w.field_name in SUM)
+    doc.xref_set_key(widget.xref, "V", "()")
+    doc.save(tmp_path / "empty.pdf")
+    assert "STRUCT_FORM_TOTAL_MISMATCH" not in _codes(tmp_path / "empty.pdf")
+
+
+def test_many_boxes_on_a_page_full_of_strokes(tmp_path):
+    doc = fitz.open()
+    page = doc.new_page()
+    shape = page.new_shape()
+    for i in range(6000):
+        shape.draw_line((i % 500, 400 + i // 20), (i % 500 + 3, 403 + i // 20))
+    shape.finish()
+    shape.commit()
+    for i in range(150):
+        _widget(page, fitz.PDF_WIDGET_TYPE_CHECKBOX, f"b{i}", (20 + i % 30 * 18, 20 + i // 30 * 18,
+                                                               32 + i % 30 * 18, 32 + i // 30 * 18), False)
+    doc.save(tmp_path / "many.pdf")
+    start = time.perf_counter()
+    assert _codes(tmp_path / "many.pdf") == []
+    assert time.perf_counter() - start < 3
+
+
+@pytest.mark.parametrize("stored, shown, same", [
+    ("Durand", "Mme Durand", True), ("69003", "69003 Lyon", True), ("05/03/2026", "5/3/26", True),
+    ("Impayé", "Payé", False), ("FR76 0112 3456", "FR76 3456 0112", True), ("0112 3456", "0112 3465", False),
+    ("05/10/2026", "2026-10-05", True), ("05/10/2026", "15/10/2026", False),
+])
+def test_same_value_in_another_form(stored, shown, same):
+    assert same_value(stored, shown) == same
