@@ -350,6 +350,7 @@
     "check_structure": "PDF structure",
     "check_overlay": "Overlay",
     "check_invisible": "Invisible text",
+    "check_layout": "How the page is written",
     "check_provenance": "Software fingerprint",
     "check_arithmetic": "E-invoice",
     "check_forensics": "Error level analysis (ELA)",

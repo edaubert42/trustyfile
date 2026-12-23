@@ -68,7 +68,8 @@ FR = Guide(
                 "Producer falsifié ou effacé.",
                 "<strong>Texte</strong> : police qui change au milieu d'une "
                 "ligne, texte recouvert par un rectangle, texte invisible qui "
-                "contredit ce qui est affiché.",
+                "contredit ce qui est affiché, montant ou IBAN écrit "
+                "autrement que le reste de la page.",
                 "<strong>Images</strong> : collages, ruptures de résolution, "
                 "métadonnées EXIF, analyse du niveau d'erreur (ELA) sur les "
                 "zones retouchées.",
@@ -237,7 +238,8 @@ EN = Guide(
                 "written, byte by byte, which gives away a forged or stripped "
                 "Producer field.",
                 "<strong>Text</strong>: a font change mid-line, text covered by "
-                "a rectangle, invisible text that contradicts what is shown.",
+                "a rectangle, invisible text that contradicts what is shown, an "
+                "amount or an IBAN not written like the rest of the page.",
                 "<strong>Images</strong>: pasted blocks, resolution breaks, EXIF "
                 "metadata, error level analysis (ELA) on edited areas.",
                 "<strong>Content</strong>: impossible dates, inconsistent "

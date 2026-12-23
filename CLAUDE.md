@@ -108,10 +108,11 @@ trustyfile/
 │                             # implements it and opens the PR (Opus if also `difficulty: hard`)
 ├── .github/actions/test-env/ # Python + system libs for the coding/fix/conflict agents
 ├── src/
-│   ├── analyzer.py           # Main orchestrator — wires all 15 analysis modules
+│   ├── analyzer.py           # Main orchestrator — wires all 16 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
 │   ├── evidence.py           # Ledger primitives
 │   ├── summary.py            # EN/FR verdict + narrative generation
+│   ├── kind_sentences.py     # Sentences of the findings that come in several kinds (details["kind"])
 │   ├── preview.py            # Page render + evidence-box overlay
 │   ├── before_after.py       # Earlier version still in the file: the "before"
 │   │                         # layer of the preview's before/after bar
@@ -176,7 +177,7 @@ trustyfile/
 │   │   ├── assets.py         # CSS/JS the pages inline
 │   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
-│   ├── modules/              # 15 analysis modules + helpers (see Analysis Modules)
+│   ├── modules/              # 16 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B (also calls amount_words)
 │   │   ├── amount_words.py   # Amounts in French words vs figures
@@ -217,6 +218,11 @@ trustyfile/
 │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
 │   │   ├── annotation_values.py # Value typed over another one in a text box (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
+│   │   ├── layout/           # A value written apart from the rest of its page
+│   │   │   ├── drawing_order.py # Out of turn, or in several pieces
+│   │   │   ├── ink.py        # Almost the same black, or a setting no other text has
+│   │   │   └── chunks.py     # The texts of a page in drawing order; what an IBAN or an amount looks like
+│   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout)
 │   │   ├── provenance.py     # Producer structural fingerprints
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
 │   │   │                     # invoice_sums)
@@ -479,7 +485,7 @@ pytest tests/ --cov=src --cov-report=html
 ## Current Phase
 
 Phases 1-5 are largely shipped. The MVP is deployed (Railway, behind Caddy),
-15 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
+16 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
 on every push (~2450 locally with the corpus). Phase 8 (detection depth) is
 where active work sits; the site was redesigned in 2026-12 (see Site).
 
