@@ -14,6 +14,7 @@ from collections import Counter
 import fitz
 
 from src.models import Flag
+from src.modules.content import _fold_accents
 from src.modules.iban import iban_spans
 from src.modules.payment_qr import MONTH
 from src.modules.span_conflict import (
@@ -676,7 +677,59 @@ def _revision_text_flag(changes: list[dict], page_num: int) -> Flag:
                 message=msg, details=details)
 
 
-def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> list[Flag]:
+# What the page says is left to pay, alone on its row and without accents: "Facture
+# acquittee", "Deja regle", "Paid on 12/03/2026", "Solde : 0,00 EUR". Not "Paid
+# holidays are included" nor "amounts paid are kept".
+_STATUS_ROW = re.compile(
+    r"\W*(?:(?:cette |this )?(?:facture|invoice|bill|quittance|loyer) )?"
+    r"(?:(?:est|a ete|is|has been|deja|already|integralement|entierement|fully) )*"
+    r"(?:(?P<word>acquittee?|reglee?|payee?|soldee?|annulee?|annulation|paid|settled|void|cancell?ed"
+    r"|paiement recu|paiement effectue|payment received)(?: (?:in full|(?:le|on|par|by|en) .*))?"
+    r"|(?P<due>solde|reste a payer|net a payer|balance|amount due)(?: (?:restant|du|due|a payer))*"
+    r"[ :]*(?:eur|[€$£])? ?0(?:[.,]0+)? ?(?:eur|[€$£])?)\W*")
+
+
+def _status(row: dict) -> str | None:
+    """The word that says "paid" or "cancelled" on a row, or None.
+
+    Example: "FACTURE ACQUITTÉE" -> "acquittee"; "Merci de votre confiance" -> None
+    """
+    found = _STATUS_ROW.fullmatch(_plain_row(row))
+    return found and (found["word"] or found["due"])
+
+
+def _plain_row(row: dict) -> str:
+    """The text of a row in lower case, without accents, one space between words."""
+    return " ".join(_fold_accents(" ".join(word[4] for word in row["words"])).lower().split())
+
+
+def _removed_status(old_rows: list[dict], new_rows: list[dict]) -> list[dict]:
+    """The rows saying "paid" or "cancelled" that a revision took off the page.
+
+    Nothing was put in their place, so no pair of rows shows it. The other rows
+    must still be there (the page was not written again), and the word must be
+    on the page less often than before: "Paid" that became "Paid on 12/03/2026",
+    or that moved to another row, was not removed.
+
+    Example:
+        "FACTURE ACQUITTEE" gone, 14 other rows unchanged -> its row
+    """
+    left = Counter(_plain_row(row) for row in new_rows)
+    gone = []
+    for row in old_rows:
+        if left[_plain_row(row)]:
+            left[_plain_row(row)] -= 1
+        else:
+            gone.append(row)
+    removed = [row for row in gone if _status(row)]
+    if len(old_rows) - len(gone) < MIN_STABLE_ROWS or len(gone) - len(removed) > 2:
+        return []
+    before, after = (" ".join(map(_plain_row, rows)) for rows in (old_rows, new_rows))
+    return [row for row in removed if after.count(_status(row)) < before.count(_status(row))]
+
+
+def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool,
+                        same_pages: bool = True) -> list[Flag]:
     """Diff one page between two revisions, row by row, and emit Signal-4 flags.
 
     Steps:
@@ -698,6 +751,9 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
          (_rows_by_height), without the changes already reported, nor those whose
          new text comes from another old row where a value was replaced.
 
+      7. A row saying "paid" that is gone is reported as well (_removed_status),
+         unless the two revisions do not have the same pages (`same_pages`).
+
     Example (corpus `redact_retype_incr`): 14 rows, 13 stable, row
     "Total TTC : 1 200,00 EUR" -> "Total TTC : 4 200,00 EUR" yields
     OVERLAY_REVISION_VALUE_CHANGED "1 200,00" -> "4 200,00" (delta +3,000.00).
@@ -708,6 +764,7 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
     flags: list[Flag] = []
     text_changes: list[dict] = []
     reported: set[tuple[float, str]] = set()        # (height of the old row, old value)
+    changed: set[float] = set()                     # height of each old row with a change
     used: list[tuple[float, float, tuple]] = []     # (old row, new row, box of a text it explains)
     for pair_rows in (_rows_by_order, _rows_by_height):
         stable, differing = pair_rows(old_rows, new_rows)
@@ -722,6 +779,7 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
                        and all(old_cy == old_row["cy"] or new_cy != new_row["cy"]
                                or boxes_disjoint(c[2], box) for old_cy, new_cy, box in used)]
             moved_in = _moved_in(old_row, new_row, old_rows, new_rows)
+            changed.update(old_row["cy"] for _ in changes)
             for old_text, new_text, bbox, _ in changes:
                 if _is_value_change(old_text, new_text) and not moved_in:
                     reported.add((old_row["cy"], old_text))
@@ -732,6 +790,13 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool) -> l
                         old_text, new_text, page_num, confirmed, bbox))
                 else:
                     text_changes.append({"old": old_text, "new": new_text, "bbox": bbox})
+    if same_pages:
+        for old_row in _removed_status(old_rows, new_rows):
+            if old_row["cy"] in changed:          # "PAID" -> "UNPAID", already said
+                continue
+            x0, y0, x1, y1 = zip(*(word[:4] for word in old_row["words"]))
+            text = " ".join(" ".join(word[4] for word in old_row["words"]).split())
+            text_changes.append({"old": text, "new": "", "bbox": (min(x0), min(y0), max(x1), max(y1))})
     if text_changes:
         flags.append(_revision_text_flag(text_changes, page_num))
     return flags
@@ -790,7 +855,8 @@ def _signal_revision_value_changed(pdf_data, raw_bytes: bytes | None) -> list[Fl
             for page_num in range(min(old_doc.page_count, new_doc.page_count)):
                 try:
                     flags.extend(_diff_revision_page(
-                        old_doc[page_num], new_doc[page_num], page_num, confirmed))
+                        old_doc[page_num], new_doc[page_num], page_num, confirmed,
+                        same_pages=old_doc.page_count == new_doc.page_count))
                 except Exception as exc:
                     logger.warning("overlay: revision-diff page %d failed: %s", page_num, exc)
         except Exception as exc:

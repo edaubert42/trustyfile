@@ -678,6 +678,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
               "interactive editing tool.")
     ),
     "OVERLAY_REVISION_TEXT_CHANGED": lambda f: (
+        f"The mention \"{f.details['old_value']}\" was removed between two saved "
+        f"revisions of this document."
+        if f.details and f.details.get('old_value') and not f.details.get('new_value') else
         f"Text was rewritten between two saved revisions of this document: "
         f"\"{f.details.get('old_value', '')}\" became "
         f"\"{f.details.get('new_value', '')}\"."
@@ -1495,6 +1498,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
               "interactif.")
     ),
     "OVERLAY_REVISION_TEXT_CHANGED": lambda f: (
+        f"La mention « {f.details['old_value']} » a été retirée entre deux versions "
+        f"enregistrées de ce document."
+        if f.details and f.details.get('old_value') and not f.details.get('new_value') else
         f"Un texte a été réécrit entre deux versions enregistrées de ce "
         f"document : « {f.details.get('old_value', '')} » est devenu "
         f"« {f.details.get('new_value', '')} »."
