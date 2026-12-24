@@ -1300,7 +1300,7 @@ _SIGNED_TITLE_RE = re.compile(rf"^{_TITLE}(?: (?:ET|OU) {_TITLE})?/")
 _NAME_LABELS = frozenset({"NOM", "PRENOM", "PRENOMS"})
 
 
-def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
+def find_name_in_pdf(pdf_text: str, name: str, cut: bool = False) -> str | None:
     """
     Search for a signed person's name on the page.
 
@@ -1312,6 +1312,8 @@ def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
     Args:
         pdf_text: Full text extracted from the PDF.
         name: Name as the barcode carries it.
+        cut: The issuer had to cut the name short (see `_cut_fields`): its last
+            word may go on on the page ("MARI" signed, "Marie" printed).
 
     Returns:
         The signed name when the page prints it, else None.
@@ -1321,10 +1323,13 @@ def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
         'MME/EXEMPLE/CLAIRE'
         >>> find_name_in_pdf("Mme Claire Martin", "MME/EXEMPLE/CLAIRE") is None
         True
+        >>> find_name_in_pdf("Mme Claire Exemple", "MME/EXEMPLE/CLAI", cut=True)
+        'MME/EXEMPLE/CLAI'
     """
     signed = normalize_text(name)
-    # Whole words only: "MARIE" is not in "MARIELLE".
-    if signed and re.search(rf"(?<!\w){re.escape(signed)}(?!\w)", normalize_text(pdf_text)):
+    # Whole words only: "MARIE" is not in "MARIELLE", unless the issuer cut the name there.
+    end = "" if cut else r"(?!\w)"
+    if signed and re.search(rf"(?<!\w){re.escape(signed)}{end}", normalize_text(pdf_text)):
         return name
 
     words = re.findall(r"\w+", _SIGNED_TITLE_RE.sub("", signed))
@@ -1342,6 +1347,10 @@ def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
             if "@" not in chunk:
                 page += [(word, number) for word in re.findall(r"\w+", chunk)
                          if word not in _NAME_LABELS]
+    if cut:
+        # Read "MARIE" as the signed "MARI", but not a word the name also holds in full.
+        page = [(words[-1] if word.startswith(words[-1]) and word not in words else word, number)
+                for word, number in page]
 
     for start in range(len(page) - len(words) + 1):
         end = start + len(words)
@@ -1353,6 +1362,18 @@ def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
         if first_line == last_line or (starts_a_line and ends_a_line):
             return name
     return None
+
+
+def _cut_fields(twod_doc: TwoDocData) -> set[str]:
+    """
+    The fields the issuer had to cut short: marked so, or of the longest length allowed.
+
+    Example:
+        >>> _cut_fields(TwoDocData(header=None, fields=[TwoDocField("46", "EXEMPLE MARI", truncated=True)]))
+        {'46'}
+    """
+    return {f.di for f in twod_doc.fields
+            if f.truncated or len(f.value) >= FIELDS.get(f.di, {}).get("max", 1000)}
 
 
 # The persons a 2D-Doc names besides the beneficiary: recipient, co-beneficiary,
@@ -1427,7 +1448,7 @@ def _person_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[ComparisonM
     """
     if not pdf_text.strip():
         return []
-    cut = {f.di for f in twod_doc.fields if f.truncated or len(f.value) >= FIELDS.get(f.di, {}).get("max", 1000)}
+    cut = _cut_fields(twod_doc)
     comparisons = []
     for di, couple_di in _PERSON_DIS.items():
         name = twod_doc.person_name(di)
@@ -1550,8 +1571,11 @@ def _holder_identity_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[Co
             separators = str.maketrans({"/": " ", "-": " "})
             value = value.translate(separators)
             haystack = pdf_text.translate(separators)
-        find = find_name_in_pdf if di in ("6G", "60") else find_text_in_pdf
-        wanted.append((di, label, value, find(haystack, value)))
+        if di in ("6G", "60"):
+            found = find_name_in_pdf(haystack, value, cut=di in _cut_fields(twod_doc))
+        else:
+            found = find_text_in_pdf(haystack, value)
+        wanted.append((di, label, value, found))
     if all(found is None for *_, found in wanted):
         return []
     return [
@@ -1597,7 +1621,8 @@ def verify_2d_doc_against_pdf(
     # Name field (DI 10 or 12+13)
     name = twod_doc.beneficiary_name
     if name:
-        found = find_name_in_pdf(pdf_text, name)
+        # The name ends with field 10, or with the surname (13) written after the first name (12).
+        found = find_name_in_pdf(pdf_text, name, cut=bool(_cut_fields(twod_doc) & {"10", "13"}))
         match = found is not None
         comparisons.append(ComparisonMatch(
             di="10",

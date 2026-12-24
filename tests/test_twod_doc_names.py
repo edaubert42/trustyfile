@@ -213,6 +213,36 @@ def test_a_name_cut_by_the_issuer_is_not_compared(field):
     assert verify_2d_doc_against_pdf(code, "EXEMPLE MARIE CHRISTINE").comparisons == []
 
 
+@pytest.mark.parametrize("fields, printed, changed", [
+    ({"10": "MME EXEMPLE CLAIRE ET MARI"}, "Mme Exemple Claire et Marie", "Mme Exemple Julie et Marie"),
+    ({"10": "MME/EXEMPLE/MARI"}, "Mme Marie Exemple", "Mme Claire Exemple"),
+    ({"10": "MME/MARTIN/MART"}, "Mme Martine Martin", "Mme Claire Martin"),
+    ({"12": "CLAIRE", "13": "EXEMPL"}, "Mme Claire Exemple", "Mme Claire Martin"),
+    ({"60": "PAUL/MARI"}, "Paul Marie", "Paul Claire"),
+    ({"6G": "SPECIMEN EXEMPL"}, "Specimen Exemple", "Specimen Martin"),
+])
+def test_the_last_word_of_a_cut_name_may_go_on_on_the_page(fields, printed, changed):
+    last = list(fields)[-1]  # the field that was cut
+
+    def flagged(name: str, cut: bool) -> list[str]:
+        code = TwoDocData(header=None, fields=[
+            TwoDocField("69", "01021990"),                    # tells that the page shows the holder
+            *(TwoDocField(di, value, truncated=cut and di == last) for di, value in fields.items())])
+        result = verify_2d_doc_against_pdf(code, f"{name}\nNé le 01/02/1990")
+        return [c.di for c in result.comparisons if not c.match]
+
+    expected = ["10"] if last == "13" else [last]
+    assert flagged(printed, cut=True) == []
+    assert flagged(changed, cut=True) == expected             # another word is not the rest of it
+    assert flagged(printed, cut=False) == expected            # not cut: whole words only
+
+
+def test_a_name_of_the_longest_length_may_be_cut_too():
+    name = "MME EXEMPLE DE LA SPECIMENERIE MARIE-CHRISTINE"
+    assert mismatches({"10": name[:38]}, name) == []          # "... MARIE-C"
+    assert mismatches({"10": name[:35]}, name) == ["10"]      # "... MARI", under the limit: not cut
+
+
 def test_a_page_without_text_says_nothing_of_a_name():
     code = TwoDocData(header=None, fields=[TwoDocField("30", "M/EXEMPLE/HENRY")])
     assert verify_2d_doc_against_pdf(code, " \n").comparisons == []
