@@ -17,6 +17,7 @@ from src.modules.arithmetic import (
 )
 from src.modules import visible_total
 from src.modules.visible_total import read_totals, read_visible_total
+from src.scoring import create_analysis_result
 from src.summary import get_flag_sentence
 
 
@@ -272,6 +273,62 @@ def test_iban_space_formatting_normalized():
 def test_iban_no_visible_iban_skips():
     xml = _cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_A])
     assert check_iban("Facture sans coordonnees bancaires", xml) is None
+
+
+IBAN_LT = "LT353250012345678901"           # invented account, valid key
+
+
+def _seller(xml, country="FR", vat="FR03552081317"):
+    """The same XML, CII or UBL, with a seller."""
+    if b"CrossIndustryInvoice" in xml:
+        return xml.replace(b"<ram:ApplicableHeaderTradeSettlement>", (
+            f"<ram:ApplicableHeaderTradeAgreement><ram:SellerTradeParty><ram:PostalTradeAddress><ram:CountryID>{country}"
+            f"</ram:CountryID></ram:PostalTradeAddress><ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">{vat}"
+            f"</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTradeParty></ram:ApplicableHeaderTradeAgreement>"
+            f"<ram:ApplicableHeaderTradeSettlement>").encode())
+    return xml.replace(b"<cac:PaymentMeans>", (
+        f"<cac:AccountingSupplierParty><cac:Party><cac:PostalAddress><cac:Country><cbc:IdentificationCode>{country}"
+        f"</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyTaxScheme><cbc:CompanyID>{vat}"
+        f"</cbc:CompanyID></cac:PartyTaxScheme></cac:Party></cac:AccountingSupplierParty><cac:PaymentMeans>").encode())
+
+
+def _invoice_xml(syntax, *ibans, **seller):
+    if syntax == "ubl":
+        return _seller(_ubl_xml(iban=ibans[0]), **seller)
+    return _seller(_cii_xml("100.00", "20.00", "120.00", ibans=ibans), **seller)
+
+
+NO_ACCOUNT = ["Facture 2026-07", "Coordonnées bancaires dans le fichier Factur-X", "Total TTC 120,00"]
+
+
+@pytest.mark.parametrize("syntax, ibans", [("cii", [IBAN_LT]), ("ubl", [IBAN_LT]), ("cii", [IBAN_LT, IBAN_FR])],
+                         ids=["cii", "ubl", "written before the French one"])
+def test_foreign_account_only_in_the_xml_is_flagged(tmp_path, syntax, ibans):
+    path = _pdf(tmp_path, "hidden.pdf", NO_ACCOUNT, xml=_invoice_xml(syntax, *ibans))
+    assert _codes(path) == {"ARITH_XML_HIDDEN_IBAN"}
+    flag = _flag(path, "ARITH_XML_HIDDEN_IBAN")
+    assert all(IBAN_LT in get_flag_sentence(flag, lang) for lang in ("fr", "en"))
+    assert create_analysis_result("0" * 64, [analyze_arithmetic(extract_pdf_data(path))]).band == "REVIEW"
+
+
+def test_foreign_account_of_a_company_french_by_its_page(tmp_path):
+    """The XML does not name the seller: the SIRET and the VAT number of the page do."""
+    lines = [*NO_ACCOUNT, "SIRET 552 081 317 00018", "TVA FR03552081317"]
+    for iban, code in ((IBAN_LT, "ARITH_XML_HIDDEN_IBAN"), (IBAN_FR, "ARITH_XML_CONSISTENT")):
+        path = _pdf(tmp_path, "by_page.pdf", lines, xml=_cii_xml("100.00", "20.00", "120.00", ibans=[iban]))
+        assert _codes(path) == {code}
+
+
+@pytest.mark.parametrize("iban, seller, printed", [
+    (IBAN_FR, {}, ""),                                                  # a French account
+    (IBAN_B, {"country": "DE", "vat": "DE123456789"}, ""),              # a German company, at home
+    (IBAN_B, {"country": "DE"}, ""),                                    # the same, with a French VAT number
+    (IBAN_LT, {}, "Compte 32500 12345 678901"),                         # printed, without its first letters
+])
+def test_honest_page_without_iban_is_verified(tmp_path, iban, seller, printed):
+    path = _pdf(tmp_path, "hidden_ok.pdf", [*NO_ACCOUNT, printed], xml=_invoice_xml("cii", iban, **seller))
+    assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+    assert _flag(path, "ARITH_XML_CONSISTENT").details["iban_verified"] is False
 
 
 def test_iban_no_xml_iban_skips():
