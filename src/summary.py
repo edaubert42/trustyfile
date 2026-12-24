@@ -808,6 +808,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         if f.details else "The embedded e-invoice totals do not add up."
     ),
     "ARITH_XML_VISIBLE_MISMATCH": lambda f: (
+        f"The e-invoice data embedded in the file asks for {f.details['due']:,.2f}, while the invoice "
+        f"comes to {f.details['grand']:,.2f} and the page does not show the higher amount. "
+        f"Accounting software pays the amount of the data."
+        if (f.details or {}).get("due") else
         f"The total printed on the page ({f.details.get('visible', 0):,.2f}) does "
         f"not match any total in the document's embedded e-invoice data. The "
         f"visible and machine-readable amounts disagree."
@@ -1662,6 +1666,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         if f.details else "Les totaux de la facture électronique intégrée ne sont pas cohérents."
     ),
     "ARITH_XML_VISIBLE_MISMATCH": lambda f: (
+        f"Les données de facture électronique intégrées au fichier demandent {_eur_fr(f.details['due'])}, "
+        f"alors que la facture fait {_eur_fr(f.details['grand'])} et que la page n'affiche pas le montant "
+        f"le plus élevé. Un logiciel de comptabilité paie le montant de ces données."
+        if (f.details or {}).get("due") else
         f"Le total imprimé sur la page ({f.details.get('visible', 0):,.2f}) ne "
         f"correspond à aucun total des données de facture électronique intégrées. "
         f"Les montants visibles et lisibles par machine divergent."

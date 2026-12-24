@@ -13,7 +13,7 @@ import pytest
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import (
     analyze_arithmetic,
-    xml_totals, internal_check, cross_check, check_iban, _xml_ibans, TOLERANCE,
+    xml_totals, internal_check, cross_check, check_due, check_iban, _xml_ibans, TOLERANCE,
 )
 from src.modules import visible_total
 from src.modules.visible_total import read_totals, read_visible_total
@@ -329,6 +329,11 @@ def test_honest_page_without_iban_is_verified(tmp_path, iban, seller, printed):
     path = _pdf(tmp_path, "hidden_ok.pdf", [*NO_ACCOUNT, printed], xml=_invoice_xml("cii", iban, **seller))
     assert _codes(path) == {"ARITH_XML_CONSISTENT"}
     assert _flag(path, "ARITH_XML_CONSISTENT").details["iban_verified"] is False
+
+
+def test_scan_with_a_foreign_account_in_the_xml_is_not_flagged():
+    """No text at all: nobody can say that the page hides the account."""
+    assert check_iban(" \n", _invoice_xml("cii", IBAN_LT)) is None
 
 
 def test_iban_no_xml_iban_skips():
@@ -1168,3 +1173,41 @@ def test_german_charge_and_allowance_lines_are_not_the_total(tmp_path, label):
     # Next to the real total, they do not make it ambiguous either.
     total = ("Bruttobetrag", "", "", "119,00")
     assert _codes(_table_pdf(tmp_path, [charge, total], xml)) == {"ARITH_XML_CONSISTENT"}
+
+
+class TestAmountDueAboveTheTotal:
+    """The accounting software pays the amount due of the XML."""
+
+    @staticmethod
+    def _path(tmp_path, *lines, syntax="cii", due="4800.00", grand="1200.00", basis="1000.00", tax="200.00"):
+        xml = (_cii_xml(basis, tax, grand, due=due) if syntax == "cii"
+               else _ubl_xml(payable=due, tax_excl=basis, tax_incl=grand, tax=tax))
+        return _pdf(tmp_path, "due.pdf", ["Total HT : 1 000,00 EUR", "TVA 20 % : 200,00 EUR", *lines], xml=xml)
+
+    @pytest.mark.parametrize("syntax", ["cii", "ubl"])
+    @pytest.mark.parametrize("line", ["TOTAL TTC : 1 200,00 EUR", "TOTAL TTC : 1 200,00 EUR    Client n° 4800"])
+    def test_not_printed_is_flagged(self, tmp_path, syntax, line):
+        path = self._path(tmp_path, line, syntax=syntax)
+        assert _codes(path) == {"ARITH_XML_VISIBLE_MISMATCH"}
+        flag = _flag(path, "ARITH_XML_VISIBLE_MISMATCH")
+        assert "4 800,00" in get_flag_sentence(flag, "fr").replace("\u202f", " ").replace("\xa0", " ")
+        assert "4,800.00" in get_flag_sentence(flag, "en")
+
+    @pytest.mark.parametrize("due_line", [
+        "Net a payer : 4 800,00 EUR", "Net a payer 4800 EUR", "Zahlbetrag 4.800,00", "Amount due EUR 4,800.00",
+        "A payer CHF 4'800.-"])
+    def test_earlier_balance_printed_is_clean(self, tmp_path, due_line):
+        path = self._path(tmp_path, "TOTAL TTC : 1 200,00 EUR", "Solde anterieur : 3 600,00 EUR", due_line)
+        assert "ARITH_XML_VISIBLE_MISMATCH" not in _codes(path)
+
+    @pytest.mark.parametrize("due", ["200.00", "0.00", "1200.40"], ids=["deposit", "paid", "rounded"])
+    def test_other_honest_amounts_due_are_verified(self, tmp_path, due):
+        assert _codes(self._path(tmp_path, "TOTAL TTC : 1 200,00 EUR", due=due)) == {"ARITH_XML_CONSISTENT"}
+
+    def test_negative_correction_with_nothing_due(self):
+        totals = xml_totals(_cii_xml("-7.67", "-1.12", "-8.79", due="0.00"))
+        assert check_due("Bruttobetrag -8,79", totals) is None
+
+    def test_page_that_speaks_of_other_sums_is_not_compared(self):
+        """A scan, or the XML of another invoice: cross_check reads the total when there is one."""
+        assert check_due("Facture 2026-07", xml_totals(_cii_xml("1000.00", "200.00", "1200.00", due="4800.00"))) is None
