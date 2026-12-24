@@ -34,8 +34,9 @@ setuptools>=70.0.0,<84   # Provides distutils for pylibdmtx on Python 3.13+
 datefinder>=0.7.3,<2         # Date extraction from text (green on 1.0.0)
 python-dateutil>=2.8.2,<3    # Date parsing utilities
 
-# XML (e-invoice / Factur-X) — SAFE parsing of untrusted embedded XML
 python-stdnum>=2.2,<3    # Check digits of VAT numbers, SEPA creditors, references (coherence)
+
+# XML (e-invoice / Factur-X) — SAFE parsing of untrusted embedded XML
 defusedxml>=0.7.1,<0.8   # Hardened XML: blocks XXE + billion-laughs (Module arithmetic)
 cryptography>=48,<50     # 2D-Doc ECDSA (twod_doc_crypto); >=48 is pyHanko's floor
 pyhanko>=0.38.1,<0.39    # PAdES signature validation, offline (structure.py)
