@@ -9,6 +9,7 @@ import fitz  # PyMuPDF
 from src.modules.payslip import _normalize, page_lines
 
 MAX_PAGES = 50
+NEW_PAGE = "\f"                 # no row can be this one: splitlines cuts there
 MAX_ROW = 1000                  # characters: no printed row is longer, a hostile file is slow to search
 
 
@@ -21,6 +22,16 @@ class Sheet:
             separated by three spaces: a label and its value are on one row.
     """
     pages: tuple[str, ...]
+
+    @property
+    def rows(self) -> list[str]:
+        """The rows of the document, a NEW_PAGE before those of each page.
+
+        Example:
+            >>> Sheet(("loyer   650,00\\ncharges   85,00", "total   735,00")).rows
+            ['\\x0c', 'loyer   650,00', 'charges   85,00', '\\x0c', 'total   735,00']
+        """
+        return [row for page in self.pages for row in (NEW_PAGE, *page.splitlines())]
 
     @property
     def flat(self) -> str:
