@@ -6,6 +6,9 @@
 {% if too_many %}
         <div class="tf-el"><div class="md">{{ too_many }}</div></div>
 {% endif %}
+{% if offer_account %}
+        <div class="tf-el"><div class="md">{{ offer_account }}</div></div>
+{% endif %}
         <div class="tf-cols tf-cols-center">
 {% for heading in headings %}
             <div class="tf-col" style="--w:{{ widths[loop.index0] }}"><div class="tf-el"><div class="md">{{ heading }}</div></div></div>

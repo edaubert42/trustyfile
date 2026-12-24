@@ -1,5 +1,6 @@
 """The rental application guide, French and English."""
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import FREE_PER_DAY
 from src.site.content import Guide, Section
 
@@ -7,7 +8,7 @@ FR = Guide(
     slug="reperer-un-faux-dossier-de-location",
     audience="individuals",
     published="2026-11-11",
-    modified="2026-12-14",
+    modified="2026-12-24",
     tools=["verifier-une-mrz", "verifier-un-numero-de-securite-sociale", "verifier-un-siret"],
     counterpart="how-to-spot-a-fake-rental-application",
     title="Repérer un faux dossier de location",
@@ -149,8 +150,8 @@ FR = Guide(
         Section(
             heading="Vérifier tout le dossier d'un coup",
             paragraphs=[
-                f"trustyfile accepte plusieurs fichiers à la fois, {FREE_PER_DAY} PDF gratuits "
-                "par jour : déposez les pièces du dossier et chacune reçoit "
+                f"trustyfile accepte plusieurs fichiers à la fois : {ACCOUNT_PER_DAY} PDF par jour avec "
+                f"un compte gratuit, {FREE_PER_DAY} sans compte. Déposez les pièces du dossier et chacune reçoit "
                 "son analyse (retouches, révisions, logiciel d'origine, "
                 "code 2D-Doc, identifiants d'entreprise).",
             ],
@@ -184,7 +185,7 @@ EN = Guide(
     slug="how-to-spot-a-fake-rental-application",
     audience="individuals",
     published="2026-11-11",
-    modified="2026-12-14",
+    modified="2026-12-24",
     tools=["mrz-checker", "french-social-security-number-checker", "siret-checker"],
     counterpart="reperer-un-faux-dossier-de-location",
     title="How to Spot a Fake Rental Application in France",
@@ -317,7 +318,8 @@ EN = Guide(
         Section(
             heading="Check the whole file at once",
             paragraphs=[
-                f"trustyfile takes several files at a time, {FREE_PER_DAY} free PDFs a day: drop "
+                f"trustyfile takes several files at a time: {ACCOUNT_PER_DAY} PDFs a day with a free "
+                f"account, {FREE_PER_DAY} without one. Drop "
                 "the PDFs of the application and each one gets its own analysis "
                 "(edits, revisions, originating software, 2D-Doc code, "
                 "company identifiers).",

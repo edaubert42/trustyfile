@@ -6,13 +6,13 @@ trustyfile est un outil d'aide à la décision, pas une autorité de certificati
 
 ## Application
 
-- [trustyfile (français)](https://www.trustyfile.com/): analyse gratuite d'un PDF, sans inscription, résultat en quelques secondes.
-- [trustyfile (English)](https://www.trustyfile.com/en): free PDF analysis, no sign-up, results in seconds.
+- [trustyfile (français)](https://www.trustyfile.com/): analyse gratuite d'un PDF, 1 par jour sans inscription, 3 avec un compte gratuit, résultat en quelques secondes.
+- [trustyfile (English)](https://www.trustyfile.com/en): free PDF analysis, 1 a day with no sign-up, 3 with a free account, results in seconds.
 
 ## API
 
-- [Documentation de l'API / API docs](https://www.trustyfile.com/api/docs): POST /api/v1/analyze — un PDF en entrée, le rapport d'analyse JSON en sortie (le même que le téléchargement de la page de résultats) ; 3 PDF par jour sans clé, plus avec une clé d'API. One PDF in, the JSON analysis report out — same schema as the results-page download; 3 PDFs a day without a key, more with an API key.
-- [Serveur MCP / MCP server](https://www.trustyfile.com/api/docs): analyser un PDF de son ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, sans clé pour 3 PDF par jour. Analyse a PDF saved on your computer from Claude Desktop, Claude Code or another MCP client, without a key for 3 PDFs a day.
+- [Documentation de l'API / API docs](https://www.trustyfile.com/api/docs): POST /api/v1/analyze — un PDF en entrée, le rapport d'analyse JSON en sortie (le même que le téléchargement de la page de résultats) ; 1 PDF par jour sans clé, plus avec une clé d'API. One PDF in, the JSON analysis report out — same schema as the results-page download; 1 PDF a day without a key, more with an API key.
+- [Serveur MCP / MCP server](https://www.trustyfile.com/api/docs): analyser un PDF de son ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, sans clé pour 1 PDF par jour. Analyse a PDF saved on your computer from Claude Desktop, Claude Code or another MCP client, without a key for 1 PDF a day.
 
 ## Guides (français)
 

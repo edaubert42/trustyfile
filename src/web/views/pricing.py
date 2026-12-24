@@ -2,9 +2,9 @@
 
 The grid was decided on 2026-12-09 and revised on 2026-12-10: the pack is
 shown with VAT (individuals buy it), the subscriptions without (businesses).
-Nothing is sold yet: no billing. The free plan gives a few
-PDFs a day for the launch (FREE_PER_DAY in src/api_keys.py, enforced per
-internet address). The page shows the prices and sends anyone who needs more
+Nothing is sold yet: no billing. The free plan for the launch: FREE_PER_DAY
+without an account, counted per internet address (src/api_keys.py), and
+ACCOUNT_PER_DAY with one (src/accounts.py). The page shows the prices and sends anyone who needs more
 (or an API key) to the contact address. Like the guides (src/site/guides),
 the copy lives here as data per language rather than as translation keys.
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import FREE_PER_DAY
 from src.web.views.common import esc
 
@@ -42,7 +43,7 @@ def _plans(lang: str) -> tuple[tuple[Plan, ...], tuple[Plan, ...]]:
         pages, api, month = "Jusqu'à 20 pages par PDF", "API incluse", "HT / mois"
         one_off = (
             Plan("Gratuit", "0 €", "", "", (
-                f"{FREE_PER_DAY} PDF par jour pendant le lancement",
+                f"{FREE_PER_DAY} PDF par jour, {ACCOUNT_PER_DAY} avec un compte gratuit, pendant le lancement",
                 "Rapport complet : score, anomalies, zones modifiées",
                 "Export PDF et rapport JSON",
             ), available=True),
@@ -61,7 +62,7 @@ def _plans(lang: str) -> tuple[tuple[Plan, ...], tuple[Plan, ...]]:
         pages, api, month = "Up to 20 pages per PDF", "API included", "excl. VAT / month"
         one_off = (
             Plan("Free", "€0", "", "", (
-                f"{FREE_PER_DAY} PDFs per day during the launch",
+                f"{FREE_PER_DAY} PDF a day, {ACCOUNT_PER_DAY} with a free account, during the launch",
                 "Full report: score, findings, edited areas",
                 "PDF export and JSON report",
             ), available=True),
@@ -95,10 +96,14 @@ COPY = {
         "faq_title": "Questions",
         "faq": (
             ("Quand les offres payantes arrivent-elles ?",
-             f"Bientôt. En attendant, {FREE_PER_DAY} PDF par jour sont gratuits, et une clé API se demande par e-mail."),
+             f"Bientôt. En attendant, {FREE_PER_DAY} PDF par jour est gratuit, {ACCOUNT_PER_DAY} avec un compte gratuit, "
+             "et une clé API se demande par e-mail."),
             ("Qu'est-ce qui compte comme une analyse ?",
              "Un PDF analysé, jusqu'à 20 pages, sur le site, par l'API ou depuis Claude. Une analyse qui échoue ne "
-             "compte pas. La limite gratuite se compte par connexion internet."),
+             "compte pas."),
+            ("Comment se compte la limite gratuite ?",
+             f"Sans compte : {FREE_PER_DAY} PDF par jour et par connexion internet, site, API et Claude ensemble. Avec un "
+             f"compte : {ACCOUNT_PER_DAY} PDF par jour sur le site, pour vous seul. Le compte est gratuit et sans mot de passe."),
             ("Mes documents sont-ils conservés ?",
              "Non. Le document est analysé puis effacé ; seul le résultat reste affiché 15 minutes."),
         ),
@@ -118,10 +123,14 @@ COPY = {
         "faq_title": "Questions",
         "faq": (
             ("When do the paid plans arrive?",
-             f"Soon. Until then, {FREE_PER_DAY} PDFs a day are free, and an API key is one e-mail away."),
+             f"Soon. Until then, {FREE_PER_DAY} PDF a day is free, {ACCOUNT_PER_DAY} with a free account, "
+             "and an API key is one e-mail away."),
             ("What counts as one analysis?",
              "One analysed PDF, up to 20 pages, on the website, through the API or from Claude. A failed analysis "
-             "does not count. The free limit is counted per internet connection."),
+             "does not count."),
+            ("How is the free limit counted?",
+             f"Without an account: {FREE_PER_DAY} PDF a day per internet connection, website, API and Claude together. With "
+             f"an account: {ACCOUNT_PER_DAY} PDFs a day on the website, for you alone. The account is free and has no password."),
             ("Are my documents kept?",
              "No. The document is analysed then deleted; only the result stays on screen for 15 minutes."),
         ),
@@ -131,10 +140,10 @@ COPY = {
 # What search engines and link previews show for the page.
 HEAD = {
     "fr": ("Tarifs trustyfile : analyse de PDF gratuite, packs et API",
-           f"Tarifs de trustyfile : {FREE_PER_DAY} PDF gratuits par jour, pack de 10 PDF à 2,99 €, "
+           f"Tarifs de trustyfile : {FREE_PER_DAY} PDF gratuit par jour, {ACCOUNT_PER_DAY} avec un compte, pack de 10 PDF à 2,99 €, "
            "abonnements avec API de 15 à 99 € HT par mois (bientôt)."),
     "en": ("trustyfile pricing: free PDF analysis, packs and API",
-           f"trustyfile pricing: {FREE_PER_DAY} free PDFs a day, a 10-PDF pack for €2.99, "
+           f"trustyfile pricing: {FREE_PER_DAY} free PDF a day, {ACCOUNT_PER_DAY} with an account, a 10-PDF pack for €2.99, "
            "subscriptions with API access from €15 to €99 a month excl. VAT (coming soon)."),
 }
 

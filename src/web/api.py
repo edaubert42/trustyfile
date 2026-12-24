@@ -60,7 +60,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from src.analyzer import TrustyFileAnalyzer
-from src.accounts import sign_in_enabled
+from src.accounts import ACCOUNT_PER_DAY, sign_in_enabled
 from src.api_keys import DB_ENV as API_DB_ENV
 from src.api_keys import FREE_PER_DAY, UNCHANGED, ApiKey, FreeUse, KeyStore, Quota
 from src.document_type import DECLARABLE_TYPES
@@ -104,8 +104,9 @@ MSG_KEY_INVALID = "This API key is not valid."
 MSG_KEY_EXPIRED = "This API key expired on {date}."
 MSG_QUOTA_EXCEEDED = "The monthly quota of {limit} analyses is used up. It resets on {date}."
 MSG_FREE_USED = (
-    "Without an API key, {limit} analyses a day are free, and they are used up. They come back on {date} "
-    "at 00:00 UTC. For more, ask for a key: contact@trustyfile.com."
+    "Without an API key, {limit} analysis a day is free, and it is used up. It comes back on {date} at 00:00 UTC. "
+    f"A free account gives {ACCOUNT_PER_DAY} a day on the website: {SITE}{chrome.ACCOUNT_PATHS['en']}. "
+    "For more through the API, ask for a key: contact@trustyfile.com."
 )
 MSG_KEYS_UNAVAILABLE = "API keys cannot be checked right now. Retry shortly."
 
@@ -174,7 +175,7 @@ api = FastAPI(
         "on the results page (`schema_version` in the body). Documents are analysed "
         "in memory and on a temporary file that is deleted when the answer is sent; "
         "nothing is retained.\n\n"
-        f"Without a key, {FREE_PER_DAY} analyses a day are free. For more, send an API key as "
+        f"Without a key, {FREE_PER_DAY} analysis a day is free. For more, send an API key as "
         "`Authorization: Bearer tf_live_...`. "
         "Keys are issued on request for now: write to contact@trustyfile.com. "
         "Each key has a monthly quota of analyses (calendar month, UTC); only "
@@ -230,8 +231,8 @@ _MCP_KEY = "<code>--env TRUSTYFILE_API_KEY=tf_live_...</code>"
 DOCS_MCP = (
     "<h2>Use it from Claude, ChatGPT and other assistants (MCP)</h2>"
     "<p>Ask &ldquo;check the last invoice I downloaded&rdquo; and read the report in the conversation. "
-    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDFs a day are free, without a key. "
-    "Check several at once: &ldquo;check the invoices in my Downloads folder&rdquo;.</p>"
+    f"The PDF has to be saved on your computer. {FREE_PER_DAY} PDF a day is free, without a key. "
+    "With a key, check several at once: &ldquo;check the invoices in my Downloads folder&rdquo;.</p>"
     "<ul>"
     '<li>Claude Desktop: download <a href="/trustyfile.mcpb">trustyfile.mcpb</a> and open it. '
     "The API key is optional.</li>"
@@ -242,8 +243,8 @@ DOCS_MCP = (
     "</ul>"
     '<div lang="fr"><h2>Depuis Claude, ChatGPT ou un autre assistant (MCP)</h2>'
     "<p>Demandez « vérifie la dernière facture que j'ai téléchargée » et lisez le rapport dans la conversation. "
-    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour sont gratuits, sans clé. "
-    "Vérifiez-en plusieurs à la fois : « vérifie les factures de mon dossier Téléchargements ».</p>"
+    f"Le PDF doit être enregistré sur votre ordinateur. {FREE_PER_DAY} PDF par jour est gratuit, sans clé. "
+    "Avec une clé, vérifiez-en plusieurs à la fois : « vérifie les factures de mon dossier Téléchargements ».</p>"
     "<ul>"
     '<li>Claude Desktop : téléchargez <a href="/trustyfile.mcpb">trustyfile.mcpb</a> et ouvrez-le. '
     "La clé API est facultative.</li>"
@@ -430,7 +431,7 @@ def health() -> dict:
         413: {"description": "File larger than 10 MB"},
         415: {"description": "Not a PDF"},
         422: {"description": "More than 20 pages, too long to analyse, or invalid parameters"},
-        429: {"description": "Rate limit, monthly quota or free analyses of the day reached (Retry-After header)"},
+        429: {"description": "Rate limit, monthly quota or free analysis of the day reached (Retry-After header)"},
         503: {"description": "Every analysis slot busy (Retry-After header)"},
     },
 )

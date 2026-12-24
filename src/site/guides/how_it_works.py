@@ -1,5 +1,6 @@
 """The how it works guide, French and English."""
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import FREE_PER_DAY
 from src.site.content import Guide, Section
 
@@ -11,7 +12,7 @@ FR = Guide(
     audience="method",
     counterpart="how-trustyfile-works",
     published="2026-11-11",
-    modified="2026-12-14",
+    modified="2026-12-24",
     title="Comment fonctionne trustyfile : méthode et limites",
     description=(
         "Ce que trustyfile vérifie dans un PDF, comment les indices "
@@ -147,7 +148,8 @@ FR = Guide(
                 "fichier et les identifiants d'entreprise (SIRET, TVA) peuvent "
                 "être envoyés à des services externes (VirusTotal, INSEE, VIES) "
                 "pour les vérifier.",
-                f"L'analyse est gratuite et sans inscription, pour {FREE_PER_DAY} PDF par jour. Elle "
+                f"L'analyse est gratuite : {FREE_PER_DAY} PDF par jour sans inscription, "
+                f"{ACCOUNT_PER_DAY} avec un compte gratuit. Elle "
                 'existe aussi <a href="/api/docs">depuis Claude et par API</a> : '
                 "POST /api/v1/analyze renvoie le même rapport JSON que la page "
                 "de résultats.",
@@ -186,7 +188,7 @@ EN = Guide(
     audience="method",
     counterpart="comment-fonctionne-trustyfile",
     published="2026-11-11",
-    modified="2026-12-14",
+    modified="2026-12-24",
     title="How trustyfile works: method and limits",
     description=(
         "What trustyfile checks in a PDF, how the evidence becomes a trust "
@@ -313,7 +315,8 @@ EN = Guide(
                 "being viewed, one hour at most. Only the file's hash and the "
                 "company identifiers (SIRET, VAT) may be sent to outside "
                 "services (VirusTotal, INSEE, VIES) to check them.",
-                f"The analysis is free, with no sign-up, for {FREE_PER_DAY} PDFs a day. It is also "
+                f"The analysis is free: {FREE_PER_DAY} PDF a day with no sign-up, "
+                f"{ACCOUNT_PER_DAY} with a free account. It is also "
                 'available <a href="/api/docs">from Claude and through the API</a>: '
                 "POST /api/v1/analyze returns the same JSON report as the "
                 "results page.",

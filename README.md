@@ -98,7 +98,7 @@ flowchart LR
 - **JSON report** — Download the analysis as a versioned JSON file (`src/report.py`), or print the results page as a PDF
 - **API** — `POST /api/v1/analyze` returns the same JSON report for a PDF (see [API](#api))
 - **MCP server** — analyse a PDF of your computer from Claude or another assistant (see [MCP server](#mcp-server))
-- **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch. The free plan (3 PDFs a day, `FREE_PER_DAY`) applies
+- **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch. The free plan applies: 1 PDF a day (`FREE_PER_DAY`), 3 with a free account (`ACCOUNT_PER_DAY`)
 
 ## Quick Start
 
@@ -356,7 +356,7 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 
 | | |
 |---|---|
-| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 3 analyses a day per client address (`FREE_PER_DAY`), counted in memory only, together with the website's |
+| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 1 analysis a day per client address (`FREE_PER_DAY`), counted in memory only, together with the website's uploads without an account |
 | Quota | per key, per calendar month (UTC); only successful analyses count. Every answer carries `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset`; `429 QUOTA_EXCEEDED` once used up. `GET /api/v1/usage` shows it for free |
 | `lang` | `fr` (default) or `en` — language of the sentences and verdict |
 | `external` | `true` (default, as in the web app) verifies SIRET/VAT against INSEE/VIES; `false` analyses the file alone, offline |
@@ -372,7 +372,7 @@ sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
 
 `mcp_server/trustyfile-mcp.mjs` gives an assistant one tool, `analyze_pdf`: it
 reads a PDF saved on the person's computer, sends it to the API above and
-returns the same JSON report. Same limits: 3 PDFs a day without a key, more
+returns the same JSON report. Same limits: 1 PDF a day without a key, more
 with one. A file that is not a PDF is never sent. Given a folder, it sends
 nothing and lists the PDFs in it, newest first, so "check the last invoice I
 downloaded" works; several documents are analysed one after the other.
@@ -429,6 +429,10 @@ works once for 15 minutes, open it (`/compte`, `/en/account`). In another browse
 than the one that asked for it, the link shows a button first: some mail services
 open links by themselves and would use it up. The database holds the address and two dates, and only the
 SHA-256 of the links and the sessions.
+
+An account analyses 3 PDFs a day on the website (`ACCOUNT_PER_DAY`), counted in
+the database, so a restart forgets nothing. Without one: 1 a day, per internet
+address, in memory. A failed or refused analysis does not count.
 
 Sign-in needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same
 file) and `BREVO_API_KEY`, the key of the service that sends the link. Without

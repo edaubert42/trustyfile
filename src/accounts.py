@@ -1,16 +1,18 @@
 """
-Customer accounts: sign in with a link sent by e-mail, no password.
+Customer accounts: sign in with a link sent by e-mail, no password; the PDFs of the day.
 
 Signing up and signing in are the same gesture: type an address, receive a
 link, open it. Pages: src/web/account.py; the e-mail: src/web/mail.py.
 
-Storage: three tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
+Storage: four tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
 - ``accounts``: the address, the creation date and the last visit. A row
   exists only once somebody has signed in, so an address typed by someone else
   never becomes an account.
 - ``sign_in_links``: the SHA-256 of the link's token, never the token, and the
   address it was sent to. 15 minutes, one use.
 - ``sessions``: the SHA-256 of the cookie, never the cookie. 30 days.
+- ``account_usage``: one row per analysis of the day, account and time, never the document.
+  `reserve`, `confirm` and `release` as in KeyStore (src/api_keys.py).
 Both tokens are 256 random bits: a plain hash is enough, as for the API keys.
 
 Whatever belongs to an account references ``accounts(id) ON DELETE CASCADE``,
@@ -40,7 +42,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from src.api_keys import DB_ENV, hash_key
+from src.api_keys import DB_ENV, PENDING_TTL, Quota, hash_key, next_free_day
 from src.database import from_text, to_text, utc_now, write_transaction
 
 # The key of the service that sends the e-mail (src/web/mail.py).
@@ -48,6 +50,8 @@ MAIL_KEY_ENV = "BREVO_API_KEY"
 
 LINK_TTL = timedelta(minutes=15)
 SESSION_TTL = timedelta(days=30)
+# Analyses a day with an account; without one, FREE_PER_DAY in src/api_keys.py.
+ACCOUNT_PER_DAY = 3
 # An account nobody opened for this long is deleted (the privacy page says so).
 UNUSED_TTL = timedelta(days=2 * 365)
 
@@ -75,6 +79,13 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_by_account ON sessions (account_id);
+-- AUTOINCREMENT: the id of a deleted row never comes back, so a late `release` cannot hit another analysis.
+CREATE TABLE IF NOT EXISTS account_usage (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    done       INTEGER NOT NULL DEFAULT 0
+);
 """
 
 
@@ -104,7 +115,7 @@ class Account:
 
 
 class AccountStore:
-    """The accounts, their links and their sessions, in the SQLite file at `path`."""
+    """The accounts, their links, their sessions and their analyses of the day, in the SQLite file at `path`."""
 
     def __init__(self, path: str):
         self.path = path
@@ -190,10 +201,46 @@ class AccountStore:
             conn.execute("DELETE FROM sessions WHERE session_hash = ?", (hash_key(session),))
 
     def delete(self, account: Account) -> None:
-        """Delete the account, its sessions (cascade) and the links sent to its address."""
+        """Delete the account, its sessions and its count of the day (cascade), and the links sent to its address."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM sign_in_links WHERE email = ?", (account.email,))
             conn.execute("DELETE FROM accounts WHERE id = ?", (account.id,))
+
+    # --- the analyses of the day ------------------------------------------
+
+    def reserve(self, account: Account, now: datetime | None = None) -> tuple[int | None, Quota]:
+        """
+        Take one of the account's analyses of the day (UTC) for one about to run.
+
+        Returns:
+            (usage_id, quota after the reservation), or (None, quota) when none
+            is left. Pass usage_id to `confirm` or `release`.
+        """
+        now = now or utc_now()
+        resets_at = next_free_day(now)
+        with self._transaction(now) as conn:
+            # The days before are of no use to the count: nothing of them is kept.
+            conn.execute("DELETE FROM account_usage WHERE created_at < ?", (to_text(resets_at - timedelta(days=1)),))
+            (used,) = conn.execute(
+                "SELECT COUNT(*) FROM account_usage WHERE account_id = ? AND (done OR created_at > ?)",
+                (account.id, to_text(now - PENDING_TTL)),
+            ).fetchone()
+            if used >= ACCOUNT_PER_DAY:
+                return None, Quota(limit=ACCOUNT_PER_DAY, used=used, resets_at=resets_at)
+            cur = conn.execute(
+                "INSERT INTO account_usage (account_id, created_at) VALUES (?, ?)", (account.id, to_text(now)),
+            )
+            return cur.lastrowid, Quota(limit=ACCOUNT_PER_DAY, used=used + 1, resets_at=resets_at)
+
+    def confirm(self, usage_id: int, pages: int) -> None:
+        """The analysis succeeded: it counts. `pages` is for KeyStore only, nothing here needs it."""
+        with self._transaction(utc_now()) as conn:
+            conn.execute("UPDATE account_usage SET done = 1 WHERE id = ?", (usage_id,))
+
+    def release(self, usage_id: int) -> None:
+        """The analysis did not happen: give it back."""
+        with self._transaction(utc_now()) as conn:
+            conn.execute("DELETE FROM account_usage WHERE id = ? AND NOT done", (usage_id,))
 
 
 def _link_email(conn: sqlite3.Connection, link: str) -> str | None:

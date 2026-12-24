@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.batch import BatchItem
 from src.i18n import translator
+from src.site.chrome import ACCOUNT_PATHS
 from src.web.views.common import esc
 
 # Relative widths of the table columns: file, verdict, score, finding, button.
@@ -28,6 +30,16 @@ def too_many_html(max_files: int, lang: str) -> str:
     return (
         f'<div style="color:#ffb627; font-size:0.8rem; margin-bottom:0.4rem;">'
         f'{esc(t("batch_too_many").format(max=max_files))}</div>'
+    )
+
+
+def offer_account_html(lang: str) -> str:
+    """How to go on today, when files were over the limit of a visitor without an account."""
+    t = translator(lang)
+    return (
+        f'<div style="color:#cdd6f4; font-size:0.85rem; padding:0.5rem 0 1.2rem;">'
+        f'{esc(t("batch_offer_account").format(n=ACCOUNT_PER_DAY))} '
+        f'<a href="{ACCOUNT_PATHS[lang]}">{esc(t("batch_offer_account_link"))}</a></div>'
     )
 
 

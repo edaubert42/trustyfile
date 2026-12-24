@@ -127,6 +127,8 @@ class StoredBatch:
     files: list[BatchFile] = field(default_factory=list)
     # True when more files were sent than the page accepts.
     truncated: bool = False
+    # True when some files were over the limit of the day and an account gives more.
+    offer_account: bool = False
 
 
 def make_analyzer() -> TrustyFileAnalyzer:
