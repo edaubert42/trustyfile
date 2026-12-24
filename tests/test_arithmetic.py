@@ -575,9 +575,7 @@ def _ubl_xml(payable="120.00", tax_excl="100.00", tax_incl="120.00",
     accounting-currency duplicate that a compliant UBL invoice may carry
     alongside the tax-currency TaxTotal, and which must be excluded from the
     summed `tax` rather than added to it. Its currencyID may be None to omit
-    the attribute entirely (an invoice with NO currencyID anywhere is the
-    ambiguous case the dedup guard must fail safe on -- see
-    TestUblAmbiguousTax below).
+    the attribute entirely.
 
     `tax_currency`/`lmt_currency` default to "EUR" (byte-identical to the
     original hardcoded template) and may be set to None to omit the
@@ -646,21 +644,40 @@ class TestUblTotals:
         assert totals is not None
         assert totals["tax"] == 20.00
 
-    def test_ubl_ambiguous_taxtotals_no_currency_leaves_tax_unset(self):
-        """FP-safety fix: TWO document-level TaxTotal siblings with NO
-        currencyID anywhere (not on the TaxTotal amounts, not on
-        LegalMonetaryTotal) give the BT-111 dedup nothing to compare against
-        -- both survive. Summing them (20.00 + 15.00 = 35.00) would fabricate
-        an inflated tax and fail the internal identity (100 + 35 != 120),
-        a false ARITH_XML_INTERNAL_INCONSISTENT on a legit e-invoice. Cannot
-        disambiguate -> `tax` must be left UNSET so internal_check silently
-        skips; cross_check (grand/due/basis) is unaffected."""
-        xml = _ubl_xml(tax="20.00", tax_currency=None,
-                        extra_tax_total=("15.00", None), lmt_currency=None)
-        totals = xml_totals(xml)
-        assert totals is not None                 # grand/basis/due still parsed
-        assert "tax" not in totals
-        assert internal_check(totals) is None      # no false ARITH_XML_INTERNAL_INCONSISTENT
+    @pytest.mark.parametrize("extra, currency, tax_incl", [
+        (("15.00", None), None, "120.00"),      # the accounting currency, which nothing names
+        (("15.00", "USD"), "EUR", "120.00"),    # the accounting currency
+        (("20.00", None), None, "120.00"),      # the same one twice
+        (("5.50", None), None, "125.50"),       # one per VAT rate
+        (("20.00", "EUR"), "EUR", "140.00"),    # one per VAT rate, equal by chance
+    ])
+    def test_ubl_several_honest_taxtotals_are_verified(self, tmp_path, extra, currency, tax_incl):
+        xml = _ubl_xml(extra_tax_total=extra, tax_currency=currency, lmt_currency=currency,
+                       tax_incl=tax_incl, payable=tax_incl)
+        path = _pdf(tmp_path, "taxes.pdf", [f"Total TTC {tax_incl.replace('.', ',')}"], xml=xml)
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+    @pytest.mark.parametrize("extra, currency", [
+        (("15.00", None), None), (("140.00", "USD"), "EUR"), (None, None)],
+        ids=["no currency", "adds up in another currency", "one"])
+    def test_ubl_taxtotals_that_never_add_up_are_flagged(self, tmp_path, extra, currency):
+        """100 + 20 (or 15, or 35) is not 240."""
+        xml = _ubl_xml(extra_tax_total=extra, tax_currency=currency, lmt_currency=currency,
+                       tax_incl="240.00", payable="240.00")
+        assert _codes(_pdf(tmp_path, "taxes.pdf", ["Total TTC 240,00"], xml=xml)) == {"ARITH_XML_INTERNAL_INCONSISTENT"}
+
+    def test_vat_left_out_of_the_xml_is_flagged(self):
+        """No VAT total means no VAT: 100 is not 240."""
+        xml = _cii_xml("100.00", "140.00", "240.00").replace(b'<ram:TaxTotalAmount currencyID="EUR">140.00</ram:TaxTotalAmount>', b"")
+        assert internal_check(xml_totals(xml)).code == "ARITH_XML_INTERNAL_INCONSISTENT"
+        assert internal_check(xml_totals(xml.replace(b"240.00", b"100.00"))) is None
+
+    @pytest.mark.parametrize("currency", [b"<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>", b""])
+    def test_cii_accounting_currency_written_first(self, currency):
+        xml = _cii_xml("100.00", "20.00", "120.00").replace(
+            b"<ram:TaxTotalAmount", b'<ram:TaxTotalAmount currencyID="GBP">17.20</ram:TaxTotalAmount><ram:TaxTotalAmount', 1).replace(
+            b"<ram:SpecifiedTradeSettlementHeader", currency + b"<ram:SpecifiedTradeSettlementHeader", 1)
+        assert xml_totals(xml)["tax"] == 20.0
 
     def test_ubl_internal_inconsistency_flagged(self):
         """100 + 20 != 130 -> ARITH_XML_INTERNAL_INCONSISTENT."""

@@ -61,7 +61,6 @@ TOLERANCE = 0.02
 _GRAND_TAG = "GrandTotalAmount"
 _XML_FIELDS = {
     "basis": "TaxBasisTotalAmount",
-    "tax": "TaxTotalAmount",
     "grand": "GrandTotalAmount",
     "due": "DuePayableAmount",
 }
@@ -201,6 +200,9 @@ def xml_totals(xml_bytes: bytes | None) -> dict | None:
                 pass
     if "grand" not in out:
         return None  # without a grand total there is nothing to check
+    currency = next((el.text.strip() for el in root.iter()
+                     if _local(el.tag) == "InvoiceCurrencyCode" and el.text), None)
+    _add_document_tax(out, [c for c in summation if _local(c.tag) == "TaxTotalAmount"], currency)
     out.setdefault("due", out["grand"])
     # Membership set for the cross-check: every legitimate "total" a document
     # might display prominently (grand, amount-due, net basis).
@@ -219,6 +221,28 @@ def _child_amounts(block) -> set[float]:
         except ValueError:
             pass
     return amounts
+
+
+def _add_document_tax(out: dict, tax_totals: list, currency: str | None) -> None:
+    """Set out["tax"], the VAT of the document, from its tax totals.
+
+    A second tax total repeats the VAT in the accounting currency (BT-111): it is
+    left out. When no currency tells them apart, the one that leads from the net
+    to the total is the VAT, or their sum when there is one per rate. When none
+    does, the closest one is kept and internal_check speaks. No tax total means
+    no VAT (EN 16931, rule BR-CO-15).
+
+    Example:
+        net 100, total 120, tax totals 20 and 15 without a currency -> 20
+        net 100, total 240, tax totals 20 and 15 without a currency -> 35, flagged
+    """
+    try:
+        amounts = [float((el.text or "").strip()) for el in tax_totals
+                   if not (currency and el.get("currencyID", currency) != currency)]
+    except ValueError:
+        return
+    out["tax"] = min((*amounts, sum(amounts)),
+                     key=lambda tax: abs(out.get("basis", 0) + tax - out["grand"]))
 
 
 def _ubl_totals(root) -> dict | None:
@@ -250,43 +274,15 @@ def _ubl_totals(root) -> dict | None:
             except ValueError:
                 pass
 
-    # Document-level tax: TaxTotal elements that are DIRECT children of the
-    # root. UBL allows a second TaxTotal in the accounting currency (BT-111);
-    # summing currencies would corrupt the identity, so when several document
-    # TaxTotals exist we keep only amounts in the LegalMonetaryTotal currency.
-    lmt_currency = next((c.get("currencyID") for c in lmt if c.get("currencyID")), None)
-    tax_amounts: list[float] = []
-    for tt in root:
-        if _local(tt.tag) != "TaxTotal":
-            continue
-        ta = next((c for c in tt if _local(c.tag) == "TaxAmount"), None)
-        if ta is None or not ta.text:
-            continue
-        if lmt_currency and ta.get("currencyID") and ta.get("currencyID") != lmt_currency:
-            continue  # accounting-currency duplicate (BT-111), not the doc tax
-        try:
-            tax_amounts.append(float(ta.text.strip()))
-        except ValueError:
-            pass
-
-    # FP-safety guard: when currencyID is absent/ambiguous, the dedup above
-    # cannot tell a genuine BT-111 duplicate from a second, independent
-    # document-level TaxTotal -- more than one can survive. Summing them
-    # would fabricate an inflated tax and trip a false
-    # ARITH_XML_INTERNAL_INCONSISTENT on a legit invoice. Only commit `tax`
-    # when the surviving amounts are unambiguous: exactly one TaxTotal, or
-    # several that all agree on the same amount (harmless duplicates).
-    # Otherwise leave `tax` unset so internal_check silently skips --
-    # cross_check (grand/due/basis) is computed separately and unaffected.
-    distinct_amounts = {round(a, 2) for a in tax_amounts}
-    if len(distinct_amounts) == 1:
-        out["tax"] = tax_amounts[0]
-
     if "grand" not in out:
         return None  # without a grand total there is nothing to check
+    # Document-level tax: the TaxTotal elements that are DIRECT children of the root.
+    taxes = [amount for total in root if _local(total.tag) == "TaxTotal"
+             for amount in total if _local(amount.tag) == "TaxAmount"]
+    _add_document_tax(out, taxes, next((c.get("currencyID") for c in lmt if c.get("currencyID")), None))
     out.setdefault("due", out["grand"])
     out["totals"] = {round(out[k], 2) for k in ("grand", "due", "basis") if k in out}
-    out["sums"] = _child_amounts(lmt) | distinct_amounts
+    out["sums"] = _child_amounts(lmt) | _child_amounts(taxes)
     out["credit_note"] = _is_credit_note(root)
     return out
 
