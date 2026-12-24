@@ -36,7 +36,9 @@ _NOT_AN_ITEM = re.compile(r"\b(?:quantites?|nombre|prix|tarif|taux|heures?|km|di
 _ANOTHER_NET = re.compile(r"\b(?:nets?|imposables?)\b")
 _TITLE = re.compile(r":$|^[^\d]*\bmontants?\b[^\d]*$")
 _ENDS_WITH_A_NUMBER = re.compile(r"\d(?: ?(?:€|eur|euros?|%))?$")
-_CARRIED = re.compile(r"\b(?:report|a reporter|page precedente|suite)\b")
+# The list goes on from or to another page. "suite" only as such a mark: "Suite à votre demande" is prose
+_CARRIED = re.compile(r"\b(?:report|a reporter|page precedente)\b|\(suite\)|(?:^|- |page \d )suite$|"
+                      r"\bsuite (?:de la (?:liste|page)|du (?:detail|tableau|releve|decompte))\b")
 _ANY_NUMBER = re.compile(r"(?<![\d.,])(?:\d{1,3}(?: \d{3})+|\d+)(?:,\d{2})?(?![\d,])")
 
 
@@ -60,13 +62,16 @@ def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:
     """The lists of a document: total as printed, its value, the lines above it, the margin.
 
     The amounts of a list are all printed the same way, with or without cents.
-    Without cents, each line may be rounded to the euro.
+    Without cents, each line may be rounded to the euro. A title between two
+    lines opens a section of the same list: its total may count them all.
     """
     lists = []
     run: list[tuple[str, int, bool]] = []       # label, cents, printed with cents
     whole = False                               # the list is read from its first line
     for i, row in enumerate(rows):
         line = _LINE.match(row)
+        if not line and run and _TITLE.search(row):
+            continue
         if not line or _NOT_AN_ITEM.search(line[1]):
             run, whole = [], False
             continue
@@ -94,9 +99,9 @@ def check_list_total(sheet: Sheet) -> Flag | None:
         "Loyer 650,00", "Charges 85,00", "Total payé 1 735,00" -> Flag(kind="list_total")
         "Impôt 2 214", "Retenue à la source - 3 100", "Somme à vous rembourser 1 886" -> the same
     """
-    if _CARRIED.search(sheet.flat):
-        return None
     rows = [re.sub(r"[–—−]", "-", re.sub(r"\.{4,}", "  ", row)) for page in sheet.pages for row in page.splitlines()]
+    if any(_CARRIED.search(row) for row in rows):
+        return None
     numbers = {cents for text in _ANY_NUMBER.findall(sheet.flat) if (cents := _cents(text)) >= 100}
     for printed, total, lines, margin in _lists(rows):
         gaps = {abs(total - made) for made in sums(lines)}
