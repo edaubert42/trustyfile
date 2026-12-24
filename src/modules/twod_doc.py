@@ -1361,6 +1361,10 @@ def find_name_in_pdf(pdf_text: str, name: str, cut: bool = False) -> str | None:
         ends_a_line = end == len(page) or page[end][1] != last_line
         if first_line == last_line or (starts_a_line and ends_a_line):
             return name
+    # The barcode holds no apostrophe: "D'EXEMPLE" is signed "D EXEMPLE" or "DEXEMPLE".
+    joined = re.sub("['’]", "", pdf_text)
+    if joined != pdf_text:
+        return find_name_in_pdf(joined, name, cut)
     return None
 
 
@@ -1428,8 +1432,10 @@ def _couple_line_names(pdf_text: str, name: str, alone: bool = False) -> bool:
         False
     """
     words = set(re.findall(r"\w+", _TITLE_OR_LINK_RE.sub("", normalize_text(name))))
+    # As in find_name_in_pdf, "N'DIAYE" on the page may be signed "NDIAYE".
     return bool(words) and any(
-        _COUPLE_RE.search(line) and words <= set(re.findall(r"\w+", line))
+        _COUPLE_RE.search(line)
+        and words <= set(re.findall(r"\w+", line + " " + re.sub("['’]", "", line)))
         and not (alone and re.search(r"\b(?:ET|OU)\b|&", _COUPLE_RE.sub("", line)))
         for line in map(normalize_text, pdf_text.splitlines()))
 
