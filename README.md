@@ -94,7 +94,7 @@ flowchart LR
 
 **Also:**
 - **VirusTotal lookup** — Check file hash against malware databases (requires API key)
-- **2D-DOC data panel** — View the decoded barcode fields (name, amount, dates) side by side with the document; the cross-check itself is scored by the `twod_doc` module above
+- **2D-Doc card** — The verdict on the signature, the holder and the main value of the code first, then its other fields by theme; the cross-check itself is scored by the `twod_doc` module above
 - **Modification history** — View what changed between PDF revisions with content diffs
 - **External verification** — SIRET/SIREN via INSEE, VAT via VIES; requires internet. On by default in the app (`make_analyzer` in `src/web/documents.py`); pass `enable_external=False` to the analyzer to run fully offline
 - **JSON report** — Download the analysis as a versioned JSON file (`src/report.py`), or print the results page as a PDF
@@ -249,7 +249,8 @@ trustyfile/
 │   │   ├── limited.py        # Runs each analysis in a child process: 60 s and 1.5 GB at most
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
 │   │   ├── templates/, static/   # Jinja templates, stylesheets (app.css + one per page), script
-│   │   └── views/            # Pure functions (data, lang) -> HTML
+│   │   └── views/            # Pure functions (data, lang) -> HTML (twod_doc.py: the 2D-Doc card,
+│   │                         # twod_summary.py: what it shows first)
 │   ├── site/                 # Generator of the guides, tools and legal pages, and the header
 │   │                         # and footer every page shares (chrome.py). Text in guides/ and
 │   │                         # tools/ (one module per page), one renderer per page kind
@@ -313,7 +314,7 @@ trustyfile/
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums
-│   │   ├── twod_doc.py       # French 2D-Doc barcodes
+│   │   ├── twod_doc.py       # French 2D-Doc barcodes (types and fields: src/data/twod_doc_fields.json)
 │   │   ├── twod_doc_crypto.py  # 2D-Doc ECDSA signature verification (offline)
 │   │   ├── pades.py          # PDF signature (PAdES) verification (offline, pyHanko)
 │   │   └── external.py       # optional: SIREN/SIRET/VAT (opt-in, network)

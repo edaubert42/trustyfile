@@ -160,7 +160,7 @@ trustyfile/
 │   │   │                     # directly (tests/conftest.py), except test_limited
 │   │   ├── store.py          # In-memory TTL store behind /r/<token> (15 min,
 │   │   │                     # capped in count and bytes, nothing on disk)
-│   │   ├── templates/        # Jinja: base, landing, results, batch, message, pricing
+│   │   ├── templates/        # Jinja: base, landing, results, photo (a scanned 2D-Doc), batch, message, pricing
 │   │   ├── static/           # chrome.css/.js (shared header, footer, themes) and app.css
 │   │   │                     # on every page; landing.css, pricing.css (and the daily limit, the
 │   │   │                     # accounts), account.css, results.css on their own pages (a class is styled in one file only,
@@ -173,7 +173,8 @@ trustyfile/
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
 │   │                         # free of any web framework: batch,
 │   │                         # verdict, findings, properties, details,
-│   │                         # actions, errors, links, common, twod_doc,
+│   │                         # actions, errors, links, common, twod_doc
+│   │                         # (the card of a 2D-Doc; twod_summary picks what it shows first),
 │   │                         # history, pricing, limit (free PDFs of the day used), account
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN)
@@ -250,7 +251,8 @@ trustyfile/
 │   │   ├── total_labels.py   # The words that name a net, VAT, total, discount (used by the two above)
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
-│   │   ├── twod_doc.py       # French 2D-Doc barcodes
+│   │   ├── twod_doc.py       # French 2D-Doc barcodes (names of the types and fields, and
+│   │   │                     # their lengths: src/data/twod_doc_fields.json)
 │   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner
 │   │   │                     # (memory only, never on disk)
 │   │   ├── twod_doc_crypto.py # 2D-Doc ECDSA verification (offline, certs

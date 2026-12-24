@@ -29,6 +29,7 @@ from datetime import datetime
 from src.analyzer import TrustyFileAnalyzer
 from src.intake import check_pdf
 from src.models import AnalysisResult, AnalysisSummary
+from src.modules.twod_doc_crypto import SignatureCheck
 # should_scan_2d_doc is re-exported: it used to live here and the batch
 # tests import it from this module.
 from src.pipeline import scan_2d_doc as run_2d_doc_scan
@@ -62,7 +63,7 @@ class BatchItem:
         problem: None when analysed; otherwise an intake token
             (too_large / not_a_pdf / too_many_pages), FAILED, TOO_COMPLEX or FREE_LIMIT.
         result, summary, twod_doc: The analysis outputs (analysed items only).
-        twod_doc_signatures: Signature status of each 2D-Doc, same order.
+        twod_doc_signatures: Signature check of each 2D-Doc, same order.
         analysed_at: Display timestamp, ANALYSED_AT_FORMAT.
     """
 
@@ -73,7 +74,7 @@ class BatchItem:
     result: AnalysisResult | None = None
     summary: AnalysisSummary | None = None
     twod_doc: list = field(default_factory=list)
-    twod_doc_signatures: list[str] = field(default_factory=list)
+    twod_doc_signatures: list[SignatureCheck] = field(default_factory=list)
     analysed_at: str = ""
 
     @property

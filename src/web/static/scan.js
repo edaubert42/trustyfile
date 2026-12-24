@@ -14,17 +14,16 @@
     if (!dialog || !dialog.showModal || !media || !media.getUserMedia) return;
 
     const WORKER = document.currentScript.src.replace('scan.js', 'scan-worker.js');   // keeps ?v=
-    // Every other image is read inside the frame, where a small code is enlarged
+    // Every other image is read around the frame, where a small code is enlarged
     // up to twice; the others on the whole screen, shrunk: quick, for a larger code
     // held anywhere. Sizes chosen on simulated camera images (issue #298).
-    const FRAME = 0.66;           // side of the resting frame, of the short side of the screen
-    const FRAME_MARGIN = 1.06;    // read a little outside of it
-    const FRAME_PIXELS = 1500;    // side of the image read, in pixels
+    const READ = 0.7;             // side of the part that is read, of the short side of the screen
+    const READ_PIXELS = 1500;     // side of the image read, in pixels
+    const FRAME = 0.44;           // side of the resting frame: small on purpose, people fill it
     const SCREEN_PIXELS = 1600;   // longest side of the image read, in pixels
     // A phone does not focus closer than about 20 cm, too far for a small code: with
     // this zoom it is read from there.
     const ZOOM = 2;
-    const HINT_AFTER_MS = 6000;   // nothing read yet: say how to hold the phone
     const STOP_AFTER_MS = 60000;  // a scanner left open must not send for ever
     const MOVE_MS = 520;          // the frame travels to the code
     const FOUND_MS = 400;         // it stays blue around it
@@ -35,7 +34,7 @@
     const cut = document.createElement('canvas');          // the part of it that is read
     const status = dialog.querySelector('.tf-cam-status');
     const paths = {};
-    ['shade', 'fill', 'brackets'].forEach(function (name) {
+    ['fill', 'brackets'].forEach(function (name) {
         paths[name] = dialog.querySelector('.tf-cam-' + name);
     });
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -86,15 +85,13 @@
         const bend = (corner, i) => {
             const before = quad[(i + 3) % 4], after = quad[(i + 1) % 4];
             return {
-                arm: along(corner, before, 0.26), start: along(corner, before, 0.1), corner,
-                end: along(corner, after, 0.1), tip: along(corner, after, 0.26),
+                arm: along(corner, before, 0.26), start: along(corner, before, 0.15), corner,
+                end: along(corner, after, 0.15), tip: along(corner, after, 0.26),
             };
         };
         const bends = quad.map(bend);
-        const outline = bends.map((b, i) => `${i ? 'L' : 'M'}${b.start}Q${b.corner} ${b.end}`).join('') + 'Z';
         paths.brackets.setAttribute('d', bends.map((b) => `M${b.arm}L${b.start}Q${b.corner} ${b.end}L${b.tip}`).join(''));
-        paths.fill.setAttribute('d', outline);
-        paths.shade.setAttribute('d', `M0,0H${dialog.clientWidth}V${dialog.clientHeight}H0Z${outline}`);
+        paths.fill.setAttribute('d', bends.map((b, i) => `${i ? 'L' : 'M'}${b.start}Q${b.corner} ${b.end}`).join('') + 'Z');
     }
 
     function moveTo(target, id) {
@@ -143,9 +140,9 @@
         still.getContext('2d').drawImage(video, 0, 0);
         const v = view();
         let width = v.width / v.scale, height = v.height / v.scale;   // what the visitor sees
-        if (!wholeScreen) width = height = Math.min(width, height) * FRAME * FRAME_MARGIN;
+        if (!wholeScreen) width = height = Math.min(width, height) * READ;
         const zoom = wholeScreen ? Math.min(1, SCREEN_PIXELS / Math.max(width, height))
-            : Math.min(2, FRAME_PIXELS / width);
+            : Math.min(2, READ_PIXELS / width);
         const left = (v.vw - width) / 2, top = (v.vh - height) / 2;
         cut.width = Math.round(width * zoom);
         cut.height = Math.round(height * zoom);
@@ -189,9 +186,7 @@
                 if (answer) return found(answer, code.corners, id);
                 last = content;
             }
-            const elapsed = performance.now() - started;
-            if (elapsed > STOP_AFTER_MS) return fail(dialog.dataset.nothing);
-            if (elapsed > HINT_AFTER_MS) show('looking', dialog.dataset.hold);
+            if (performance.now() - started > STOP_AFTER_MS) return fail(dialog.dataset.nothing);
             await new Promise(requestAnimationFrame);
         }
     }
@@ -270,4 +265,9 @@
     window.addEventListener('resize', function () {
         if (dialog.open) draw(frame());
     });
+    // "Scan another code", on the page of a scanned code.
+    if (window.location.hash === '#scan') {
+        window.history.replaceState(null, '', window.location.pathname);   // a reload must not open the camera
+        open();
+    }
 })();

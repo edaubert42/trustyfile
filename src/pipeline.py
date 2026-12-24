@@ -24,12 +24,9 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from src.models import AnalysisResult
+from src.modules.twod_doc_crypto import SignatureCheck, verify_twod_doc_signature
 
 logger = logging.getLogger(__name__)
-
-# Status reported for a code whose signature could not be checked at all.
-# Same token twod_doc_crypto uses when no certificate store is available.
-SIGNATURE_UNAVAILABLE = "unavailable"
 
 
 @contextmanager
@@ -82,44 +79,38 @@ def should_scan_2d_doc(result: AnalysisResult) -> bool:
     return not is_passport
 
 
-def signature_statuses(twod_docs: list) -> list[str]:
+def signature_checks(twod_docs: list) -> list[SignatureCheck]:
     """
-    Signature status of each decoded 2D-Doc, in the same order.
+    Signature check of each decoded 2D-Doc, in the same order.
 
-    The results page shows one badge per code. The statuses are recomputed
-    here rather than read from the twod_doc module's details: that list skips
-    a code whose field check failed, so its indexes are not guaranteed to
-    match the scan's. Offline ECDSA, a few milliseconds per code.
+    The results page shows one verdict per code. The checks are run again here
+    rather than read from the twod_doc module's details: that list skips a code
+    whose field check failed, so its indexes are not guaranteed to match the
+    scan's. Offline ECDSA, a few milliseconds per code.
 
     Args:
         twod_docs: Codes returned by `scan_pdf_for_2d_doc`.
 
     Returns:
-        One status per code ("valid", "invalid", "cert_not_found", ...).
-        A code that cannot be checked at all gets SIGNATURE_UNAVAILABLE.
+        One check per code (status "valid", "invalid", "cert_not_found", ...).
+        A code that cannot be checked at all gets the status "unavailable".
     """
-    if not twod_docs:
-        return []
-    # Imported here: twod_doc_crypto loads the certificate store, which a
-    # document without any 2D-Doc never needs.
-    from src.modules.twod_doc_crypto import verify_twod_doc_signature
-
-    statuses: list[str] = []
+    checks = []
     for code in twod_docs:
         try:
-            statuses.append(verify_twod_doc_signature(code).status)
+            checks.append(verify_twod_doc_signature(code))
         except Exception:
-            # A badge must never take the results page down.
+            # A verdict must never take the results page down.
             logger.exception("2D-Doc signature check failed")
-            statuses.append(SIGNATURE_UNAVAILABLE)
-    return statuses
+            checks.append(SignatureCheck("unavailable"))
+    return checks
 
 
 def scan_2d_doc(
     path: str,
     result: AnalysisResult,
     scanner: Callable[[str], list] | None,
-) -> tuple[list, list[str]]:
+) -> tuple[list, list[SignatureCheck]]:
     """
     Scan a PDF for 2D-Doc barcodes and check each signature.
 
@@ -130,10 +121,10 @@ def scan_2d_doc(
             installed.
 
     Returns:
-        (codes, signature statuses), two lists of the same length. Both are
+        (codes, signature checks), two lists of the same length. Both are
         empty when there is no scanner, no code, or the document is a passport.
     """
     if scanner is None or not should_scan_2d_doc(result):
         return [], []
     codes = scanner(path)
-    return codes, signature_statuses(codes)
+    return codes, signature_checks(codes)

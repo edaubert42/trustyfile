@@ -1,10 +1,12 @@
-/* trustyfile — stylesheet of the results page (/r/<token>, /demo), linked
-   from that page only, after app.css whose theme tokens it uses.
+/* trustyfile — stylesheet of the results page (/r/<token>, /demo) and of the
+   page of a scanned photo (/r/<token> too), linked from those pages only, after
+   app.css whose theme tokens it uses.
 
    1. Preview: the page image, the before/after bar.
    2. Layout: the file and its actions, the score card and the reasons beside
       the preview, then history | properties, then the checks.
-   3. Print: the page IS the report (app.css turns the tokens light). */
+   3. 2D-Doc: the card of a code, then its fields by theme.
+   4. Print: the page IS the report (app.css turns the tokens light). */
 
 /* ---- 1. Preview --------------------------------------------------------- */
 /* Page preview: fades in instead of popping when the image arrives. */
@@ -292,9 +294,90 @@
     .tf-cols2 { column-count: 1; }
 }
 
-/* ---- 3. Print ----------------------------------------------------------- */
+/* ---- 3. 2D-Doc ----------------------------------------------------------
+   The result screen of the 2D-Doc Scan phone app. The card has the app's own
+   shades in both themes (it is always data-theme="dark"): --tone is the colour
+   of the verdict, the card goes from --from to --to. */
+.tf-2d { container-type: inline-size; }
+.tf-2d-card { --tone: var(--soft-text); --from: #3c4048; --to: #171a1f; --label: #b6c1d1; --rule: #4c515a; }
+.tf-2d[data-level="ok"] .tf-2d-card { --tone: var(--ok); --from: #214637; --to: #0f1b1a; --label: #9fc6c3; --rule: #2a5844; }
+.tf-2d[data-level="alert"] .tf-2d-card { --tone: var(--sus); --from: #511e1a; --to: #1d0f11; --label: #c9bec4; --rule: #693d37; }
+.tf-2d[data-level="test"] .tf-2d-card { --tone: var(--amber); --from: #51452e; --to: #1d1b17; --label: #c9c5ba; --rule: #695838; }
+.tf-2d + .tf-2d { margin-top: 36px; }
+.tf-2d dl, .tf-2d dd { margin: 0; }
+.tf-2d dd { white-space: pre-line; overflow-wrap: anywhere; }
+.tf-2d-card { padding: 22px; border-radius: 28px; background: linear-gradient(165deg, var(--from), var(--to) 78%); color: var(--text); line-height: 1.35; }
+.tf-2d-verdict { display: flex; gap: 10px; }
+.tf-2d-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--tone);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+}
+.tf-2d-title { color: var(--tone); font-size: 17px; font-weight: 600; line-height: 24px; }
+.tf-2d-message { margin-top: 2px; font-size: 14px; color: var(--label); overflow-wrap: anywhere; }
+.tf-2d-holder { margin-top: 20px; font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.tf-2d-type { margin-top: 2px; font-size: 15px; color: var(--label); }
+.tf-2d-card dt { font-size: 14px; color: var(--label); }
+.tf-2d-hero { padding-top: 20px; }
+.tf-2d-card .tf-2d-hero dt { font-size: 15px; }
+/* The shorter the value, the larger; a little less on a very small phone. */
+.tf-2d-hero dd { font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; }
+.tf-2d-hero-s { font-size: min(54px, 16cqi); }
+.tf-2d-hero-m { font-size: min(38px, 11cqi); }
+.tf-2d-hero-l { font-size: 25px; }
+.tf-2d .tf-2d-more {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+}
+/* Values level, whatever the length of the label beside. */
+.tf-2d-pair { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.tf-2d-pair dd { font-size: 20px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; }
+.tf-2d-wide { grid-column: 1 / -1; }
+.tf-2d-advice { margin: 12px 4px 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.tf-2d-section { margin-top: 26px; }
+.tf-2d-theme { margin-bottom: 2px; font-size: 17px; font-weight: 600; line-height: 24px; }
+.tf-2d-section dl > div { display: flex; gap: 20px; padding: 11px 0; font-size: 15px; line-height: 21px; }
+.tf-2d-section dl > div + div { border-top: 1px solid var(--line); }
+.tf-2d-section dt { flex: 1; color: var(--muted); }
+.tf-2d-section dd { flex: 1; color: var(--soft-text); font-weight: 500; text-align: right; }
+
+.tf-page-photo { width: 100%; max-width: 600px; margin: 0 auto; padding: 24px 20px 72px; }
+/* Stays at the bottom of the screen over a long result, as in the app. */
+.tf-2d-foot {
+    position: sticky;
+    bottom: 0;
+    margin: 4px -20px 0;
+    padding: 28px 20px calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 28px);
+}
+.tf-2d-again {
+    display: block;
+    padding: 16px 24px;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+}
+.tf-2d-again:hover { filter: brightness(1.08); }
+.tf-2d-again:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- 4. Print ----------------------------------------------------------- */
 @media print {
-    .tf-actions, .tf-feedback, .tf-back, .tf-caveat, .tf-fold-chev,
+    .tf-actions, .tf-feedback, .tf-back, .tf-caveat, .tf-fold-chev, .tf-2d-foot,
     .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
         display: none !important;
     }
@@ -304,4 +387,7 @@
     .tf-side-col { order: -1; }
     .tf-doc-col { position: static; max-width: 130mm; }
     .tf-below section + section, .tf-side-col > * + * { margin-top: 24px; }
+    .tf-2d-card, .tf-2d-section { break-inside: avoid; }
+    /* No dark card on paper: its outline has the colour of the verdict. */
+    .tf-2d .tf-2d-card { --label: var(--muted) !important; --rule: var(--line) !important; --ink: #fff; border: 1px solid var(--tone); background: none; }
 }

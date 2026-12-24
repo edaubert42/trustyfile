@@ -143,20 +143,18 @@
 
         {# The live 2D-Doc scanner (scan.js). Always dark: it lies over the camera's image. #}
         <dialog id="tf-cam" class="tf-cam" data-theme="dark" data-state="looking" aria-label="{{ t('scan_2d_doc') }}"
-                data-aim="{{ t('scan_aim') }}" data-hold="{{ t('scan_hold') }}" data-found="{{ t('scan_found') }}"
+                data-aim="{{ t('scan_aim') }}" data-found="{{ t('scan_found') }}"
                 data-nothing="{{ t('scan_nothing') }}" data-refused="{{ t('scan_refused') }}">
             <video muted playsinline></video>
             <canvas class="tf-cam-still" hidden></canvas>
-            <svg class="tf-cam-frame" aria-hidden="true"><path class="tf-cam-shade" fill-rule="evenodd"/><path class="tf-cam-fill"/></svg>
-            <svg class="tf-cam-frame tf-cam-glow" aria-hidden="true"><path class="tf-cam-brackets"/></svg>
-            <div class="tf-cam-sweep" aria-hidden="true"></div>
+            <svg class="tf-cam-frame" aria-hidden="true"><path class="tf-cam-fill"/><path class="tf-cam-brackets"/></svg>
             <div class="tf-cam-top">
-                <b>{{ t('scan_2d_doc') }}</b>
-                <button type="button" class="tf-cam-close" aria-label="{{ t('scan_close') }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-            </div>
-            <div class="tf-cam-bottom">
                 {# Takes the focus when the scanner opens, rather than the close button. #}
                 <p class="tf-cam-status" role="status" tabindex="-1" autofocus></p>
+                <p class="tf-cam-hint">{{ t('scan_hold') }}</p>
+            </div>
+            <button type="button" class="tf-cam-close" aria-label="{{ t('scan_close') }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <div class="tf-cam-bottom">
                 <button type="button" class="tf-cam-photo">{{ t('scan_photo') }}</button>
                 <p class="tf-cam-note">{{ t('scan_note') }}</p>
             </div>

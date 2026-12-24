@@ -640,8 +640,9 @@ def results_page(request: Request, token: str) -> Response:
     lang = resolve_lang(request)
     entry = store.get(token)
     if isinstance(entry, StoredPhoto):
-        body = photo_result_html(entry.result, entry.level, entry.message_key, lang)
-        return render_page("message.html", lang, body=Markup(body))
+        card = photo_result_html(entry.result, entry.level, entry.message_key, lang)
+        return render_page("photo.html", lang, head=app_head(lang, stylesheets=("results.css",)),
+                           themable=True, card=Markup(card))
     if isinstance(entry, StoredDocument):
         return _results_page(request, token, entry, lang)
     # Unknown or expired: back to the upload page, as a lost session was.

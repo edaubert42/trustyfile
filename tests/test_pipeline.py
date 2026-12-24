@@ -8,12 +8,7 @@ import os
 import pytest
 
 from src.models import AnalysisResult, ModuleResult
-from src.pipeline import (
-    SIGNATURE_UNAVAILABLE,
-    scan_2d_doc,
-    signature_statuses,
-    temporary_pdf,
-)
+from src.pipeline import scan_2d_doc, signature_checks, temporary_pdf
 
 
 def _result(*modules: ModuleResult) -> AnalysisResult:
@@ -54,18 +49,18 @@ def test_scan_returns_nothing_without_a_scanner_or_for_a_passport():
 
 def test_scan_returns_one_status_per_code_even_for_an_unreadable_one():
     """A code the verifier cannot read still gets a status, never an error."""
-    codes, statuses = scan_2d_doc("a.pdf", INVOICE, lambda path: [{"fake": "barcode"}, object()])
+    codes, checks = scan_2d_doc("a.pdf", INVOICE, lambda path: [{"fake": "barcode"}, object()])
     assert len(codes) == 2
-    assert statuses == ["no_signature", "no_signature"]
+    assert [check.status for check in checks] == ["no_signature", "no_signature"]
 
 
 def test_a_crashing_verifier_yields_unavailable_instead_of_raising(monkeypatch):
     """The badge must never take the results page down."""
-    import src.modules.twod_doc_crypto as crypto
+    import src.pipeline as pipeline
 
-    monkeypatch.setattr(crypto, "verify_twod_doc_signature", lambda code: 1 / 0)
-    assert signature_statuses(["a", "b"]) == [SIGNATURE_UNAVAILABLE, SIGNATURE_UNAVAILABLE]
+    monkeypatch.setattr(pipeline, "verify_twod_doc_signature", lambda code: 1 / 0)
+    assert [check.status for check in signature_checks(["a", "b"])] == ["unavailable", "unavailable"]
 
 
-def test_signature_statuses_of_no_code_is_empty():
-    assert signature_statuses([]) == []
+def test_signature_checks_of_no_code_is_empty():
+    assert signature_checks([]) == []
