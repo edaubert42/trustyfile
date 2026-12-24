@@ -14,6 +14,7 @@ THEMES: dict[str, str] = {
     "READINGS_DIFFER": "tampering",
     "COHERENCE_IDENTIFIER": "identity",
     "COHERENCE_BANK_DETAILS": "identity",
+    "COHERENCE_SUM": "tampering",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -48,6 +49,12 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                         "Le BIC {found} et l'IBAN ne sont pas du même pays."),
         "iban_letters": ("The IBAN {found} has letters O in place of zeros.",
                          "L'IBAN {found} contient des lettres O à la place de zéros."),
+    },
+    "COHERENCE_SUM": {
+        "list_total": ("The lines of the list do not make its total, {found}.",
+                       "Les lignes de la liste ne donnent pas son total, {found}."),
+        "balance": ("The balance {found} does not follow from the one above it, unlike all the others.",
+                    "Le solde {found} ne découle pas du précédent, contrairement à tous les autres."),
     },
 }
 

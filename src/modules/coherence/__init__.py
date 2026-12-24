@@ -2,7 +2,7 @@
 Coherence module: the document contradicts itself.
 
 A number carries its own proof, the account is printed as an IBAN and as a RIB,
-the BIC names the bank. Whoever changes one of them forgets the others. These
+the BIC names the bank, a list makes its total. Whoever changes one of them forgets the others. These
 checks need no trace of the edit in the file: they also work after a full
 rewrite, or on a page typed again from nothing.
 
@@ -11,11 +11,11 @@ caps the band at REVIEW (scoring.CONTRADICTION_CODES), never lower.
 """
 
 from src.models import ModuleResult
-from src.modules.coherence import bank_details, identifiers
+from src.modules.coherence import balances, bank_details, identifiers, lists
 from src.modules.coherence.sheet import read_sheet
 from src.modules.run_checks import run_checks
 
-_CHECKS = (*bank_details.CHECKS, *identifiers.CHECKS)
+_CHECKS = (*bank_details.CHECKS, *identifiers.CHECKS, *lists.CHECKS, *balances.CHECKS)
 
 
 def analyze_coherence(pdf_data) -> ModuleResult:

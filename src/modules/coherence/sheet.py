@@ -1,6 +1,7 @@
 """What every coherence check reads: the text of the document, ready to compare."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import fitz  # PyMuPDF
@@ -41,6 +42,19 @@ def read_sheet(doc: fitz.Document) -> Sheet:
     """Build the Sheet of an open document."""
     return Sheet(tuple("\n".join(_normalize(row[:MAX_ROW]) for row in page_lines(page))
                        for page in doc.pages(0, min(len(doc), MAX_PAGES))))
+
+
+def sums(amounts: Iterable[int]) -> set[int]:
+    """What some of the amounts, added or taken off, can make: 3 choices for each, keep them few.
+
+    Example:
+        >>> sorted(sums([500, 20]))
+        [-520, -500, -480, -20, 0, 20, 480, 500, 520]
+    """
+    made = {0}
+    for amount in amounts:
+        made |= {done + move for done in made for move in (amount, -amount)}
+    return made
 
 
 def placeholder(number: str) -> bool:

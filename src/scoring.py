@@ -293,6 +293,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "READINGS_DIFFER",                      # the eye and the file do not find the same value
     "COHERENCE_IDENTIFIER",                 # a number whose own check digits are wrong
     "COHERENCE_BANK_DETAILS",               # RIB, IBAN and BIC are not of the same account
+    "COHERENCE_SUM",                        # a list does not make its total, a balance does not follow
     "CONTENT_INCONSISTENT_REFERENCES",      # two numbers for one invoice
     "CONTENT_FOREIGN_IBAN_FR_ISSUER",       # a French company paid on a foreign account only
     "ARITH_XML_HIDDEN_IBAN",                # the same, and only the e-invoice XML says so
