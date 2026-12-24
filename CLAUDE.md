@@ -140,8 +140,8 @@ trustyfile/
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
 │   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
 │   │   │                     # 2D-Doc phone photo upload; mounts the JSON API
-│   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it, press
-│   │   │                     # its button, sign out, delete); current_account(request)
+│   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
+│   │   │                     # button first in another browser, sign out, delete); current_account(request)
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
 │   │   ├── rendering.py      # Language, <head>, template and error card of a page,
 │   │   │                     # shared by app.py and account.py

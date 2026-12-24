@@ -176,8 +176,8 @@ def sent_html(lang: str, email: str) -> str:
 
 
 def link_html(lang: str, email: str, token: str) -> str:
-    """The page the link opens. Only its button uses the link up: some mail
-    services open every link by themselves."""
+    """The page the link opens in a browser that did not ask for it. Only its button
+    uses the link up: some mail services open every link by themselves."""
     copy = COPY[lang]
     return _page(copy["link_title"], f"""<div class="tf-pr-card tf-ac-card">
 <form method="post" action="{PATHS[lang]["link"]}">

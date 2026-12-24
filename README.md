@@ -424,8 +424,9 @@ curl -u admin:$TOKEN -X DELETE https://www.trustyfile.com/api/v1/admin/keys/1
 ## Accounts
 
 A free account needs no password: type an e-mail address, receive a link that
-works once for 15 minutes, press the button of the page it opens (`/compte`,
-`/en/account`). The database holds the address and two dates, and only the
+works once for 15 minutes, open it (`/compte`, `/en/account`). In another browser
+than the one that asked for it, the link shows a button first: some mail services
+open links by themselves and would use it up. The database holds the address and two dates, and only the
 SHA-256 of the links and the sessions.
 
 Sign-in needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same

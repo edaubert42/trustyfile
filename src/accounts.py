@@ -2,8 +2,7 @@
 Customer accounts: sign in with a link sent by e-mail, no password.
 
 Signing up and signing in are the same gesture: type an address, receive a
-link, press the button of the page it opens. Pages: src/web/account.py; the
-e-mail: src/web/mail.py.
+link, open it. Pages: src/web/account.py; the e-mail: src/web/mail.py.
 
 Storage: three tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
 - ``accounts``: the address, the creation date and the last visit. A row
@@ -21,9 +20,9 @@ leaves nothing behind.
 Example:
     >>> store = AccountStore("/tmp/api.db")
     >>> link = store.create_link("Camille@Exemple.fr")
-    >>> store.link_email(link)          # opening the link does not use it up
+    >>> store.link_email(link)          # reading the link does not use it up
     'camille@exemple.fr'
-    >>> session = store.sign_in(link)   # the button does
+    >>> session = store.sign_in(link)   # signing in does
     >>> store.sign_in(link) is None
     True
     >>> store.session_account(session).email

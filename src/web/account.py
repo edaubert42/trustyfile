@@ -1,9 +1,11 @@
 """
-The routes of the accounts: ask for a link, open it, press its button,
-"My account", sign out, delete the account. French and English.
+The routes of the accounts: ask for a link, open it, "My account", sign out,
+delete the account. French and English.
 
     POST /compte              the address typed: the link leaves by e-mail
-    GET  /compte/lien?token=  the link: a page with a button, nothing is used up
+    GET  /compte/lien?token=  the link, in the browser that asked for it: the session
+                              opens -> 303 /compte. Anywhere else: a page with a
+                              button, nothing is used up
     POST /compte/lien         the button: the session opens -> 303 /compte
     GET  /compte              the account, or the sign-in form
     POST /compte/deconnexion, POST /compte/suppression
@@ -25,7 +27,8 @@ from fastapi.responses import RedirectResponse, Response
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
-from src.accounts import SESSION_TTL, Account, AccountStore, clean_email, sign_in_enabled
+from src.accounts import LINK_TTL, SESSION_TTL, Account, AccountStore, clean_email, sign_in_enabled
+from src.api_keys import hash_key
 from src.site.content import SITE
 from src.web.api import SlidingWindowLimiter, client_key
 from src.web.mail import send_sign_in_link
@@ -37,6 +40,10 @@ logger = logging.getLogger(__name__)
 
 # __Host-: the browser takes it over HTTPS only, for this exact host and every path.
 SESSION_COOKIE = "__Host-session"
+# The SHA-256 of the last link this browser asked for. It only tells the person from a mail
+# service that opens links by itself; without the link it opens nothing.
+# shortcut: one link per browser, so an earlier e-mail shows the button; keep a list if people often ask twice.
+LINK_COOKIE = "__Host-link"
 _COOKIE = {"path": "/", "secure": True, "httponly": True, "samesite": "lax"}
 # A form here holds one address or one token.
 MAX_FORM_BYTES = 4096
@@ -159,12 +166,20 @@ def _ask_for_link(request: Request, lang: str, form: Form) -> Response:
     # SITE, never the Host header: a forged one would send our visitor's token elsewhere.
     if not send_sign_in_link(email, SITE + url_with(PATHS[lang]["link"], token=link), lang):
         return _notice(lang, "not_sent", 503)
-    return _page(lang, views.sent_html(lang, email))
+    response = _page(lang, views.sent_html(lang, email))
+    response.set_cookie(LINK_COOKIE, hash_key(link), max_age=int(LINK_TTL.total_seconds()), **_COOKIE)
+    return response
 
 
 def _show_link(request: Request, lang: str, _: Form) -> Response:
-    """The page behind the link. The token is in its address: no analytics, no referrer."""
+    """
+    The link, opened. The browser that asked for it is signed in; any other one gets
+    the page with the button. The token is in its address: no analytics, no referrer.
+    """
     token = request.query_params.get("token", "")
+    # GET only: a HEAD request is a link checker, never the person.
+    if request.method == "GET" and request.cookies.get(LINK_COOKIE) == hash_key(token):
+        return _open_session(request, lang, token)
     email = AccountStore.from_env().link_email(token)
     if email is None:
         return _notice(lang, "bad_link", 410, analytics=False)
@@ -173,11 +188,16 @@ def _show_link(request: Request, lang: str, _: Form) -> Response:
 
 
 def _use_link(request: Request, lang: str, form: Form) -> Response:
-    """The button: use the link up and open a new session, in place of this browser's old one."""
+    """The button."""
+    return _open_session(request, lang, form.get("token", ""))
+
+
+def _open_session(request: Request, lang: str, token: str) -> Response:
+    """Use the link up and open a new session, in place of this browser's old one."""
     store = AccountStore.from_env()
-    session = store.sign_in(form.get("token", ""))
-    if session is None:
-        return _notice(lang, "bad_link", 410)
+    session = store.sign_in(token)
+    if session is None:  # no analytics: the token may be in the address
+        return _notice(lang, "bad_link", 410, analytics=False)
     if old := request.cookies.get(SESSION_COOKIE):
         store.sign_out(old)
     response = RedirectResponse(PATHS[lang]["account"], status_code=303)
