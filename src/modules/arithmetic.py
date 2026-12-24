@@ -372,7 +372,7 @@ def _prints(amount: float, text: str) -> bool:
     forms = rf"{number}[.,]{cents}(?!\d)"
     if cents == "00":
         forms += rf"|{number}(?:[.,][-–—]|\s?{_CURRENCY})|{_CURRENCY}\s?{number}(?![.,]?\d)"
-    return bool(re.search(rf"(?<![\d.,])(?:{forms})", text, re.I))
+    return bool(re.search(rf"(?<!\d)(?<!\d[.,])(?:{forms})", text, re.I))     # "Net ....4 800,00" is printed
 
 
 def check_due(text: str, totals: dict) -> Flag | None:

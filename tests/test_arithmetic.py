@@ -1195,7 +1195,7 @@ class TestAmountDueAboveTheTotal:
 
     @pytest.mark.parametrize("due_line", [
         "Net a payer : 4 800,00 EUR", "Net a payer 4800 EUR", "Zahlbetrag 4.800,00", "Amount due EUR 4,800.00",
-        "A payer CHF 4'800.-"])
+        "A payer CHF 4'800.-", "Net a payer .......4 800,00", "Net a payer . . . .4.800,00"])
     def test_earlier_balance_printed_is_clean(self, tmp_path, due_line):
         path = self._path(tmp_path, "TOTAL TTC : 1 200,00 EUR", "Solde anterieur : 3 600,00 EUR", due_line)
         assert "ARITH_XML_VISIBLE_MISMATCH" not in _codes(path)
