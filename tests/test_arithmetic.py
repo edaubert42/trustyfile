@@ -17,6 +17,7 @@ from src.modules.arithmetic import (
 )
 from src.modules import visible_total
 from src.modules.visible_total import read_totals, read_visible_total
+from src.summary import get_flag_sentence
 
 
 def _grand_total(text):
@@ -224,6 +225,37 @@ def test_iban_overlap_no_flag():
     # no flag (multi-account invoices where the real account still appears).
     xml = _cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_A])
     assert check_iban(f"IBAN principal : {IBAN_A}\nIBAN secondaire : {IBAN_B}", xml) is None
+
+
+IBAN_FR = "FR7630006000011234567890189"
+
+
+@pytest.mark.parametrize("accounts", [[IBAN_B, IBAN_A], [IBAN_A, IBAN_B]], ids=["first", "last"])
+def test_second_account_of_the_xml_is_flagged(tmp_path, accounts):
+    """The page is untouched and one account matches: accounting software pays the other one."""
+    path = _pdf(tmp_path, "second.pdf", ["Facture 2026-07", f"IBAN : {IBAN_A}", "Total TTC 120,00"],
+                xml=_cii_xml("100.00", "20.00", "120.00", ibans=accounts))
+    flag = _flag(path, "ARITH_IBAN_MISMATCH")
+    assert flag.details["hidden_ibans"] == [IBAN_B]
+    assert _codes(path) == {"ARITH_IBAN_MISMATCH"}
+    for sentence in (get_flag_sentence(flag, "fr"), get_flag_sentence(flag, "en")):
+        assert IBAN_B in sentence and IBAN_A not in sentence
+
+
+def test_every_account_printed_is_verified(tmp_path):
+    """The honest twin: two banks in the footer, both in the XML."""
+    path = _pdf(tmp_path, "two_banks.pdf", [f"IBAN : {IBAN_A}", f"IBAN : {IBAN_B}", "Total TTC 120,00"],
+                xml=_cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_B, IBAN_A]))
+    assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+
+@pytest.mark.parametrize("printed", [
+    "IBAN FR76 3000 6000 0112\n3456 7890 189", "RIB : 30006 00001 12345678901 89",
+    "IBAN FR76.3000.6000.0112.3456.7890.189",
+], ids=["cut over two lines", "national form", "dots"])
+def test_account_printed_another_way_is_printed(printed):
+    xml = _cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_A, IBAN_FR])
+    assert check_iban(f"IBAN : {IBAN_A}\n{printed}", xml) is None
 
 
 def test_iban_space_formatting_normalized():

@@ -355,10 +355,10 @@ def cross_check(visible_total: float | None, totals: dict | None) -> Flag | None
 # =============================================================================
 # Payment-redirection is the most common invoice fraud: swap the visible bank
 # account so payment goes to the fraudster. The embedded e-invoice XML carries
-# the real payee account (IBANID); if the human-visible IBAN shares NOTHING with
-# the machine-readable one, the visible layer was almost certainly redirected.
-# Compared by SET DISJOINTNESS (not inequality): a legit multi-account invoice
-# still shows the XML account among its visible IBANs, so it overlaps and clears.
+# the payee account (IBANID), and accounting software pays that one. So a page
+# that prints accounts must print EVERY account of the XML: one shared account
+# is not enough, the other may have been written before it. The page may print
+# more accounts than the XML.
 def _xml_ibans(xml_bytes: bytes | None) -> set[str]:
     """Checksum-valid PAYEE IBANs from the embedded XML, normalized to electronic
     form (no spaces, upper-case).
@@ -405,37 +405,51 @@ def _xml_ibans(xml_bytes: bytes | None) -> set[str]:
     return out
 
 
+def _hidden_ibans(text: str, xml_ibans: set[str]) -> list[str]:
+    """The accounts of the XML that the page does not print.
+
+    Only the national part is looked for, in the text without its spaces and
+    line breaks: an account cut over two lines, or written as a RIB, is printed.
+
+    Example:
+        >>> _hidden_ibans("RIB : 30006 00001 12345678901 89", {"FR7630006000011234567890189"})
+        []
+    """
+    page = re.sub(r"[\W_]", "", text).upper()
+    return sorted(iban for iban in xml_ibans if iban[4:] not in page)
+
+
 def check_iban(text: str, xml_bytes: bytes | None) -> Flag | None:
-    """Check I — the visible payment IBAN(s) must overlap the XML payee IBAN(s).
+    """Check I — a page that prints IBANs must print every payee IBAN of the XML.
 
     Runs only when both the visible text and the XML carry at least one IBAN.
-    Flags ARITH_IBAN_MISMATCH only when the two sets are fully DISJOINT — none of
-    the accounts shown to the human appear in the machine-readable payment data.
+    `details["hidden_ibans"]` is set when only some accounts of the XML are
+    missing: the page is then not the one that was redirected.
     """
     xml_ibans = _xml_ibans(xml_bytes)
-    if not xml_ibans:
-        return None
     visible = visible_ibans(text)
-    if not visible:
+    hidden = _hidden_ibans(text, xml_ibans) if visible else []
+    if not hidden:
         return None
-    if not visible.isdisjoint(xml_ibans):
-        return None                          # the real account still appears → clear
+    details = {"visible_ibans": sorted(visible), "xml_ibans": sorted(xml_ibans)}
+    message = ("The bank account (IBAN) shown on the page does not match the "
+               "payment account in the document's embedded e-invoice data: "
+               f"visible {sorted(visible)} vs machine-readable {sorted(xml_ibans)}. "
+               "This is the signature of a payment-redirection edit.")
+    if len(hidden) < len(xml_ibans):
+        details["hidden_ibans"] = hidden
+        message = ("The embedded e-invoice data names a payment account that the page "
+                   f"does not show: {hidden}, next to the one it shows. Accounting "
+                   "software pays the account of the data.")
     return Flag(
         # CRITICAL, not high: a lone high-severity flag scores 92/GENUINE under
         # the -4.0-nat prior, so this — the signature of a payment-redirection
         # edit — was reported as a legitimate document. This is a CONTRADICTION
-        # between two layers of the same file (fully disjoint IBAN sets), not a
-        # heuristic. Still SOFT: legitimate factoring/assignment-of-receivables
-        # invoices can show a third party's account, so it must land in REVIEW
-        # ("verify this") rather than veto the document outright.
-        severity="critical",
-        code="ARITH_IBAN_MISMATCH",
-        message=("The bank account (IBAN) shown on the page does not match the "
-                 "payment account in the document's embedded e-invoice data: "
-                 f"visible {sorted(visible)} vs machine-readable {sorted(xml_ibans)}. "
-                 "This is the signature of a payment-redirection edit."),
-        details={"visible_ibans": sorted(visible), "xml_ibans": sorted(xml_ibans)},
-    )
+        # between two layers of the same file, not a heuristic. Still SOFT:
+        # legitimate factoring/assignment-of-receivables invoices can show a
+        # third party's account, so it must land in REVIEW ("verify this")
+        # rather than veto the document outright.
+        severity="critical", code="ARITH_IBAN_MISMATCH", message=message, details=details)
 
 
 # =============================================================================
@@ -493,14 +507,12 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         # (a) an internally consistent XML, (b) no failed check and no doubt
         # about the visible total, and
         # (c) at least ONE successful CROSS-LAYER match — visible total in
-        # the XML totals set, or visible IBAN ∩ XML payee IBAN. XML alone
+        # the XML totals set, or XML payee IBAN(s) on the page. XML alone
         # proves nothing about the visible layer, so it earns nothing.
         if totals is not None and not doubt and fi is None and fc is None and fib is None:
             cross_matched = visible_grand is not None
-            visible_i = visible_ibans(text)
-            xml_i = _xml_ibans(xml_bytes)
-            iban_matched = bool(visible_i and xml_i
-                                and not visible_i.isdisjoint(xml_i))
+            # No failed check: every account of the XML is then printed.
+            iban_matched = bool(visible_ibans(text) and _xml_ibans(xml_bytes))
             if cross_matched or iban_matched:
                 checked_anything = True
                 flags.append(Flag(
