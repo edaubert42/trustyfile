@@ -188,6 +188,7 @@ _REDONE = [("27 480", "47 480"), ("2 748", "4 748"), ("24 732", "42 732"), ("24 
     ("Etabli le 17 sept. 2026", [("sept.", "oct.")], 0),                # an abbreviated month
     ("Issued May 3, 2026", [("May 3", "May 17")], 0),
     ("Acompte 27 000", [("27 000", "47 480")], 6),                      # a round sum raised
+    ("Acompte 27'000", [("27'000", "47'480")], 6),
 ])
 def test_every_sum_of_a_table_redone(tmp_path, line, more, reported):
     """Half of the rows change, each keeps its words: not a page laid out again."""
