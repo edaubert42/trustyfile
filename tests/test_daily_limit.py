@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import functools
 import sqlite3
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
@@ -20,6 +21,7 @@ import src.web.documents as documents
 from src.accounts import ACCOUNT_PER_DAY, MAIL_KEY_ENV, AccountStore
 from src.api_keys import DB_ENV, FreeUse
 from src.batch import BatchItem
+from src.database import utc_now
 from src.web.account import SESSION_COOKIE
 from src.web.views.limit import limit_html
 from tests.test_web_pages import _pdf_with_pages, _upload, client  # noqa: F401 (fixture)
@@ -189,3 +191,26 @@ def test_no_account_is_offered_when_sign_in_is_off(client, monkeypatch):  # noqa
     assert statuses(client, 1) == [303]
     refused = _upload(client, ("b.pdf", PDF)).text
     assert "/compte" not in refused and "Demander une clé" in refused
+
+
+# --- What is kept -------------------------------------------------------------
+
+
+def test_starting_the_site_forgets_the_analyses_of_the_days_before(accounts, monkeypatch):
+    monkeypatch.setattr(web_app.limited, "warm_up", lambda: None)
+    camille = accounts.session_account(accounts.sign_in(accounts.create_link("camille@exemple.fr")))
+    accounts.reserve(camille, utc_now() - timedelta(days=1))
+
+    def left() -> int:
+        conn = sqlite3.connect(accounts.path)
+        try:
+            return conn.execute("SELECT COUNT(*) FROM account_usage").fetchone()[0]
+        finally:
+            conn.close()
+
+    assert left() == 1
+    with TestClient(web_app.app):
+        deadline = time.monotonic() + 5
+        while left() and time.monotonic() < deadline:
+            time.sleep(0.01)
+    assert left() == 0

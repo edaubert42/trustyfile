@@ -208,3 +208,13 @@ def test_a_new_day_starts_from_zero_and_forgets_the_day_before(store):
     assert quota.used == 1 and usage_id not in ids
     store.release(ids[0])  # the analysis of 23:59 failed after midnight: today's count does not move
     assert rows(store)["account_usage"] == 1
+
+
+def test_the_purge_forgets_the_day_before_without_an_analysis(store):
+    camille = account(store)
+    store.reserve(camille, NOW)
+    midnight = datetime(2026, 12, 24, tzinfo=timezone.utc)
+    store.purge(midnight - SECOND)
+    assert rows(store)["account_usage"] == 1, "still the same day"
+    store.purge(midnight)
+    assert rows(store)["account_usage"] == 0

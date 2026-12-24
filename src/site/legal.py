@@ -138,7 +138,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "valable 15 minutes.",
                         f"Pour appliquer la limite de {ACCOUNT_PER_DAY} PDF par jour, nous gardons l'heure de "
                         "vos analyses de la journée, jamais le document ni son nom. Elle est "
-                        "effacée à la première analyse d'un autre jour.",
+                        "effacée à la fin de la journée, à minuit (UTC).",
                         "L'e-mail est envoyé par Brevo, société française, qui reçoit "
                         "votre adresse et peut noter l'ouverture de l'e-mail et le clic "
                         "sur le lien. Pour limiter les envois, votre adresse IP est "
@@ -288,8 +288,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "the account in “My account”, or after 2 years without a visit. No "
                         "password: you receive a link, valid for 15 minutes.",
                         f"To apply the limit of {ACCOUNT_PER_DAY} PDFs a day, we keep the time of your analyses "
-                        "of the day, never the document nor its name. It is erased at the first "
-                        "analysis of another day.",
+                        "of the day, never the document nor its name. It is erased when the day "
+                        "ends, at midnight UTC.",
                         "The e-mail is sent by Brevo, a French company, which receives "
                         "your address and may record that the e-mail was opened and the "
                         "link clicked. To limit the e-mails sent, your IP address is kept "

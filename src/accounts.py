@@ -136,6 +136,16 @@ class AccountStore:
             conn.execute("DELETE FROM accounts WHERE last_seen_at <= ?", (to_text(now - UNUSED_TTL),))
             yield conn
 
+    def purge(self, now: datetime | None = None) -> None:
+        """Delete what has expired, the analyses of the days before included.
+
+        The site calls it at startup and at each midnight UTC (src/web/app.py):
+        nothing has to happen on an account for yesterday's rows to go.
+        """
+        now = now or utc_now()
+        with self._transaction(now) as conn:
+            _forget_days_before(conn, now)
+
     # --- the link ---------------------------------------------------------
 
     def create_link(self, email: str, now: datetime | None = None) -> str:
@@ -220,8 +230,7 @@ class AccountStore:
         now = now or utc_now()
         resets_at = next_free_day(now)
         with self._transaction(now) as conn:
-            # The days before are of no use to the count: nothing of them is kept.
-            conn.execute("DELETE FROM account_usage WHERE created_at < ?", (to_text(resets_at - timedelta(days=1)),))
+            _forget_days_before(conn, now)
             (used,) = conn.execute(
                 "SELECT COUNT(*) FROM account_usage WHERE account_id = ? AND (done OR created_at > ?)",
                 (account.id, to_text(now - PENDING_TTL)),
@@ -242,6 +251,12 @@ class AccountStore:
         """The analysis did not happen: give it back."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM account_usage WHERE id = ? AND NOT done", (usage_id,))
+
+
+def _forget_days_before(conn: sqlite3.Connection, now: datetime) -> None:
+    """The days before are of no use to the count: nothing of them is kept."""
+    today = next_free_day(now) - timedelta(days=1)  # this morning, 00:00 UTC
+    conn.execute("DELETE FROM account_usage WHERE created_at < ?", (to_text(today),))
 
 
 def _link_email(conn: sqlite3.Connection, link: str) -> str | None:

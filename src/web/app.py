@@ -25,7 +25,9 @@ Run locally:
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 import re
 import sqlite3
 import time
@@ -42,7 +44,7 @@ from starlette.concurrency import run_in_threadpool
 from src.web import account, limited
 from src.web import api as json_api
 from src.accounts import Account, AccountStore, sign_in_enabled
-from src.api_keys import FreeUse, next_free_day
+from src.api_keys import DB_ENV, FreeUse, next_free_day
 from src.batch import FREE_LIMIT, TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
@@ -123,9 +125,23 @@ PUBLIC_FILES = {
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI):
-    """Get the analysis processes ready while the site starts."""
+    """Get the analysis processes ready while the site starts, and keep the accounts' count to the day."""
     limited.warm_up()
+    # On the database alone: rows may be left from before sign-in was switched off.
+    purge = asyncio.create_task(_forget_past_days()) if os.environ.get(DB_ENV, "").strip() else None
     yield
+    if purge:
+        purge.cancel()
+
+
+async def _forget_past_days() -> None:
+    """Delete the accounts' analyses of the days before: now, then at each midnight UTC."""
+    while True:
+        try:
+            await run_in_threadpool(AccountStore.from_env().purge)
+        except Exception:  # an unreadable database must not end the task
+            logger.exception("Could not delete the analyses of the days before")
+        await asyncio.sleep((next_free_day() - datetime.now(timezone.utc)).total_seconds())
 
 
 app = FastAPI(title="trustyfile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
