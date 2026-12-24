@@ -393,6 +393,39 @@ def check_due(text: str, totals: dict) -> Flag | None:
         details={"due": due, "grand": grand})
 
 
+# How a page says that it is no invoice to pay. "Crédit" alone is also a bank or a card, and
+# "avoir" the verb "to have".
+_CREDIT_NOTE_WORDS = re.compile(
+    r"(?<!sans )(?<!après )(?<!apres )(?<!pour )\bavoirs?\b|\bnotes? (?:de )?cr[ée]dit|\bnotas? (?:di|de) cr[ée]dito"
+    r"|\b[ck]redit[ -]?(?:not|memo|invoice|advice|fa[ck]t)|\bcr[ée]dit[ée]e?s?\b|\bcredited\b|\brefund|\brembours"
+    r"|\bfactur\w* (?:de cr[ée]dit|rectifi|correcti|annul)|\bannul\w*(?: et remplace)?(?: de)?(?: la| votre| notre)? facture"
+    r"|gutschrift|\bstorn|korrektur|erstattung", re.I)
+_INVOICE_TITLE = re.compile(
+    r"^\W*(?:tax |commercial )?(?:facture|invoice|rechnung)\b(?: [àa] (?:payer|r[ée]gler))?[ \t]*(?:$|[:#]|n[°ºor.]|num|\S*\d)", re.I | re.M)
+
+
+def _hides_a_credit_note(text: str, totals: dict, visible_total: float | None) -> bool:
+    """True when the XML is a credit note and nothing on the page says so, not even a minus sign."""
+    return bool(totals["credit_note"] and (visible_total or 0) >= 0 and not _CREDIT_NOTE_WORDS.search(text))
+
+
+def check_document_type(text: str, totals: dict, visible_total: float | None) -> Flag | None:
+    """The XML declares a credit note, the page is an invoice with a positive total.
+
+    Example:
+        TypeCode 381, page "FACTURE N° F-118 ... Total TTC 1 200,00"
+        -> Flag(high, ARITH_XML_DOC_TYPE_MISMATCH)
+    """
+    if (visible_total is None or not _INVOICE_TITLE.search(text)
+            or not _hides_a_credit_note(text, totals, visible_total)):
+        return None
+    return Flag(
+        severity="high", code="ARITH_XML_DOC_TYPE_MISMATCH",     # asks for a check: scoring.CONTRADICTION_CODES
+        message=("The embedded e-invoice XML declares a credit note, but the page is an invoice "
+                 f"with a total of {visible_total:,.2f} to pay."),
+        details={"visible": visible_total})
+
+
 def _xml_says_the_same(flag: Flag, totals: dict | None) -> bool:
     """True when the XML states every sum of a finding of check_invoice_sums.
 
@@ -592,6 +625,9 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
             fc = cross_check(visible_grand, totals) or check_due(text, totals)
             if fc is not None:
                 flags.append(fc)
+            if ft := check_document_type(text, totals, visible_grand):
+                flags.append(ft)
+            doubt = doubt or _hides_a_credit_note(text, totals, visible_grand)
         fib = check_iban(text, xml_bytes)
         if fib is not None:
             checked_anything = True
@@ -608,7 +644,7 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         # Positive signal (GENUINE direction in the evidence ledger): the
         # machine-readable XML agrees with what the human sees. Requires
         # (a) an internally consistent XML, (b) no failed check of this module
-        # and no doubt about the visible total, and
+        # and no doubt about the visible total or the kind of document, and
         # (c) at least ONE successful CROSS-LAYER match — visible total in
         # the XML totals set, or XML payee IBAN(s) on the page. XML alone
         # proves nothing about the visible layer, so it earns nothing.

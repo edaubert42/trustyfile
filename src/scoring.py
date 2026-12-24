@@ -294,6 +294,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "CONTENT_INCONSISTENT_REFERENCES",      # two numbers for one invoice
     "CONTENT_FOREIGN_IBAN_FR_ISSUER",       # a French company paid on a foreign account only
     "ARITH_XML_HIDDEN_IBAN",                # the same, and only the e-invoice XML says so
+    "ARITH_XML_DOC_TYPE_MISMATCH",          # an invoice on the page, a credit note in its XML
     "CONTENT_INVALID_SIRET", "CONTENT_INVALID_SIREN", "CONTENT_INVALID_VAT",
     "CONTENT_INVALID_NIR",
     "STRUCT_CLAIMED_SIG_MISSING",           # "signed electronically", no signature

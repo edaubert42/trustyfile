@@ -146,6 +146,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "ARITH_XML_INTERNAL_INCONSISTENT": "tampering",
     "ARITH_XML_VISIBLE_MISMATCH": "tampering",
     "ARITH_IBAN_MISMATCH": "tampering",
+    "ARITH_XML_DOC_TYPE_MISMATCH": "tampering",
     "ARITH_VISIBLE_TOTALS_MISMATCH": "tampering",
     "ARITH_VISIBLE_VAT_RATE_MISMATCH": "tampering",
     "ARITH_VISIBLE_LINES_MISMATCH": "tampering",
@@ -817,6 +818,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"visible and machine-readable amounts disagree."
         if f.details else ("The printed total does not match the embedded "
                             "e-invoice data.")
+    ),
+    "ARITH_XML_DOC_TYPE_MISMATCH": lambda f: (
+        "The page is an invoice to pay, but the e-invoice data embedded in the file declares a credit "
+        "note: accounting software would record the opposite of what the page says."
     ),
     "ARITH_BANK_TOTALS_MISMATCH": lambda f: (
         f"The statement does not add up: its {f.details['side']} operations come to "
@@ -1675,6 +1680,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"Les montants visibles et lisibles par machine divergent."
         if f.details else ("Le total imprimé ne correspond pas aux données de "
                            "facture électronique intégrées.")
+    ),
+    "ARITH_XML_DOC_TYPE_MISMATCH": lambda f: (
+        "La page est une facture à payer, mais les données de facture électronique intégrées au fichier "
+        "déclarent un avoir : un logiciel de comptabilité enregistrerait l'inverse de ce que dit la page."
     ),
     "ARITH_BANK_TOTALS_MISMATCH": lambda f: (
         f"Le relevé ne tombe pas juste : ses opérations au {'débit' if f.details['side'] == 'debit' else 'crédit'} font "
