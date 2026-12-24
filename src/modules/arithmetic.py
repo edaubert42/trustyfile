@@ -399,7 +399,7 @@ def _xml_says_the_same(flag: Flag, totals: dict | None) -> bool:
     A charge or a discount then separates them, that the page words in a way we
     do not read: the XML gives its true basis, and internal_check adds it up.
     """
-    printed = [flag.details[key] for key in ("net", "vat", "gross") if key in flag.details]
+    printed = [flag.details[key] for key in ("lines", "net", "vat", "gross") if key in flag.details]
     return totals is not None and all(
         any(abs(value - abs(known)) < 0.005 for known in totals["sums"]) for value in printed)
 
