@@ -394,8 +394,9 @@ def check_due(text: str, totals: dict) -> Flag | None:
 _VERB_BEFORE = "".join(rf"(?<!\b{word})" for word in (
     "sans |après |apres |pour |afin d.|réserve d.|droit d.|merci d.|merci de l.|remercie d.|remercions d.|nous |vous |"
     "doit |doivent |devez |devons |peut |peuvent |pouvez |pourrait |devrait |faut |saurait |déclare |reconnaît |"
-    "reconnait |pensez ").split("|"))
+    "reconnait |pensez |souhaite |souhaitez |souhaitent |souhaitons |voulez |désirez ").split("|"))
 _VERB_AFTER = (r"(?![ \t]+(?:(?:lieu|acc[èe]s|besoin|confiance|recours|bien|d[ée]j[àa]|toujours|plusieurs|une?|des|les?|la|l['’]\w+"
+               r"|votre|vos|notre|nos|plus|davantage|de (?:plus|amples|nouvelles|vos|nos)|d['’](?:amples|autres|informations)"
                r"|(?!du\b)[^\W\d]+(?:ée?s?|is?|us?|it))\b|\d+ (?:jours|mois|ans)\b))")
 # How a page says that it is no invoice to pay. "Crédit" alone is also a bank or a card.
 _CREDIT_NOTE_WORDS = re.compile(
