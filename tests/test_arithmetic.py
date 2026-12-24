@@ -1211,3 +1211,31 @@ class TestAmountDueAboveTheTotal:
     def test_page_that_speaks_of_other_sums_is_not_compared(self):
         """A scan, or the XML of another invoice: cross_check reads the total when there is one."""
         assert check_due("Facture 2026-07", xml_totals(_cii_xml("1000.00", "200.00", "1200.00", due="4800.00"))) is None
+
+
+class TestPrintedSumsNextToAnXml:
+    def _codes(self, tmp_path, rows, xml):
+        return _codes(_table_pdf(tmp_path, [(label, "", "", amount) for label, amount in rows], xml))
+
+    @pytest.mark.parametrize("syntax", ["cii", "ubl"])
+    def test_page_that_does_not_add_up_is_flagged(self, tmp_path, syntax):
+        """The total was changed on both sides, the net and the VAT only in the XML."""
+        xml = (_cii_xml("2000.00", "400.00", "2400.00") if syntax == "cii"
+               else _ubl_xml(payable="2400.00", tax_excl="2000.00", tax_incl="2400.00", tax="400.00"))
+        rows = [("Total HT", "1 000,00"), ("TVA 20 %", "200,00"), ("Total TTC", "2 400,00")]
+        assert self._codes(tmp_path, rows, xml) == {"ARITH_VISIBLE_TOTALS_MISMATCH"}
+
+    def test_page_that_adds_up_is_verified(self, tmp_path):
+        rows = [("Total HT", "2 000,00"), ("TVA 20 %", "400,00"), ("Total TTC", "2 400,00")]
+        assert self._codes(tmp_path, rows, _cii_xml("2000.00", "400.00", "2400.00")) == {"ARITH_XML_CONSISTENT"}
+
+    def test_charge_known_to_the_xml_is_clean(self, tmp_path):
+        """The net printed is the goods, and "Portes" is not a word we read as a charge."""
+        xml = _cii_xml("1050.00", "210.00", "1260.00").replace(
+            b"<ram:LineTotalAmount>1050.00", b"<ram:ChargeTotalAmount>50.00</ram:ChargeTotalAmount><ram:LineTotalAmount>1000.00")
+        rows = [("Portes 50 euros", ""), ("Total HT", "1 000,00"), ("TVA 20 %", "210,00"), ("Total TTC", "1 260,00")]
+        assert self._codes(tmp_path, rows, xml) == {"ARITH_XML_CONSISTENT"}
+
+    def test_one_wrong_figure_gives_one_finding(self, tmp_path):
+        rows = [("Total HT", "1 000,00"), ("TVA 20 %", "200,00"), ("Total TTC", "9 200,00")]
+        assert self._codes(tmp_path, rows, _cii_xml("1000.00", "200.00", "1200.00")) == {"ARITH_XML_VISIBLE_MISMATCH"}

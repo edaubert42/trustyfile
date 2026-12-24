@@ -168,12 +168,12 @@ def test_whole_amount_of_a_legal_notice_changes_nothing():
     assert _code("SAS au capital de 10 000 €", **BIG) == LINES
 
 
-def test_invoice_with_xml_is_left_to_the_xml_checks(tmp_path):
+def test_invoice_with_xml_is_checked_too(tmp_path):
     path = _pdf(tmp_path, "Total TTC :   4 200,00 EUR")
     with fitz.open(path) as doc:
         doc.embfile_add("factur-x.xml", b"<CrossIndustryInvoice/>")
         doc.saveIncr()
-    assert analyze_arithmetic(extract_pdf_data(path)).flags == []
+    assert [flag.code for flag in analyze_arithmetic(extract_pdf_data(path)).flags] == [TOTALS]
 
 
 @pytest.mark.parametrize("item", [
