@@ -1236,6 +1236,23 @@ class TestPrintedSumsNextToAnXml:
         rows = [("Portes 50 euros", ""), ("Total HT", "1 000,00"), ("TVA 20 %", "210,00"), ("Total TTC", "1 260,00")]
         assert self._codes(tmp_path, rows, xml) == {"ARITH_XML_CONSISTENT"}
 
+    LINE_ROWS = [("Conseil", "3", "200,00", "600,00"), ("Support", "2", "150,00", "300,00"),
+                 ("Total HT", "", "", "1 000,00"), ("TVA 20 %", "", "", "200,00"), ("Total TTC", "", "", "1 200,00")]
+
+    @pytest.mark.parametrize("syntax", ["cii", "ubl"])
+    def test_lines_that_do_not_add_up_are_flagged(self, tmp_path, syntax):
+        """The XML states the net and the total, not what the lines of the page add up to."""
+        xml = (_cii_xml("1000.00", "200.00", "1200.00") if syntax == "cii"
+               else _ubl_xml(payable="1200.00", tax_excl="1000.00", tax_incl="1200.00", tax="200.00"))
+        assert _codes(_table_pdf(tmp_path, self.LINE_ROWS, xml)) == {"ARITH_VISIBLE_LINES_MISMATCH"}
+
+    def test_charge_between_the_lines_and_the_net_is_clean(self, tmp_path):
+        """The XML states both the lines total and the net: its charge separates them."""
+        xml = _cii_xml("1000.00", "200.00", "1200.00").replace(
+            b"<ram:LineTotalAmount>1000.00",
+            b"<ram:ChargeTotalAmount>100.00</ram:ChargeTotalAmount><ram:LineTotalAmount>900.00")
+        assert _codes(_table_pdf(tmp_path, self.LINE_ROWS, xml)) == {"ARITH_XML_CONSISTENT"}
+
     def test_one_wrong_figure_gives_one_finding(self, tmp_path):
         rows = [("Total HT", "1 000,00"), ("TVA 20 %", "200,00"), ("Total TTC", "9 200,00")]
         assert self._codes(tmp_path, rows, _cii_xml("1000.00", "200.00", "1200.00")) == {"ARITH_XML_VISIBLE_MISMATCH"}
