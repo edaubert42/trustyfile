@@ -742,6 +742,8 @@ def test_live_scan_goes_on_when_another_image_takes_too_long(client, monkeypatch
     assert _scan(client, monkeypatch, "valid").status_code == 200    # the slot is given back
 
 
-def test_our_own_pages_may_use_the_camera():
+def test_caddy_lets_our_own_pages_use_the_camera_and_caps_the_image():
+    caddy = (ROOT / "Caddyfile").read_text()
     # "camera=()" in the header would switch the live scanner off, silently.
-    assert "camera=(self)" in (ROOT / "Caddyfile").read_text()
+    assert "camera=(self)" in caddy
+    assert re.search(r"handle /scan \{\s*request_body \{\s*max_size 11MB", caddy)

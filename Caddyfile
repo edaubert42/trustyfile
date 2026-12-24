@@ -52,9 +52,16 @@ header {
 # Programmatic API (roadmap #13): src/web/api.py, mounted in the app on
 # :8000. The body cap refuses oversized uploads at the edge with a 413; the
 # app enforces the same 10 MB limit itself for the case where it runs without
-# Caddy. /scan takes one file too: an image of the live 2D-Doc scanner.
-@one_file path /api/* /scan
-handle @one_file {
+# Caddy.
+handle /api/* {
+	request_body {
+		max_size 11MB
+	}
+	reverse_proxy 127.0.0.1:8000
+}
+
+# One image of the live 2D-Doc scanner (src/web/static/scan.js): one file, as above.
+handle /scan {
 	request_body {
 		max_size 11MB
 	}
