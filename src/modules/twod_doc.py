@@ -33,6 +33,7 @@ import re
 import threading
 
 from src.models import Flag, ModuleResult
+from src.modules.twod_doc_other_document import check_other_document
 from src.render_safety import safe_zoom
 
 # Try to import pylibdmtx — it may not be available if libdmtx system library is missing
@@ -132,6 +133,7 @@ class TwoDocData:
     fields: list[TwoDocField] = field(default_factory=list)
     signature: bytes | None = None  # Raw signature bytes
     raw_message: str = ""           # Raw message zone (for debugging)
+    page: int = 0                   # Page it was read on, from 0
 
     # Convenience accessors for common fields
     def get_field(self, di: str) -> str | None:
@@ -873,6 +875,8 @@ def _scan_pdf_for_2d_doc_uncached(pdf_path: str, dpi: int, identity: bool = Fals
                 results = _scan_page_for_2d_doc(page, round(100 * scale), _decode_dpi(page, dpi, scale),
                                                 fallback=index == 0 and scale == 1.0, retry=True)
                 if results:
+                    for code in results:
+                        code.page = index
                     return results
         finally:
             # Always release the document handle, even on exceptions/early returns
@@ -2075,6 +2079,11 @@ def _signature_flags(check, verification_flags: list[Flag]) -> list[Flag]:
     return []
 
 
+# Good for the document: never lower the module score, never kept next to the
+# code of another document.
+_POSITIVE_CODES = frozenset({"TWOD_DOC_CONSISTENT", "TWOD_DOC_SIGNATURE_VALID"})
+
+
 def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
     """Scored module: cross-check 2D-Doc barcodes against the visible text.
 
@@ -2103,7 +2112,8 @@ def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
         # Scanned and found nothing checkable — same convention as arithmetic.
         return ModuleResult(module="twod_doc", flags=[], score=100, confidence=0.3)
 
-    text = "\n".join(getattr(pdf_data, "text_by_page", []) or [])
+    pages = getattr(pdf_data, "text_by_page", []) or []
+    text = "\n".join(pages)
     flags: list[Flag] = []
     signature_checks: list[dict] = []
     for td in twod_docs:
@@ -2128,10 +2138,20 @@ def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
 
         flags.extend(td_flags)
 
+    # All the codes come from one page (the scan stops at the first that has some).
+    # Types are numbered per perimeter, and only perimeter "01" is in our table.
+    page = twod_docs[0].page
+    other_document = check_other_document(
+        [td.header.document_type for td in twod_docs if td.header.perimeter in (None, "01")],
+        "".join(pages[page:page + 1]))
+    if other_document:
+        # A forger's own bill has a valid signature, their name and their address.
+        flags = [f for f in flags if f.code not in _POSITIVE_CODES] + other_document
+
     score = 100
     for f in flags:
-        if f.code in ("TWOD_DOC_CONSISTENT", "TWOD_DOC_SIGNATURE_VALID"):
-            continue  # positive signals — never reduce the module score
+        if f.code in _POSITIVE_CODES:
+            continue
         score -= {"low": 5, "medium": 15, "high": 30, "critical": 50}.get(f.severity, 0)
     return ModuleResult(module="twod_doc", flags=flags, score=max(0, score),
                         confidence=1.0,

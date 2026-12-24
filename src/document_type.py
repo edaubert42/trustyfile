@@ -18,6 +18,7 @@ Usage:
 
 import logging
 import re
+from types import SimpleNamespace
 
 from src.models import DocumentType
 
@@ -402,6 +403,19 @@ DECLARABLE_TYPES: tuple[DocumentType, ...] = (
 # =============================================================================
 # CLASSIFIER
 # =============================================================================
+
+def named_type(page: str) -> DocumentType | None:
+    """The type a page gives itself at its top, when its words agree; None in a doubt.
+
+    Examples:
+        >>> named_type("Avis d'impôt 2025 Impôt sur le revenu Revenu fiscal de référence")
+        'tax_document'
+        >>> named_type("DGFIP Direction générale des finances Cotisation") is None   # no title
+        True
+    """
+    kind = detect_document_type(SimpleNamespace(text_by_page=[page]))
+    return kind if _title_types(page) == {kind} else None
+
 
 def detect_document_type(pdf_data) -> DocumentType:
     """

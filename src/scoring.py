@@ -301,6 +301,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "CONTENT_INVALID_SIRET", "CONTENT_INVALID_SIREN", "CONTENT_INVALID_VAT",
     "CONTENT_INVALID_NIR",
     "STRUCT_CLAIMED_SIG_MISSING",           # "signed electronically", no signature
+    "TWOD_DOC_OTHER_DOCUMENT",              # a tax notice with the 2D-Doc of a bill
     "MRZ_US_PASSPORT_CARD_ISSUER_MISMATCH",
     "VISUAL_QR_SUSPICIOUS_TLD",
 })

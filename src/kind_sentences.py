@@ -15,6 +15,7 @@ THEMES: dict[str, str] = {
     "COHERENCE_IDENTIFIER": "identity",
     "COHERENCE_BANK_DETAILS": "identity",
     "COHERENCE_SUM": "tampering",
+    "TWOD_DOC_OTHER_DOCUMENT": "tampering",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -55,6 +56,16 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                        "Les lignes de la liste ne donnent pas son total, {found}."),
         "balance": ("The balance {found} does not follow from the one above it, unlike all the others.",
                     "Le solde {found} ne découle pas du précédent, contrairement à tous les autres."),
+    },
+    "TWOD_DOC_OTHER_DOCUMENT": {        # the kind of document the code was issued for
+        "invoice": ("The 2D-Doc barcode on this page was issued for an invoice: it is not the one of this document.",
+                    "Le code 2D-Doc de cette page a été émis pour une facture : ce n'est pas celui de ce document."),
+        "tax_document": ("The 2D-Doc barcode on this page was issued for a tax notice: it is not the one of this document.",
+                         "Le code 2D-Doc de cette page a été émis pour un avis d'impôt : ce n'est pas celui de ce document."),
+        "payslip": ("The 2D-Doc barcode on this page was issued for a payslip: it is not the one of this document.",
+                    "Le code 2D-Doc de cette page a été émis pour un bulletin de paie : ce n'est pas celui de ce document."),
+        "bank_statement": ("The 2D-Doc barcode on this page was issued for a bank statement: it is not the one of this document.",
+                           "Le code 2D-Doc de cette page a été émis pour un relevé de compte : ce n'est pas celui de ce document."),
     },
 }
 
