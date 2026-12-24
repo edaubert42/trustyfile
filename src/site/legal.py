@@ -10,6 +10,7 @@ only (src/web/store.py), what may leave the server (src/modules/external.py,
 src/web/virustotal.py, the disclaimer_api string), the feedback columns
 (src/feedback.py), the API-key columns (src/api_keys.py), the accounts and
 their delays and their count of the day (src/accounts.py), the limits on the links sent (src/web/account.py).
+The 2D-Doc Scan section is about the phone app, another repository: it links to that section.
 """
 
 from __future__ import annotations
@@ -121,6 +122,17 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "européenne ;",
                         "l'empreinte SHA-256 du fichier, envoyée à VirusTotal. Le "
                         "fichier lui-même n'est jamais envoyé.",
+                    ],
+                ),
+                Section(
+                    heading="L'application 2D-Doc Scan",
+                    paragraphs=[
+                        "L'application pour téléphone lit et vérifie les 2D-Doc sur votre "
+                        "appareil, sans passer par notre serveur. Les images de la caméra et "
+                        "le contenu des codes ne sont ni enregistrés, ni envoyés, ni partagés.",
+                        "Elle n'a pas de compte, pas de publicité et pas de mesure "
+                        "d'audience. Elle demande l'accès à l'appareil photo, seulement pour "
+                        "lire les codes.",
                     ],
                 ),
                 Section(
@@ -280,6 +292,16 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "VAT numbers, sent to the European Commission's VIES service;",
                         "the file's SHA-256 fingerprint, sent to VirusTotal. The file "
                         "itself is never sent.",
+                    ],
+                ),
+                Section(
+                    heading="The 2D-Doc Scan app",
+                    paragraphs=[
+                        "The phone app reads and checks 2D-Docs on your device, without our "
+                        "server. The camera's images and the content of the codes are not "
+                        "saved, sent or shared.",
+                        "It has no account, no ads and no analytics. It asks for the camera "
+                        "only to read the codes.",
                     ],
                 ),
                 Section(
