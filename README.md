@@ -63,7 +63,7 @@ payslips and tax notices, and insurers checking claims.
 ```mermaid
 flowchart LR
     U[PDF / photo] --> I[intake<br/>limits, PDF checks]
-    I --> A[analyzer<br/>15 modules, crash-isolated]
+    I --> A[analyzer<br/>16 modules, crash-isolated]
     A --> E[evidence ledger<br/>log-odds, hard caps/floors]
     E --> S[score + band<br/>GENUINE / REVIEW / SUSPICIOUS / UNVERIFIABLE]
     S --> W[web page<br/>verdict, boxes on preview]
@@ -83,6 +83,7 @@ flowchart LR
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | layout | A value written apart from the rest of its page: out of turn, in several pieces, in almost the same black, with a setting of its own |
+| readings | The page read as an image, against its text: a total or an IBAN that is seen and not written; another value kept in a hidden layer |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string |
 | arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); without XML, the printed sums: net + VAT = total, VAT rate, invoice lines; bank statements: operations vs totals vs balances |
 | forensics | Error-level analysis (ELA) of page renders |
@@ -108,7 +109,7 @@ flowchart LR
 ### Prerequisites
 
 - Python 3.13 or 3.14
-- Tesseract OCR (for scanned documents)
+- Tesseract OCR (scanned IDs, and the rows with a total or an IBAN)
 - libdmtx (for 2D-Doc barcode scanning — French tax notices, payslips, etc.)
 
 ```bash
@@ -267,7 +268,7 @@ trustyfile/
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Data structures (Flag, ModuleResult)
 │   ├── i18n.py, translations/  # EN/FR summary theme strings
-│   ├── modules/              # 15 detection modules (see table above)
+│   ├── modules/              # 16 detection modules (see table above)
 │   │   ├── metadata.py
 │   │   ├── content.py
 │   │   ├── visual.py
@@ -297,7 +298,8 @@ trustyfile/
 │   │   ├── annotation_values.py  # value typed over another one in a text box
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── layout/           # a value written apart: drawing_order.py, ink.py (chunks.py: the texts, in drawing order)
-│   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout)
+│   │   ├── readings/         # the page as seen, against the file: seen_value.py (OCR), kept_value.py
+│   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings)
 │   │   ├── provenance.py     # producer structural fingerprints
 │   │   ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)
 │   │   ├── amount_words.py   # amounts in French words vs figures

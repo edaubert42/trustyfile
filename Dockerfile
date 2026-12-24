@@ -37,7 +37,8 @@ ENV PYTHONUNBUFFERED=1 \
 
 # System libraries the Python wrappers bind to:
 #   tesseract-ocr(-fra)  pytesseract calls the `tesseract` binary: MRZ of
-#                        scanned IDs (eng), their issuance date (fra)
+#                        scanned IDs (eng), their issuance date (fra), rows
+#                        with a total or an IBAN on any document (fra)
 #   libdmtx0t64          pylibdmtx loads libdmtx.so.0 (2D-Doc DataMatrix).
 #                        Debian 13 name; Debian 12 called it libdmtx0b.
 # Not installed, on purpose: libzbar0 (QR codes are read with

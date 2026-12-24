@@ -13,7 +13,7 @@ MODULES = Path(__file__).resolve().parent.parent / "src" / "modules"
 _CALL = re.compile(r'\bfinding\(\s*CODE,\s*"([a-z_]+)"')
 
 
-@pytest.mark.parametrize("package", ["layout"])
+@pytest.mark.parametrize("package", ["layout", "readings"])
 def test_every_kind_has_a_sentence(package):
     found = {kind for path in (MODULES / package).glob("*.py") for kind in _CALL.findall(path.read_text("utf-8"))}
     known = {kind for kinds in SENTENCES.values() for kind in kinds}
