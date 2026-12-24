@@ -84,6 +84,12 @@ def test_the_code_of_another_document_is_flagged(analyse, page, kind):
                                   document_type="tax_document").band == "REVIEW"
 
 
+def test_a_typographic_apostrophe_in_the_title_changes_nothing(analyse):
+    notice = NOTICE.replace("'", "’")
+    assert CODE in codes_of(analyse(Pages(notice), payload("01")))
+    assert CODE not in codes_of(analyse(Pages(notice), payload("04")))
+
+
 def test_a_true_bill_pasted_on_a_notice_does_not_vouch_for_it(analyse, valid_signature):
     # The forger's own bill: the signature is valid, the name and the address are theirs.
     assert codes_of(analyse(Pages(BILL), payload("01"))) == GOOD_FOR_THE_PAGE

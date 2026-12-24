@@ -413,6 +413,7 @@ def named_type(page: str) -> DocumentType | None:
         >>> named_type("DGFIP Direction générale des finances Cotisation") is None   # no title
         True
     """
+    page = page.replace("’", "'")    # "AVIS D’IMPÔT": the titles are written with "'"
     kind = detect_document_type(SimpleNamespace(text_by_page=[page]))
     return kind if _title_types(page) == {kind} else None
 
