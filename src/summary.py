@@ -788,6 +788,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"tax shown is {f.details['net']:,.2f}."
     ),
     "ARITH_IBAN_MISMATCH": lambda f: (
+        f"The e-invoice data embedded in the file names a bank account that the page does "
+        f"not show (IBAN {', '.join(f.details['hidden_ibans'])}). Accounting software reads "
+        f"the data, not the page: check the account before paying."
+        if (f.details or {}).get("hidden_ibans") else
         f"The bank account shown on the page (IBAN "
         f"{', '.join(f.details.get('visible_ibans', []))}) does not match the "
         f"payment account in the document's embedded e-invoice data "
@@ -1633,6 +1637,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"hors taxes affiché est {_eur_fr(f.details['net'])}."
     ),
     "ARITH_IBAN_MISMATCH": lambda f: (
+        f"Les données de facture électronique intégrées au fichier contiennent un compte "
+        f"bancaire que la page n'affiche pas (IBAN {', '.join(f.details['hidden_ibans'])}). "
+        f"Un logiciel de comptabilité lit ces données, pas la page : vérifiez le compte avant de payer."
+        if (f.details or {}).get("hidden_ibans") else
         f"Le compte bancaire indiqué sur la page (IBAN "
         f"{', '.join(f.details.get('visible_ibans', []))}) ne correspond pas au "
         f"compte de paiement des données de facture électronique intégrées "
