@@ -60,10 +60,10 @@ handle /api/* {
 	reverse_proxy 127.0.0.1:8000
 }
 
-# One image of the live 2D-Doc scanner (src/web/static/scan.js): one file, as above.
+# The code read by the live 2D-Doc scanner (src/web/static/scan.js): 3 KB at most.
 handle /scan {
 	request_body {
-		max_size 11MB
+		max_size 4KB
 	}
 	reverse_proxy 127.0.0.1:8000
 }

@@ -143,8 +143,8 @@ trustyfile/
 │   ├── web/                  # The website (display layer)
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
 │   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
-│   │   │                     # live 2D-Doc scanner (POST /scan, one
-│   │   │                     # image at a time) or photo upload; mounts the JSON API
+│   │   │                     # live 2D-Doc scanner (POST /scan, the code
+│   │   │                     # it read) or photo upload; mounts the JSON API
 │   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
 │   │   │                     # button first in another browser, sign out, delete); current_account(request)
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
@@ -165,7 +165,9 @@ trustyfile/
 │   │   │                     # on every page; landing.css, pricing.css (and the daily limit, the
 │   │   │                     # accounts), account.css, results.css on their own pages (a class is styled in one file only,
 │   │   │                     # tests/test_css_ownership.py); app.js; scan.js + scan.css, the
-│   │   │                     # landing's live 2D-Doc scanner; fonts/ (/assets)
+│   │   │                     # landing's live 2D-Doc scanner, scan-worker.js reads its images
+│   │   │                     # in the browser with zxing-wasm-3.1.9/ (npm, not edited:
+│   │   │                     # new version = new folder, cached for a year); fonts/ (/assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
@@ -247,7 +249,7 @@ trustyfile/
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes
-│   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo or an image of the live scanner
+│   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner
 │   │   │                     # (memory only, never on disk)
 │   │   ├── twod_doc_crypto.py # 2D-Doc ECDSA verification (offline, certs
 │   │   │                     # committed under src/data/twod_doc_certs/)

@@ -134,7 +134,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>L'éditeur du site (voir les mentions légales). Pour toute question ou demande : <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a></p>
     <h2 id="les-documents-que-vous-analysez">Les documents que vous analysez</h2>
     <p>Un document déposé est analysé en mémoire et n'est jamais écrit sur disque. Il est effacé après 15 minutes sans consultation de son résultat, et au plus tard une heure après l'envoi. Il ne sert à rien d'autre que l'analyse que vous avez demandée.</p>
-    <p>Le scanner de 2D-Doc envoie au serveur des images de votre caméra, seulement pendant qu'il est ouvert. Chaque image est lue en mémoire puis effacée aussitôt. Les données lues dans le code suivent la même règle qu'un document déposé.</p>
+    <p>Le scanner de 2D-Doc lit les images de votre caméra sur votre appareil : elles ne sont jamais envoyées. Seul le contenu du code est envoyé au serveur, pour vérifier sa signature. Il suit la même règle qu'un document déposé.</p>
     <p>Pendant l'analyse, seuls ces éléments peuvent quitter le serveur, pour être vérifiés :</p>
     <ul>
         <li>les numéros SIREN et SIRET trouvés dans le document, envoyés à l'annuaire public des entreprises (api.gouv.fr) ;</li>

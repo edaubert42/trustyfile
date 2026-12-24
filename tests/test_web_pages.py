@@ -695,55 +695,57 @@ def test_landing_offers_a_2d_doc_scan_that_opens_the_camera(client):
 
 
 # --------------------------------------------------------------------------
-# Live 2D-Doc scanner: one image after the other, until a code is read
+# Live 2D-Doc scanner: the browser reads the code, the server checks it
 # --------------------------------------------------------------------------
 
 
-def _scan(client, monkeypatch, status: str, confirmed: bool = False):
-    """POST /scan with an image whose 2D-Doc reading is known in advance."""
+def _scan(client, monkeypatch, status: str, again: int = 0):
+    """POST /scan with a code whose signature check is known in advance."""
     from src.modules import twod_doc, twod_doc_photo
     from src.modules.twod_doc_crypto import SignatureCheck
 
-    code = twod_doc.parse_twod_doc("DC03FR000001234523450101" + "10JEAN DUPONT" + twod_doc.GS + twod_doc.US + "SIG")
-    result = twod_doc_photo.PhotoScanResult(
-        status="decoded", twod_doc=code, signature=SignatureCheck(status), invalid_confirmed=confirmed,
-        corners=[(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75)])
-    monkeypatch.setattr(twod_doc_photo, "scan_photo", lambda data, attempts: result)
-    return client.post("/scan", files={"files": ("scan.jpg", _jpeg())}, data={"lang": "en"})
+    monkeypatch.setattr(twod_doc_photo, "verify_twod_doc_signature", lambda code, store: SignatureCheck(status))
+    code = "DC03FR000001234523450101" + "10JEAN DUPONT" + twod_doc.GS + twod_doc.US + "SIG"
+    return client.post(f"/scan?lang=en&again={again}", content=code.encode("latin-1"))
 
 
-@pytest.mark.parametrize("status, confirmed, level, title", [
-    ("valid", False, "ok", "Authentic 2D-Doc code"),
-    ("invalid", True, "alert", "Signature does not match"),
-    ("cert_not_found", False, "neutral", "Signature cannot be checked"),
+@pytest.mark.parametrize("status, again, level, title", [
+    ("valid", 0, "ok", "Authentic 2D-Doc code"),
+    ("invalid", 1, "alert", "Signature does not match"),
+    ("malformed", 1, "alert", "Signature does not match"),
+    ("cert_not_found", 0, "neutral", "Signature cannot be checked"),
 ])
-def test_live_scan_answers_with_the_place_and_the_verdict(client, monkeypatch, status, confirmed, level, title):
-    answer = _scan(client, monkeypatch, status, confirmed).json()
+def test_live_scan_answers_with_the_verdict(client, monkeypatch, status, again, level, title):
+    answer = _scan(client, monkeypatch, status, again).json()
     assert (answer["level"], answer["title"]) == (level, title)
-    assert answer["corners"][0] == [0.25, 0.25]
     page = client.get(answer["url"]).text
     assert '<html lang="en"' in page and title in page and "JEAN DUPONT" in page
 
 
-def test_live_scan_goes_on_after_a_reading_that_is_not_sure(client, monkeypatch):
-    assert _scan(client, monkeypatch, "invalid", confirmed=False).status_code == 204
+@pytest.mark.parametrize("status", ["invalid", "malformed"])
+def test_live_scan_accuses_only_after_a_second_reading(client, monkeypatch, status):
+    assert _scan(client, monkeypatch, status, again=0).status_code == 204
 
 
-def test_live_scan_goes_on_without_a_code_and_refuses_anything_but_an_image(client):
-    assert client.post("/scan", files={"files": ("scan.jpg", _jpeg())}).status_code == 204
-    assert client.post("/scan", files={"files": ("a.pdf", b"%PDF-1.7")}).status_code == 415
-    assert client.post("/scan").status_code == 415
+@pytest.mark.parametrize("body, status", [
+    (b"PARCEL 1Z999AA10123456784", 204), (b"DC", 204), (b"DC04\xff\x00\x1f\x1d", 204),
+    (b"", 400), (b"DC" * 2000, 413),
+])
+def test_live_scan_goes_on_without_a_2d_doc_and_refuses_what_no_code_can_hold(client, body, status):
+    assert client.post("/scan?again=1", content=body).status_code == status
 
 
-def test_live_scan_goes_on_when_another_image_takes_too_long(client, monkeypatch):
-    monkeypatch.setattr(web_app, "LIVE_WAIT_S", 0.01)
-    with web_app._live_slot:
-        assert _scan(client, monkeypatch, "valid").status_code == 204
-    assert _scan(client, monkeypatch, "valid").status_code == 200    # the slot is given back
+def test_live_scan_reads_the_images_with_our_own_files(client):
+    """The worker and ZXing come from the site, never from the CDN the library uses by default."""
+    worker = client.get("/assets/scan-worker.js").text
+    folder = re.search(r"importScripts\('([^']+)/reader.js'\)", worker)[1]
+    assert f"locateFile: (file) => '{folder}/' + file" in worker
+    assert client.get(f"/assets/{folder}/reader.js").status_code == 200
+    assert client.get(f"/assets/{folder}/zxing_reader.wasm").headers["content-type"] == "application/wasm"
 
 
-def test_caddy_lets_our_own_pages_use_the_camera_and_caps_the_image():
+def test_caddy_lets_our_own_pages_use_the_camera_and_caps_the_code():
     caddy = (ROOT / "Caddyfile").read_text()
     # "camera=()" in the header would switch the live scanner off, silently.
     assert "camera=(self)" in caddy
-    assert re.search(r"handle /scan \{\s*request_body \{\s*max_size 11MB", caddy)
+    assert re.search(r"handle /scan \{\s*request_body \{\s*max_size 4KB", caddy)
