@@ -16,6 +16,7 @@ from src.modules.run_checks import finding
 CODE = "COHERENCE_SUM"
 
 MIN_ROWS = 8                    # a column is proven by the rows that follow it
+MIN_FOLLOWING = 3               # or by these only, under an opening balance: the document names the column
 MAX_AMOUNTS = 5
 # "1 200,00", "1.200,00", "1'200.00", "1,200.00"
 _MONEY = re.compile(r"(?<![\d.,])(?:(?:\d{1,3}(?:[ .']\d{3})+|\d+),\d{2}|(?:\d{1,3}(?:[ ,']\d{3})+|\d+)\.\d{2})(?![\d.,]*\d)")
@@ -93,6 +94,9 @@ def check_balances(sheet: Sheet) -> Flag | None:
     table, and when a line with money stands next to the row (an operation
     printed another way).
 
+    A long table proves by itself that its last column is a balance. A short one
+    has to say it: it starts with its opening balance.
+
     Example:
         "05/10 Carte 20,00 480,00", "06/10 Carte 30,00 550,00", then rows that go on from 550,00
         -> Flag(kind="balance", found="550,00")
@@ -102,8 +106,13 @@ def check_balances(sheet: Sheet) -> Flag | None:
             return None                         # "2   060,86": 2 060,86, or 60,86?
     for table in _tables(sheet.rows):
         breaks = [i for i in range(1, len(table)) if not _follows(table[i - 1].balance, table[i])]
-        if len(table) >= MIN_ROWS and breaks and breaks == list(range(breaks[0], breaks[0] + len(breaks)))[:2] \
-                and breaks[0] + 2 < len(table) and not any(row.after_another_line for row in table[breaks[0]:breaks[0] + 2]):
+        if not breaks:
+            continue
+        named = table[0].amounts == (0,) and len(table) - 1 - len(breaks) >= MIN_FOLLOWING
+        one_place = len(breaks) == 1 or breaks == [breaks[0], breaks[0] + 1]
+        at_the_end = breaks[0] + 2 >= len(table)
+        read_whole = not any(row.after_another_line for row in table[breaks[0]:breaks[0] + 2])
+        if (named or len(table) >= MIN_ROWS) and one_place and not at_the_end and read_whole:
             euros, cents = divmod(table[breaks[0]].balance, 100)
             found = f"{euros:,}".replace(",", " ") + f",{cents:02}"
             return finding(CODE, "balance", found, sheet.page_of(found))

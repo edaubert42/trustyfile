@@ -109,6 +109,15 @@ def test_a_balance_that_does_not_follow():
     assert _found(check_balances, *pages) == "7 000,00"
 
 
+@pytest.mark.parametrize("column, text, found", [
+    (2, "1 850,00", ROWS[1].split("   ")[3]),    # the amount was raised, the balance after it was left
+    (3, "9 999,99", "9 999,99"),                 # the balance was raised
+])
+def test_a_short_statement_under_its_opening_balance(column, text, found):
+    assert _found(check_balances, [OPENING, *ROWS[:5]]) is None
+    assert _found(check_balances, [OPENING, *_changed(ROWS[:5], 1, column, text)]) == found
+
+
 @pytest.mark.parametrize("pages", [
     # two accounts on one statement
     ([OPENING, *ROWS, "Livret A", f"Solde au 30/09   {_money(900000)}", *_rows(900000)],),
@@ -123,8 +132,17 @@ def test_a_balance_that_does_not_follow():
     ([f"{day:02}/10   Pose   {day * 10},00   {day * 12},00" for day in range(1, 12)],),
     # "4   950,00": 4 950,00 or 950,00?
     ([OPENING, *_changed(ROWS, 4, 3, "4   950,00")],),
-    # too short to be sure
-    ([OPENING, *_changed(ROWS[:5], 2, 3, "9 999,99")],),
+    # too short to be sure: no opening balance, or two rows only that follow
+    (_changed(ROWS[:6], 2, 3, "9 999,99"),),
+    ([OPENING, *_changed(ROWS[:4], 1, 3, "9 999,99")],),
+    # short, under an opening balance: rows out of order, a fee apart, one balance a day, newest first
+    ([OPENING, ROWS[0], ROWS[2], ROWS[1], *ROWS[3:6]],),
+    ([OPENING, *ROWS[:2], "dont commission   15,00", *_rows(400000, 5)[2:]],),
+    ([OPENING, *ROWS[:2], "03/10   Carte   12,00", *_rows(400000, 6)[2:]],),
+    ([f"Solde au 31/10   {ROWS[5].split('   ')[3]}", *reversed(ROWS[:6]), OPENING],),
+    # a client who pays each invoice
+    (["Solde au 01/01   0,00", "05/01   Facture 12   240,00   240,00", "20/01   Règlement   240,00   0,00",
+      "05/02   Facture 31   180,00   180,00", "10/02   Avoir   30,00   150,00", "20/02   Règlement   150,00   0,00"],),
 ])
 def test_honest_statements(pages):
     assert _found(check_balances, *pages) is None
