@@ -103,3 +103,22 @@ def test_the_doubt_is_on_the_software_it_speaks_of(creator, producer, tool, row)
 def test_a_save_before_the_creation_is_not_called_after_it():
     view = _view(modified=CREATED - timedelta(days=3))
     assert Fact("Modifié le", "01/11/2026", "Avant la création") in _facts(view)
+
+
+def test_what_an_issuer_signature_outweighs_is_not_a_fact():
+    view = _view(
+        _flag("STRUCT_SIGNATURE_ISSUER_VERIFIED"),
+        _flag("ARITH_VISIBLE_TOTALS_MISMATCH", net=1687.5, vat=337.5, gross=2205.0, expected=2025.0),
+        _flag("META_ONLINE_CONVERTER", detected_tool="ilovepdf"),
+        producer="iLovePDF", modified=CREATED + timedelta(days=18), stated=datetime(2026, 11, 14), versions=2)
+    assert _facts(view, "GENUINE") == [
+        Fact("Date indiquée", "14/11/2026"),
+        Fact("Créé le", "04/11/2026", "À 09:12"),
+        Fact("Créé avec", "Microsoft Word", "iLovePDF"),
+        Fact("Pages", "2")]
+
+
+def test_what_a_valid_code_outweighs_is_not_a_fact():
+    view = _view(_flag("TWOD_DOC_SIGNATURE_VALID"), _flag("META_DOCUMENT_MODIFIED"),
+                 modified=CREATED + timedelta(days=18))
+    assert "Modifié le" not in [fact.label for fact in _facts(view, "GENUINE")]
