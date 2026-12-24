@@ -60,8 +60,8 @@ def _other_value(hidden: list[str], shown: list[str]) -> str | None:
     if not printed or len({value for value, _ in others}) > MAX_OTHER_VALUES:
         return None
     short = sum(len(line.split()) for line in hidden) <= SHORT
-    return next((value for value, label in others
-                 if short or label in labels or validate_iban_checksum(plain(value))), None)
+    return next((value for value, label in others if short or label in labels
+                 or value[0].isalpha() and validate_iban_checksum(plain(value))), None)     # one amount in 97 passes too
 
 
 def _lines(doc: fitz.Document) -> list[str]:
