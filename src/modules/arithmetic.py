@@ -394,12 +394,16 @@ def check_due(text: str, totals: dict) -> Flag | None:
 
 
 # How a page says that it is no invoice to pay. "Crédit" alone is also a bank or a card, and
-# "avoir" the verb "to have".
+# "avoir" the verb "to have" ("merci d'avoir choisi"): it counts only as a capitalised title, or
+# next to words that make it a noun.
 _CREDIT_NOTE_WORDS = re.compile(
-    r"(?<!sans )(?<!après )(?<!apres )(?<!pour )\bavoirs?\b|\bnotes? (?:de )?cr[ée]dit|\bnotas? (?:di|de) cr[ée]dito"
+    r"^\W*(?-i:Avoir|AVOIR)[sS]?[ \t]*(?:$|[:#]|n[°ºo.]|num|\S*\d|(?:client|commercial|partiel|sur|du)\b)"
+    r"|\b(?:facture|note) d['’] ?avoir\b|\b(?:montant|total|solde|objet|motif) de l['’] ?avoir\b"
+    r"|\b(?:un|cet|votre|notre|pr[ée]sent) avoirs?\b|\bavoirs? (?:n[°º]|sur (?:la |votre )?facture)"
+    r"|\bnotes? (?:de )?cr[ée]dit|\bnotas? (?:di|de) cr[ée]dito"
     r"|\b[ck]redit[ -]?(?:not|memo|invoice|advice|fa[ck]t)|\bcr[ée]dit[ée]e?s?\b|\bcredited\b|\brefund|\brembours"
     r"|\bfactur\w* (?:de cr[ée]dit|rectifi|correcti|annul)|\bannul\w*(?: et remplace)?(?: de)?(?: la| votre| notre)? facture"
-    r"|gutschrift|\bstorn|korrektur|erstattung", re.I)
+    r"|gutschrift|\bstorn|korrektur|erstattung", re.I | re.M)
 _INVOICE_TITLE = re.compile(
     r"^\W*(?:tax |commercial )?(?:facture|invoice|rechnung)\b(?: [àa] (?:payer|r[ée]gler))?[ \t]*(?:$|[:#]|n[°ºor.]|num|\S*\d)", re.I | re.M)
 
