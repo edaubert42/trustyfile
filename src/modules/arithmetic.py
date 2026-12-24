@@ -420,17 +420,18 @@ def _hidden_ibans(text: str, xml_ibans: set[str]) -> list[str]:
 
 
 def check_iban(text: str, xml_bytes: bytes | None) -> Flag | None:
-    """Check I — a page that prints IBANs must print every payee IBAN of the XML.
+    """Check I — a page that prints an account must print every payee IBAN of the XML.
 
-    Runs only when both the visible text and the XML carry at least one IBAN.
+    Runs only when the XML carries an IBAN and the page prints an account: any
+    IBAN, or one of the XML's written another way (RIB, dots, two lines).
     `details["hidden_ibans"]` is set when only some accounts of the XML are
     missing: the page is then not the one that was redirected.
     """
     xml_ibans = _xml_ibans(xml_bytes)
     visible = visible_ibans(text)
-    hidden = _hidden_ibans(text, xml_ibans) if visible else []
-    if not hidden:
-        return None
+    hidden = _hidden_ibans(text, xml_ibans)
+    if not hidden or (not visible and len(hidden) == len(xml_ibans)):
+        return None                  # all printed, or no account read on the page
     details = {"visible_ibans": sorted(visible), "xml_ibans": sorted(xml_ibans)}
     message = ("The bank account (IBAN) shown on the page does not match the "
                "payment account in the document's embedded e-invoice data: "

@@ -256,6 +256,10 @@ def test_every_account_printed_is_verified(tmp_path):
 def test_account_printed_another_way_is_printed(printed):
     xml = _cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_A, IBAN_FR])
     assert check_iban(f"IBAN : {IBAN_A}\n{printed}", xml) is None
+    # The same page with no other IBAN: a second account of the XML is still seen.
+    second = _cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_B, IBAN_FR])
+    assert check_iban(printed, second).details["hidden_ibans"] == [IBAN_B]
+    assert check_iban(printed, _cii_xml("100.00", "20.00", "120.00", ibans=[IBAN_FR])) is None
 
 
 def test_iban_space_formatting_normalized():
