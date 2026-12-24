@@ -74,6 +74,18 @@ def test_amount_retyped_wider_is_caught_with_full_amount(tmp_path):
     assert flags[0].details["delta"] == pytest.approx(3000.0)
 
 
+def test_swiss_amount_is_reported_in_full(tmp_path):
+    """The flag used to say that "1'" became "9'", a change of 8."""
+    path = _base(tmp_path / "swiss.pdf", [*LINES[:-2], "Total TTC : 1'200.00 CHF"])
+    doc = fitz.open(path)
+    _replace(doc[0], "1'200.00", "9'200.00")
+    doc.saveIncr()
+    doc.close()
+    flag, = _flags(path)
+    assert (flag.details["old_value"], flag.details["new_value"]) == ("1'200.00", "9'200.00")
+    assert flag.details["delta"] == 8000.0
+
+
 def test_one_of_two_repeated_totals_changed_is_still_caught(tmp_path):
     # "1 200,00 EUR" is printed twice (Total TTC + Net a payer). The forger
     # edits only the first: the old text still exists once in the new

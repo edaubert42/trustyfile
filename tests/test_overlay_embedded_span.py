@@ -197,6 +197,16 @@ def test_date_of_the_next_column_is_not_the_one_under_its_box(tmp_path):
     assert not [code for code in _codes(_analyze(path)) if code.startswith("OVERLAY_COVER")]
 
 
+@pytest.mark.parametrize("old, new, delta", [
+    ("1'200.00", "1'950.00", 750.0), ("1'000.00", "4'000.00", 3000.0), ("1'200.00", "1200.00", None)])
+def test_swiss_amount_covered(tmp_path, old, new, delta):
+    """Both amounts were read as 1, and "000.00" as an empty field."""
+    p = _embedded_cover(str(tmp_path / "swiss.pdf"), producer=NON_EDITOR, old=old, new=new, suffix=" CHF")
+    found = [f.details["delta"] for m in _analyze(p).modules for f in m.flags
+             if f.code == "OVERLAY_COVER_AND_RETYPE"]
+    assert found == ([] if delta is None else [delta])
+
+
 def test_white_box_same_value_restamp_not_confirmed(tmp_path):
     # Same amount re-stamped in a different style ("1.200,00" -> "1 200,00") is
     # not a value change; money_value equality must suppress it.
