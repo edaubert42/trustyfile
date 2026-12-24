@@ -93,12 +93,12 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8080/en
           curl -fsS -o /dev/null http://127.0.0.1:8080/guides/
           curl -fsS -o /dev/null http://127.0.0.1:8080/robots.txt
-          # No key: the free analyses of the day, then refused, on the website
+          # No key: the free analysis of the day, then refused, on the website
           # too (same address, same count). A wrong key: refused.
           # Then a key from the admin route, and the analysis.
           status() { curl -s -o /dev/null -w '%{http_code}' "$@" -F file=@public/static/demo/facture-exemple.pdf \
             http://127.0.0.1:8080/api/v1/analyze; }
-          for _ in 1 2 3; do test "$(status)" = 200; done
+          test "$(status)" = 200
           test "$(status)" = 429
           test "$(curl -s -o /dev/null -w '%{http_code}' -F files=@public/static/demo/facture-exemple.pdf \
             http://127.0.0.1:8080/analyse)" = 429
