@@ -43,6 +43,8 @@
     let run = 0;          // changes when the scanner opens or closes: ends the work under way
     let stream = null;
     let worker = null;
+    let lost = false;     // the worker failed: it will not answer any more
+    let reply = null;     // ends the wait for the worker's answer
     let frame = resting;  // gives the four corners of the frame, in pixels of the dialog
 
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -113,10 +115,23 @@
     }
 
     // ---- Reading -----------------------------------------------------------
+    // Listened to from the start: a file that does not load fails while the
+    // visitor is still allowing the camera, and says so only once.
+    function startWorker() {
+        worker = new Worker(WORKER);
+        lost = false;
+        reply = null;
+        worker.onmessage = (event) => reply(event.data);
+        worker.onerror = () => {
+            lost = true;
+            if (reply) reply({failed: true});
+        };
+    }
+
     function ask(message) {
         return new Promise(function (resolve) {
-            worker.onmessage = (event) => resolve(event.data);
-            worker.onerror = () => resolve({failed: true});
+            if (lost) return resolve({failed: true});
+            reply = resolve;
             worker.postMessage(message, [message.image.data.buffer]);
         });
     }
@@ -212,7 +227,7 @@
 
     async function open() {
         const id = ++run;
-        worker = new Worker(WORKER);   // loads while the visitor allows the camera
+        startWorker();   // loads while the visitor allows the camera
         frame = resting;
         still.hidden = true;
         show('looking', dialog.dataset.aim);

@@ -726,3 +726,44 @@ def test_scanner_worker_reads_the_signed_bytes_and_says_where_the_code_is(keypai
         corners = np.array(code["corners"])
         assert np.abs(corners.min(axis=0) - low).max() < 15
         assert np.abs(corners.max(axis=0) - high).max() < 15
+
+
+# Runs the real scan.js under Node, with the little of a page it needs. Its worker
+# fails (a file that did not load) before the visitor has allowed the camera.
+_SCANNER_HARNESS = """
+const listeners = {};
+const element = () => ({
+    dataset: {nothing: 'NOTHING'}, textContent: '', clientWidth: 400, clientHeight: 800,
+    videoWidth: 400, videoHeight: 800,
+    setAttribute() {}, showModal() {}, play: async () => {}, querySelector: () => element(),
+    addEventListener(type, listener) { listeners[type] ||= listener; },
+    getContext: () => ({drawImage() {}, getImageData: () => ({data: new Uint8Array(4)})}),
+});
+const dialog = element();
+globalThis.document = {
+    currentScript: {src: '/assets/scan.js'}, documentElement: {lang: 'fr'},
+    getElementById: () => dialog, createElement: element, querySelector: element,
+    addEventListener() {},
+};
+globalThis.window = {matchMedia: () => ({matches: true}), addEventListener() {}};
+const camera = {getTracks: () => [], getVideoTracks: () => [{}]};
+Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: {
+    getUserMedia: () => new Promise((resolve) => setTimeout(() => resolve(camera), 50)),
+}}});
+globalThis.requestAnimationFrame = (step) => setImmediate(step);
+globalThis.Worker = class {
+    constructor() { setTimeout(() => this.onerror && this.onerror(), 5); }
+    postMessage() {}
+};
+(0, eval)(require('fs').readFileSync(process.argv[1], 'utf8'));
+listeners.click({stopPropagation() {}});
+setTimeout(() => { console.log(dialog.dataset.state); process.exit(); }, 300);
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_scanner_fails_when_its_worker_did_not_load():
+    script = Path(__file__).resolve().parent.parent / "src" / "web" / "static" / "scan.js"
+    run = subprocess.run(["node", "-e", _SCANNER_HARNESS, str(script)],
+                         capture_output=True, text=True, timeout=60, check=True)
+    assert run.stdout.strip() == "failed"
