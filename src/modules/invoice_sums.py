@@ -19,8 +19,8 @@ too, so the flags are soft: they ask for a check.
 
 Honest invoices add shipping, deposits, discounts, exempt items... anywhere on
 the page. So a figure is never ignored: one that is neither a known total nor a
-line of the table, where it could count, silences the check. An e-invoice with
-its XML is not read here, arithmetic.py compares the two.
+line of the table, where it could count, silences the check. For an e-invoice,
+arithmetic.py drops a finding whose sums are all in the XML.
 
 shortcut: French and English labels, one label and its amount per visual row.
 Extend when documents laid out otherwise are analysed. A German net ("Nettobetrag")

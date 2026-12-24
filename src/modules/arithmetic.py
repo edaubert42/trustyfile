@@ -10,11 +10,10 @@ Factur-X / ZUGFeRD / XRechnung XML:
 
 Both are SOFT in v1 (deterministic, but withheld from HARD until the multi-total
 mapping is corpus-proven — see the design spec, docs/superpowers/specs/
-2026-07-09-arithmetic-consistency-design.md). On such an invoice the visible
-identity (HT + VAT = TTC) is not checked: the visible net can be the goods total
-before a charge or a deposit, and only the XML carries the true basis. Without
-XML there is nothing better, so invoice_sums.py checks the printed sums, and
-skips the invoice as soon as a charge or an unexplained amount shows up. Never
+2026-07-09-arithmetic-consistency-design.md). The printed sums (HT + VAT = TTC)
+are checked by invoice_sums.py, which skips the invoice as soon as a charge or an
+unexplained amount shows up. The visible net can still be the goods total before
+a charge or a deposit: sums that the XML states too are never a finding. Never
 raises: any failure skips that check and lowers confidence.
 """
 import logging
@@ -394,6 +393,17 @@ def check_due(text: str, totals: dict) -> Flag | None:
         details={"due": due, "grand": grand})
 
 
+def _xml_says_the_same(flag: Flag, totals: dict | None) -> bool:
+    """True when the XML states every sum of a finding of check_invoice_sums.
+
+    A charge or a discount then separates them, that the page words in a way we
+    do not read: the XML gives its true basis, and internal_check adds it up.
+    """
+    printed = [flag.details[key] for key in ("net", "vat", "gross") if key in flag.details]
+    return totals is not None and all(
+        any(abs(value - abs(known)) < 0.005 for known in totals["sums"]) for value in printed)
+
+
 # =============================================================================
 # Check I — IBAN cross-check (visible payment account vs embedded XML)
 # =============================================================================
@@ -550,6 +560,12 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
     checked_anything = False
     xml_present = False
 
+    # Bank statements: the pages are read again only when a "debit" is printed.
+    if re.search(r"d[ée]bit", text, re.I):
+        statement_flags = check_bank_statement(pdf_data.file_path)
+        checked_anything = checked_anything or bool(statement_flags)
+        flags.extend(statement_flags)
+
     # Check X + Check I — embedded e-invoice XML (read once, reused).
     try:
         xml_bytes = _extract_einvoice_xml(pdf_data.file_path)
@@ -581,14 +597,22 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
             checked_anything = True
             flags.append(fib)
 
+        # The sums printed on the page. One wrong figure breaks several checks:
+        # when the total already contradicts the XML, one finding says it.
+        if fi is None and fc is None:
+            sums = [flag for flag in check_invoice_sums(pdf_data.file_path, pdf_data.page_count)
+                    if not _xml_says_the_same(flag, totals)]
+            checked_anything = checked_anything or bool(sums)
+            flags.extend(sums)
+
         # Positive signal (GENUINE direction in the evidence ledger): the
         # machine-readable XML agrees with what the human sees. Requires
-        # (a) an internally consistent XML, (b) no failed check and no doubt
-        # about the visible total, and
+        # (a) an internally consistent XML, (b) no failed check of this module
+        # and no doubt about the visible total, and
         # (c) at least ONE successful CROSS-LAYER match — visible total in
         # the XML totals set, or XML payee IBAN(s) on the page. XML alone
         # proves nothing about the visible layer, so it earns nothing.
-        if totals is not None and not doubt and fi is None and fc is None and fib is None:
+        if totals is not None and not doubt and not flags:
             cross_matched = visible_grand is not None
             # No failed check: every account of the XML is then printed.
             iban_matched = bool(visible_ibans(text) and _xml_ibans(xml_bytes))
@@ -609,18 +633,6 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         logger.warning("arithmetic: e-invoice XML check failed for %s: %s",
                        getattr(pdf_data, "file_path", "?"), exc)
         confidence = min(confidence, 0.5)
-
-    # Bank statements: the pages are read again only when a "debit" is printed.
-    if re.search(r"d[ée]bit", text, re.I):
-        statement_flags = check_bank_statement(pdf_data.file_path)
-        checked_anything = checked_anything or bool(statement_flags)
-        flags.extend(statement_flags)
-
-    # The sums printed on the page, when no XML says better.
-    if not xml_present:
-        sums = check_invoice_sums(pdf_data.file_path, pdf_data.page_count)
-        checked_anything = checked_anything or bool(sums)
-        flags.extend(sums)
 
     # Nothing checkable (no anchors, no XML) → low-confidence clean result.
     if not checked_anything:

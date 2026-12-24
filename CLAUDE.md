@@ -235,7 +235,7 @@ trustyfile/
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
 │   │   │                     # invoice_sums)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
-│   │   ├── invoice_sums.py   # Printed sums of an invoice without XML (net + VAT, rate, lines)
+│   │   ├── invoice_sums.py   # Printed sums of an invoice (net + VAT, rate, lines)
 │   │   ├── visible_total.py  # Shared helper: the grand total printed on the page
 │   │   ├── total_labels.py   # The words that name a net, VAT, total, discount (used by the two above)
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
