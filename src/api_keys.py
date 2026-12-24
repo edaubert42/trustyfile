@@ -4,8 +4,8 @@ API keys and monthly quotas for ``POST /api/v1/analyze``.
 Every API call carries a key (``Authorization: Bearer tf_live_...``). A key
 belongs to one customer and has a monthly quota of analyses; the owner
 creates, edits and revokes keys through the admin routes in
-``src/web/api.py``. The website's uploads and the calls without a key share the
-free plan (`FreeUse`).
+``src/web/api.py``. The calls without a key and the website's uploads without an
+account share the free plan (`FreeUse`); an account has its own count (src/accounts.py).
 
 Storage: a SQLite file named by ``TRUSTYFILE_API_DB`` — on Railway a path on
 the Volume (e.g. ``/data/api.db``), since the container's disk is wiped on
@@ -69,9 +69,10 @@ KEY_PREFIX = "tf_live_"
 # Characters kept in clear: the prefix plus 4 random ones, e.g. tf_live_AbCd.
 SHOWN_CHARS = len(KEY_PREFIX) + 4
 
-# Analyses a day without a key, website and API together: the free plan of the
-# pricing page, for the launch (src/web/views/pricing.py).
-FREE_PER_DAY = 3
+# Analyses a day without a key nor an account, website and API together. With an
+# account: ACCOUNT_PER_DAY in src/accounts.py. The texts that give this number
+# say "1 PDF" in the singular: read them again before raising it.
+FREE_PER_DAY = 1
 
 # An analysis takes seconds; a pending row this old belongs to a dead process.
 PENDING_TTL = timedelta(minutes=10)
@@ -333,8 +334,8 @@ class FreeUse:
     address is never written to disk.
 
     shortcut: a restart (or a wake-up: the service sleeps when idle) forgets the
-    day's count, and everyone behind one address shares it. Count per account,
-    in the database, when the paid plans open.
+    day's count, and everyone behind one address shares it. An account has
+    neither limit (AccountStore.reserve).
 
     Example:
         >>> free = FreeUse(per_day=1)

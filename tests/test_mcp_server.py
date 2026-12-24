@@ -107,8 +107,8 @@ def test_the_report_comes_back(store, api_url, tmp_path):
 
 def test_the_texts_give_the_free_limit_of_the_api():
     assert f"analyses, {FREE_PER_DAY} a day without an API key" in SERVER.read_text(encoding="utf-8")
-    assert f"{FREE_PER_DAY} PDFs a day are free" in MANIFEST["long_description"]
-    assert f"{FREE_PER_DAY} free PDFs a day" in MANIFEST["user_config"]["api_key"]["description"]
+    assert f"{FREE_PER_DAY} PDF a day is free" in MANIFEST["long_description"]
+    assert f"{FREE_PER_DAY} free PDF a day" in MANIFEST["user_config"]["api_key"]["description"]
 
 
 def test_no_key_uses_the_free_analysis_of_the_day(api_url, monkeypatch):

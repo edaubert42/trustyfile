@@ -18,7 +18,7 @@ from src.i18n import translator
 # addresses and last change live here so the header, the app and the
 # sitemap agree. Bump the date when the grid or the copy changes.
 PRICING_PATHS = {"fr": "/tarifs", "en": "/en/pricing"}
-PRICING_MODIFIED = "2026-12-10"
+PRICING_MODIFIED = "2026-12-24"
 # The legal notice and privacy pages (src/site/legal.py), generated into
 # public/legal/ and served by Caddy; the footer links them on every page.
 LEGAL_PATHS = {

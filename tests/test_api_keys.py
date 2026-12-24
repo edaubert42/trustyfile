@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -205,6 +206,13 @@ def test_the_free_plan_starts_again_each_day_and_never_goes_below_zero():
     free.release("b")  # b's analysis failed after midnight: already given back
     assert free.reserve("b", now=NOV + timedelta(days=1))[0] == "b"
     assert free.reserve("b", now=NOV + timedelta(days=1))[0] is None
+
+
+def test_two_free_analyses_at_once_cannot_both_take_the_last_one():
+    free = FreeUse(per_day=1)
+    with ThreadPoolExecutor(8) as pool:
+        taken = list(pool.map(lambda _: free.reserve("203.0.113.7")[0], range(8)))
+    assert sum(client is not None for client in taken) == 1
 
 
 def test_unknown_and_revoked_keys_get_the_same_answer(store):

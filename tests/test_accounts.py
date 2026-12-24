@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from src.accounts import LINK_TTL, SESSION_TTL, UNUSED_TTL, AccountStore, clean_email
-from src.api_keys import KeyStore, hash_key
+from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, SESSION_TTL, UNUSED_TTL, Account, AccountStore, clean_email
+from src.api_keys import PENDING_TTL, KeyStore, hash_key
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
 SECOND = timedelta(seconds=1)
@@ -30,7 +30,7 @@ def rows(store: AccountStore) -> dict[str, int]:
     conn = sqlite3.connect(store.path)
     try:
         return {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-                for table in ("accounts", "sign_in_links", "sessions")}
+                for table in ("accounts", "sign_in_links", "sessions", "account_usage")}
     finally:
         conn.close()
 
@@ -61,7 +61,7 @@ def test_the_first_sign_in_creates_the_account_and_the_next_one_finds_it(store):
 
 def test_asking_for_a_link_creates_no_account(store):
     store.create_link(EMAIL, NOW)
-    assert rows(store) == {"accounts": 0, "sign_in_links": 1, "sessions": 0}
+    assert rows(store) == {"accounts": 0, "sign_in_links": 1, "sessions": 0, "account_usage": 0}
 
 
 def test_opening_the_link_does_not_use_it_up_signing_in_does(store):
@@ -109,10 +109,12 @@ def test_deleting_the_account_leaves_nothing_of_it(store):
     session, other_device = (store.sign_in(store.create_link(EMAIL)) for _ in range(2))
     store.create_link(EMAIL)
     neighbour = store.sign_in(store.create_link("voisin@exemple.fr"))
+    for owner in (session, neighbour):
+        store.reserve(store.session_account(owner))
     store.delete(store.session_account(session))
     assert store.session_account(session) is None
     assert store.session_account(other_device) is None
-    assert rows(store) == {"accounts": 1, "sign_in_links": 0, "sessions": 1}
+    assert rows(store) == {"accounts": 1, "sign_in_links": 0, "sessions": 1, "account_usage": 1}
     assert EMAIL.encode() not in Path(store.path).read_bytes(), "overwritten, not only unlinked"
     assert store.session_account(neighbour)
 
@@ -140,3 +142,69 @@ def test_the_api_keys_live_in_the_same_file(store):
     session = store.sign_in(store.create_link(EMAIL))
     assert KeyStore(store.path).lookup(secret) == key
     assert store.session_account(session)
+
+
+# --- The analyses of the day --------------------------------------------------
+
+
+def account(store: AccountStore, email: str = EMAIL, now: datetime = NOW) -> Account:
+    return store.session_account(store.sign_in(store.create_link(email, now), now), now)
+
+
+def test_the_day_stops_at_the_limit_even_after_a_restart(store):
+    camille = account(store)
+    for left in reversed(range(ACCOUNT_PER_DAY)):
+        usage_id, quota = store.reserve(camille, NOW)
+        store.confirm(usage_id, pages=1)
+        assert quota.remaining == left
+    restarted = AccountStore(store.path)
+    usage_id, quota = restarted.reserve(camille, NOW)
+    assert usage_id is None
+    assert quota.resets_at == datetime(2026, 12, 24, tzinfo=timezone.utc)
+
+
+def test_each_account_has_its_own_count(store):
+    camille, neighbour = account(store), account(store, "voisin@exemple.fr")
+    for _ in range(ACCOUNT_PER_DAY):
+        store.reserve(camille, NOW)
+    assert store.reserve(camille, NOW)[0] is None
+    assert store.reserve(neighbour, NOW)[1].used == 1
+
+
+def test_analyses_at_once_cannot_share_the_last_one(store):
+    camille = account(store)
+    for _ in range(ACCOUNT_PER_DAY - 1):
+        store.reserve(camille, NOW)
+    with ThreadPoolExecutor(8) as pool:
+        taken = list(pool.map(lambda _: AccountStore(store.path).reserve(camille, NOW)[0], range(8)))
+    assert sum(usage_id is not None for usage_id in taken) == 1
+
+
+def test_a_released_analysis_comes_back_and_a_confirmed_one_does_not(store):
+    camille = account(store)
+    released, _ = store.reserve(camille, NOW)
+    store.release(released)
+    confirmed, quota = store.reserve(camille, NOW)
+    assert quota.used == 1
+    store.confirm(confirmed, pages=1)
+    store.release(confirmed)
+    assert store.reserve(camille, NOW)[1].used == 2
+
+
+def test_an_analysis_cut_by_a_restart_stops_counting(store):
+    camille = account(store)
+    done, _ = store.reserve(camille, NOW)
+    store.confirm(done, pages=1)
+    store.reserve(camille, NOW)  # the process dies here: never confirmed nor released
+    assert store.reserve(camille, NOW + PENDING_TTL - SECOND)[1].used == 3
+    assert store.reserve(camille, NOW + 2 * PENDING_TTL)[1].used == 2, "the confirmed one, and this one"
+
+
+def test_a_new_day_starts_from_zero_and_forgets_the_day_before(store):
+    late = datetime(2026, 12, 23, 23, 59, 59, tzinfo=timezone.utc)
+    camille = account(store, now=late)
+    ids = [store.reserve(camille, late)[0] for _ in range(ACCOUNT_PER_DAY)]
+    usage_id, quota = store.reserve(camille, late + SECOND)
+    assert quota.used == 1 and usage_id not in ids
+    store.release(ids[0])  # the analysis of 23:59 failed after midnight: today's count does not move
+    assert rows(store)["account_usage"] == 1

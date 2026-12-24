@@ -9,13 +9,14 @@ Every statement about data must stay true to the code: documents in memory
 only (src/web/store.py), what may leave the server (src/modules/external.py,
 src/web/virustotal.py, the disclaimer_api string), the feedback columns
 (src/feedback.py), the API-key columns (src/api_keys.py), the accounts and
-their delays (src/accounts.py), the limits on the links sent (src/web/account.py).
+their delays and their count of the day (src/accounts.py), the limits on the links sent (src/web/account.py).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import FREE_PER_DAY
 from src.site.content import Section
 
@@ -82,7 +83,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-23",
+            modified="2026-12-24",
             title="Confidentialité et données personnelles | trustyfile",
             description=(
                 "Ce que trustyfile fait de vos documents et de vos données : "
@@ -135,6 +136,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "que vous supprimiez le compte dans « Mon compte », ou après "
                         "2 ans sans visite. Pas de mot de passe : vous recevez un lien, "
                         "valable 15 minutes.",
+                        f"Pour appliquer la limite de {ACCOUNT_PER_DAY} PDF par jour, nous gardons l'heure de "
+                        "vos analyses de la journée, jamais le document ni son nom. Elle est "
+                        "effacée à la première analyse d'un autre jour.",
                         "L'e-mail est envoyé par Brevo, société française, qui reçoit "
                         "votre adresse et peut noter l'ouverture de l'e-mail et le clic "
                         "sur le lien. Pour limiter les envois, votre adresse IP est "
@@ -152,8 +156,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "donnés à sa création, et le nombre d'analyses faites chaque "
                         "mois pour appliquer le quota. La clé elle-même n'est pas "
                         "conservée : seulement ses premiers caractères et une empreinte.",
-                        f"Sans clé, sur le site comme depuis Claude, {FREE_PER_DAY} analyses par jour sont "
-                        "gratuites. Pour les compter, votre adresse IP est gardée en "
+                        f"Sans clé ni compte, sur le site comme depuis Claude, {FREE_PER_DAY} analyse par jour est "
+                        "gratuite. Pour la compter, votre adresse IP est gardée en "
                         "mémoire, jamais sur disque, et effacée à la première analyse "
                         "gratuite d'un autre jour.",
                     ],
@@ -233,7 +237,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-23",
+            modified="2026-12-24",
             title="Privacy Policy | trustyfile",
             description=(
                 "What trustyfile does with your documents and data: analysed in "
@@ -283,6 +287,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "it was created and the date of your last visit, until you delete "
                         "the account in “My account”, or after 2 years without a visit. No "
                         "password: you receive a link, valid for 15 minutes.",
+                        f"To apply the limit of {ACCOUNT_PER_DAY} PDFs a day, we keep the time of your analyses "
+                        "of the day, never the document nor its name. It is erased at the first "
+                        "analysis of another day.",
                         "The e-mail is sent by Brevo, a French company, which receives "
                         "your address and may record that the e-mail was opened and the "
                         "link clicked. To limit the e-mails sent, your IP address is kept "
@@ -300,8 +307,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "when it was created, and the number of analyses run each "
                         "month to apply the quota. The key itself is not stored: only "
                         "its first characters and a fingerprint.",
-                        f"Without a key, on the website or from Claude, {FREE_PER_DAY} analyses a day are "
-                        "free. To count them, your IP address is kept in memory, never on "
+                        f"Without a key or an account, on the website or from Claude, {FREE_PER_DAY} analysis a day is "
+                        "free. To count it, your IP address is kept in memory, never on "
                         "disk, and erased at the first free analysis of another day.",
                     ],
                 ),

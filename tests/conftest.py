@@ -101,5 +101,8 @@ def work_in_this_process(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def free_plan_unused(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every test starts a new day: the count of the free plan is one object for the whole process."""
-    monkeypatch.setattr(api, "free_use", FreeUse())
+    """
+    Every test starts a new day, with more free analyses than it needs: the count
+    is one object for the whole process. The limit itself: tests/test_daily_limit.py.
+    """
+    monkeypatch.setattr(api, "free_use", FreeUse(per_day=100))

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from src.accounts import LINK_TTL, Account
+from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, Account
 from src.site.chrome import ACCOUNT_PATHS, LEGAL_PATHS
 from src.site.page import format_date
 from src.web.views.common import esc
@@ -34,7 +34,7 @@ _MINUTES = LINK_TTL // timedelta(minutes=1)
 
 COPY = {
     "fr": {
-        "eyebrow": "Compte gratuit",
+        "eyebrow": f"Compte gratuit · {ACCOUNT_PER_DAY} PDF par jour",
         "title": "Votre compte, sans mot de passe.",
         "lead": "Donnez votre e-mail, on vous envoie un lien pour vous connecter. "
                 "Pas encore de compte ? Il se crée tout seul.",
@@ -64,7 +64,7 @@ COPY = {
         "delete_confirm": "Oui, supprimer mon compte",
     },
     "en": {
-        "eyebrow": "Free account",
+        "eyebrow": f"Free account · {ACCOUNT_PER_DAY} PDFs a day",
         "title": "Your account, without a password.",
         "lead": "Type your e-mail address and we send you a link to sign in. "
                 "No account yet? It is created on its own.",

@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu'il ne peut pas prouver et ce que deviennent vos documents.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-24",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/comment-fonctionne-trustyfile"
@@ -217,7 +217,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment trustyfile analyse un document</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-24">Mis à jour le 24 décembre 2026</time></p>
     <p class="intro">trustyfile est un outil gratuit qui cherche, dans un PDF, les traces techniques d'une falsification. Il ne lit pas le document comme un humain : il examine la façon dont le fichier a été fabriqué, puis il pèse les indices trouvés. Cette page décrit la méthode, et surtout ses limites.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -266,7 +266,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="ce-que-deviennent-vos-documents">Ce que deviennent vos documents</h2>
     <p>Le fichier est analysé puis supprimé. La page de résultats est gardée en mémoire seulement, et disparaît après quinze minutes sans consultation, une heure au plus. Seuls l'empreinte du fichier et les identifiants d'entreprise (SIRET, TVA) peuvent être envoyés à des services externes (VirusTotal, INSEE, VIES) pour les vérifier.</p>
-    <p>L'analyse est gratuite et sans inscription, pour 3 PDF par jour. Elle existe aussi <a href="/api/docs">depuis Claude et par API</a> : POST /api/v1/analyze renvoie le même rapport JSON que la page de résultats.</p>
+    <p>L'analyse est gratuite : 1 PDF par jour sans inscription, 3 avec un compte gratuit. Elle existe aussi <a href="/api/docs">depuis Claude et par API</a> : POST /api/v1/analyze renvoie le même rapport JSON que la page de résultats.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>trustyfile est-il fiable ?</dt>

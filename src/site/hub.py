@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 from dataclasses import dataclass
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import FREE_PER_DAY
 from src.site.chrome import PRICING_MODIFIED, PRICING_PATHS
 from src.site.content import AUDIENCES, CHROME, SITE
@@ -221,9 +222,9 @@ def render_llms_txt() -> str:
         "## Application",
         "",
         f"- [trustyfile (français)]({SITE}/): analyse gratuite d'un PDF, "
-        "sans inscription, résultat en quelques secondes.",
-        f"- [trustyfile (English)]({SITE}/en): free PDF analysis, no sign-up, "
-        "results in seconds.",
+        f"{FREE_PER_DAY} par jour sans inscription, {ACCOUNT_PER_DAY} avec un compte gratuit, résultat en quelques secondes.",
+        f"- [trustyfile (English)]({SITE}/en): free PDF analysis, "
+        f"{FREE_PER_DAY} a day with no sign-up, {ACCOUNT_PER_DAY} with a free account, results in seconds.",
         "",
         "## API",
         "",
@@ -232,11 +233,11 @@ def render_llms_txt() -> str:
         "sortie (le même que le téléchargement de la page de résultats) ; "
         f"{FREE_PER_DAY} PDF par jour sans clé, plus avec une clé d'API. "
         "One PDF in, the JSON analysis report out — same schema as the "
-        f"results-page download; {FREE_PER_DAY} PDFs a day without a key, more with an API key.",
+        f"results-page download; {FREE_PER_DAY} PDF a day without a key, more with an API key.",
         f"- [Serveur MCP / MCP server]({SITE}/api/docs): analyser un PDF de son "
         "ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, "
         f"sans clé pour {FREE_PER_DAY} PDF par jour. Analyse a PDF saved on your computer from Claude "
-        f"Desktop, Claude Code or another MCP client, without a key for {FREE_PER_DAY} PDFs a day.",
+        f"Desktop, Claude Code or another MCP client, without a key for {FREE_PER_DAY} PDF a day.",
         "",
     ]
     headings = {

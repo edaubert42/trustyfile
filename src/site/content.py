@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import FREE_PER_DAY
 
 # Repository root — this file lives in src/site/, so two levels up.
@@ -315,7 +316,7 @@ CHROME = {
             ),
             (
                 "trustyfile est-il gratuit ?",
-                f"Oui : {FREE_PER_DAY} PDF par jour, sans inscription.",
+                f"Oui : {FREE_PER_DAY} PDF par jour sans inscription, {ACCOUNT_PER_DAY} avec un compte gratuit.",
             ),
             (
                 "Quels formats et quelles limites ?",
@@ -496,7 +497,7 @@ CHROME = {
             ),
             (
                 "Is trustyfile free?",
-                f"Yes: {FREE_PER_DAY} PDFs a day, with no registration.",
+                f"Yes: {FREE_PER_DAY} PDF a day with no registration, {ACCOUNT_PER_DAY} with a free account.",
             ),
             (
                 "Which formats and limits?",

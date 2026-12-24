@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -40,7 +41,8 @@ from starlette.concurrency import run_in_threadpool
 
 from src.web import account, limited
 from src.web import api as json_api
-from src.api_keys import FREE_PER_DAY, next_free_day
+from src.accounts import Account, AccountStore, sign_in_enabled
+from src.api_keys import FreeUse, next_free_day
 from src.batch import FREE_LIMIT, TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
@@ -128,6 +130,8 @@ async def _lifespan(_: FastAPI):
 
 app = FastAPI(title="trustyfile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 store = TTLStore()
+# Where a visitor's analyses of the day are counted, and for whom (`_day_count`).
+DayCount = tuple[AccountStore, Account] | tuple[FreeUse, str]
 
 
 # --- Rendering ----------------------------------------------------------------
@@ -139,10 +143,10 @@ def _landing_head(lang: str) -> Markup:
     return Markup(head_inner(**landing_head_args(lang), style=style))
 
 
-def _limit_page(lang: str, names: list[str]) -> HTMLResponse:
+def _limit_page(lang: str, names: list[str], signed_in: bool) -> HTMLResponse:
     """The free PDFs of the day are used: none of the files `names` was analysed."""
     wait = next_free_day() - datetime.now(timezone.utc)
-    body = limit.limit_html(names, FREE_PER_DAY, wait, lang)
+    body = limit.limit_html(names, wait, lang, signed_in=signed_in, offer_account=sign_in_enabled())
     return render_page("pricing.html", lang, status=429, head=app_head(lang, stylesheets=("pricing.css",)),
                        themable=True, lang_urls={"fr": "/", "en": "/en"}, body=Markup(body))
 
@@ -304,24 +308,45 @@ def _too_complex(lang: str) -> tuple[str, str, int]:
     return "too_complex_title", translator(lang)("too_complex_message"), 422
 
 
-def _analyse_free(client: str, name: str, data: bytes, lang: str, document_type: str | None) -> BatchItem:
-    """
-    Analyse one upload on the visitor's free plan, shared with the API (src/api_keys.py).
+def _day_count(request: Request) -> DayCount:
+    """The signed-in account's own count, else the one of the internet address, shared with the API."""
+    user = account.current_account(request)
+    if user:
+        return AccountStore.from_env(), user
+    return json_api.free_use, json_api.client_key(request)
 
-    `problem` is FREE_LIMIT when nothing is left for today. A document that
-    could not be analysed does not count.
+
+def _analyse_free(
+    day: DayCount, name: str, data: bytes, lang: str, document_type: str | None,
+) -> tuple[BatchItem, int | str | None]:
     """
-    reserved, _ = json_api.free_use.reserve(client)
-    if reserved is None:
-        return BatchItem(name=name, size_bytes=len(data), pages=0, problem=FREE_LIMIT)
+    Analyse one upload on the free plan.
+
+    Returns:
+        (item, usage id). `problem` is FREE_LIMIT when nothing is left for
+        today. A document that could not be analysed is given back here; the
+        caller confirms the others, or releases them if there is nothing to show.
+    """
+    count, who = day
+    usage_id, _ = count.reserve(who)
+    if usage_id is None:
+        return BatchItem(name=name, size_bytes=len(data), pages=0, problem=FREE_LIMIT), None
     item = analyse_item(name, data, lang, document_type)
     if not item.ok:
-        json_api.free_use.release(client)
-    return item
+        count.release(usage_id)
+    return item, usage_id
+
+
+def _confirm(day: DayCount, usage_id: int | str, pages: int) -> None:
+    """Count the analysis. A database that fails now must not cost the visitor their report."""
+    try:
+        day[0].confirm(usage_id, pages)
+    except sqlite3.Error:
+        logger.exception("Upload not counted")
 
 
 def _analyse_single(
-    client: str, name: str, data: bytes, size: int, lang: str, document_type: str | None,
+    day: DayCount, name: str, data: bytes, size: int, lang: str, document_type: str | None,
 ) -> tuple[str, object]:
     """
     Handle one uploaded file. Runs in the threadpool (CPU bound).
@@ -344,7 +369,7 @@ def _analyse_single(
             logger.warning("Photo scan stopped: %s (%d bytes)", exc, len(data))
             return "error", _too_complex(lang)
 
-    item = _analyse_free(client, name, data, lang, document_type)
+    item, usage_id = _analyse_free(day, name, data, lang, document_type)
     if item.problem == FREE_LIMIT:
         return "limit", None
     if item.problem == NOT_A_PDF:
@@ -358,16 +383,17 @@ def _analyse_single(
     try:
         document = to_document(name, data, item, lang)
     except limited.Stopped:
-        json_api.free_use.release(client)
+        day[0].release(usage_id)
         return "error", _too_complex(lang)
     except Exception:
-        json_api.free_use.release(client)  # no results page: the file does not count
+        day[0].release(usage_id)  # no results page: the file does not count
         raise
+    _confirm(day, usage_id, item.pages)
     return "redirect", store.put(document, size=len(data))
 
 
 def _analyse_batch(
-    client: str, files: list[tuple[str, bytes, int]], truncated: bool, lang: str, document_type: str | None,
+    day: DayCount, files: list[tuple[str, bytes, int]], truncated: bool, lang: str, document_type: str | None,
 ) -> str | None:
     """Analyse several files one after the other, all as the one declared type
     (or detected each). Returns the batch token, or None when the free PDFs of
@@ -379,10 +405,14 @@ def _analyse_batch(
             item = BatchItem(name=name, size_bytes=size, pages=0, problem="too_large")
             data = b""
         else:
-            item = _analyse_free(client, name, data, lang, document_type)
+            item, usage_id = _analyse_free(day, name, data, lang, document_type)
+            if item.ok:
+                _confirm(day, usage_id, item.pages)
         batch.files.append(BatchFile(name=name, data=data if item.ok else b"", item=item, summary_lang=lang))
-    if all(f.item.problem == FREE_LIMIT for f in batch.files):
+    over_limit = [f.item.problem == FREE_LIMIT for f in batch.files]
+    if all(over_limit):
         return None
+    batch.offer_account = any(over_limit) and not isinstance(day[0], AccountStore) and sign_in_enabled()
     return store.put(batch, size=sum(len(f.data) for f in batch.files))
 
 
@@ -407,23 +437,24 @@ async def analyse(request: Request) -> Response:
         return RedirectResponse(url_with("/", lang=lang), status_code=303)
 
     started = time.monotonic()
-    client = json_api.client_key(request)
     try:
+        day = await run_in_threadpool(_day_count, request)
+        signed_in = isinstance(day[0], AccountStore)
         if len(files) == 1:
             name, data, size = files[0]
             kind, payload = await run_in_threadpool(
-                _with_slot, _analyse_single, client, name, data, size, lang, document_type)
+                _with_slot, _analyse_single, day, name, data, size, lang, document_type)
             if kind == "limit":
-                return _limit_page(lang, [name])
+                return _limit_page(lang, [name], signed_in)
             if kind == "error":
                 title_key, message, status = payload
                 return error_page(lang, title_key, message, status)
             target = url_with(f"/r/{payload}", lang=lang)
         else:
             token = await run_in_threadpool(
-                _with_slot, _analyse_batch, client, files, truncated, lang, document_type)
+                _with_slot, _analyse_batch, day, files, truncated, lang, document_type)
             if token is None:
-                return _limit_page(lang, [name for name, _, _ in files])
+                return _limit_page(lang, [name for name, _, _ in files], signed_in)
             target = url_with(f"/b/{token}", lang=lang)
     except Exception:
         logger.exception("upload handling failed (%d file(s))", len(files))
@@ -726,6 +757,7 @@ def batch_page(request: Request, token: str) -> Response:
         lang,
         title=Markup(batch_views.title_html(len(rows), lang)),
         too_many=Markup(batch_views.too_many_html(MAX_BATCH_FILES, lang)) if batch.truncated else None,
+        offer_account=Markup(batch_views.offer_account_html(lang)) if batch.offer_account else None,
         headings=[Markup(batch_views.column_heading_html(key, lang)) for key in batch_views.COLUMN_KEYS],
         # Column widths as percentages, the way Streamlit laid them out.
         widths=[f"{100 * weight / total:.4f}%" for weight in batch_views.COLUMN_WIDTHS],
