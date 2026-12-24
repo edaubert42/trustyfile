@@ -393,13 +393,18 @@ def check_due(text: str, totals: dict) -> Flag | None:
         details={"due": due, "grand": grand})
 
 
-# How a page says that it is no invoice to pay. "Crédit" alone is also a bank or a card, and
-# "avoir" the verb "to have" ("merci d'avoir choisi"): it counts only as a capitalised title, or
-# next to words that make it a noun.
+# "Avoir" is a credit note, unless a word next to it makes it the verb "to have":
+# "sans avoir", "merci d'avoir", "avoir lieu", "avoir réglé", "avoir 30 jours".
+_VERB_BEFORE = "".join(rf"(?<!\b{word})" for word in (
+    "sans |après |apres |pour |afin d.|réserve d.|droit d.|merci d.|merci de l.|remercie d.|remercions d.|nous |vous |"
+    "doit |doivent |devez |devons |peut |peuvent |pouvez |pourrait |devrait |faut |saurait |déclare |reconnaît |"
+    "reconnait |pensez ").split("|"))
+_VERB_AFTER = (r"(?![ \t]+(?:(?:lieu|acc[èe]s|besoin|confiance|recours|bien|d[ée]j[àa]|toujours|plusieurs|une?|des|les?|la|l['’]\w+"
+               r"|(?!du\b)[^\W\d]+(?:ée?s?|is?|us?|it))\b|\d+ (?:jours|mois|ans)\b))")
+# How a page says that it is no invoice to pay. "Crédit" alone is also a bank or a card.
 _CREDIT_NOTE_WORDS = re.compile(
-    r"^\W*(?-i:Avoir|AVOIR)[sS]?[ \t]*(?:$|[:#]|n[°ºo.]|num|\S*\d|(?:client|commercial|partiel|sur|du)\b)"
-    r"|\b(?:facture|note) d['’] ?avoir\b|\b(?:montant|total|solde|objet|motif) de l['’] ?avoir\b"
-    r"|\b(?:un|cet|votre|notre|pr[ée]sent) avoirs?\b|\bavoirs? (?:n[°º]|sur (?:la |votre )?facture)"
+    r"^\W*(?-i:Avoir|AVOIR)s?\b(?![ \t]+(?:lieu|acc[èe]s|confiance)\b)"
+    rf"|{_VERB_BEFORE}\bavoirs?\b{_VERB_AFTER}"
     r"|\bnotes? (?:de )?cr[ée]dit|\bnotas? (?:di|de) cr[ée]dito"
     r"|\b[ck]redit[ -]?(?:not|memo|invoice|advice|fa[ck]t)|\bcr[ée]dit[ée]e?s?\b|\bcredited\b|\brefund|\brembours"
     r"|\bfactur\w* (?:de cr[ée]dit|rectifi|correcti|annul)|\bannul\w*(?: et remplace)?(?: de)?(?: la| votre| notre)? facture"

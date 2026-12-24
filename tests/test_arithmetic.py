@@ -1275,14 +1275,16 @@ class TestCreditNoteXmlUnderAnInvoice:
 
     @pytest.mark.parametrize("line", [
         "Merci d'avoir choisi nos services", "Merci de l'avoir réglée", "Vous pensez avoir payé",
-        "avoir 30 jours pour régler", "Après avoir lu nos conditions"])
+        "avoir 30 jours pour régler", "Après avoir lu nos conditions", "MERCI D'AVOIR CHOISI NOS SERVICES",
+        "Le paiement doit avoir lieu sous 30 jours", "Le client peut avoir plusieurs contrats"])
     def test_the_verb_to_have_is_no_credit_note(self, tmp_path, line):
         path = self._page(tmp_path, "FACTURE N° FA-2026-118", line, "Total TTC 1 200,00")
         assert _codes(path) == {"ARITH_XML_DOC_TYPE_MISMATCH"}
 
     @pytest.mark.parametrize("title", [
-        "AVOIR", "Avoir AV-12", "Montant de l'avoir", "Cet avoir sera déduit",
-        "AVOIR N° AV-12","Facture d'avoir n° 12", "Avoir sur facture n° 118", "Note de crédit 12", "CREDIT NOTE 12",
+        "AVOIR", "Avoir AV-12", "Montant de l'avoir", "Cet avoir sera déduit", "AVOIR - AV-12", "FACTURE AVOIR",
+        "Bon d'avoir", "Type : avoir", "Total avoir", "Avoir pour retour de marchandise", "Avoir émis le 12 mars",
+        "AVOIR N° AV-12", "Facture d'avoir n° 12", "Avoir sur facture n° 118", "Note de crédit 12", "CREDIT NOTE 12",
         "Credit memo no. 12", "Gutschrift Nr. 12", "Stornorechnung 12", "Rechnungskorrektur Nr. 12",
         "Facture rectificative n° 12", "Annulation de la facture n° 118", "Creditnota 12"])
     def test_real_credit_note_is_verified(self, tmp_path, title):
