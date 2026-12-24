@@ -90,7 +90,7 @@ flowchart LR
 | forensics | Error-level analysis (ELA) of page renders |
 | identity | MRZ check digits on ID documents (conditional) |
 | payslip | Net paid = net before tax − withholding tax, tax = base × rate, bank transfer = net paid, net vs gross and contributions, month vs year so far, payment date vs pay period (conditional: payslips) |
-| twod_doc | French 2D-Doc barcodes vs visible text, ECDSA signature checked offline against bundled certificates (needs libdmtx) |
+| twod_doc | French 2D-Doc barcodes vs visible text, a barcode issued for another kind of document, ECDSA signature checked offline against bundled certificates (needs libdmtx) |
 
 **Also:**
 - **VirusTotal lookup** — Check file hash against malware databases (requires API key)
@@ -315,6 +315,7 @@ trustyfile/
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes (types and fields: src/data/twod_doc_fields.json)
+│   │   ├── twod_doc_other_document.py  # a 2D-Doc issued for another kind of document than its page
 │   │   ├── twod_doc_crypto.py  # 2D-Doc ECDSA signature verification (offline)
 │   │   ├── pades.py          # PDF signature (PAdES) verification (offline, pyHanko)
 │   │   └── external.py       # optional: SIREN/SIRET/VAT (opt-in, network)

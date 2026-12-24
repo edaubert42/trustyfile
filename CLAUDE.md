@@ -255,6 +255,7 @@ trustyfile/
 │   │   │                     # their lengths: src/data/twod_doc_fields.json)
 │   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner
 │   │   │                     # (memory only, never on disk)
+│   │   ├── twod_doc_other_document.py # A 2D-Doc issued for another kind of document than its page
 │   │   ├── twod_doc_crypto.py # 2D-Doc ECDSA verification (offline, certs
 │   │   │                     # committed under src/data/twod_doc_certs/)
 │   │   ├── pades.py          # PDF signature (PAdES) verification, pyHanko,

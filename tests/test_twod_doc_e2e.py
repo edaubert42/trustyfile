@@ -296,8 +296,8 @@ def test_identity_card_barcode_on_the_back_page_is_found_when_declared(tmp_path)
     # Only when the uploader said it is an identity document: the default
     # scan stays page 1, fast, as on every other PDF.
     assert scan_pdf_for_2d_doc(str(path)) == []
-    names = [d.beneficiary_name for d in scan_pdf_for_2d_doc(str(path), identity=True)]
-    assert names == ["JEAN DUPONT"]
+    found = [(d.beneficiary_name, d.page) for d in scan_pdf_for_2d_doc(str(path), identity=True)]
+    assert found == [("JEAN DUPONT", 1)]
 
 
 def test_a_grey_noisy_scanned_barcode_is_decoded():
