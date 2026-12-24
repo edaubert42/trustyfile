@@ -1322,10 +1322,11 @@ def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
         >>> find_name_in_pdf("Mme Claire Martin", "MME/EXEMPLE/CLAIRE") is None
         True
     """
-    if find_text_in_pdf(pdf_text, name):
+    signed = normalize_text(name)
+    # Whole words only: "MARIE" is not in "MARIELLE".
+    if signed and re.search(rf"(?<!\w){re.escape(signed)}(?!\w)", normalize_text(pdf_text)):
         return name
 
-    signed = normalize_text(name)
     words = re.findall(r"\w+", _SIGNED_TITLE_RE.sub("", signed))
     if len(words) < 2:
         # A lone surname says too little: its title must stand next to it.
@@ -1432,7 +1433,9 @@ def _person_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[ComparisonM
         name = twod_doc.person_name(di)
         if not name or cut & {di, *SPLIT_NAME_DIS.get(di, ())}:
             continue
-        found = _find_persons_in_pdf(pdf_text, name)
+        # The barcode holds no apostrophe: "D'EXEMPLE" is signed "D EXEMPLE" or "DEXEMPLE".
+        found = (_find_persons_in_pdf(pdf_text, name)
+                 or _find_persons_in_pdf(re.sub("['’]", "", pdf_text), name))
         second = di != couple_di
         first = twod_doc.person_name(couple_di) or ""
         if found is None and _couple_line_names(pdf_text, first, alone=second):
