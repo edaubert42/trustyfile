@@ -294,8 +294,8 @@ def _spaced_text(row: dict) -> str:
         for left, word in zip(words, words[1:]))
 
 
-# One figure, thousands apart included: "27 000" is one, not "27" and a zero
-_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}(?:[   ]\d{3}(?!\d))+(?:[.,]\d+)?|\d+(?:[.,]\d+)*")
+# One figure, thousands apart included: "27 000" or "27'000" is one, not "27" and a zero
+_NUMBER = re.compile(r"(?<![\d.,])\d{1,3}(?:[   '’]\d{3}(?!\d))+(?:[.,]\d+)?|\d+(?:[.,]\d+)*")
 
 # What says when a paper was made: "14/10/2026", "2026", "3 mai", "Sept. 17", "march"
 _DATED = re.compile(
