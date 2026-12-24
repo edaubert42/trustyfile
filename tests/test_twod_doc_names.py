@@ -142,6 +142,8 @@ def test_a_changed_account_holder_is_flagged(signed, printed):
     ("M ET MME EXEMPLE HENRY ET NATACHA", "M. Henry Exemple\nMme Natacha Exemple"),
     ("M OU MME EXEMPLE HENRY", "M ou Mme Exemple Henry"),
     ("SARL EXEMPLE ET FILS", "SARL Exemple & Fils"),
+    ("M D EXEMPLE HENRY", "M. Henry d'Exemple"),
+    ("M DEXEMPLE HENRY", "M. Henry d’Exemple"),               # the issuer drops the punctuation
 ])
 def test_an_honest_account_holder_is_not_flagged(signed, printed):
     assert rib_mismatches(signed, printed) == []
@@ -166,6 +168,7 @@ NOTICE = "Impôt sur les revenus\nDéclarant 1 : 3000000000001\nDéclarant 2 : 3
     ("MARTIN JEAN\nOU SPECIMEN MARIE", ["46"]),
     ("EXEMPLE JEAN\nOU SPECIMEN JULIE", ["48"]),
     ("EXEMPLE JEAN", ["48"]),                                 # the second taxpayer is gone
+    ("EXEMPLE JEANNOT\nOU SPECIMEN MARIELLE", ["46", "48"]),  # the signed names, made longer
     ("MARTIN PAUL\nOU MARTIN JULIE", ["46", "48"]),
     ("M OU MME EXEMPLE PAUL", ["46", "48"]),                  # one name, and not the signed one
     ("M ET MME EXEMPLE JEAN ET JULIE", ["48"]),               # both printed: not one name for the couple
