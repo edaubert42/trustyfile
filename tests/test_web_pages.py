@@ -710,7 +710,7 @@ def _scan(client, monkeypatch, status: str, again: int = 0):
 
 
 @pytest.mark.parametrize("status, again, level, title", [
-    ("valid", 0, "ok", "Authentic 2D-Doc code"),
+    ("valid", 0, "ok", "Authentic code"),
     ("invalid", 1, "alert", "Signature does not match"),
     ("malformed", 1, "alert", "Signature does not match"),
     ("cert_not_found", 0, "neutral", "Signature cannot be checked"),

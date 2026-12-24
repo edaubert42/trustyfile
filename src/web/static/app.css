@@ -307,6 +307,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     html, body { background: #fff !important; color: #000 !important; }
     /* Light tokens on paper, whatever theme is on screen. */
     [data-theme] {
+        color-scheme: light;  /* or the dark theme paints the paper margins black */
         --bg: #fff; --card: #fff; --line: #d1d5db; --text: #000; --muted: #4b5563;
         --soft-text: #1f2937; --sunk: #f3f4f6; --chip: #f3f4f6; --sus-bg: #ffe9e2;
         --sus: #c2410c; --red: #c2410c; --amber: #b77f00; --amber-bg: #fff4d6;

@@ -745,7 +745,7 @@ globalThis.document = {
     getElementById: () => dialog, createElement: element, querySelector: element,
     addEventListener() {},
 };
-globalThis.window = {matchMedia: () => ({matches: true}), addEventListener() {}};
+globalThis.window = {location: {hash: ''}, matchMedia: () => ({matches: true}), addEventListener() {}};
 const camera = {getTracks: () => [], getVideoTracks: () => [{}]};
 Object.defineProperty(globalThis, 'navigator', {value: {mediaDevices: {
     getUserMedia: () => new Promise((resolve) => setTimeout(() => resolve(camera), 50)),

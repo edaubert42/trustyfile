@@ -56,6 +56,7 @@ try:
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+    from cryptography.x509.oid import NameOID
     CRYPTOGRAPHY_AVAILABLE = True
 except ImportError:  # pragma: no cover - exercised only without the dep
     CRYPTOGRAPHY_AVAILABLE = False
@@ -77,6 +78,9 @@ SignatureStatus = Literal[
     "error",          # unexpected failure (never raises)
 ]
 
+# How the result is shown: green, red, or no conclusion.
+VerdictLevel = Literal["ok", "alert", "neutral"]
+
 
 @dataclass
 class SignatureCheck:
@@ -88,12 +92,15 @@ class SignatureCheck:
         cert_id: the header's certificate identifier (e.g. 0002).
         detail: human-oriented explanation of the outcome.
         cert_subject: subject of the certificate used, when one resolved.
+        issuer: who signed, in plain words ("ELECTRICITE DE FRANCE"), for a
+            "valid" signature only.
     """
     status: SignatureStatus
     ca_id: str = ""
     cert_id: str = ""
     detail: str = ""
     cert_subject: str | None = None
+    issuer: str | None = None
 
 
 class CertificateStore:
@@ -188,6 +195,44 @@ def _decode_base32_signature(signature: bytes) -> bytes | None:
         return None
     pad = (-len(text)) % 8
     return base64.b32decode(text + "=" * pad, casefold=True)
+
+
+def _organisation(subject: x509.Name) -> str | None:
+    """The organisation a certificate names, else its common name."""
+    for oid in (NameOID.ORGANIZATION_NAME, NameOID.COMMON_NAME):
+        for attribute in subject.get_attributes_for_oid(oid):
+            return str(attribute.value)
+    return None
+
+
+def signature_verdict(status: SignatureStatus, confirmed: bool = True) -> tuple[VerdictLevel, str]:
+    """
+    What a person is told about a signature: (level, translation key).
+
+    The single place that decides it, for the photo page and the PDF results.
+    Only a signature proven wrong may accuse the document. An issuer missing
+    from our certificates, a test certificate, no signature at all are not
+    evidence about the document.
+
+    Args:
+        status: SignatureCheck.status.
+        confirmed: False when a photo was read only once: a misread breaks the
+            signature too, so it does not accuse.
+
+    Example:
+        >>> signature_verdict("valid")
+        ('ok', 'photo_sig_valid')
+        >>> signature_verdict("invalid", confirmed=False)
+        ('neutral', 'photo_sig_unconfirmed')
+    """
+    if status == "valid":
+        return "ok", "photo_sig_valid"
+    if status in ("invalid", "malformed"):
+        return ("alert", "photo_sig_invalid") if confirmed else ("neutral", "photo_sig_unconfirmed")
+    if status == "test_cert":
+        return "neutral", "photo_sig_test_cert"
+    # cert_not_found, cert_window_mismatch, no_signature, unavailable, error
+    return "neutral", "photo_sig_unverifiable"
 
 
 def verify_twod_doc_signature(td, store: CertificateStore | None = None) -> SignatureCheck:
@@ -315,7 +360,7 @@ def verify_twod_doc_signature(td, store: CertificateStore | None = None) -> Sign
             # CA directory — attribution between them is ambiguous.
             detail += ("; NOTE: key also published for "
                        + "; ".join(winner["shared_key_subjects"]))
-        return SignatureCheck("valid", ca_id, cert_id, detail, subject)
+        return SignatureCheck("valid", ca_id, cert_id, detail, subject, _organisation(cert.subject))
 
     except Exception as exc:
         logger.warning("2D-Doc signature verification error: %s", exc)

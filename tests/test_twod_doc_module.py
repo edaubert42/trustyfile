@@ -5,14 +5,21 @@ Uses parse_twod_doc on synthetic raw payloads (the same construction as the
 module's __main__ harness) — no DataMatrix decoding, so these run without
 libdmtx. The decode-dependent E2E lives in test_twod_doc_e2e.py.
 """
+import json
+from pathlib import Path
+
+import pytest
+
 from src.models import ModuleResult
 from src.modules.twod_doc import (
     GS,
+    RS,
     US,
     ComparisonMatch,
     TwoDocVerificationResult,
     _flags_from_verification,
     analyze_twod_doc,
+    parse_message,
     parse_twod_doc,
     verify_2d_doc_against_pdf,
 )
@@ -177,3 +184,23 @@ class TestAnalyzerRegistration:
         from src.analyzer import TrustyFileAnalyzer
         result = TrustyFileAnalyzer(enable_external=False).analyze(str(p))
         assert "twod_doc" in [m.module for m in result.modules]
+
+
+# =============================================================================
+# Cutting the message into fields
+# =============================================================================
+
+EXAMPLES = json.loads((Path(__file__).parent / "fixtures" / "twod_doc_spec_examples.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("example", EXAMPLES, ids=[f"{i}-{e['type']}" for i, e in enumerate(EXAMPLES)])
+def test_each_official_example_is_cut_into_the_right_fields(example):
+    # A field as long as it can be is not followed by a separator: without its
+    # maximum length, it swallowed the next ones (54 of these 61 examples).
+    code = parse_twod_doc(example["raw"].replace("<GS>", GS).replace("<RS>", RS).replace("<US>", US))
+    assert sorted({field.di for field in code.fields}) == example["ids"].split()
+
+
+def test_a_value_the_issuer_had_to_cut_is_marked():
+    fields = parse_message("10MME/SPECIMEN" + RS + "18F1" + GS)
+    assert [(f.di, f.value, f.truncated) for f in fields] == [("10", "MME/SPECIMEN", True), ("18", "F1", False)]

@@ -42,6 +42,8 @@ from src.modules.twod_doc import (
 from src.modules.twod_doc_crypto import (
     CertificateStore,
     SignatureCheck,
+    VerdictLevel,
+    signature_verdict,
     verify_twod_doc_signature,
 )
 
@@ -578,18 +580,11 @@ def check_code(code: bytes, read_twice: bool, store: CertificateStore | None = N
                            signature=verify_twod_doc_signature(twod_doc, store=store))
 
 
-# Verdict levels: "ok" (green), "alert" (red), "neutral" (gray). Only ONE
-# outcome can be "alert": a confirmed invalid (or malformed) signature.
-VerdictLevel = Literal["ok", "alert", "neutral"]
-
-
 def photo_verdict(result: PhotoScanResult) -> tuple[VerdictLevel, str]:
     """Map a scan result to (level, translation key) for the photo view.
 
-    Pure function, the single place that decides what the person is told.
-    Neutral wording for everything that is not proof either way: an issuer
-    missing from our certificate snapshot, a test certificate, a blurry photo
-    are NOT evidence about the document.
+    Pure function. A blurry photo is NOT evidence about the document; once the
+    code is read, its signature decides (signature_verdict).
 
     Example:
         >>> photo_verdict(PhotoScanResult(status="no_code"))
@@ -599,16 +594,4 @@ def photo_verdict(result: PhotoScanResult) -> tuple[VerdictLevel, str]:
         return "neutral", "photo_unreadable"
     if result.status == "no_code" or result.signature is None:
         return "neutral", "photo_no_code"
-
-    status = result.signature.status
-    if status == "valid":
-        return "ok", "photo_sig_valid"
-    if status in ("invalid", "malformed"):
-        if result.invalid_confirmed:
-            return "alert", "photo_sig_invalid"
-        return "neutral", "photo_sig_unconfirmed"
-    if status == "test_cert":
-        return "neutral", "photo_sig_test_cert"
-    # cert_not_found, cert_window_mismatch, no_signature,
-    # unavailable, error: we could not check, which proves nothing.
-    return "neutral", "photo_sig_unverifiable"
+    return signature_verdict(result.signature.status, result.invalid_confirmed)

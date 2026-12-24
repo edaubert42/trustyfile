@@ -23,9 +23,11 @@ Dependencies:
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Literal
 from collections import OrderedDict
 import hashlib
+import json
 import logging
 import re
 import threading
@@ -112,11 +114,13 @@ class TwoDocField:
     Each field has:
     - di: Data Identifier (2 chars) — tells us what kind of data this is
     - value: The actual data
-    - name: Human-readable field name (looked up from DI registry)
+    - name: Human-readable field name (looked up in FIELDS)
+    - truncated: the issuer had to cut the value short
     """
     di: str           # e.g., "24" (postal code), "18" (invoice number)
     value: str        # e.g., "75001", "FAC-2024-001"
     name: str = ""    # e.g., "Code postal", "Numéro de facture"
+    truncated: bool = False
 
 
 @dataclass
@@ -200,170 +204,12 @@ GS = chr(29)  # Group Separator — separates variable-length fields
 RS = chr(30)  # Record Separator — indicates truncated field
 US = chr(31)  # Unit Separator — marks end of message, start of signature
 
-# Document type descriptions (for perimeter "01" — justificatifs domicile)
-DOCUMENT_TYPES = {
-    "00": "Justificatif de domicile (générique)",
-    "01": "Facture (énergie, télécom, internet, eau)",
-    "02": "Avis de taxe d'habitation",
-    "03": "Relevé d'Identité Bancaire (RIB)",
-    "04": "Avis d'imposition sur le revenu",
-    "05": "Attestation d'hébergement",
-    "06": "Bulletin de salaire",
-    "07": "Titre d'identité",
-    "08": "Carte MRZ",
-    "09": "Justificatif d'identité pour aides sociales",
-    "10": "Attestation Pôle Emploi",
-    "11": "Relevé de compte bancaire",
-    "12": "Acte d'huissier",
-    "18": "Avis d'impôt",
-    "24": "Avis d'impôt sur les revenus",
-    # Driver's license documents
-    "AA": "Arrêtés Permis de conduire",
-    "AB": "Relevé d'Information Intégral Permis",
-    "AD": "Résultat examen permis",
-}
-
-
-# =============================================================================
-# DATA IDENTIFIER (DI) REGISTRY
-# =============================================================================
-
-# DI registry: maps DI codes to (name, fixed_length or None for variable)
-# Fixed length fields don't need a GS separator after them
-# Variable length fields (None) are terminated by GS, RS, or US
-#
-# This registry covers the most common DIs for justificatifs de domicile (types 00, 01, 02)
-# See spec section 8.1 "Données obligatoires et facultatives des Justificatifs de domicile"
-
-DI_REGISTRY: dict[str, tuple[str, int | None]] = {
-    # === Beneficiary identity (person receiving the service) ===
-    "10": ("Qualité + Nom + Prénom du bénéficiaire", None),  # Variable
-    "11": ("Qualité du bénéficiaire", None),
-    "12": ("Prénom du bénéficiaire", None),
-    "13": ("Nom du bénéficiaire", None),
-
-    # === Invoice recipient (may differ from beneficiary) ===
-    "14": ("Qualité + Nom + Prénom du destinataire facture", None),
-    "15": ("Qualité du destinataire facture", None),
-    "16": ("Prénom du destinataire facture", None),
-    "17": ("Nom du destinataire facture", None),
-
-    # === Invoice details ===
-    "18": ("Numéro de facture", None),
-    "19": ("Numéro de client", None),
-    "1A": ("Numéro du contrat", None),
-    "1B": ("Identifiant souscripteur", None),
-    "1C": ("Date d'effet du contrat", None),
-    "1D": ("Montant de la facture", None),
-    "1E": ("Téléphone du bénéficiaire", None),
-    "1F": ("Téléphone du destinataire", None),
-
-    # === Co-beneficiary flags ===
-    "1G": ("Co-bénéficiaire présent", 1),  # Fixed: 1 char (O/N or 0/1)
-    "1H": ("Co-destinataire présent", 1),
-
-    # === Co-beneficiary details ===
-    "1I": ("Ligne 1 adresse co-bénéficiaire", None),
-    "1J": ("Qualité co-bénéficiaire", None),
-    "1K": ("Prénom co-bénéficiaire", None),
-    "1L": ("Nom co-bénéficiaire", None),
-
-    # === Co-recipient details ===
-    "1M": ("Ligne 1 adresse co-destinataire", None),
-    "1N": ("Qualité co-destinataire", None),
-    "1O": ("Prénom co-destinataire", None),
-    "1P": ("Nom co-destinataire", None),
-
-    # === Service address (where the service is provided) ===
-    "20": ("Ligne 2 adresse service", None),
-    "21": ("Ligne 3 adresse service", None),
-    "22": ("N° + type + nom de voie", None),  # Street address
-    "23": ("Ligne 5 adresse (lieu-dit/BP)", None),
-    "24": ("Code postal", 5),  # Fixed: 5 chars
-    "25": ("Localité (ville)", None),
-    "26": ("Pays", 2),  # Fixed: ISO 3166 Alpha-2
-
-    # === Invoice recipient address ===
-    "27": ("Ligne 2 adresse destinataire", None),
-    "28": ("Ligne 3 adresse destinataire", None),
-    "29": ("N° + voie destinataire", None),
-    "2A": ("Ligne 5 adresse destinataire", None),
-    "2B": ("Code postal destinataire", 5),
-    "2C": ("Localité destinataire", None),
-    "2D": ("Pays destinataire", 2),
-
-    # === Banking (RIB - type 03) ===
-    "30": ("Qualité Nom Prénom titulaire", None),
-    "31": ("Code IBAN", None),  # Variable (up to 34 chars)
-    "32": ("Code BIC", None),   # Variable (8 or 11 chars)
-
-    # === Tax documents (types 04, 18, 24) ===
-    # Note: Most tax fields are variable-length, terminated by GS
-    "41": ("Revenu fiscal de référence", None),
-    "43": ("Nombre de parts", None),
-    "44": ("Référence avis + déclarant", None),  # Combined field
-    "45": ("Année des revenus", 4),  # Fixed: YYYY
-    "46": ("Déclarant 1", None),
-    "47": ("Numéro fiscal déclarant 1", 13),  # Fixed: 13 chars
-    "48": ("Déclarant 2", None),
-    "49": ("Numéro fiscal déclarant 2", 13),
-    "4B": ("Date de la déclaration", 8),  # Fixed: DDMMYYYY
-    "4V": ("Impôt sur le revenu net", None),
-    "4W": ("Reste à payer", None),
-    "4X": ("Retenue à la source", None),
-
-    # === Pay slip (type 06) ===
-    "50": ("SIRET employeur", 14),  # Fixed: 14 chars
-    "53": ("Début de période", None),
-    "54": ("Fin de période", None),
-    "55": ("Date début contrat", None),
-    "58": ("Salaire net imposable", None),
-    "59": ("Cumul salaire net imposable", None),
-
-    # === Supplementary data (section 7.0 of spec) ===
-    "01": ("Identifiant unique document", None),
-    "02": ("Catégorie document", None),
-    "03": ("Sous-catégorie document", None),
-    "08": ("Date expiration document", None),
-    "09": ("Nombre de pages", 4),  # Fixed: 4 chars (e.g., "0005")
-
-    # === Identity documents (types 07, 13, AA, AB, AD) ===
-    "60": ("Liste des prénoms", None),
-    "61": ("Prénom", None),
-    "62": ("Nom patronymique", None),
-    "63": ("Nom d'usage", None),
-    "65": ("Type pièce d'identité", None),
-    "66": ("Numéro pièce d'identité", None),
-    "67": ("Nationalité", 2),  # ISO 3166 Alpha-2
-    "68": ("Genre", 1),
-    "69": ("Date de naissance", 8),  # DDMMYYYY
-    "6A": ("Lieu de naissance", None),
-    "6C": ("Pays de naissance", 2),
-    "6G": ("Nom", None),
-    "6H": ("Civilité", None),
-    "6N": ("Date début validité", None),
-    "6O": ("Date fin validité", None),
-
-    # === Driver's license (types AA, AB, AD) ===
-    "AC": ("N° Dossier", None),
-    "AD": ("Date infraction", None),
-    "AE": ("Heure infraction", None),
-    "AG": ("Solde de points", None),
-    "E0": ("Type d'arrêtés Permis", None),
-    "E1": ("Date édition document", None),
-    "E2": ("Date fin de sanction", None),
-    "E3": ("Date de notification", None),
-    "E4": ("Type de relevé permis", None),
-    "E5": ("État du permis", None),
-    "E6": ("Catégories permis", None),
-    "E7": ("SIREN demandeur", None),
-    "E8": ("Date données SNCP", None),
-    "E9": ("N° Dossier", None),
-    "EA": ("Nature épreuve", None),
-    "EB": ("Matricule inspecteur", None),
-    "EC": ("Date examen", None),
-    "ED": ("Catégorie permis", None),
-}
+# What the ANTS specification says of each document type and each field: names in
+# French (the official ones) and English, longest length, format and theme of a field.
+_SPECIFICATION = json.loads(
+    (Path(__file__).resolve().parent.parent / "data" / "twod_doc_fields.json").read_text(encoding="utf-8"))
+DOCUMENT_TYPES: dict[str, dict[str, str]] = _SPECIFICATION["types"]
+FIELDS: dict[str, dict] = _SPECIFICATION["fields"]
 
 
 # =============================================================================
@@ -490,121 +336,69 @@ def parse_header(raw_data: str) -> TwoDocHeader | None:
     )
 
 
-def get_document_type_name(doc_type: str) -> str:
+def document_type_name(header: TwoDocHeader, lang: str = "fr") -> str:
     """
-    Get the human-readable name for a document type code.
+    The name of the type of document a 2D-Doc belongs to.
 
-    Args:
-        doc_type: 2-character document type code (e.g., "01")
+    Types are numbered per perimeter. Only perimeter "01" is described in our
+    table; versions 01 and 02 of the format have no other.
 
-    Returns:
-        Human-readable description, or "Unknown" if not found
+    Example:
+        >>> document_type_name(parse_header("DC04FR0000011E471E470601FR"), "en")
+        'Payslip'
+        >>> document_type_name(parse_header("DC04FR0000011E471E47ZZ01FR"))
+        'Document de type ZZ'
     """
-    return DOCUMENT_TYPES.get(doc_type, f"Type inconnu ({doc_type})")
+    code = header.document_type
+    known = DOCUMENT_TYPES.get(code) if header.perimeter in (None, "01") else None
+    return known[lang] if known else {"fr": "Document de type {}", "en": "Document of type {}"}[lang].format(code)
 
 
 # =============================================================================
 # MESSAGE PARSING
 # =============================================================================
 
-def get_di_info(di: str) -> tuple[str, int | None]:
-    """
-    Look up a Data Identifier in the registry.
-
-    Args:
-        di: 2-character DI code (e.g., "24")
-
-    Returns:
-        Tuple of (field_name, fixed_length).
-        fixed_length is None for variable-length fields.
-        Returns ("Champ inconnu", None) for unknown DIs.
-    """
-    return DI_REGISTRY.get(di, (f"Champ inconnu ({di})", None))
-
-
 def parse_message(message_data: str) -> list[TwoDocField]:
     """
     Parse the message zone into a list of DI+DATA fields.
 
-    The message zone is a sequence of fields, each consisting of:
-    - DI: 2-character Data Identifier
-    - DATA: The field value (variable or fixed length)
-    - Separator: GS (for variable fields) or nothing (for fixed fields)
-
-    The message ends with US (Unit Separator, ASCII 31), which marks
-    the start of the signature.
-
-    Control characters:
-    - GS (ASCII 29): Separates variable-length fields
-    - RS (ASCII 30): Indicates the field was truncated
-    - US (ASCII 31): End of message, start of signature
+    Each field is a 2-character identifier (DI) followed by its value. The value
+    ends at the first of:
+    - GS (ASCII 29): end of a value shorter than its maximum;
+    - RS (ASCII 30): the same, and the issuer had to cut the value short;
+    - the maximum length of the field: nothing separates it from the next one.
 
     Args:
-        message_data: The message zone string (everything after the header,
-                      up to but not including US)
+        message_data: The message zone string (everything after the header).
+            Stops at US (ASCII 31), where the signature starts.
 
     Returns:
         List of TwoDocField objects
 
     Example:
-        >>> fields = parse_message("10JEAN DUPONT␝2475001")
-        >>> fields[0].di
-        '10'
-        >>> fields[0].value
-        'JEAN DUPONT'
-        >>> fields[1].di
-        '24'
-        >>> fields[1].value
-        '75001'
+        >>> [(f.di, f.value) for f in parse_message("10JEAN DUPONT\x1d247500125PARIS")]
+        [('10', 'JEAN DUPONT'), ('24', '75001'), ('25', 'PARIS')]
     """
+    message = message_data.split(US, 1)[0]
     fields = []
     pos = 0
-    data_len = len(message_data)
-
-    while pos < data_len:
-        # Check for end-of-message marker
-        if message_data[pos] == US:
-            break
-
-        # Need at least 2 characters for DI
-        if pos + 2 > data_len:
-            break
-
-        # Extract DI (always 2 characters)
-        di = message_data[pos:pos + 2]
-        pos += 2
-
-        # Look up field info
-        field_name, fixed_length = get_di_info(di)
-
-        # Extract value based on field type
-        if fixed_length is not None:
-            # Fixed-length field: read exactly N characters
-            if pos + fixed_length > data_len:
-                # Not enough data, take what we have
-                value = message_data[pos:]
-                pos = data_len
-            else:
-                value = message_data[pos:pos + fixed_length]
-                pos += fixed_length
-        else:
-            # Variable-length field: read until GS, RS, US, or end
-            value_start = pos
-            while pos < data_len and message_data[pos] not in (GS, RS, US):
-                pos += 1
-            value = message_data[value_start:pos]
-
-            # Skip the separator if present (GS or RS)
-            if pos < data_len and message_data[pos] in (GS, RS):
-                pos += 1
-
-        # Create field object
+    while pos + 2 <= len(message):
+        if message[pos] in (GS, RS):
+            pos += 1
+            continue
+        di = message[pos:pos + 2]
+        known = FIELDS.get(di, {})
+        start = end = pos + 2
+        limit = min(len(message), start + known.get("max", len(message)))
+        while end < limit and message[end] not in (GS, RS):
+            end += 1
         fields.append(TwoDocField(
             di=di,
-            value=value,
-            name=field_name,
+            value=message[start:end],
+            name=known.get("fr", f"Champ {di}"),
+            truncated=message[end:end + 1] == RS,
         ))
-
+        pos = end
     return fields
 
 
@@ -1267,258 +1061,6 @@ def scan_image_for_2d_doc(image_path: str) -> list[TwoDocData]:
         logger.error(f"Error scanning image for 2D-DOC: {e}")
 
     return results
-
-
-# =============================================================================
-# 2D-DOC VERIFIED DATA — Source of Truth
-# =============================================================================
-
-@dataclass
-class TwoDocVerifiedData:
-    """
-    Verified data extracted from 2D-DOC — this is the SOURCE OF TRUTH.
-
-    The 2D-DOC is cryptographically signed. These values CANNOT be faked
-    (unless the attacker has the government's private key).
-
-    The user should compare these values against what's displayed on the PDF.
-    Any mismatch = potential fraud.
-    """
-    # Document info
-    document_type: str
-    document_type_name: str
-
-    # Identity fields (if present)
-    name: str | None = None
-    fiscal_number: str | None = None
-    fiscal_number_2: str | None = None
-
-    # Address fields (if present)
-    postal_code: str | None = None
-    city: str | None = None
-    address: str | None = None
-
-    # Tax fields (if present)
-    tax_amount: float | None = None           # Impôt (4V) - signed
-    withheld_amount: float | None = None      # Retenue à la source (4X) - signed
-    reference_income: float | None = None     # Revenu fiscal de référence (41) - signed
-    household_parts: float | None = None      # Nombre de parts (43) - signed
-
-    # Calculated fields (derived from signed data)
-    calculated_balance: float | None = None   # tax - withheld
-    estimated_income_min: float | None = None # Min income compatible with tax
-    estimated_income_max: float | None = None # Max income compatible with tax
-
-    # Invoice fields (if present)
-    invoice_number: str | None = None
-    invoice_amount: float | None = None
-
-    # Identity fields (driving license, ID card, etc.)
-    last_name: str | None = None          # DI 6G or 62 — Nom de famille
-    first_names: str | None = None        # DI 60 — Prénoms
-    civility: str | None = None           # DI 6H — Civilité (MONSIEUR/MADAME)
-    sex: str | None = None                # DI 68 — Sexe (M/F)
-    nationality: str | None = None        # DI 67 — Nationalité
-    birth_date: str | None = None         # DI 69 — Date de naissance (DDMMYYYY)
-    birth_place: str | None = None        # DI 6A — Lieu de naissance
-    document_number: str | None = None    # DI 65 — N° de document (CNI, passeport)
-    permit_number: str | None = None      # DI AC — Numéro de permis
-    permit_categories: str | None = None  # DI E4 — Catégories et détails
-
-    # Raw 2D-DOC for reference
-    raw_fields: list = None
-
-
-def extract_verified_data(twod_doc: TwoDocData) -> TwoDocVerifiedData:
-    """
-    Extract verified data from a parsed 2D-DOC.
-
-    This returns the TRUSTED data that the user should compare against
-    the visible PDF content. Any difference indicates potential fraud.
-
-    Args:
-        twod_doc: Parsed 2D-DOC data
-
-    Returns:
-        TwoDocVerifiedData with all extractable signed information
-    """
-    import re
-
-    # Get document type
-    doc_type = twod_doc.header.document_type
-    doc_type_name = get_document_type_name(doc_type)
-
-    # Extract name - try multiple sources
-    name = twod_doc.beneficiary_name  # Fields 10, 12, 13
-
-    # For tax documents, name might be in field 44 (référence + nom)
-    if not name:
-        field_44 = twod_doc.get_field("44")
-        if field_44:
-            # Format: "24B000000000045202346DUPONT JEAN"
-            # Name is the alphabetic part at the end
-            match = re.search(r'[A-Z][A-Z\s]+$', field_44)
-            if match:
-                name = match.group().strip()
-
-    # Identity document fields (driving license, ID card, passport)
-    last_name = twod_doc.get_field("6G") or twod_doc.get_field("62")  # Nom de famille
-    first_names_raw = twod_doc.get_field("60")     # Prénoms (may use / as separator)
-    civility = twod_doc.get_field("6H")            # MONSIEUR/MADAME
-    sex = twod_doc.get_field("68")                 # M/F
-    nationality = twod_doc.get_field("67")         # FR, etc.
-    birth_date_raw = twod_doc.get_field("69")      # DDMMYYYY
-    birth_place = twod_doc.get_field("6A")         # Lieu de naissance
-    document_number = twod_doc.get_field("65")     # N° de document (CNI, passeport)
-    permit_number = twod_doc.get_field("AC")       # Numéro de permis
-    permit_categories = twod_doc.get_field("E4")   # Catégories et détails
-
-    # Normalize first names: replace "/" separator with spaces
-    first_names = first_names_raw.replace("/", " ") if first_names_raw else None
-
-    # Format birth date from DDMMYYYY to DD/MM/YYYY
-    birth_date = None
-    if birth_date_raw and len(birth_date_raw) == 8:
-        birth_date = f"{birth_date_raw[:2]}/{birth_date_raw[2:4]}/{birth_date_raw[4:]}"
-
-    # Build name from identity fields if not already set
-    if not name and (last_name or first_names):
-        parts_name = []
-        if last_name:
-            parts_name.append(last_name)
-        if first_names:
-            parts_name.append(first_names)
-        name = " ".join(parts_name)
-
-    # Extract tax amounts
-    tax_str = twod_doc.get_field("4V")
-    withheld_str = twod_doc.get_field("4X")
-    rfr_str = twod_doc.get_field("41")
-    parts_str = twod_doc.get_field("43")
-
-    tax_amount = float(tax_str) if tax_str and tax_str.isdigit() else None
-    withheld_amount = float(withheld_str) if withheld_str and withheld_str.isdigit() else None
-    reference_income = float(rfr_str) if rfr_str and rfr_str.isdigit() else None
-    parts = float(parts_str) if parts_str else 1.0
-
-    # Calculate balance
-    calculated_balance = None
-    if tax_amount is not None and withheld_amount is not None:
-        calculated_balance = tax_amount - withheld_amount
-
-    # Estimate income range from tax
-    estimated_min, estimated_max = None, None
-    if tax_amount is not None and parts > 0:
-        estimated_min, estimated_max = estimate_income_from_tax(tax_amount, parts)
-
-    # Extract invoice amount
-    invoice_amount_str = twod_doc.invoice_amount
-    invoice_amount = None
-    if invoice_amount_str:
-        try:
-            invoice_amount = float(invoice_amount_str.replace(',', '.').replace(' ', ''))
-        except ValueError:
-            pass
-
-    return TwoDocVerifiedData(
-        document_type=doc_type,
-        document_type_name=doc_type_name,
-        name=name,  # Use extracted name, not the property
-        fiscal_number=twod_doc.get_field("47"),
-        fiscal_number_2=twod_doc.get_field("49"),
-        postal_code=twod_doc.postal_code,
-        city=twod_doc.city,
-        address=twod_doc.street_address,
-        tax_amount=tax_amount,
-        withheld_amount=withheld_amount,
-        reference_income=reference_income,
-        household_parts=parts,
-        calculated_balance=calculated_balance,
-        estimated_income_min=estimated_min,
-        estimated_income_max=estimated_max,
-        invoice_number=twod_doc.invoice_number,
-        invoice_amount=invoice_amount,
-        last_name=last_name,
-        first_names=first_names,
-        civility=civility,
-        sex=sex,
-        nationality=nationality,
-        birth_date=birth_date,
-        birth_place=birth_place,
-        document_number=document_number,
-        permit_number=permit_number,
-        permit_categories=permit_categories,
-        raw_fields=twod_doc.fields,
-    )
-
-
-def format_verified_data(data: TwoDocVerifiedData) -> str:
-    """
-    Format verified 2D-DOC data for display.
-
-    Returns a human-readable summary that the user can compare against the PDF.
-    """
-    lines = []
-    lines.append("=" * 50)
-    lines.append("2D-DOC VERIFIED DATA (Source of Truth)")
-    lines.append("=" * 50)
-    lines.append(f"Document type: {data.document_type} ({data.document_type_name})")
-    lines.append("")
-
-    if data.name:
-        lines.append(f"👤 Nom: {data.name}")
-    if data.fiscal_number:
-        lines.append(f"🔢 N° fiscal: {data.fiscal_number}")
-    if data.fiscal_number_2:
-        lines.append(f"🔢 N° fiscal déclarant 2: {data.fiscal_number_2}")
-
-    if data.address or data.postal_code or data.city:
-        lines.append("")
-        lines.append("📍 Adresse:")
-        if data.address:
-            lines.append(f"   {data.address}")
-        if data.postal_code or data.city:
-            lines.append(f"   {data.postal_code or ''} {data.city or ''}")
-
-    # Tax document fields
-    if data.tax_amount is not None or data.reference_income is not None:
-        lines.append("")
-        lines.append("💰 Données fiscales (SIGNÉES - ne peuvent pas être falsifiées):")
-        if data.household_parts:
-            lines.append(f"   Nombre de parts: {data.household_parts}")
-        if data.reference_income is not None:
-            lines.append(f"   Revenu fiscal de référence: {data.reference_income:,.0f} €")
-        if data.tax_amount is not None:
-            lines.append(f"   Impôt sur le revenu: {data.tax_amount:,.0f} €")
-        if data.withheld_amount is not None:
-            lines.append(f"   Retenue à la source: {data.withheld_amount:,.0f} €")
-        if data.calculated_balance is not None:
-            lines.append(f"   → Solde calculé: {data.calculated_balance:,.0f} €")
-
-        if data.estimated_income_min is not None:
-            lines.append("")
-            lines.append("📊 Vérification de cohérence:")
-            lines.append(f"   L'impôt de {data.tax_amount:,.0f}€ correspond à un revenu")
-            lines.append(f"   d'environ {data.estimated_income_min:,.0f}€ - {data.estimated_income_max:,.0f}€")
-            lines.append("")
-            lines.append("   ⚠️  Si le PDF affiche un revenu HORS de cette fourchette,")
-            lines.append("       c'est une FRAUDE (le revenu visible a été modifié).")
-
-    # Invoice fields
-    if data.invoice_number or data.invoice_amount is not None:
-        lines.append("")
-        lines.append("🧾 Facture:")
-        if data.invoice_number:
-            lines.append(f"   Numéro: {data.invoice_number}")
-        if data.invoice_amount is not None:
-            lines.append(f"   Montant: {data.invoice_amount:,.2f} €")
-
-    lines.append("")
-    lines.append("=" * 50)
-    lines.append("Comparez ces valeurs avec le PDF. Toute différence = fraude potentielle.")
-    lines.append("=" * 50)
-
-    return "\n".join(lines)
 
 
 # =============================================================================
@@ -2645,7 +2187,7 @@ if __name__ == "__main__":
     if result:
         print("HEADER:")
         print(f"  Version: {result.header.version}")
-        print(f"  Document type: {result.header.document_type} ({get_document_type_name(result.header.document_type)})")
+        print(f"  Document type: {result.header.document_type} ({document_type_name(result.header)})")
         print(f"  Emission date: {result.header.emission_date}")
         print(f"  Perimeter: {result.header.perimeter}")
         print()

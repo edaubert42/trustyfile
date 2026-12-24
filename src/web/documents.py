@@ -27,6 +27,7 @@ from src.analyzer import TrustyFileAnalyzer
 from src.batch import FAILED, TOO_COMPLEX, BatchItem, analyse_document
 from src.before_after import RecoveredVersion, find_recovered_version
 from src.models import AnalysisResult
+from src.modules.twod_doc_crypto import SignatureCheck
 from src.pipeline import temporary_pdf
 from src.preview import collect_evidence_boxes, collect_numbered_boxes, render_pdf_page
 from src.summary import AnalysisSummary, generate_rich_summary
@@ -50,7 +51,7 @@ class StoredDocument:
         data: The PDF bytes, kept only to draw the preview pages on demand.
         result: The analysis.
         twod_docs, twod_signatures: Decoded 2D-Doc codes and the signature
-            status of each, same order.
+            check of each, same order.
         analysed_at: Display timestamp of the analysis.
         view: Per-document display data (see `src/web/viewmodel.py`).
         summaries: Verdict and narrative, one per language asked for so far.
@@ -69,7 +70,7 @@ class StoredDocument:
     data: bytes
     result: AnalysisResult
     twod_docs: list
-    twod_signatures: list[str]
+    twod_signatures: list[SignatureCheck]
     analysed_at: str
     view: DocumentView
     summaries: dict[str, AnalysisSummary] = field(default_factory=dict)
