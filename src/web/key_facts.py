@@ -5,7 +5,9 @@ A document has many facts and a reader wants the few that explain the
 verdict: a value that was changed and what it was before, the total that does
 not add up, the code that proves the content. The rest of the row is filled
 with what describes the file (its dates, its software). A fact the analysis
-does not have is left out, never guessed.
+does not have is left out, never guessed. What a proof of authenticity
+outweighs (scoring.outweighed_codes) is not shown either: the verdict does
+not count it.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from src.i18n import translator
 from src.models import AnalysisResult, Flag
 from src.modules.iban import visible_ibans
 from src.modules.span_conflict import amount_token
+from src.scoring import ISSUER_SIGNED_CODES, outweighed_codes
 from src.web.viewmodel import DocumentView, doubtful_properties, software_rows
 
 MAX_FACTS = 4
@@ -94,9 +97,17 @@ def key_facts(result: AnalysisResult, view: DocumentView, lang: str) -> list[Fac
     """
     t = translator(lang)
     day_format = "%d/%m/%Y" if lang == "fr" else "%Y-%m-%d"
-    flags = {flag.code: flag for flag in view.all_flags}
+    outweighed = outweighed_codes(view.all_flags)
+    flags = {flag.code: flag for flag in view.all_flags if flag.code not in outweighed}
+    signed = bool(ISSUER_SIGNED_CODES & flags.keys())
     created, modified = view.metadata.creation_date, view.metadata.mod_date
-    doubts = {key: t(reason).format(**args) for key, (reason, args) in doubtful_properties(view).items()}
+    doubts = {key: t(reason).format(**args) for key, (reason, args) in doubtful_properties(view, outweighed).items()}
+    # These two doubts come from the metadata, not from a finding: they are
+    # dropped with what outweighs them. Signing itself saves the file again.
+    if signed or "META_DOCUMENT_MODIFIED" in outweighed:
+        doubts.pop("label_modification_date", None)
+    if signed:
+        doubts.pop("label_stated_date", None)
     file_age = seconds_between(modified, created)  # from the creation to the last save
     ranked: list[tuple[int, Fact]] = []
 
@@ -124,7 +135,7 @@ def key_facts(result: AnalysisResult, view: DocumentView, lang: str) -> list[Fac
         add(7, "label_creation_date", created.strftime(day_format), t("fact_time").format(time=created.strftime("%H:%M")))
 
     revisions = view.history["version_count"] - 1
-    if revisions > 0:
+    if revisions > 0 and not signed:  # a signature is saved as a revision
         add(2, "fact_revisions", str(revisions), t("fact_after_creation"))
     if "label_modification_date" in doubts:
         add(3, "label_modification_date", modified.strftime(day_format), doubts["label_modification_date"])
