@@ -193,6 +193,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "CONTENT_INVALID_SIRET": "identity",
     "CONTENT_INVALID_IBAN": "identity",
     "CONTENT_FOREIGN_IBAN_FR_ISSUER": "identity",
+    "ARITH_XML_HIDDEN_IBAN": "identity",
     "CONTENT_INVALID_NIR": "identity",
     "CONTENT_INVALID_SIREN": "identity",
     "CONTENT_INVALID_VAT": "identity",
@@ -992,6 +993,11 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "CONTENT_FOREIGN_IBAN_FR_ISSUER": lambda f: (
         f"A French company asks to be paid only on a foreign account (IBAN "
         f"{(f.details or {}).get('iban', '')}). Check it with the company, by a number you already have."
+    ),
+    "ARITH_XML_HIDDEN_IBAN": lambda f: (
+        f"The e-invoice data embedded in the file has a French company paid on a foreign account "
+        f"that the page does not show (IBAN {(f.details or {}).get('iban', '')}). Check it with the "
+        f"company, by a number you already have."
     ),
     "CONTENT_INVALID_IBAN": lambda f: (
         f"The IBAN {f.details['iban']} printed on the document fails its mod-97 "
@@ -1842,6 +1848,11 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "CONTENT_FOREIGN_IBAN_FR_ISSUER": lambda f: (
         f"Une entreprise française demande à être payée uniquement sur un compte étranger (IBAN "
         f"{(f.details or {}).get('iban', '')}). Vérifiez auprès d'elle, par un numéro que vous avez déjà."
+    ),
+    "ARITH_XML_HIDDEN_IBAN": lambda f: (
+        f"Les données de facture électronique intégrées au fichier font payer une entreprise française "
+        f"sur un compte étranger que la page n'affiche pas (IBAN {(f.details or {}).get('iban', '')}). "
+        f"Vérifiez auprès d'elle, par un numéro que vous avez déjà."
     ),
     "CONTENT_INVALID_IBAN": lambda f: (
         f"L'IBAN {f.details['iban']} imprimé sur le document échoue à sa clé de "

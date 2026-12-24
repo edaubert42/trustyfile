@@ -2292,16 +2292,28 @@ def _is_the_buyers(siret: str, text: str) -> bool:
     return all(is_the_buyers(text, place.start()) for place in places)
 
 
+def french_issuer(text: str) -> str | None:
+    """SIREN of the French company that issued the document, None when it is not sure.
+
+    A French BUYER's numbers on a foreign supplier's invoice must not count:
+    hence a valid SIRET and a valid VAT number of the same company, not printed
+    in the buyer's address block, and no sign of a foreign issuer.
+    """
+    # "TVA incluse, IBAN : LT68 3250..." is no Lithuanian VAT number.
+    if _FOREIGN_ISSUER.search(without_ibans(text)):
+        return None
+    sirens = {siret[:9] for siret, valid, _ in extract_siret(text)
+              if valid and not _is_the_buyers(siret, text)}
+    sirens &= {vat[4:] for vat, valid, _ in extract_french_vat(text) if valid}
+    return min(sirens, default=None)
+
+
 def check_foreign_iban(text: str) -> list[Flag]:
     """CONTENT_FOREIGN_IBAN_FR_ISSUER: a French company paid only abroad.
 
     The usual payment fraud replaces the account of a real supplier by one
     opened online, often in another country. Honest companies also bank abroad,
-    so the flag stays mild.
-
-    A French BUYER's numbers on a foreign supplier's invoice must not count:
-    hence a valid SIRET and a valid VAT number of the same company, not printed
-    in the buyer's address block, and no sign of a foreign issuer.
+    so the flag stays mild. See french_issuer for who counts as French.
 
     Args:
         text: Full document text
@@ -2317,20 +2329,15 @@ def check_foreign_iban(text: str) -> list[Flag]:
     abroad = sorted(iban for iban in ibans if iban[:2] not in ("FR", "MC"))
     if not abroad or len(abroad) < len(ibans):
         return []
-    # "TVA incluse, IBAN : LT68 3250..." is no Lithuanian VAT number.
-    if _FOREIGN_ISSUER.search(without_ibans(text)):
-        return []
-    sirens = {siret[:9] for siret, valid, _ in extract_siret(text)
-              if valid and not _is_the_buyers(siret, text)}
-    sirens &= {vat[4:] for vat, valid, _ in extract_french_vat(text) if valid}
-    if not sirens:
+    siren = french_issuer(text)
+    if siren is None:
         return []
     return [Flag(
         severity="medium",
         code="CONTENT_FOREIGN_IBAN_FR_ISSUER",
-        message=f"A French company (SIREN {min(sirens)}) asks to be paid only on a foreign "
+        message=f"A French company (SIREN {siren}) asks to be paid only on a foreign "
                 f"account: {', '.join(abroad)}",
-        details={"iban": abroad[0], "country": abroad[0][:2], "siren": min(sirens)},
+        details={"iban": abroad[0], "country": abroad[0][:2], "siren": siren},
     )]
 
 

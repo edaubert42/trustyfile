@@ -33,6 +33,7 @@ from defusedxml.ElementTree import fromstring as _xml_fromstring
 from src.models import Flag, ModuleResult
 # DRY: the e-invoice-attachment recogniser proven in the structure module, and
 # the local mod-97 IBAN validator proven in the content module.
+from src.modules.content import french_issuer
 from src.modules.invoice_sums import check_invoice_sums
 from src.modules.pdf_objects import attachment_info
 from src.modules.structure import is_einvoice_attachment
@@ -419,19 +420,53 @@ def _hidden_ibans(text: str, xml_ibans: set[str]) -> list[str]:
     return sorted(iban for iban in xml_ibans if iban[4:] not in page)
 
 
+def _is_french_seller(root) -> bool:
+    """True when the XML gives the seller a French address and a French VAT number.
+
+    Both, because a foreign company that sells in France has a French VAT number too.
+    """
+    seller = next((el for el in root.iter()
+                   if _local(el.tag) in ("SellerTradeParty", "AccountingSupplierParty")), None)
+    if seller is None:
+        return False
+    texts = [(_local(el.tag), "".join((el.text or "").split()).upper()) for el in seller.iter()]
+    return (any(tag in ("CountryID", "IdentificationCode") and text == "FR" for tag, text in texts)
+            and any(re.fullmatch(r"FR[0-9A-Z]{2}\d{9}", text) for _, text in texts))
+
+
+def _check_hidden_foreign_iban(text: str, hidden: list[str], root) -> Flag | None:
+    """The page prints no account, and the XML sends a French seller's money abroad.
+
+    Same rule as content.check_foreign_iban for an account on the page, and as
+    mild: honest companies bank abroad too. The XML names the seller, but few
+    pages print both numbers that french_issuer wants.
+    """
+    abroad = [iban for iban in hidden if iban[:2] not in ("FR", "MC")]
+    if not abroad or not (_is_french_seller(root) or french_issuer(text)):
+        return None
+    return Flag(
+        severity="medium", code="ARITH_XML_HIDDEN_IBAN",     # asks for a check: scoring.CONTRADICTION_CODES
+        message=("The embedded e-invoice data has a French company paid on a foreign account "
+                 f"that the page does not show: {', '.join(abroad)}"),
+        details={"iban": abroad[0], "country": abroad[0][:2]})
+
+
 def check_iban(text: str, xml_bytes: bytes | None) -> Flag | None:
     """Check I — a page that prints an account must print every payee IBAN of the XML.
 
-    Runs only when the XML carries an IBAN and the page prints an account: any
-    IBAN, or one of the XML's written another way (RIB, dots, two lines).
+    An account counts as printed as an IBAN, or written another way (RIB, dots,
+    two lines) when it is one of the XML's.
     `details["hidden_ibans"]` is set when only some accounts of the XML are
-    missing: the page is then not the one that was redirected.
+    missing: the page is then not the one that was redirected. A page that
+    prints no account has nothing to compare: see _check_hidden_foreign_iban.
     """
     xml_ibans = _xml_ibans(xml_bytes)
     visible = visible_ibans(text)
     hidden = _hidden_ibans(text, xml_ibans)
-    if not hidden or (not visible and len(hidden) == len(xml_ibans)):
-        return None                  # all printed, or no account read on the page
+    if not hidden or not text.strip():          # no text: a scan, its account cannot be read
+        return None
+    if not visible and len(hidden) == len(xml_ibans):
+        return _check_hidden_foreign_iban(text, hidden, _xml_root(xml_bytes))
     details = {"visible_ibans": sorted(visible), "xml_ibans": sorted(xml_ibans)}
     message = ("The bank account (IBAN) shown on the page does not match the "
                "payment account in the document's embedded e-invoice data: "
