@@ -20,6 +20,7 @@ html:has(.tf-cam[open]) { overflow: hidden; }
     background: var(--bg);
     color: var(--text);
 }
+/* No transition on these colours: Safari then keeps the frame blue. */
 .tf-cam[data-state="ok"] { --frame: var(--ok); }
 .tf-cam[data-state="alert"] { --frame: var(--red); }
 .tf-cam[data-state="neutral"] { --frame: var(--soft-text); }
@@ -29,19 +30,17 @@ html:has(.tf-cam[open]) { overflow: hidden; }
 .tf-cam video, .tf-cam-still, .tf-cam-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tf-cam video, .tf-cam-still { object-fit: cover; }
 .tf-cam-shade { fill: rgba(4, 8, 16, 0.55); }
-.tf-cam-fill { fill: var(--frame); opacity: 0; transition: fill 0.3s; }
+.tf-cam-fill { fill: var(--frame); opacity: 0; }
+/* On the whole drawing: Safari ignores a filter on a path inside it. */
+.tf-cam-glow { filter: drop-shadow(0 0 9px var(--frame)); }
 .tf-cam-brackets {
     fill: none;
     stroke: var(--frame);
     stroke-width: 5;
     stroke-linecap: round;
     stroke-linejoin: round;
-    filter: drop-shadow(0 0 10px var(--frame));
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: stroke 0.3s;
 }
-.tf-cam[data-state="looking"] .tf-cam-brackets { animation: tf-cam-breathe 2.4s ease-in-out infinite; }
+.tf-cam[data-state="looking"] .tf-cam-glow { animation: tf-cam-breathe 2.4s ease-in-out infinite; }
 @keyframes tf-cam-breathe { 50% { transform: scale(1.035); opacity: 0.75; } }
 .tf-cam:is([data-state="found"], [data-state="ok"], [data-state="alert"], [data-state="neutral"]) .tf-cam-fill {
     opacity: 0.16;
@@ -106,7 +105,7 @@ html:has(.tf-cam[open]) { overflow: hidden; }
     backdrop-filter: blur(12px);
     font-weight: 600;
     line-height: 1.4;
-    transition: border-color 0.3s;
+    outline: none;
 }
 .tf-cam[data-state="failed"] .tf-cam-status { border-radius: 18px; max-width: 24em; }
 /* The same signs as the results page's banner; colour is never the only hint. */
