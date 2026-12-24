@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import html
 import logging
+import re
 
 import pytest
 import requests
@@ -47,9 +49,34 @@ def test_the_link_goes_to_the_one_address(brevo, lang, caplog):
     assert call["json"]["sender"]["email"].endswith("@mail.trustyfile.com"), "the domain Brevo signs for"
     assert call["json"]["replyTo"] == {"email": "contact@trustyfile.com"}
     assert call["json"]["subject"] == mail.COPY[lang]["subject"]
-    assert f'href="{URL}"' in call["json"]["htmlContent"]
     assert call["timeout"], "a silent Brevo must not hold a thread for ever"
     assert caplog.text == ""
+
+
+@pytest.mark.parametrize("lang", ["fr", "en"])
+def test_the_link_is_on_the_button_and_written_out(brevo, lang):
+    """The button carries the link; the page and the plain text version also spell it out, to copy."""
+    assert mail.send_sign_in_link(EMAIL, URL, lang)
+    sent, copy = brevo.calls[0][1]["json"], mail.COPY[lang]
+    page, text = sent["htmlContent"], sent["textContent"]
+    assert re.findall(r'<a href="([^"]*)"[^>]*>([^<]*)</a>', page) == [(URL, copy["link"])]
+    assert f">{URL}</td>" in page
+    assert URL in text.splitlines(), "alone on its line: nothing else ends up in the address"
+    assert "<" not in text
+    for promise in ("once", "ignore"):
+        assert copy[promise] in page and copy[promise] in text
+    # No tracking pixel: the only image is the logo, at the same address for everyone.
+    assert re.findall(r'src="([^"]*)"', page) == ["https://www.trustyfile.com/favicon-192x192.png"]
+
+
+def test_the_address_is_escaped_in_the_page_only(brevo):
+    url = URL + '&next="><img src=x>'
+    assert mail.send_sign_in_link(EMAIL, url, "fr")
+    sent = brevo.calls[0][1]["json"]
+    assert "<img src=x>" not in sent["htmlContent"]
+    [href] = re.findall(r'href="([^"]*)"', sent["htmlContent"])
+    assert html.unescape(href) == url
+    assert url in sent["textContent"].splitlines()
 
 
 @pytest.mark.parametrize(("status", "body", "logged"), [
