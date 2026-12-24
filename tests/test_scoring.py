@@ -499,3 +499,15 @@ def test_the_valid_2d_doc_next_to_it_does_not_excuse_a_contradiction():
 def test_the_issuer_signature_of_the_whole_file_excuses_a_field_not_found():
     signed = Flag("medium", "STRUCT_SIGNATURE_ISSUER_VERIFIED", "nothing changed since")
     assert _band(signed, *_barcode_flags({"10": "M/EXEMPLE/HENRY"}, "M. H. Exemple")) == "GENUINE"
+
+
+@pytest.mark.parametrize("fields, page", [
+    ({"10": "M/NDIAYE/PAUL"}, "M. Paul N'Diaye"),
+    ({"10": "M/NDIAYE/PAUL"}, "M. Paul N’Diaye"),
+    ({"6G": "NDIAYE", "69": "01021990"}, "N'Diaye, né le 01/02/1990"),
+    ({"60": "NGUESSAN", "69": "01021990"}, "Prénom : N'Guessan, né le 01/02/1990"),
+    ({"30": "M/NDIAYE/PAUL"}, "M ou Mme N'Diaye Paul"),
+    ({"46": "NDIAYE PAUL", "48": "NDIAYE CLAIRE"}, "M ou Mme N'Diaye Paul"),
+])
+def test_an_apostrophe_the_2d_doc_drops_is_no_contradiction(fields, page):
+    assert "TWOD_DOC_FIELD_MISMATCH" not in [f.code for f in _barcode_flags(fields, page)]
