@@ -109,17 +109,28 @@ def test_a_font_that_numbers_its_letters_its_own_way(tmp_path, tesseract):
     assert _found(doc, tmp_path) == []
 
 
+@pytest.mark.parametrize("under, footer", [
+    (False, ""),                                    # invisible text over the picture
+    (True, ""),                                     # text drawn as usual, then covered by the picture
+    (False, "Copie transmise par courriel"),        # a visible line added to the scan
+])
 @pytest.mark.parametrize("seen, written, found", [
     ("Total TTC 7 400,00", "Total TTC 7 §00,00", []),               # the scanner did not know the 4
     (f"Total TTC IBAN {IBAN}", f"Total TTC IBAN {OTHER_IBAN}", [("seen", IBAN)]),   # both valid: no mistake of a scanner
 ])
-def test_a_scan_with_the_text_of_its_scanner(tmp_path, tesseract, seen, written, found):
+def test_a_scan_with_the_text_of_its_scanner(tmp_path, tesseract, seen, written, found, under, footer):
     paper = _doc(*INVOICE, seen)
     with fitz.open() as doc:
         page = doc.new_page(width=paper[0].rect.width, height=paper[0].rect.height)
-        page.insert_image(page.rect, stream=paper[0].get_pixmap(dpi=200).tobytes("png"))
+        picture = paper[0].get_pixmap(dpi=200).tobytes("png")
+        if not under:
+            page.insert_image(page.rect, stream=picture)
         for i, line in enumerate((*INVOICE, written)):
-            page.insert_text((50, 60 + 20 * i), line, fontsize=10, render_mode=3)
+            page.insert_text((50, 60 + 20 * i), line, fontsize=10, render_mode=0 if under else 3)
+        if under:
+            page.insert_image(page.rect, stream=picture)
+        if footer:
+            page.insert_text((50, 800), footer, fontsize=8)
         assert _found(doc, tmp_path) == found
 
 
