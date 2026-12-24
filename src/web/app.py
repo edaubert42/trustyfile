@@ -8,7 +8,7 @@ from `src/web/views/`, the templates only arrange those blocks on the page.
 
 How a document travels through it:
 
-    POST /scan             one image of the live 2D-Doc scanner (static/scan.js)
+    POST /scan             the code read by the live 2D-Doc scanner (static/scan.js)
     POST /analyse          the upload: checked, analysed, put in the store
       -> 303 /r/<token>    the results page (GET, so reload and "back" work)
          /r/<token>/page/1.png      preview, rendered on demand
@@ -31,7 +31,6 @@ import logging
 import os
 import re
 import sqlite3
-import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -109,13 +108,10 @@ MAX_BATCH_FILES = 10
 # API refuses at once (a script can retry); a person is better served by a
 # short wait than by an error page.
 SLOT_WAIT_S = 120
-# Images of the live 2D-Doc scanner read at once, all visitors together. Apart
-# from the analysis slots: a long analysis must not freeze a scan, nor a scan
-# delay an analysis. An image that waits longer is dropped, the next one follows.
-_live_slot = threading.BoundedSemaphore(1)
-LIVE_WAIT_S = 3
+# The most a DataMatrix can hold (3116 digits): the live scanner sends nothing longer.
+MAX_CODE_BYTES = 3116
 # Outcomes that do not stop the live scanner: the next image may be sharper.
-KEEP_LOOKING = {"photo_no_code", "photo_unreadable", "photo_sig_unconfirmed"}
+KEEP_LOOKING = {"photo_no_code", "photo_sig_unconfirmed"}
 
 # Icons and images served from public/static/. In
 # production Caddy serves most of these itself; the routes exist so the app
@@ -332,30 +328,21 @@ def _store_scan(result, level: str, message_key: str) -> str:
     return store.put(StoredPhoto(result, level, message_key))
 
 
-def _scan_live(data: bytes, lang: str) -> dict | None:
+def _scan_live(code: bytes, again: bool, lang: str) -> dict | None:
     """
-    Read one image of the live scanner. Runs in the threadpool.
+    Check the code the live scanner read. Runs in the threadpool.
 
     Returns:
-        What the scanner shows (where the code is, the verdict) and the address
-        of the results page; None when it has to go on with the next image.
+        The verdict the scanner shows and the address of the results page;
+        None when it has to go on with the next image.
     """
-    from src.modules.twod_doc_photo import LIVE_ATTEMPTS, photo_verdict, scan_photo
+    from src.modules.twod_doc_photo import check_code, photo_verdict
 
-    if not _live_slot.acquire(timeout=LIVE_WAIT_S):
-        return None
-    try:
-        result = limited.run(scan_photo, limited.DISPLAY_LIMIT_S, data, attempts=LIVE_ATTEMPTS)
-    except limited.Stopped as exc:
-        logger.warning("Live scan stopped: %s (%d bytes)", exc, len(data))
-        return None
-    finally:
-        _live_slot.release()
+    result = check_code(code, again)
     level, message_key = photo_verdict(result)
     if message_key in KEEP_LOOKING:
         return None
     return {
-        "corners": result.corners,
         "level": level,
         "title": translator(lang)(f"{message_key}_title"),
         "url": url_with(f"/r/{_store_scan(result, level, message_key)}", lang=lang),
@@ -363,13 +350,16 @@ def _scan_live(data: bytes, lang: str) -> dict | None:
 
 
 @app.post("/scan")
-async def scan_live(request: Request) -> Response:
-    """One image of the live 2D-Doc scanner: 200 and the verdict, or 204 to go on."""
-    files, _, form_lang, _ = await _read_uploads(request)
-    lang = form_lang if form_lang in SUPPORTED_LANGS else resolve_lang(request)
-    if not files or files[0][2] > MAX_BYTES or not looks_like_photo(files[0][1]):
-        return Response(status_code=415)
-    answer = await run_in_threadpool(_scan_live, files[0][1], lang)
+async def scan_live(request: Request, again: bool = False) -> Response:
+    """
+    The code read by the live 2D-Doc scanner: 200 and the verdict, or 204 to go on.
+
+    Body: the bytes of the code. `again`: the scanner read the same ones on two images.
+    """
+    code = await request.body()
+    if not 0 < len(code) <= MAX_CODE_BYTES:
+        return Response(status_code=413 if code else 400)
+    answer = await run_in_threadpool(_scan_live, code, again, resolve_lang(request))
     return JSONResponse(answer) if answer else Response(status_code=204)
 
 

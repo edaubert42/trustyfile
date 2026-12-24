@@ -197,7 +197,7 @@ def _photo(
 def test_degraded_photos_decode_to_the_exact_payload(degradation):
     found = decode_photo(_photo(**degradation))
     assert found is not None
-    text, attempt, _ = found
+    text, attempt = found
     assert text == PAYLOAD            # byte-exact: Reed-Solomon, not a guess
     assert attempt in DEFAULT_ATTEMPTS
 
@@ -250,7 +250,7 @@ def test_crops_are_cut_from_the_full_resolution_photo():
     # a 3000x4000 photo with a 420 px code yields a ~550 px crop, not ~275.
     from src.modules.twod_doc_photo import _attempts
     img = _photo(DENSE_PAYLOAD, size=(3000, 4000), code_px=420, at=(0.15, 0.08))
-    name, crop, _, _ = next(_attempts(img, (CROP,)))
+    name, crop, _ = next(_attempts(img, (CROP,)))
     assert name == CROP
     assert 480 <= crop.width <= 620 and 480 <= crop.height <= 620
     found = decode_photo(img)
@@ -263,7 +263,7 @@ def test_dense_code_under_strong_keystone_is_straightened():
     img = _photo(DENSE_PAYLOAD, code_px=300, perspective=True, keystone=0.14)
     assert decode_photo(img, attempts=(CROP,)) is None
     found = decode_photo(img)
-    assert found is not None and found[:2] == (DENSE_PAYLOAD, CROP_RECTIFIED)
+    assert found is not None and found == (DENSE_PAYLOAD, CROP_RECTIFIED)
 
 
 def test_corners_are_ordered_clockwise_from_top_left():
@@ -448,9 +448,12 @@ def test_decoder_crash_is_reported_as_no_code():
 import base64
 import datetime
 import json
+import shutil
+import subprocess
+from pathlib import Path
 
 from src.modules.twod_doc_crypto import CertificateStore, SignatureCheck
-from src.modules.twod_doc_photo import LIVE_ATTEMPTS, PhotoScanResult, photo_verdict, scan_photo
+from src.modules.twod_doc_photo import PhotoScanResult, check_code, photo_verdict, scan_photo
 
 cryptography = pytest.importorskip("cryptography")
 from cryptography import x509  # noqa: E402
@@ -516,37 +519,6 @@ def test_photo_of_a_genuine_signed_code_is_valid(keypair, store):
     assert result.signature.status == "valid"
     assert result.twod_doc.beneficiary_name == "JEAN DUPONT"
     assert photo_verdict(result) == ("ok", "photo_sig_valid")
-
-
-@needs_libdmtx
-@pytest.mark.parametrize("angle", [0, 12])
-def test_live_scan_says_where_the_code_is(keypair, store, angle):
-    # A code at a known place: the four corners found are the real ones.
-    size, code_px, at = (1600, 1600), 400, (0.5, 0.25)
-    image = _photo(_signed(keypair[0]), size=size, code_px=code_px, angle=angle, at=at)
-    result = scan_photo(_jpeg_bytes(image), attempts=LIVE_ATTEMPTS, store=store)
-    assert result.signature.status == "valid"
-
-    # _photo rotates the symbol around its centre, then pastes the enlarged square.
-    # libdmtx draws a 10 px white margin around a symbol of 5 px modules.
-    symbol = _symbol(_signed(keypair[0])).width
-    half = code_px / 2 * (1 - 20 / symbol)
-    turn = np.radians(angle)
-    pasted = code_px * (np.cos(turn) + np.sin(turn))
-    centre = np.array([size[0] * at[0], size[1] * at[1]]) + pasted / 2
-    expected = [centre + half * np.array([x * np.cos(turn) + y * np.sin(turn), y * np.cos(turn) - x * np.sin(turn)])
-                for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    found = np.array(result.corners) * size
-    assert np.abs(found - expected).max() < 15      # one module is about 11 px
-
-
-@needs_libdmtx
-def test_live_scan_of_an_image_without_a_code_is_quick():
-    # Most images of the live scanner: the slow whole-image attempts stay out.
-    image = _jpeg_bytes(_photo(None, size=(1600, 1600)))
-    t0 = time.monotonic()
-    assert scan_photo(image, attempts=LIVE_ATTEMPTS).status == "no_code"
-    assert time.monotonic() - t0 < 1.0
 
 
 @needs_libdmtx
@@ -694,3 +666,63 @@ def test_scan_budget_includes_loading_the_photo(monkeypatch):
     scan_photo(_jpeg_bytes(Image.new("RGB", (800, 600), "white")),
                deadline_s=2.0, decoder=_slow_decoder(clock, calls))
     assert sum(calls) == pytest.approx(1000, abs=1)
+
+
+# --- the live scanner: the browser reads, check_code verifies -------------------
+
+def test_code_read_by_the_browser_gets_the_same_verdict_as_a_photo(keypair, store):
+    signed = _signed(keypair[0]).encode("latin-1")
+    assert photo_verdict(check_code(signed, False, store)) == ("ok", "photo_sig_valid")
+    forged = signed.replace(b"PARIS", b"LYON ")
+    assert photo_verdict(check_code(forged, False, store)) == ("neutral", "photo_sig_unconfirmed")
+    assert photo_verdict(check_code(forged, True, store)) == ("alert", "photo_sig_invalid")
+    assert check_code(b"PARCEL 1Z999AA10123456784", True, store).status == "no_code"
+
+
+# Runs the real scan-worker.js under Node, with what a browser's worker provides.
+_WORKER_HARNESS = """
+const fs = require('fs'), [folder, images] = process.argv.slice(1);
+globalThis.self = globalThis;
+globalThis.importScripts = (path) => (0, eval)(fs.readFileSync(folder + path, 'utf8'));
+globalThis.fetch = async (path) => new Response(fs.readFileSync(folder + path), {headers: {'content-type': 'application/wasm'}});
+(0, eval)(fs.readFileSync(folder + 'scan-worker.js', 'utf8'));
+(async () => {
+    const answers = [];
+    self.postMessage = (answer) => answers.push(answer.code ? {...answer.code, bytes: [...answer.code.bytes]} : answer);
+    for (const {file, width, height} of JSON.parse(images)) {
+        const data = new Uint8ClampedArray(fs.readFileSync(file));
+        await self.onmessage({data: {image: {data, width, height}, shrink: false}});
+    }
+    console.log(JSON.stringify(answers));
+})();
+"""
+
+
+@needs_libdmtx
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_scanner_worker_reads_the_signed_bytes_and_says_where_the_code_is(keypair, store, tmp_path):
+    size, code_px, at = (1500, 1500), 260, (0.3, 0.5)
+    signed = _signed(keypair[0])
+    # Turned by a quarter and by half: a phone is not always held the way the page is printed.
+    photos = [_photo(signed, size=size, code_px=code_px, angle=angle, at=at) for angle in (0, 90, 180)]
+    photos.append(_photo("PARCEL 1Z999AA10123456784", size=size))
+    images = []
+    for i, photo in enumerate(photos):
+        (tmp_path / str(i)).write_bytes(photo.convert("RGBA").tobytes())
+        images.append({"file": str(tmp_path / str(i)), "width": size[0], "height": size[1]})
+    static = Path(__file__).resolve().parent.parent / "src" / "web" / "static"
+    run = subprocess.run(["node", "-e", _WORKER_HARNESS, f"{static}/", json.dumps(images)],
+                         capture_output=True, text=True, timeout=60, check=True)
+    *read, parcel = json.loads(run.stdout)
+    assert parcel == {"code": None}
+
+    # libdmtx draws a 10 px white margin around a symbol of 5 px modules.
+    margin = code_px * 10 / _symbol(signed).width
+    low = np.array(size) * at + margin
+    high = np.array(size) * at + code_px - margin
+    for code in read:
+        # Byte for byte what was signed, the separators included.
+        assert photo_verdict(check_code(bytes(code["bytes"]), False, store)) == ("ok", "photo_sig_valid")
+        corners = np.array(code["corners"])
+        assert np.abs(corners.min(axis=0) - low).max() < 15
+        assert np.abs(corners.max(axis=0) - high).max() < 15

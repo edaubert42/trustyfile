@@ -134,7 +134,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>The site's publisher (see the legal notice). For any question or request: <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a></p>
     <h2 id="the-documents-you-analyse">The documents you analyse</h2>
     <p>An uploaded document is analysed in memory and never written to disk. It is deleted after 15 minutes without its result being viewed, and at most one hour after upload. It is used for nothing but the analysis you asked for.</p>
-    <p>The 2D-Doc scanner sends images from your camera to the server, only while it is open. Each image is read in memory, then deleted at once. The data read in the code follows the same rule as an uploaded document.</p>
+    <p>The 2D-Doc scanner reads the images from your camera on your device: they are never sent. Only the content of the code goes to the server, to check its signature. It follows the same rule as an uploaded document.</p>
     <p>During the analysis, only these may leave the server, to be checked:</p>
     <ul>
         <li>SIREN and SIRET numbers found in the document, sent to the French public company register (api.gouv.fr);</li>

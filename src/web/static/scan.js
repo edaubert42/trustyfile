@@ -1,8 +1,9 @@
 // trustyfile — the live 2D-Doc scanner of the landing page.
 //
-// The "Scan a 2D-Doc" button opens the camera in the page. The middle of the
-// image goes to POST /scan, one image after the other. Once a code is read, the
-// blue frame moves around it and takes the colour of the verdict, then the
+// The "Scan a 2D-Doc" button opens the camera in the page. Its images are read
+// here, one after the other (scan-worker.js), and never sent. Once a code is
+// read, its content goes to POST /scan, which checks the signature; the blue
+// frame moves around the code and takes the colour of the verdict, then the
 // results page opens. A browser without camera access keeps what app.js does
 // with the button: take a photo.
 (function () {
@@ -12,8 +13,17 @@
     const media = navigator.mediaDevices;
     if (!dialog || !dialog.showModal || !media || !media.getUserMedia) return;
 
-    const IMAGE_SIDE = 1600;      // longest side sent, in pixels: about 300 KB
-    const PAUSE_MS = 250;         // between an answer and the next image
+    const WORKER = document.currentScript.src.replace('scan.js', 'scan-worker.js');   // keeps ?v=
+    // Every other image is read inside the frame, where a small code is enlarged
+    // up to twice; the others on the whole screen, shrunk: quick, for a larger code
+    // held anywhere. Sizes chosen on simulated camera images (issue #298).
+    const FRAME = 0.66;           // side of the resting frame, of the short side of the screen
+    const FRAME_MARGIN = 1.06;    // read a little outside of it
+    const FRAME_PIXELS = 1500;    // side of the image read, in pixels
+    const SCREEN_PIXELS = 1600;   // longest side of the image read, in pixels
+    // A phone does not focus closer than about 20 cm, too far for a small code: with
+    // this zoom it is read from there.
+    const ZOOM = 2;
     const HINT_AFTER_MS = 6000;   // nothing read yet: say how to hold the phone
     const STOP_AFTER_MS = 60000;  // a scanner left open must not send for ever
     const MOVE_MS = 520;          // the frame travels to the code
@@ -22,7 +32,7 @@
 
     const video = dialog.querySelector('video');
     const still = dialog.querySelector('.tf-cam-still');   // the image being read, in full
-    const cut = document.createElement('canvas');          // its middle, which is sent
+    const cut = document.createElement('canvas');          // the part of it that is read
     const status = dialog.querySelector('.tf-cam-status');
     const paths = {};
     ['shade', 'fill', 'brackets'].forEach(function (name) {
@@ -32,6 +42,7 @@
 
     let run = 0;          // changes when the scanner opens or closes: ends the work under way
     let stream = null;
+    let worker = null;
     let frame = resting;  // gives the four corners of the frame, in pixels of the dialog
 
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -43,29 +54,27 @@
 
     // ---- Geometry ----------------------------------------------------------
     // The video covers the dialog (object-fit: cover): enlarged, centred, its
-    // edges cut off. `scale` is that enlargement; `side` is the middle square
-    // the visitor sees, in pixels of the video.
+    // edges cut off. `scale` is that enlargement.
     function view() {
         const width = dialog.clientWidth, height = dialog.clientHeight;
         const vw = still.width, vh = still.height;
-        const scale = Math.max(width / vw, height / vh);
-        return {width, height, vw, vh, scale, side: Math.min(width, height) / scale};
+        return {width, height, vw, vh, scale: Math.max(width / vw, height / vh)};
     }
 
     const along = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
     function resting() {
         const width = dialog.clientWidth, height = dialog.clientHeight;
-        const half = Math.min(width, height) * 0.33, x = width / 2, y = height / 2;
+        const half = Math.min(width, height) * FRAME / 2, x = width / 2, y = height / 2;
         return [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]];
     }
 
-    // The corners the server found (fractions of the image sent), a little outside the code.
+    // The corners of the code (pixels of the video), a little outside of it.
     function around(corners) {
         const v = view();
         const quad = corners.map(([x, y]) => [
-            v.width / 2 + (x - 0.5) * v.side * v.scale,
-            v.height / 2 + (y - 0.5) * v.side * v.scale,
+            v.width / 2 + (x - v.vw / 2) * v.scale,
+            v.height / 2 + (y - v.vh / 2) * v.scale,
         ]);
         const centre = along(along(quad[0], quad[2], 0.5), along(quad[1], quad[3], 0.5), 0.5);
         return quad.map((corner) => along(centre, corner, 1.18));
@@ -104,45 +113,79 @@
     }
 
     // ---- Reading -----------------------------------------------------------
-    async function read() {
+    function ask(message) {
+        return new Promise(function (resolve) {
+            worker.onmessage = (event) => resolve(event.data);
+            worker.onerror = () => resolve({failed: true});
+            worker.postMessage(message, [message.image.data.buffer]);
+        });
+    }
+
+    // The code in the camera's image of this moment: {code} or {failed}.
+    async function read(wholeScreen) {
         still.width = video.videoWidth;
         still.height = video.videoHeight;
         still.getContext('2d').drawImage(video, 0, 0);
         const v = view();
-        cut.width = cut.height = Math.round(Math.min(IMAGE_SIDE, v.side));
+        let width = v.width / v.scale, height = v.height / v.scale;   // what the visitor sees
+        if (!wholeScreen) width = height = Math.min(width, height) * FRAME * FRAME_MARGIN;
+        const zoom = wholeScreen ? Math.min(1, SCREEN_PIXELS / Math.max(width, height))
+            : Math.min(2, FRAME_PIXELS / width);
+        const left = (v.vw - width) / 2, top = (v.vh - height) / 2;
+        cut.width = Math.round(width * zoom);
+        cut.height = Math.round(height * zoom);
         const context = cut.getContext('2d');
         context.imageSmoothingQuality = 'high';
-        context.drawImage(still, (v.vw - v.side) / 2, (v.vh - v.side) / 2, v.side, v.side, 0, 0, cut.width, cut.height);
-        const image = await new Promise((resolve) => cut.toBlob(resolve, 'image/jpeg', 0.75));
+        context.drawImage(still, left, top, width, height, 0, 0, cut.width, cut.height);
+        const answer = await ask({image: context.getImageData(0, 0, cut.width, cut.height), shrink: wholeScreen});
+        if (answer.code) answer.code.corners = upright(answer.code.corners.map(([x, y]) => [left + x / zoom, top + y / zoom]));
+        return answer;
+    }
+
+    // The same corners, from the top left one on screen: the frame does not spin around a turned code.
+    function upright(corners) {
+        const sums = corners.map(([x, y]) => x + y);
+        const first = sums.indexOf(Math.min(...sums));
+        return corners.map((_, i) => corners[(first + i) % 4]);
+    }
+
+    // The verdict on a code, or null when it takes another reading.
+    async function check(code, again) {
         try {
-            const body = new FormData();
-            body.append('files', image, 'scan.jpg');
-            body.append('lang', document.documentElement.lang);
-            const response = await fetch('/scan', {method: 'POST', body});
+            const lang = document.documentElement.lang;
+            const response = await fetch(`/scan?lang=${lang}&again=${Number(again)}`, {method: 'POST', body: code.bytes});
             return response.status === 200 ? await response.json() : null;
         } catch (error) {
-            return null;   // no network, or no image, for a moment: the next one tries again
+            return null;   // no network for a moment: the next image tries again
         }
     }
 
     async function look(id) {
         const started = performance.now();
-        while (id === run) {
-            const answer = await read();
+        let last = '';   // what was read before: the same twice is a sure reading
+        for (let wholeScreen = true; id === run; wholeScreen = !wholeScreen) {
+            const {code, failed} = await read(wholeScreen);
             if (id !== run) return;
-            if (answer) return found(answer, id);
+            if (failed) return fail(dialog.dataset.nothing);
+            if (code) {
+                const content = code.bytes.join();
+                const answer = await check(code, content === last);
+                if (id !== run) return;
+                if (answer) return found(answer, code.corners, id);
+                last = content;
+            }
             const elapsed = performance.now() - started;
             if (elapsed > STOP_AFTER_MS) return fail(dialog.dataset.nothing);
-            if (elapsed > HINT_AFTER_MS) show('looking', dialog.dataset.closer);
-            await wait(PAUSE_MS);
+            if (elapsed > HINT_AFTER_MS) show('looking', dialog.dataset.hold);
+            await new Promise(requestAnimationFrame);
         }
     }
 
-    async function found(answer, id) {
+    async function found(answer, corners, id) {
         still.hidden = false;   // the image that was read, so the frame fits it exactly
         stopCamera();
         show('found', dialog.dataset.found);
-        await moveTo(() => around(answer.corners), id);
+        await moveTo(() => around(corners), id);
         await wait(FOUND_MS);
         if (id !== run) return;
         show(answer.level, answer.title);
@@ -161,21 +204,29 @@
         stream = null;
     }
 
+    // Not every browser lets a page zoom: the scanner then works without.
+    function zoomIn(track) {
+        const range = track.getCapabilities && track.getCapabilities().zoom;
+        if (range) track.applyConstraints({advanced: [{zoom: Math.min(ZOOM, range.max)}]}).catch(() => {});
+    }
+
     async function open() {
         const id = ++run;
+        worker = new Worker(WORKER);   // loads while the visitor allows the camera
         frame = resting;
         still.hidden = true;
         show('looking', dialog.dataset.aim);
         dialog.showModal();
         draw(frame());
         try {
-            // As many pixels as the camera has: some phones only focus from 20 cm away.
+            // As many pixels as the camera has: the code is read from further away.
             const camera = await media.getUserMedia({
                 video: {facingMode: 'environment', width: {ideal: 3840}, height: {ideal: 2160}},
             });
             if (id !== run) return camera.getTracks().forEach((track) => track.stop());
             stream = camera;
             video.srcObject = camera;
+            zoomIn(camera.getVideoTracks()[0]);
             await video.play();
         } catch (error) {
             if (id === run) fail(dialog.dataset.refused);
@@ -196,6 +247,7 @@
     dialog.addEventListener('close', function () {
         run += 1;
         stopCamera();
+        worker.terminate();   // or its late answer would reach the next opening
     });
     document.addEventListener('visibilitychange', function () {
         if (document.hidden) dialog.close();
