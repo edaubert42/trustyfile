@@ -436,3 +436,66 @@ def test_verified_document_is_not_capped_by_a_contradiction():
     flags = [Flag("medium", "TWOD_DOC_SIGNATURE_VALID", "signed"), Flag("medium", "CONTENT_INVALID_NIR", "found")]
     module = ModuleResult(module="twod_doc", score=100, confidence=1.0, flags=flags)
     assert create_analysis_result("hash", [module], document_type="tax_document").band == "GENUINE"
+
+
+# --- A page that contradicts its 2D-Doc (#316) --------------------------------
+# Real comparison, invented people and numbers.
+
+def _barcode_flags(fields: dict[str, str], page: str) -> list[Flag]:
+    """The flags of a page whose 2D-Doc signs these fields.
+
+    Example:
+        _barcode_flags({"10": "M/EXEMPLE/HENRY"}, "M. Paul Martin") -> [TWOD_DOC_FIELD_MISMATCH on DI 10]
+    """
+    from src.modules.twod_doc import TwoDocData, TwoDocField, _flags_from_verification, verify_2d_doc_against_pdf
+    code = TwoDocData(header=None, fields=[TwoDocField(di, value) for di, value in fields.items()])
+    return _flags_from_verification(verify_2d_doc_against_pdf(code, page))
+
+
+def _band(*flags: Flag, document_type: str = "tax_document") -> str:
+    module = ModuleResult(module="twod_doc", score=85, confidence=1.0, flags=list(flags))
+    return create_analysis_result("hash", [module], document_type=document_type).band
+
+
+@pytest.mark.parametrize("di, fields, page", [
+    ("10", {"10": "M/EXEMPLE/HENRY"}, "Titulaire : M. Paul Martin"),
+    ("10", {"12": "HENRY", "13": "EXEMPLE"}, "M. Paul Exemple"),
+    ("6G", {"6G": "EXEMPLE", "69": "01021990"}, "Martin, né le 01/02/1990"),
+    ("31", {"31": "FR7630006000011234567890189"}, "IBAN FR76 3000 4000 0298 7654 3210 943"),
+    ("1D", {"1D": "96,00"}, "Total TTC 196,00 €"),
+    ("41", {"41": "24310"}, "Revenu fiscal de référence 14 310"),
+    ("24", {"24": "44000"}, "12 rue des Lilas 75011 PARIS"),
+])
+def test_one_field_that_contradicts_its_2d_doc_leaves_genuine(di, fields, page):
+    flags = _barcode_flags(fields, page)
+    assert [(f.code, f.details["di"]) for f in flags] == [("TWOD_DOC_FIELD_MISMATCH", di)]
+    assert _band(*flags) == "REVIEW"
+
+
+@pytest.mark.parametrize("di, fields, page", [
+    ("22", {"22": "12 AVENUE DES LILAS"}, "12 av. des Lilas"),
+    ("25", {"25": "SAINT DENIS"}, "93200 St Denis"),
+    ("6A", {"6G": "EXEMPLE", "6A": "SAINT-DENIS"}, "Exemple, né à St Denis"),
+    ("69", {"6G": "EXEMPLE", "69": "01021990"}, "Exemple, né le 1er février 1990"),
+    ("18", {"18": "10123456789"}, "Facture n° 10 123 456 789"),
+    ("47", {"47": "3012345678901"}, "Numéro fiscal : 30 12 345 678 901"),
+    ("49", {"49": "3012345678901"}, "Numéro fiscal : 30 12 345 678 901"),
+    ("32", {"32": "EXAMFRPPXXX"}, "BIC : EXAMFRPP"),
+    ("CALC", {"4V": "2864", "4X": "2000"},
+     "Impôt net 2 864\nPrélèvements sociaux 500\nRetenue 2 000\nReste à payer 1 364"),
+    ("INCOME_CHECK", {"4V": "6215"}, "Impôt sur le revenu net 6 215\nRevenu brut global 10 000"),
+])
+def test_a_field_an_honest_page_writes_another_way_does_not_cap_alone(di, fields, page):
+    flags = _barcode_flags(fields, page)
+    assert [(f.code, f.details["di"]) for f in flags] == [("TWOD_DOC_FIELD_MISMATCH", di)]
+    assert _band(*flags) == "GENUINE"
+
+
+def test_the_valid_2d_doc_next_to_it_does_not_excuse_a_contradiction():
+    signed = Flag("medium", "TWOD_DOC_SIGNATURE_VALID", "another code of the page")
+    assert _band(signed, *_barcode_flags({"10": "M/EXEMPLE/HENRY"}, "M. Paul Martin")) == "REVIEW"
+
+
+def test_the_issuer_signature_of_the_whole_file_excuses_a_field_not_found():
+    signed = Flag("medium", "STRUCT_SIGNATURE_ISSUER_VERIFIED", "nothing changed since")
+    assert _band(signed, *_barcode_flags({"10": "M/EXEMPLE/HENRY"}, "M. H. Exemple")) == "GENUINE"

@@ -302,9 +302,41 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "CONTENT_INVALID_NIR",
     "STRUCT_CLAIMED_SIG_MISSING",           # "signed electronically", no signature
     "TWOD_DOC_OTHER_DOCUMENT",              # a tax notice with the 2D-Doc of a bill
+    "TWOD_DOC_FIELD_MISMATCH",              # a name, an IBAN, an amount that its 2D-Doc does not sign
     "MRZ_US_PASSPORT_CARD_ISSUER_MISMATCH",
     "VISUAL_QR_SUSPICIOUS_TLD",
 })
+
+# The 2D-Doc fields (details["di"]) that an honest page may write in a way
+# twod_doc.py does not recognise: not found, they stay a hint in the ledger. Any
+# other field, a new one included, asks for a check on its own.
+LOOSE_TWOD_DOC_FIELDS: frozenset[str] = frozenset({
+    "22", "25", "6A",                       # street, town, birthplace: "av.", "St Denis"
+    "69",                                   # birth date: "1er février 1990"
+    "18", "47", "49",                       # bill and tax numbers: digits in groups
+    "32",                                   # BIC: with or without its branch code
+    "CALC", "INCOME_CHECK",                 # worked out by us, not signed
+})
+
+
+def _asks_for_a_check(flag: Flag, verified: bool) -> bool:
+    """Whether this finding alone is a contradiction that denies GENUINE.
+
+    A verified document (VERIFIED_DOCUMENT_CODES) excuses them, except a field
+    that contradicts its 2D-Doc: another code of the page may be the valid one.
+
+    Examples:
+        >>> name = Flag("medium", "TWOD_DOC_FIELD_MISMATCH", "", {"di": "10"})
+        >>> _asks_for_a_check(name, verified=True)
+        True
+        >>> _asks_for_a_check(replace(name, details={"di": "22"}), verified=False)
+        False
+    """
+    if flag.severity == "low" or flag.code not in CONTRADICTION_CODES:
+        return False
+    if flag.code == "TWOD_DOC_FIELD_MISMATCH":
+        return (flag.details or {}).get("di") not in LOOSE_TWOD_DOC_FIELDS
+    return not verified
 
 
 # The e-invoice XML disagrees with the visible page: the visible layer was
@@ -626,8 +658,8 @@ def create_analysis_result(
                         if document_type in ISSUED_DOCUMENT_TYPES and not verified else set())
     # These lists cap the band at REVIEW (never GENUINE), see evidence.py
     unverified += edited_unknown_codes(scored_flags, document_type, einvoice_xml)
-    unverified += sorted({f.code for f in scored_flags if f.code in CONTRADICTION_CODES
-                          and f.severity != "low" and f.code not in outweighed and not verified})
+    unverified += sorted({f.code for f in scored_flags
+                          if _asks_for_a_check(f, verified) and f.code not in outweighed})
     level = modification_level(proven)
     agg = aggregate_evidence(evidence, analyzable=analyzable,
                              coverage_blind=coverage_blind,
