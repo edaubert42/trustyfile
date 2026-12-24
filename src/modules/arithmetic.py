@@ -351,6 +351,49 @@ def cross_check(visible_total: float | None, totals: dict | None) -> Flag | None
     )
 
 
+_CURRENCY = r"(?:€|\$|£|(?:EUR|euros?|CHF|USD|GBP)(?![a-z]))"
+# An amount due is rounded to 5 centimes, to the euro or to the krona, not more.
+_MAX_ROUNDING = 1.0
+
+
+def _prints(amount: float, text: str) -> bool:
+    """True when the text holds this amount, whatever separates its thousands.
+
+    Zero cents may be left out next to a currency or a dash.
+
+    Example:
+        >>> [_prints(4800, text) for text in ("4 800,00", "EUR 4'800", "4.800 €", "4800,-")]
+        [True, True, True, True]
+        >>> [_prints(4800, text) for text in ("réf. 4800", "14 800,00", "48,00")]
+        [False, False, False]
+    """
+    whole, cents = f"{abs(amount):,.2f}".split(".")
+    number = whole.replace(",", r"[\s.,'’]?")
+    forms = rf"{number}[.,]{cents}(?!\d)"
+    if cents == "00":
+        forms += rf"|{number}(?:[.,][-–—]|\s?{_CURRENCY})|{_CURRENCY}\s?{number}(?![.,]?\d)"
+    return bool(re.search(rf"(?<![\d.,])(?:{forms})", text, re.I))
+
+
+def check_due(text: str, totals: dict) -> Flag | None:
+    """The XML asks for more than its own total, and the page does not say so.
+
+    Honest invoices add an earlier balance: they print the amount to pay. A page
+    that prints neither the total nor the net of the XML is not compared: it
+    cannot be read, or the XML is that of another invoice.
+    """
+    due, grand = totals["due"], totals["grand"]
+    if due <= max(grand, 0) + _MAX_ROUNDING or _prints(due, text):
+        return None
+    if not any(_prints(totals[key], text) for key in ("grand", "basis") if key in totals):
+        return None
+    return Flag(
+        severity="critical", code="ARITH_XML_VISIBLE_MISMATCH",      # soft, see cross_check
+        message=(f"The embedded e-invoice XML asks for {due:,.2f}, more than its own total "
+                 f"({grand:,.2f}), and the page does not show that amount."),
+        details={"due": due, "grand": grand})
+
+
 # =============================================================================
 # Check I — IBAN cross-check (visible payment account vs embedded XML)
 # =============================================================================
@@ -530,7 +573,7 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
             fi = internal_check(totals)
             if fi is not None:
                 flags.append(fi)
-            fc = cross_check(visible_grand, totals)
+            fc = cross_check(visible_grand, totals) or check_due(text, totals)
             if fc is not None:
                 flags.append(fc)
         fib = check_iban(text, xml_bytes)
