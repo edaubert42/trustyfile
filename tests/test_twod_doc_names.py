@@ -168,6 +168,8 @@ NOTICE = "Impôt sur les revenus\nDéclarant 1 : 3000000000001\nDéclarant 2 : 3
     ("EXEMPLE JEAN", ["48"]),                                 # the second taxpayer is gone
     ("MARTIN PAUL\nOU MARTIN JULIE", ["46", "48"]),
     ("M OU MME EXEMPLE PAUL", ["46", "48"]),                  # one name, and not the signed one
+    ("M ET MME EXEMPLE JEAN ET JULIE", ["48"]),               # both printed: not one name for the couple
+    ("M. et Mme Jean & Julie EXEMPLE", ["48"]),
 ])
 def test_taxpayers_of_a_tax_notice(names, flagged):
     assert mismatches(NOTICE_FIELDS, NOTICE.format(names=names)) == flagged
@@ -184,6 +186,8 @@ def test_taxpayers_of_a_tax_notice(names, flagged):
     ("M. Paul Martin\nMme Claire Exemple", ["14"]),
     ("M. Paul Exemple\nMme Claire Martin", ["1M"]),
     ("M. Paul Exemple et Mme Claire Martin", ["1M"]),
+    ("M. et Mme Paul et Julie Exemple", ["1M"]),
+    ("M. et Mme Exemple Paul et Julie", ["1M"]),
 ])
 def test_recipients_of_a_bill(fields, printed, flagged):
     assert mismatches({**fields, "25": "NANTES"}, BILL.format(name=printed)) == flagged

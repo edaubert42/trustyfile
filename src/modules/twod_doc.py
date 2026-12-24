@@ -1392,17 +1392,23 @@ def _find_persons_in_pdf(pdf_text: str, name: str) -> str | None:
     return None
 
 
-def _couple_under_one_name(pdf_text: str, name: str) -> bool:
+def _couple_line_names(pdf_text: str, name: str, alone: bool = False) -> bool:
     """
     Whether a line of the page names a couple after this person.
 
+    With `alone`, no one else: a link left once the couple's titles are taken out
+    joins two names ("M. et Mme Paul et Julie Exemple").
+
     Example:
-        >>> _couple_under_one_name("M OU MME EXEMPLE JEAN", "EXEMPLE JEAN")
+        >>> _couple_line_names("M OU MME EXEMPLE JEAN", "EXEMPLE JEAN", alone=True)
         True
+        >>> _couple_line_names("M ET MME JEAN ET JULIE EXEMPLE", "EXEMPLE JEAN", alone=True)
+        False
     """
     words = set(re.findall(r"\w+", _TITLE_OR_LINK_RE.sub("", normalize_text(name))))
     return bool(words) and any(
         _COUPLE_RE.search(line) and words <= set(re.findall(r"\w+", line))
+        and not (alone and re.search(r"\b(?:ET|OU)\b|&", _COUPLE_RE.sub("", line)))
         for line in map(normalize_text, pdf_text.splitlines()))
 
 
@@ -1427,9 +1433,14 @@ def _person_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[ComparisonM
         if not name or cut & {di, *SPLIT_NAME_DIS.get(di, ())}:
             continue
         found = _find_persons_in_pdf(pdf_text, name)
-        if found is None and _couple_under_one_name(pdf_text, twod_doc.person_name(couple_di) or ""):
-            if di != couple_di:
+        second = di != couple_di
+        first = twod_doc.person_name(couple_di) or ""
+        if found is None and _couple_line_names(pdf_text, first, alone=second):
+            if second:
                 continue
+            found = name
+        # "M. et Mme Exemple Paul et Claire": both of them on the couple's line.
+        elif found is None and second and _couple_line_names(pdf_text, f"{first} {name}"):
             found = name
         comparisons.append(ComparisonMatch(
             di=di, field_name=FIELDS[di]["fr"], twod_doc_value=name, pdf_value=found,
