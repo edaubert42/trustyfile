@@ -566,6 +566,18 @@ def _without_cumul(cells: list[list[tuple]], columns: tuple[float, float]) -> li
     return cells
 
 
+def page_lines(page: fitz.Page, month_only: bool = False) -> list[str]:
+    """The visual rows of one page, top to bottom (see visual_lines)."""
+    lines, columns = [], None
+    for row in visual_rows(page.get_text("words")):
+        cells = _cells(row["words"])
+        if month_only:
+            columns = _cumul_column(cells) or columns
+            cells = _without_cumul(cells, columns) if columns else cells
+        lines.append("   ".join(" ".join(word[4] for word in cell) for cell in cells))
+    return lines
+
+
 def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
     """The PDF's text as a reader sees it: one string per visual row.
 
@@ -598,16 +610,7 @@ def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
     except Exception:
         return None
     try:
-        lines = []
-        for page in doc:
-            columns = None
-            for row in visual_rows(page.get_text("words")):
-                cells = _cells(row["words"])
-                if month_only:
-                    columns = _cumul_column(cells) or columns
-                    cells = _without_cumul(cells, columns) if columns else cells
-                lines.append("   ".join(" ".join(word[4] for word in cell) for cell in cells))
-        return lines
+        return [line for page in doc for line in page_lines(page, month_only)]
     except Exception as exc:
         logger.debug("payslip: visual rows failed: %s", exc)
         return None

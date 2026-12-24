@@ -24,17 +24,19 @@ def finding(code: str, kind: str, found: str, page: int | None = None) -> Flag:
                 details={"kind": kind, "found": found[:120], **where})
 
 
-def run_checks(module: str, checks: Iterable[Callable[[fitz.Document], Flag | None]], pdf_data) -> ModuleResult:
-    """Run checks that take a document and return a flag or None.
+def run_checks(module: str, checks: Iterable[Callable[..., Flag | None]], pdf_data,
+               read: Callable[[fitz.Document], object] = lambda doc: doc) -> ModuleResult:
+    """Run checks that take a document, or what `read` makes of it, and return a flag or None.
 
     Never raises: a check that fails is skipped and lowers the confidence.
     """
     flags, confidence = [], 1.0
     try:
         with fitz.open(pdf_data.file_path) as doc:
+            content = read(doc)
             for check in checks:
                 try:
-                    if flag := check(doc):
+                    if flag := check(content):
                         flags.append(flag)
                 except Exception as exc:  # one check must not silence the others
                     logger.warning("%s: %s failed: %s", module, check.__name__, exc)

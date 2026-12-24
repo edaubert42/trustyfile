@@ -30,6 +30,7 @@ from src.modules.structure import analyze_structure
 from src.modules.overlay import analyze_overlay
 from src.modules.invisible import analyze_invisible
 from src.modules.layout import analyze_layout
+from src.modules.coherence import analyze_coherence
 from src.modules.readings import analyze_readings
 from src.modules.provenance import analyze_provenance
 from src.modules.arithmetic import analyze_arithmetic
@@ -282,6 +283,7 @@ class TrustyFileAnalyzer:
         _run("arithmetic", lambda: analyze_arithmetic(pdf_data))                  # totals + e-invoice XML
         _run("layout", lambda: analyze_layout(pdf_data))                          # a value written apart
         _run("readings", lambda: analyze_readings(pdf_data))                      # seen, and not in the file
+        _run("coherence", lambda: analyze_coherence(pdf_data))                    # numbers that contradict each other
         _run("forensics", lambda: analyze_forensics(file_path))                   # Module H (ELA)
         # The slower identity-card scan only when the uploader picked that type.
         _run("twod_doc", lambda: analyze_twod_doc(pdf_data, identity=document_type == "identity"))

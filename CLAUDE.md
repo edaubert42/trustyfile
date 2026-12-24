@@ -64,6 +64,8 @@ trustyfile is a document fraud detection tool inspired by VirusTotal. Users uplo
 - **2D-Doc / DataMatrix**: pylibdmtx (needs the libdmtx system lib)
 - **Image Processing**: opencv-python-headless (cv2), numpy, Pillow
 - **XML (e-invoice)**: defusedxml — untrusted embedded XML, blocks XXE
+- **Check digits**: python-stdnum — the rules of VAT numbers, SEPA creditors, payment
+  references (SIRET, SIREN, NIR and IBAN keep their own functions)
 - **PDF signatures**: pyHanko — PAdES validation offline (integrity, diff
   after signing, chain to the bundled EU trusted list)
 - **Web Interface**: FastAPI + Jinja templates, rendered on the server
@@ -109,7 +111,7 @@ trustyfile/
 │                             # implements it and opens the PR (Opus if also `difficulty: hard`)
 ├── .github/actions/test-env/ # Python + system libs for the coding/fix/conflict agents
 ├── src/
-│   ├── analyzer.py           # Main orchestrator — wires all 17 analysis modules
+│   ├── analyzer.py           # Main orchestrator — wires all 18 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
 │   ├── evidence.py           # Ledger primitives
 │   ├── summary.py            # EN/FR verdict + narrative generation
@@ -181,7 +183,7 @@ trustyfile/
 │   │   ├── assets.py         # CSS/JS the pages inline
 │   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
-│   ├── modules/              # 17 analysis modules + helpers (see Analysis Modules)
+│   ├── modules/              # 18 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B (also calls amount_words)
 │   │   ├── amount_words.py   # Amounts in French words vs figures
@@ -230,7 +232,11 @@ trustyfile/
 │   │   ├── readings/         # The page shows a value, the file holds another
 │   │   │   ├── seen_value.py # Amount or IBAN read on the drawn page (OCR), absent from its text
 │   │   │   └── kept_value.py # Another value in a layer switched off
-│   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings)
+│   │   ├── coherence/        # The document contradicts itself
+│   │   │   ├── identifiers.py # Check digits of VAT numbers, SEPA creditors, payment references (python-stdnum)
+│   │   │   ├── bank_details.py # RIB, IBAN and BIC that are not of the same account
+│   │   │   └── sheet.py      # What these checks read: the visual rows of each page
+│   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # Producer structural fingerprints
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
 │   │   │                     # invoice_sums)
@@ -494,7 +500,7 @@ pytest tests/ --cov=src --cov-report=html
 ## Current Phase
 
 Phases 1-5 are largely shipped. The MVP is deployed (Railway, behind Caddy),
-17 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
+18 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
 on every push (~2450 locally with the corpus). Phase 8 (detection depth) is
 where active work sits; the site was redesigned in 2026-12 (see Site).
 
