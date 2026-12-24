@@ -79,7 +79,8 @@ FR = Guide(
                 "incohérents, calculs d'un bulletin de salaire, totaux d'une "
                 "facture électronique comparés à son XML.",
                 "<strong>Identifiants</strong> : clés de contrôle SIREN, SIRET, "
-                "TVA et IBAN, existence de l'entreprise auprès de l'INSEE.",
+                "TVA et IBAN, accord entre le RIB, l'IBAN et le BIC, "
+                "existence de l'entreprise auprès de l'INSEE.",
                 "<strong>Codes officiels</strong> : 2D-Doc décodé et signature "
                 "vérifiée, bande MRZ des pièces d'identité numériques.",
             ],
@@ -250,7 +251,8 @@ EN = Guide(
                 "amounts, pay slip arithmetic, e-invoice totals compared with "
                 "their XML.",
                 "<strong>Identifiers</strong>: SIREN, SIRET, VAT and IBAN check "
-                "digits, the company's existence in the French INSEE register.",
+                "digits, bank details and BIC that match the IBAN, the "
+                "company's existence in the French INSEE register.",
                 "<strong>Official codes</strong>: 2D-Doc decoded and its "
                 "signature verified, the MRZ of digital identity documents.",
             ],

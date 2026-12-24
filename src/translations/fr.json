@@ -361,6 +361,7 @@
     "check_overlay": "Superposition",
     "check_invisible": "Texte invisible",
     "check_layout": "Écriture de la page",
+    "check_coherence": "Numéros et coordonnées bancaires",
     "check_readings": "Page vue, comparée à son texte",
     "check_provenance": "Empreinte du logiciel",
     "check_arithmetic": "Facture électronique",

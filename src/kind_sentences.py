@@ -12,6 +12,8 @@ from src.models import Flag
 THEMES: dict[str, str] = {
     "LAYOUT_VALUE_APART": "tampering",
     "READINGS_DIFFER": "tampering",
+    "COHERENCE_IDENTIFIER": "identity",
+    "COHERENCE_BANK_DETAILS": "identity",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -30,6 +32,22 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                  "La page montre {found}, une valeur absente de son texte : elle a été dessinée à part."),
         "kept": ("The file keeps {found} out of sight, while the page prints another value.",
                  "Le fichier garde {found} hors de vue, alors que la page imprime une autre valeur."),
+    },
+    "COHERENCE_IDENTIFIER": {
+        "check_digit": ("The number {found} is not valid: its check digits do not follow from the others.",
+                        "Le numéro {found} n'est pas valide : sa clé de contrôle ne correspond pas à ses autres chiffres."),
+    },
+    "COHERENCE_BANK_DETAILS": {
+        "rib_iban": ("The bank details {found} and the IBAN are two different accounts.",
+                     "Le RIB {found} et l'IBAN désignent deux comptes différents."),
+        "rib_key": ("The bank details {found} are not valid: the key does not follow from the account.",
+                    "Le RIB {found} n'est pas valide : sa clé ne correspond pas au compte."),
+        "bic_bank": ("The BIC {found} is not the one of the bank of the IBAN.",
+                     "Le BIC {found} n'est pas celui de la banque de l'IBAN."),
+        "bic_country": ("The BIC {found} and the IBAN are not of the same country.",
+                        "Le BIC {found} et l'IBAN ne sont pas du même pays."),
+        "iban_letters": ("The IBAN {found} has letters O in place of zeros.",
+                         "L'IBAN {found} contient des lettres O à la place de zéros."),
     },
 }
 
