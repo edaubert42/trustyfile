@@ -34,6 +34,9 @@ import threading
 
 from src.models import Flag, ModuleResult
 from src.modules.twod_doc_other_document import check_other_document
+from src.modules.twod_doc_values import (
+    find_amount_in_pdf, find_bic_in_pdf, find_date_in_pdf, find_number_in_pdf,
+    find_text_in_pdf, normalize_amount, normalize_text)
 from src.render_safety import safe_zoom
 
 # Try to import pylibdmtx — it may not be available if libdmtx system library is missing
@@ -1188,112 +1191,10 @@ def estimate_income_from_tax(tax_amount: float, parts: float = 1.0) -> tuple[flo
     return (177106 * parts, float('inf'))
 
 
-def normalize_text(text: str) -> str:
-    """
-    Normalize text for comparison.
-
-    This handles common variations that shouldn't be considered fraud:
-    - Case differences (DUPONT vs Dupont)
-    - Extra whitespace
-    - Accents (for simpler comparison)
-
-    Args:
-        text: Raw text string
-
-    Returns:
-        Normalized string for comparison
-    """
-    import unicodedata
-
-    # Convert to uppercase
-    result = text.upper()
-
-    # Normalize unicode (decompose accents)
-    result = unicodedata.normalize('NFD', result)
-
-    # Remove combining characters (accents)
-    result = ''.join(c for c in result if unicodedata.category(c) != 'Mn')
-
-    # Collapse whitespace
-    result = ' '.join(result.split())
-
-    return result
-
-
-def normalize_amount(amount_str: str) -> float | None:
-    """
-    Parse an amount string into a float.
-
-    Handles various formats:
-    - "1234" -> 1234.0
-    - "1 234,56" -> 1234.56
-    - "1234.56€" -> 1234.56
-    - "-2 864,00" -> -2864.0
-
-    Args:
-        amount_str: String containing an amount
-
-    Returns:
-        Float value, or None if parsing fails
-    """
-    import re
-
-    # Remove currency symbols and spaces
-    cleaned = re.sub(r'[€$£\s]', '', amount_str)
-
-    # Handle French format: 1 234,56 -> 1234.56
-    # First remove spaces used as thousand separators
-    cleaned = cleaned.replace(' ', '')
-
-    # Then handle comma as decimal separator
-    # If there's both . and ,, the last one is the decimal separator
-    if ',' in cleaned and '.' in cleaned:
-        # Determine which is decimal (the one closer to the end)
-        comma_pos = cleaned.rfind(',')
-        dot_pos = cleaned.rfind('.')
-        if comma_pos > dot_pos:
-            # Comma is decimal: 1.234,56
-            cleaned = cleaned.replace('.', '').replace(',', '.')
-        else:
-            # Dot is decimal: 1,234.56
-            cleaned = cleaned.replace(',', '')
-    elif ',' in cleaned:
-        # Only comma: assume it's decimal separator
-        cleaned = cleaned.replace(',', '.')
-
-    try:
-        return float(cleaned)
-    except ValueError:
-        return None
-
-
-def find_text_in_pdf(pdf_text: str, search_value: str, normalize: bool = True) -> str | None:
-    """
-    Search for a value in PDF text.
-
-    Args:
-        pdf_text: Full text extracted from PDF
-        search_value: Value to search for
-        normalize: Whether to normalize both texts before comparison
-
-    Returns:
-        The matching text found, or None if not found
-    """
-    if normalize:
-        pdf_normalized = normalize_text(pdf_text)
-        search_normalized = normalize_text(search_value)
-        if search_normalized in pdf_normalized:
-            return search_value  # Return original value
-    else:
-        if search_value in pdf_text:
-            return search_value
-
-    return None
-
-
 # The title that opens a signed name ("MME/", "M OU MME/"). The page may print
 # another form of it, or none.
-_TITLE = "(?:MONSIEUR|MADAME|MADEMOISELLE|MME|MLLE|MR|M)"
+_MAN, _WOMAN = "(?:MONSIEUR|MR|M)", "(?:MADAME|MADEMOISELLE|MME|MLLE)"
+_TITLE = f"(?:{_WOMAN}|{_MAN})"
 _SIGNED_TITLE_RE = re.compile(rf"^{_TITLE}(?: (?:ET|OU) {_TITLE})?/")
 
 # What a form prints next to the parts of a name: "Nom : X", "Prénom : Y".
@@ -1378,6 +1279,57 @@ def _cut_fields(twod_doc: TwoDocData) -> set[str]:
     """
     return {f.di for f in twod_doc.fields
             if f.truncated or len(f.value) >= FIELDS.get(f.di, {}).get("max", 1000)}
+
+
+def _find_other_first_names(twod_doc: TwoDocData, pdf_text: str) -> str | None:
+    """
+    Search for the beneficiary printed with an initial, or with one more first name.
+
+    The signed title must open the name: it introduces one person, so the words up
+    to the surname are theirs ("Mme H. Exemple" is not Henry). An initial says less
+    than a first name: it counts only when the page never writes the surname
+    another way ("M. Paul Exemple" above a "M. H. Exemple" the forger forgot).
+
+    Returns:
+        The signed name when the page prints it that way, else None. Also None
+        when the barcode does not tell the surname from the first name.
+
+    Example:
+        >>> td = TwoDocData(header=None, fields=[TwoDocField("10", "M/EXEMPLE/HENRY")])
+        >>> _find_other_first_names(td, "M. H. Exemple")
+        'M/EXEMPLE/HENRY'
+        >>> _find_other_first_names(td, "M. Henry Paul Exemple")
+        'M/EXEMPLE/HENRY'
+        >>> _find_other_first_names(td, "M. Hugo Exemple") is None
+        True
+    """
+    name = twod_doc.beneficiary_name or ""
+    parts = name.split("/")  # title/surname/first name
+    if len(parts) == 3:
+        title, surname, first_name = parts
+    elif not twod_doc.get_field("10"):
+        title, first_name, surname = (twod_doc.get_field(di) for di in ("11", "12", "13"))
+    else:
+        return None
+    surname, first_name = (re.findall(r"\w+", normalize_text(part or "")) for part in (surname, first_name))
+    if not surname or not first_name:
+        return None
+
+    signed_title = normalize_text(title or "").rstrip(".")
+    title = next((one for one in (_MAN, _WOMAN) if re.fullmatch(one, signed_title)), _TITLE)
+    # An e-mail address often keeps the name a forger changed above it.
+    page = "\n".join(re.sub(r"\S*@\S*", "", normalize_text(line)) for line in pdf_text.splitlines())
+    gap = r"(?:\. ?| )"
+    family = r"[^\w\n]".join(surname)
+    last = rf"{family}(?![\w-])"  # not the start of "Exemple-Martin"
+    first = r"[^\w\n]".join(first_name)
+    one_more = rf"(?!(?:{_TITLE}|ET|OU|CHEZ)\b)[^\W\d_]+"
+    if re.search(rf"\b{title}{gap}{first}[ -]{one_more}{gap}{last}", page):
+        return name
+    initials = re.findall(rf"\b{title}{gap}{first_name[0][0]}{gap}{last}", page)
+    if initials and len(initials) == len(re.findall(rf"\b{family}", page)):
+        return name
+    return None
 
 
 # The persons a 2D-Doc names besides the beneficiary: recipient, co-beneficiary,
@@ -1478,61 +1430,6 @@ def _person_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[ComparisonM
     return comparisons
 
 
-# One amount as it is printed, never two amounts glued together.
-#
-#   -?[ ]*            optional minus, possibly followed by spaces ("-     11947")
-#   \d{1,3}(?:[ ]\d{3})+   digits grouped by thousands with ONE space ("52 418")
-#   | \d+                  or a plain run of digits ("52418")
-#   (?:[.,]\d+)?      optional decimals ("2 864,00")
-#
-# "Space" here is a horizontal space only: regular, non-breaking (U+00A0) or
-# narrow non-breaking (U+202F). The previous pattern used \s, which also
-# matches a NEWLINE: on a tax notice the calculation column
-#     "-      2864\n       2864\n      52418\n      12860"
-# was read as ONE number, 286428645241812860, so the revenu fiscal de
-# référence of a genuine notice was "not found" (three false
-# TWOD_DOC_FIELD_MISMATCH flags on a real Avis d'impôt 2023).
-_H_SPACE = "[ \u00a0\u202f]"  # space, no-break space, narrow no-break space
-_AMOUNT_RE = re.compile(
-    rf"-?{_H_SPACE}*(?:\d{{1,3}}(?:{_H_SPACE}\d{{3}})+|\d+)(?:[.,]\d+)?"
-)
-
-
-def find_amount_in_pdf(pdf_text: str, amount: float, tolerance: float = 0.01) -> str | None:
-    """
-    Search for an amount in PDF text.
-
-    This function looks for numbers that match the target amount,
-    handling various formats:
-    - 1234, 1 234, 1234.00, 1 234,00€
-    - -1234, - 1234, -      1234 (negative with spaces)
-    - 52 418 (thousands separator with space or non-breaking space)
-
-    Args:
-        pdf_text: Full text extracted from PDF
-        amount: Target amount as float
-        tolerance: Allowed difference (default 0.01 for rounding errors)
-
-    Returns:
-        The matching text found, or None if not found
-    """
-    for match in _AMOUNT_RE.finditer(pdf_text):
-        found_str = match.group().strip()
-        found_amount = normalize_amount(found_str)
-        if found_amount is None:
-            continue
-        # Compare MAGNITUDES. On a tax notice the sign is carried by the
-        # layout, not by the number: the withholding is printed
-        # "-     11947" (the minus is the subtraction in the calculation
-        # column), and a negative balance of -2864 appears as
-        # "Somme qui vous est remboursée : 2 864,00 €". Every digit must
-        # still match.
-        if abs(abs(found_amount) - abs(amount)) <= tolerance:
-            return found_str
-
-    return None
-
-
 # Who a personal record is about (DI 6G/60/69/6A, e.g. on a driving-licence
 # record, type AB). They bind the barcode to the page's holder but say nothing
 # about the record itself (points, offences): see _signature_flags.
@@ -1569,9 +1466,11 @@ def _holder_identity_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[Co
         if not value:
             continue
         haystack = pdf_text
-        if di == "69" and len(value) == 8 and value.isdigit():
-            value = f"{value[:2]}/{value[2:4]}/{value[4:]}"  # DDMMYYYY, as printed
-        elif di in ("60", "6A"):
+        if di == "69" and re.fullmatch("[0-9]{8}", value):
+            shown = f"{value[:2]}/{value[2:4]}/{value[4:]}"  # signed as DDMMYYYY
+            wanted.append((di, label, shown, find_date_in_pdf(pdf_text, value)))
+            continue
+        if di in ("60", "6A"):
             # "/" (several first names) and "-" (Saint-Denis vs Saint Denis)
             # are separators, not content: read them as spaces on both sides.
             separators = str.maketrans({"/": " ", "-": " "})
@@ -1628,7 +1527,8 @@ def verify_2d_doc_against_pdf(
     name = twod_doc.beneficiary_name
     if name:
         # The name ends with field 10, or with the surname (13) written after the first name (12).
-        found = find_name_in_pdf(pdf_text, name, cut=bool(_cut_fields(twod_doc) & {"10", "13"}))
+        found = (find_name_in_pdf(pdf_text, name, cut=bool(_cut_fields(twod_doc) & {"10", "13"}))
+                 or _find_other_first_names(twod_doc, pdf_text))
         match = found is not None
         comparisons.append(ComparisonMatch(
             di="10",
@@ -1820,8 +1720,7 @@ def verify_2d_doc_against_pdf(
     # Changing this would associate the document with another person
     fiscal_num = twod_doc.get_field("47")
     if fiscal_num:
-        # Tax ID is a long number, search for it exactly
-        found = find_text_in_pdf(pdf_text, fiscal_num, normalize=False)
+        found = find_number_in_pdf(pdf_text, fiscal_num)
         match = found is not None
         comparisons.append(ComparisonMatch(
             di="47",
@@ -1931,7 +1830,7 @@ def verify_2d_doc_against_pdf(
     # Numéro fiscal déclarant 2 (DI 49) - For couples
     fiscal_num_2 = twod_doc.get_field("49")
     if fiscal_num_2:
-        found = find_text_in_pdf(pdf_text, fiscal_num_2, normalize=False)
+        found = find_number_in_pdf(pdf_text, fiscal_num_2)
         match = found is not None
         comparisons.append(ComparisonMatch(
             di="49",
@@ -1953,7 +1852,7 @@ def verify_2d_doc_against_pdf(
     # Invoice number (DI 18)
     invoice_num = twod_doc.invoice_number
     if invoice_num:
-        found = find_text_in_pdf(pdf_text, invoice_num, normalize=False)
+        found = find_number_in_pdf(pdf_text, invoice_num)
         match = found is not None
         comparisons.append(ComparisonMatch(
             di="18",
@@ -2022,17 +1921,16 @@ def verify_2d_doc_against_pdf(
 
     bic = twod_doc.get_field("32")
     if bic:
-        bic_norm = re.sub(r"\s+", "", bic).upper()
-        text_norm = re.sub(r"\s+", "", pdf_text).upper()
-        match = bool(bic_norm) and bic_norm in text_norm
+        found = find_bic_in_pdf(pdf_text, bic)
+        match = found is not None
         comparisons.append(ComparisonMatch(
             di="32",
             field_name="BIC",
             twod_doc_value=bic,
-            pdf_value=bic if match else None,
+            pdf_value=found,
             match=match,
             confidence=1.0,
-            notes="compared space-insensitively",
+            notes="with or without its branch code",
         ))
         if not match:
             fraud_indicators.append(

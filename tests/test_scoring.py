@@ -465,6 +465,11 @@ def _band(*flags: Flag, document_type: str = "tax_document") -> str:
     ("1D", {"1D": "96,00"}, "Total TTC 196,00 €"),
     ("41", {"41": "24310"}, "Revenu fiscal de référence 14 310"),
     ("24", {"24": "44000"}, "12 rue des Lilas 75011 PARIS"),
+    ("69", {"6G": "EXEMPLE", "69": "01021990"}, "Exemple, né le 1er mars 1990"),
+    ("18", {"18": "10123456789"}, "Facture n° 10 123 456 798"),
+    ("47", {"47": "3012345678901"}, "Numéro fiscal : 30 12 345 678 902"),
+    ("49", {"49": "3012345678901"}, "Numéro fiscal : 30 12 345 678 902"),
+    ("32", {"32": "EXAMFRPPXXX"}, "BIC : AUTRFRPP"),
 ])
 def test_one_field_that_contradicts_its_2d_doc_leaves_genuine(di, fields, page):
     flags = _barcode_flags(fields, page)
@@ -476,11 +481,6 @@ def test_one_field_that_contradicts_its_2d_doc_leaves_genuine(di, fields, page):
     ("22", {"22": "12 AVENUE DES LILAS"}, "12 av. des Lilas"),
     ("25", {"25": "SAINT DENIS"}, "93200 St Denis"),
     ("6A", {"6G": "EXEMPLE", "6A": "SAINT-DENIS"}, "Exemple, né à St Denis"),
-    ("69", {"6G": "EXEMPLE", "69": "01021990"}, "Exemple, né le 1er février 1990"),
-    ("18", {"18": "10123456789"}, "Facture n° 10 123 456 789"),
-    ("47", {"47": "3012345678901"}, "Numéro fiscal : 30 12 345 678 901"),
-    ("49", {"49": "3012345678901"}, "Numéro fiscal : 30 12 345 678 901"),
-    ("32", {"32": "EXAMFRPPXXX"}, "BIC : EXAMFRPP"),
     ("CALC", {"4V": "2864", "4X": "2000"},
      "Impôt net 2 864\nPrélèvements sociaux 500\nRetenue 2 000\nReste à payer 1 364"),
     ("INCOME_CHECK", {"4V": "6215"}, "Impôt sur le revenu net 6 215\nRevenu brut global 10 000"),
@@ -498,7 +498,8 @@ def test_the_valid_2d_doc_next_to_it_does_not_excuse_a_contradiction():
 
 def test_the_issuer_signature_of_the_whole_file_excuses_a_field_not_found():
     signed = Flag("medium", "STRUCT_SIGNATURE_ISSUER_VERIFIED", "nothing changed since")
-    assert _band(signed, *_barcode_flags({"10": "M/EXEMPLE/HENRY"}, "M. H. Exemple")) == "GENUINE"
+    flags = _barcode_flags({"10": "M/EXEMPLE/HENRY"}, "M. Exemple")
+    assert flags and _band(signed, *flags) == "GENUINE"
 
 
 @pytest.mark.parametrize("fields, page", [
