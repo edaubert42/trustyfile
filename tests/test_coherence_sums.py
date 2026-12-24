@@ -26,6 +26,9 @@ def _found(check, *pages: list[str]) -> str | None:
     ("Allocations familiales   151,05|Prime d'activité   118,72|Total payé   682,17", "682,17"),
     ("Salaire   2 150,00|Indemnité de congés   1 284,60|Cotisations   −912,34|Net payé   9 614,76", "9 614,76"),
     ("Impôt sur le revenu net   2 214|Retenue à la source   - 3 100|Somme à vous rembourser   1 886", "1 886"),
+    # "suite" in a sentence carries nothing over
+    ("Suite à votre demande, voici le détail.|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Logement :|Loyer   650,00|Charges   50,00|Services :|Parking   40,00|Internet   20,00|Total   1 760,00", "1 760,00"),
 ])
 def test_a_list_that_does_not_make_its_total(text, found):
     assert _found(check_list_total, text.split("|")) == found
@@ -46,6 +49,9 @@ def test_a_list_that_does_not_make_its_total(text, found):
     "Page 2|Suite de la liste|Loyer   650,00|Charges   85,00|Total   935,00",
     "Autre dépense 300,00|Loyer   650,00|Charges   85,00|Total   1 035,00",                       # read from its middle
     "Loyer   1   650,00|Charges   85,00|Total   1 735,00",                                       # 1 650,00, or one rent?
+    # two titled sections, one grand total
+    "Logement :|Loyer   650,00|Charges   50,00|Services :|Parking   40,00|Internet   20,00|Total   760,00",
+    "Liste (suite)|Loyer   650,00|Charges   85,00|Total   935,00",
 ])
 def test_an_honest_list(text):
     assert _found(check_list_total, text.split("|")) is None
