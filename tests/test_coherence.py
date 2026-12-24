@@ -36,6 +36,8 @@ def _found(tmp_path, *lines: str) -> list[tuple[str, str]]:
     ("N° TVA : BE 0428.759.497", "N° TVA : BE 0428.759.479"),               # two digits swapped
     ("USt-IdNr. DE 276 551 909", "USt-IdNr. DE 276 551 902"),
     ("VAT Reg No GB 727 2558 21", "VAT Reg No GB 727 2558 12"),
+    ("MWST-Nr. CHE-482.193.752 MWST", "MWST-Nr. CHE-482.193.725 MWST"),
+    ("N° TVA : CHE-482.193.752", "N° TVA : CHE-482.193.725"),
     ("ICS : FR31ZZZ48217A", "ICS : FR31ZZZ48271A"),
     ("Numéro fiscal : 30 12 458 771 329", "Numéro fiscal : 30 12 458 771 204"),
     ("RPPS 10003876546", "RPPS 10003976546"),
@@ -86,6 +88,10 @@ TITLES = "Code banque|Code guichet|N° de compte|Clé RIB"
     (("IBAN FR14 2004 1010 0505 0001 3M02 606", "BIC PSSTFRPPPAR"), []),
     # a bank of Monaco under a French IBAN
     ((f"IBAN {BNP}", "BIC : BNPAMCM1XXX"), []),
+    # a direct debit: the RIB is the customer's, the IBAN the issuer's
+    (("Le montant sera prélevé sur le compte ci-dessous", TITLES, _rib(SOGE), f"Notre IBAN {BNP}"), []),
+    (("Mode de règlement : prélèvement", TITLES, _rib(SOGE), f"Notre IBAN {BNP}"), []),
+    (("Prélèvement à la source", TITLES, _rib(SOGE), f"IBAN {BNP}"), ["rib_iban"]),
     # two parties, two accounts
     ((f"Mandat SEPA - IBAN du débiteur {BNP}", TITLES, _rib(SOGE)), []),
     ((f"IBAN {BNP}", f"IBAN {SOGE}", "BIC SOGEFRPP"), []),

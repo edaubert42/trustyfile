@@ -12,6 +12,11 @@ CODE = "COHERENCE_BANK_DETAILS"
 _NEAR = 150                     # characters between an IBAN and its BIC
 # The page has two parties, or two banks: one account each
 _TWO_ACCOUNTS = re.compile(r"\b(?:creancier|debiteur|mandat|donneur d'ordre|beneficiaire|2e compte|second compte|autre compte|sequestre)\b")
+# A direct debit: the RIB is the customer's account, the IBAN may be the issuer's.
+# Not "prelevement" alone: payslips (tax) and bank statements (operations) print it.
+_DIRECT_DEBIT = re.compile(r"\b(?:(?:sera|seront|est) preleve|preleve\w* (?:automatiquement )?sur\b"
+                           r"|prelevement (?:sepa )?(?:automatique|sur)\b|(?:reglement|paiement) ?:? (?:par )?prelevement"
+                           r"|compte (?:a debiter|preleve))")
 _OTHER_BANK = re.compile(r"\b(?:intermediaire|correspondant|intermediary|correspondent)\b")
 
 _FR_IBAN = re.compile(r"\bfr\d{2}(?: ?[0-9a-z]{4}){5} ?[0-9a-z]{3}\b")
@@ -75,7 +80,7 @@ def check_rib(sheet: Sheet) -> Flag | None:
         -> Flag(kind="rib_iban")
     """
     ibans = _ibans(sheet.flat)
-    if not ibans or _TWO_ACCOUNTS.search(sheet.flat):
+    if not ibans or _TWO_ACCOUNTS.search(sheet.flat) or _DIRECT_DEBIT.search(sheet.flat):
         return None
     for bank, branch, account, key in _RIB.findall(_FR_IBAN.sub(" ", sheet.flat)):
         if sum(map(str.isdigit, account)) < 5 or rib_key(bank, branch, account) != int(key):

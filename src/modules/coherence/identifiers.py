@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 
 from stdnum import get_cc_module, luhn
 from stdnum.be import ogm_vcs
-from stdnum.ch import esr
+from stdnum.ch import esr, uid
 from stdnum.eu import at_02
 from stdnum.exceptions import InvalidChecksum, ValidationError
 from stdnum.fr import nif
@@ -33,7 +33,10 @@ _VAT = re.compile(r"\b(?:vat|tva|btw|mwst|ust|uid|iva|nif|moms|alv|intracom\w*)\
 def _vat(number: str) -> None:
     """The VAT rule of the country named by the first two letters."""
     number = number.replace("xi", "gb")         # Northern Ireland
-    get_cc_module(number[:2], "vat").validate(number)
+    if number.startswith("ch"):                 # ch.vat wants the "MWST" printed after it
+        uid.validate(number)
+    else:
+        get_cc_module(number[:2], "vat").validate(number)
 
 
 # A number, in the first group, and the rule that raises when it is wrong
