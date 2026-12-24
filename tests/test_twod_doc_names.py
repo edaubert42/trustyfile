@@ -95,3 +95,117 @@ def test_first_names_of_a_licence_record():
     assert mismatches(fields, page.replace("Marie", "Julie")) == ["60"]
     assert mismatches(fields, page.replace("EXEMPLE", "MARTIN")) == ["6G"]
     assert mismatches(fields, page.replace("01/02", "02/01")) == ["69"]  # a date keeps its order
+
+
+# --- Account holder, taxpayers, recipient and co-holders (#314) ---------------
+
+IBAN, BIC = "FR7630006000011234567890189", "AGRIFRPP"
+RIB = f"Relevé d'identité bancaire\nTitulaire du compte : {{name}}\nIBAN : {IBAN}\nBIC : {BIC}\n"
+TWO_HOLDERS = "M EXEMPLE HENRY ET MME SPECIMEN NATACHA"  # as in the specification
+
+
+def rib_mismatches(signed: str, printed: str) -> list[str]:
+    """The DIs flagged on bank details signed for `signed` and printed for `printed`."""
+    return mismatches({"30": signed, "31": IBAN, "32": BIC}, RIB.format(name=printed))
+
+
+@pytest.mark.parametrize("signed, printed", [
+    ("M/EXEMPLE/HENRY", "M. Paul Martin"),
+    ("M/EXEMPLE/HENRY", "M. Henry Martin"),
+    ("M/EXEMPLE/HENRY", "M. Paul Exemple"),
+    ("M EXEMPLE HENRY", "M. Paul Exemple"),
+    ("M EXEMPLE HENRY", "Paul Exemple\nHenry Martin"),        # the two words, of two people
+    ("M EXEMPLE HENRY", "Paul Exemple et Henry Martin"),
+    ("M EXEMPLE HENRY", "M. Paul Exemple M. Henry Martin"),
+    (TWO_HOLDERS, "M. Henry Specimen et Mme Natacha Martin"),
+    (TWO_HOLDERS, "M. Henry Exemple et Mme Julie Specimen"),
+    (TWO_HOLDERS, "M. Paul Exemple et Mme Natacha Specimen"),
+    (TWO_HOLDERS, "M. Henry Exemple"),                        # a holder is gone
+    ("M OU MME EXEMPLE HENRY", "M ou Mme Martin Henry"),
+    ("SARL EXEMPLE ET FILS", "SARL Martin et Fils"),
+    ("SARL EXEMPLE ET FILS", "SARL Exemple et Frères"),
+])
+def test_a_changed_account_holder_is_flagged(signed, printed):
+    assert rib_mismatches(signed, printed) == ["30"]
+
+
+@pytest.mark.parametrize("signed, printed", [
+    ("M/EXEMPLE/HENRY", "M. Henry Exemple"),
+    ("M EXEMPLE HENRY", "Monsieur Henry EXEMPLE"),            # any order, any title
+    ("M EXEMPLE HENRY", "EXEMPLE Henry"),
+    ("HENRY EXEMPLE M", "M. EXEMPLE Henry"),
+    ("M/OU/WEI", "M. Wei Ou"),                                # "OU" is a surname here
+    (TWO_HOLDERS, "M EXEMPLE HENRY ET MME SPECIMEN NATACHA"),
+    (TWO_HOLDERS, "M. Henry Exemple ou Mme Natacha Specimen"),
+    (TWO_HOLDERS, "M. Henry Exemple\nMme Natacha Specimen"),
+    ("M EXEMPLE HENRY ET MME EXEMPLE NATACHA", "M. et Mme Henry et Natacha Exemple"),
+    ("M ET MME EXEMPLE HENRY ET NATACHA", "M. Henry Exemple\nMme Natacha Exemple"),
+    ("M OU MME EXEMPLE HENRY", "M ou Mme Exemple Henry"),
+    ("SARL EXEMPLE ET FILS", "SARL Exemple & Fils"),
+])
+def test_an_honest_account_holder_is_not_flagged(signed, printed):
+    assert rib_mismatches(signed, printed) == []
+
+
+def test_unchanged_bank_details_stay_consistent():
+    code = TwoDocData(header=None, fields=[TwoDocField("30", "M/EXEMPLE/HENRY"), TwoDocField("31", IBAN)])
+    flags = _flags_from_verification(verify_2d_doc_against_pdf(code, RIB.format(name="M. Henry Exemple")))
+    assert [(f.code, f.details["fields_compared"]) for f in flags] == [("TWOD_DOC_CONSISTENT", 2)]
+
+
+NOTICE_FIELDS = {"46": "EXEMPLE JEAN", "47": "3000000000001", "48": "SPECIMEN MARIE", "49": "3000000000002"}
+NOTICE = "Impôt sur les revenus\nDéclarant 1 : 3000000000001\nDéclarant 2 : 3000000000002\n{names}\n12 RUE DES LILAS\n"
+
+
+@pytest.mark.parametrize("names, flagged", [
+    ("EXEMPLE JEAN\nOU SPECIMEN MARIE", []),                  # the layout of a real notice
+    ("M EXEMPLE JEAN\nOU MME SPECIMEN MARIE", []),
+    ("M. Jean EXEMPLE et Mme Marie SPECIMEN", []),
+    ("M OU MME EXEMPLE JEAN", []),                            # before 2020: one name for the couple
+    ("EXEMPLE PAUL\nOU SPECIMEN MARIE", ["46"]),
+    ("MARTIN JEAN\nOU SPECIMEN MARIE", ["46"]),
+    ("EXEMPLE JEAN\nOU SPECIMEN JULIE", ["48"]),
+    ("EXEMPLE JEAN", ["48"]),                                 # the second taxpayer is gone
+    ("MARTIN PAUL\nOU MARTIN JULIE", ["46", "48"]),
+    ("M OU MME EXEMPLE PAUL", ["46", "48"]),                  # one name, and not the signed one
+])
+def test_taxpayers_of_a_tax_notice(names, flagged):
+    assert mismatches(NOTICE_FIELDS, NOTICE.format(names=names)) == flagged
+
+
+@pytest.mark.parametrize("fields", [
+    {"14": "M/EXEMPLE/PAUL", "1M": "MME/EXEMPLE/CLAIRE"},
+    {"16": "PAUL", "17": "EXEMPLE", "1O": "CLAIRE", "1P": "EXEMPLE"},
+], ids=["one field", "two fields"])
+@pytest.mark.parametrize("printed, flagged", [
+    ("M. Paul Exemple\nMme Claire Exemple", []),
+    ("M. et Mme Paul et Claire Exemple", []),
+    ("M. et Mme Exemple Paul et Claire", []),
+    ("M. Paul Martin\nMme Claire Exemple", ["14"]),
+    ("M. Paul Exemple\nMme Claire Martin", ["1M"]),
+    ("M. Paul Exemple et Mme Claire Martin", ["1M"]),
+])
+def test_recipients_of_a_bill(fields, printed, flagged):
+    assert mismatches({**fields, "25": "NANTES"}, BILL.format(name=printed)) == flagged
+
+
+@pytest.mark.parametrize("fields", [{"1I": "M/EXEMPLE/PAUL"}, {"1K": "PAUL", "1L": "EXEMPLE"}],
+                         ids=["one field", "two fields"])
+def test_co_beneficiary(fields):
+    fields = {"10": SIGNED, **fields}
+    assert mismatches(fields, BILL.format(name="Mme Claire Exemple\nM. Paul Exemple")) == []
+    assert mismatches(fields, BILL.format(name="Mme Claire Exemple\nM. Paul Martin")) == ["1I"]
+
+
+@pytest.mark.parametrize("field", [
+    TwoDocField("46", "EXEMPLE MARIE CHRIST", truncated=True),
+    TwoDocField("46", "EXEMPLE DE LA SPECIMENERIE MARIE CHRIS"),   # 38 characters, the longest allowed
+])
+def test_a_name_cut_by_the_issuer_is_not_compared(field):
+    code = TwoDocData(header=None, fields=[field])
+    assert verify_2d_doc_against_pdf(code, "EXEMPLE MARIE CHRISTINE").comparisons == []
+
+
+def test_a_page_without_text_says_nothing_of_a_name():
+    code = TwoDocData(header=None, fields=[TwoDocField("30", "M/EXEMPLE/HENRY")])
+    assert verify_2d_doc_against_pdf(code, " \n").comparisons == []
