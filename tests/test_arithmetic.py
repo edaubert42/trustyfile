@@ -1256,3 +1256,31 @@ class TestPrintedSumsNextToAnXml:
     def test_one_wrong_figure_gives_one_finding(self, tmp_path):
         rows = [("Total HT", "1 000,00"), ("TVA 20 %", "200,00"), ("Total TTC", "9 200,00")]
         assert self._codes(tmp_path, rows, _cii_xml("1000.00", "200.00", "1200.00")) == {"ARITH_XML_VISIBLE_MISMATCH"}
+
+
+class TestCreditNoteXmlUnderAnInvoice:
+    CII = _cii_xml("1000.00", "200.00", "1200.00", type_code="381")
+
+    @staticmethod
+    def _page(tmp_path, *lines, xml=CII):
+        return _pdf(tmp_path, "type.pdf", [*lines, "Total HT 1 000,00", "TVA 20 % 200,00"], xml=xml)
+
+    @pytest.mark.parametrize("xml", [CII, _ubl_xml(payable="1200.00", tax_excl="1000.00", tax_incl="1200.00",
+                                                   tax="200.00", root="CreditNote")], ids=["cii", "ubl"])
+    @pytest.mark.parametrize("title", ["FACTURE N° FA-2026-118", "FACTURE", "Facture à régler n° 118", "Invoice no. 118", "Rechnung 2026-118"])
+    def test_invoice_page_is_flagged(self, tmp_path, title, xml):
+        path = self._page(tmp_path, title, "Crédit Agricole, paiement sans avoir à rappeler", "Total TTC 1 200,00", xml=xml)
+        assert _codes(path) == {"ARITH_XML_DOC_TYPE_MISMATCH"}
+        assert create_analysis_result("0" * 64, [analyze_arithmetic(extract_pdf_data(path))]).band == "REVIEW"
+
+    @pytest.mark.parametrize("title", [
+        "AVOIR N° AV-12", "Facture d'avoir n° 12", "Avoir sur facture n° 118", "Note de crédit 12", "CREDIT NOTE 12",
+        "Credit memo no. 12", "Gutschrift Nr. 12", "Stornorechnung 12", "Rechnungskorrektur Nr. 12",
+        "Facture rectificative n° 12", "Annulation de la facture n° 118", "Creditnota 12"])
+    def test_real_credit_note_is_verified(self, tmp_path, title):
+        path = self._page(tmp_path, title, "Facture n° FA-2026-118 du 3 mars", "Total TTC 1 200,00")
+        assert _codes(path) == {"ARITH_XML_CONSISTENT"}
+
+    def test_page_that_does_not_say_what_it_is_gets_nothing(self, tmp_path):
+        """The title may be a picture: no finding, and no finding in its favour either."""
+        assert _codes(self._page(tmp_path, "Total TTC 1 200,00")) == set()
