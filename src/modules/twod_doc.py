@@ -1746,6 +1746,69 @@ def find_text_in_pdf(pdf_text: str, search_value: str, normalize: bool = True) -
     return None
 
 
+# The title that opens a signed name ("MME/", "M OU MME/"). The page may print
+# another form of it, or none.
+_TITLE = "(?:MONSIEUR|MADAME|MADEMOISELLE|MME|MLLE|MR|M)"
+_SIGNED_TITLE_RE = re.compile(rf"^{_TITLE}(?: (?:ET|OU) {_TITLE})?/")
+
+# What a form prints next to the parts of a name: "Nom : X", "Prénom : Y".
+_NAME_LABELS = frozenset({"NOM", "PRENOM", "PRENOMS"})
+
+
+def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
+    """
+    Search for a signed person's name on the page.
+
+    The 2D-Doc specification writes title/surname/first name. The page prints
+    the same words side by side, in the order it likes, on one line or on whole
+    lines of their own. Words cut out of two lines are those of two people
+    ("Paul EXEMPLE", then "Claire MARTIN").
+
+    Args:
+        pdf_text: Full text extracted from the PDF.
+        name: Name as the barcode carries it.
+
+    Returns:
+        The signed name when the page prints it, else None.
+
+    Example:
+        >>> find_name_in_pdf("Mme Claire Exemple", "MME/EXEMPLE/CLAIRE")
+        'MME/EXEMPLE/CLAIRE'
+        >>> find_name_in_pdf("Mme Claire Martin", "MME/EXEMPLE/CLAIRE") is None
+        True
+    """
+    if find_text_in_pdf(pdf_text, name):
+        return name
+
+    signed = normalize_text(name)
+    words = re.findall(r"\w+", _SIGNED_TITLE_RE.sub("", signed))
+    if len(words) < 2:
+        # A lone surname says too little: its title must stand next to it.
+        words = re.findall(r"\w+", signed)
+    if not words:
+        return None
+    wanted = sorted(words)
+
+    page: list[tuple[str, int]] = []  # (word, line it is printed on)
+    for number, line in enumerate(pdf_text.splitlines()):
+        for chunk in normalize_text(line).split():
+            # An e-mail address often keeps the name a forger changed above it.
+            if "@" not in chunk:
+                page += [(word, number) for word in re.findall(r"\w+", chunk)
+                         if word not in _NAME_LABELS]
+
+    for start in range(len(page) - len(words) + 1):
+        end = start + len(words)
+        if sorted(word for word, _ in page[start:end]) != wanted:
+            continue
+        first_line, last_line = page[start][1], page[end - 1][1]
+        starts_a_line = start == 0 or page[start - 1][1] != first_line
+        ends_a_line = end == len(page) or page[end][1] != last_line
+        if first_line == last_line or (starts_a_line and ends_a_line):
+            return name
+    return None
+
+
 # One amount as it is printed, never two amounts glued together.
 #
 #   -?[ ]*            optional minus, possibly followed by spaces ("-     11947")
@@ -1845,7 +1908,8 @@ def _holder_identity_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[Co
             separators = str.maketrans({"/": " ", "-": " "})
             value = value.translate(separators)
             haystack = pdf_text.translate(separators)
-        wanted.append((di, label, value, find_text_in_pdf(haystack, value)))
+        find = find_name_in_pdf if di in ("6G", "60") else find_text_in_pdf
+        wanted.append((di, label, value, find(haystack, value)))
     if all(found is None for *_, found in wanted):
         return []
     return [
@@ -1891,7 +1955,7 @@ def verify_2d_doc_against_pdf(
     # Name field (DI 10 or 12+13)
     name = twod_doc.beneficiary_name
     if name:
-        found = find_text_in_pdf(pdf_text, name)
+        found = find_name_in_pdf(pdf_text, name)
         match = found is not None
         comparisons.append(ComparisonMatch(
             di="10",
