@@ -153,6 +153,8 @@ def test_without_tesseract_the_other_check_still_runs(tmp_path, monkeypatch):
     (f"IBAN {OTHER_IBAN}", [("kept", OTHER_IBAN)]),
     ("Total TTC 900,00", []),                       # the same, in another language's layer
     ("Merci de votre confiance", []),
+    # 6500 has the check digits of an IBAN, by chance
+    ("Tarif revendeur de la chaise pliante en bois pour le jardin et la terrasse 65,00", []),
 ])
 def test_a_value_in_a_layer_switched_off(tmp_path, hidden, found):
     doc = _doc("Facture F-7", "Total TTC 900,00", f"IBAN {IBAN}")
