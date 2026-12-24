@@ -253,6 +253,7 @@ trustyfile/
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes (names of the types and fields, and
 │   │   │                     # their lengths: src/data/twod_doc_fields.json)
+│   │   ├── twod_doc_values.py # A signed amount, number, BIC or date, as a page may print it (twod_doc)
 │   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner
 │   │   │                     # (memory only, never on disk)
 │   │   ├── twod_doc_other_document.py # A 2D-Doc issued for another kind of document than its page

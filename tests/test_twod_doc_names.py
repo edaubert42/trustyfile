@@ -72,6 +72,51 @@ def test_compound_names_and_titles(signed, printed):
     assert mismatches({"10": signed}, BILL.format(name=printed)) == []
 
 
+@pytest.mark.parametrize("fields", [{"10": "M/EXEMPLE/HENRY"}, {"12": "HENRY", "13": "EXEMPLE"}],
+                         ids=["one field", "two fields"])
+@pytest.mark.parametrize("printed, flagged", [
+    ("M. H. Exemple", False),
+    ("M H EXEMPLE", False),
+    ("M.H. EXEMPLE", False),
+    ("Monsieur Henry Paul Exemple", False),
+    ("M. Henry P. EXEMPLE", False),
+    ("M. Henry-Paul Exemple", False),
+    ("M. P. Exemple", True),                      # another initial
+    ("M. Exemple", True),                         # "M" is a title, not a first name
+    ("M. H. Martin", True),
+    ("M. Paul Exemple", True),
+    ("M. Hugo Exemple", True),                    # the same initial, and another first name
+    ("M. Paul Henry Martin", True),
+    ("M. Paul Henri Exemple", True),
+    ("H. Exemple", True),                         # no title: could be anything
+    ("M. Henry et Paul Exemple", True),           # two people
+    ("M. Henry chez Exemple", True),
+    ("M. Henry Martin, 12 rue Exemple", True),
+    ("M. Henry Martin\nExemple", True),
+    ("M. Paul Exemple\nTitulaire : M. H. Exemple", True),    # one of the two was changed
+    ("Paul EXEMPLE\nTitulaire : M. H. EXEMPLE", True),
+    ("M. EXEMPLE Paul\nTitulaire : M. H. EXEMPLE", True),
+    ("M. Paul Exemple-Martin\nTitulaire : M. H. Exemple", True),
+    ("M. H. Exemple-Martin", True),
+])
+def test_an_initial_or_one_more_first_name(fields, printed, flagged):
+    page = f"Facture d'énergie\n{printed}\n44000 NANTES\nh.exemple@mail.example\n"
+    assert mismatches({**fields, "25": "NANTES"}, page) == (["10"] if flagged else [])
+
+
+@pytest.mark.parametrize("signed", [{"10": "M/EXEMPLE/HENRY"}, {"11": "M.", "12": "HENRY", "13": "EXEMPLE"}])
+def test_an_initial_keeps_the_signed_title(signed):
+    assert mismatches(signed, "Client : Monsieur H. Exemple") == []
+    assert mismatches(signed, "Client : Mme H. Exemple") == ["10"]
+
+
+def test_an_initial_needs_to_know_which_word_is_the_first_name():
+    assert mismatches({"10": "M EXEMPLE HENRY"}, "Client : M. H. Exemple") == ["10"]
+    assert mismatches({"10": "M/EXEMPLE"}, "Client : M. H. Exemple") == ["10"]
+    assert mismatches({"10": "MME/SAINT-EXEMPLE/MARIE-ZOE"}, "Client : Mme M. Saint Exemple") == []
+    assert mismatches({"10": "MME/EXEMPLE/MARIE"}, "Client : Mme Exemple, M. Exemple") == ["10"]
+
+
 def test_a_title_signed_without_slashes_stays_required():
     # Nothing says "M" is a title there. A forged tax notice of the private corpus,
     # with the barcode of an energy bill, is only flagged by this missing word.

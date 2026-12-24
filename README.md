@@ -315,6 +315,7 @@ trustyfile/
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes (types and fields: src/data/twod_doc_fields.json)
+│   │   ├── twod_doc_values.py  # finds a signed amount, number, BIC or date on the page (twod_doc)
 │   │   ├── twod_doc_other_document.py  # a 2D-Doc issued for another kind of document than its page
 │   │   ├── twod_doc_crypto.py  # 2D-Doc ECDSA signature verification (offline)
 │   │   ├── pades.py          # PDF signature (PAdES) verification (offline, pyHanko)

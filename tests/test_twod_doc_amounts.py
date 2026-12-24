@@ -7,7 +7,7 @@ page 1. The old pattern used \\s and glued the column into one number.
 """
 import pytest
 
-from src.modules.twod_doc import find_amount_in_pdf
+from src.modules.twod_doc_values import find_amount_in_pdf
 
 TAX_NOTICE = (
     "Impôt sur le revenu net\n       6215\n___________\n       6215\n"
@@ -38,3 +38,22 @@ def test_a_changed_value_is_not_found():
 
 def test_a_number_containing_the_value_is_not_a_match():
     assert find_amount_in_pdf("référence 152418", 52418) is None
+
+
+@pytest.mark.parametrize("printed, amount", [
+    ("1.234,50 €", 1234.5),
+    ("12.345.678,90", 12345678.9),
+    ("1.234,00", 1234),
+])
+def test_a_dot_between_the_thousands(printed, amount):
+    assert find_amount_in_pdf(f"Total TTC {printed}", amount) == printed.removesuffix(" €")
+
+
+@pytest.mark.parametrize("printed, amount", [
+    ("1.234,50", 1243.5),     # two digits swapped
+    ("1.234,50", 234.5),      # the end of a longer amount
+    ("1.234,50", 50),
+    ("12.1990", 12199),       # a month and its year
+])
+def test_a_dotted_number_is_read_whole(printed, amount):
+    assert find_amount_in_pdf(f"Total TTC {printed}", amount) is None

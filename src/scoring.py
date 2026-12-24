@@ -312,9 +312,6 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
 # other field, a new one included, asks for a check on its own.
 LOOSE_TWOD_DOC_FIELDS: frozenset[str] = frozenset({
     "22", "25", "6A",                       # street, town, birthplace: "av.", "St Denis"
-    "69",                                   # birth date: "1er février 1990"
-    "18", "47", "49",                       # bill and tax numbers: digits in groups
-    "32",                                   # BIC: with or without its branch code
     "CALC", "INCOME_CHECK",                 # worked out by us, not signed
 })
 
