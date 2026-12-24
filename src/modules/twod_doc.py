@@ -143,19 +143,15 @@ class TwoDocData:
                 return f.value
         return None
 
+    def person_name(self, di: str) -> str | None:
+        """Get a person's name: field `di`, or its first name + surname fields (SPLIT_NAME_DIS)."""
+        parts = [self.get_field(part) for part in SPLIT_NAME_DIS.get(di, ())]
+        return self.get_field(di) or " ".join(filter(None, parts)) or None
+
     @property
     def beneficiary_name(self) -> str | None:
         """Get the beneficiary name (DI 10 or 12+13)."""
-        # Try DI 10 first (full name line)
-        name = self.get_field("10")
-        if name:
-            return name
-        # Otherwise combine 12 (prénom) + 13 (nom)
-        prenom = self.get_field("12")
-        nom = self.get_field("13")
-        if prenom and nom:
-            return f"{prenom} {nom}"
-        return nom or prenom
+        return self.person_name("10")
 
     @property
     def postal_code(self) -> str | None:
@@ -205,6 +201,9 @@ DATE_REFERENCE = date(2000, 1, 1)
 GS = chr(29)  # Group Separator — separates variable-length fields
 RS = chr(30)  # Record Separator — indicates truncated field
 US = chr(31)  # Unit Separator — marks end of message, start of signature
+
+# A name in one field, or the (first name, surname) fields an issuer may write instead.
+SPLIT_NAME_DIS = {"10": ("12", "13"), "14": ("16", "17"), "1I": ("1K", "1L"), "1M": ("1O", "1P")}
 
 # What the ANTS specification says of each document type and each field: names in
 # French (the official ones) and English, longest length, format and theme of a field.
@@ -1355,6 +1354,89 @@ def find_name_in_pdf(pdf_text: str, name: str) -> str | None:
     return None
 
 
+# The persons a 2D-Doc names besides the beneficiary: recipient, co-beneficiary,
+# co-recipient, account holder, taxpayers 1 and 2. Next to each, the person whose
+# name alone may stand for the couple on the page ("M OU MME EXEMPLE JEAN").
+_PERSON_DIS = {"14": "14", "1I": "10", "1M": "14", "30": "30", "46": "46", "48": "46"}
+
+_COUPLE_RE = re.compile(rf"\b{_TITLE}\.? (?:ET|OU) {_TITLE}\b")
+_TITLE_OR_LINK_RE = re.compile(rf"\b(?:{_TITLE}|ET|OU)\b")
+
+
+def _find_persons_in_pdf(pdf_text: str, name: str) -> str | None:
+    """
+    Search for a signed name that may hold two persons, titles left aside.
+
+    The specification lets DI 30 write title, surname and first name in any
+    order, for one holder or two. The page prints them together, or each one
+    on their own.
+
+    Example:
+        >>> _find_persons_in_pdf("M. Paul et Mme Zoé Exemple", "M EXEMPLE PAUL ET MME EXEMPLE ZOE")
+        'M EXEMPLE PAUL ET MME EXEMPLE ZOE'
+        >>> _find_persons_in_pdf("M. Paul Exemple", "M EXEMPLE PAUL ET MME MARTIN ZOE") is None
+        True
+    """
+    persons = [re.findall(r"\w+", _TITLE_OR_LINK_RE.sub("", part))
+               for part in re.split(r"\b(?:ET|OU)\b", normalize_text(name))]
+    persons = [" ".join(words) for words in persons if words]
+    everyone = " ".join(dict.fromkeys(" ".join(persons).split()))  # a shared surname counts once
+    if len(everyone.split()) < 2:
+        return find_name_in_pdf(pdf_text, name)  # a lone surname needs its title next to it
+    # "|" keeps the end of a line from being read with the next one: "Paul EXEMPLE", "Henry MARTIN".
+    page = " |\n".join(map(normalize_text, pdf_text.splitlines()))
+    if all(find_name_in_pdf(page, person) for person in persons):
+        return name
+    if len(persons) > 1 and find_name_in_pdf(_TITLE_OR_LINK_RE.sub("", page), everyone):
+        return name  # "M. et Mme Paul et Zoé Exemple"
+    return None
+
+
+def _couple_under_one_name(pdf_text: str, name: str) -> bool:
+    """
+    Whether a line of the page names a couple after this person.
+
+    Example:
+        >>> _couple_under_one_name("M OU MME EXEMPLE JEAN", "EXEMPLE JEAN")
+        True
+    """
+    words = set(re.findall(r"\w+", _TITLE_OR_LINK_RE.sub("", normalize_text(name))))
+    return bool(words) and any(
+        _COUPLE_RE.search(line) and words <= set(re.findall(r"\w+", line))
+        for line in map(normalize_text, pdf_text.splitlines()))
+
+
+def _person_comparisons(twod_doc: TwoDocData, pdf_text: str) -> list[ComparisonMatch]:
+    """
+    Compare the persons of `_PERSON_DIS` against the visible text.
+
+    Nothing is said of a name the issuer had to cut, of a page without text (a
+    scan), nor of the second of a couple when the page prints one name for both.
+
+    Example:
+        >>> td = TwoDocData(header=None, fields=[TwoDocField("30", "M/EXEMPLE/HENRY")])
+        >>> [(c.di, c.match) for c in _person_comparisons(td, "Titulaire : M. Paul Martin")]
+        [('30', False)]
+    """
+    if not pdf_text.strip():
+        return []
+    cut = {f.di for f in twod_doc.fields if f.truncated or len(f.value) >= FIELDS.get(f.di, {}).get("max", 1000)}
+    comparisons = []
+    for di, couple_di in _PERSON_DIS.items():
+        name = twod_doc.person_name(di)
+        if not name or cut & {di, *SPLIT_NAME_DIS.get(di, ())}:
+            continue
+        found = _find_persons_in_pdf(pdf_text, name)
+        if found is None and _couple_under_one_name(pdf_text, twod_doc.person_name(couple_di) or ""):
+            if di != couple_di:
+                continue
+            found = name
+        comparisons.append(ComparisonMatch(
+            di=di, field_name=FIELDS[di]["fr"], twod_doc_value=name, pdf_value=found,
+            match=found is not None, confidence=0.9))
+    return comparisons
+
+
 # One amount as it is printed, never two amounts glued together.
 #
 #   -?[ ]*            optional minus, possibly followed by spaces ("-     11947")
@@ -1917,9 +1999,10 @@ def verify_2d_doc_against_pdf(
     # =========================================================================
 
     # =========================================================================
-    # Holder's identity (driving-licence record and other personal records)
+    # Other persons named (account holder, taxpayers, recipients), then the
+    # holder's identity (driving-licence record and other personal records)
     # =========================================================================
-    for c in _holder_identity_comparisons(twod_doc, pdf_text):
+    for c in _person_comparisons(twod_doc, pdf_text) + _holder_identity_comparisons(twod_doc, pdf_text):
         comparisons.append(c)
         if not c.match:
             fraud_indicators.append(
