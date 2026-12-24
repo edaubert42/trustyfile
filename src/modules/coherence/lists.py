@@ -11,7 +11,7 @@ another page or section).
 import re
 
 from src.models import Flag
-from src.modules.coherence.sheet import Sheet, sums
+from src.modules.coherence.sheet import NEW_PAGE, Sheet, sums
 from src.modules.run_checks import finding
 
 CODE = "COHERENCE_SUM"
@@ -63,12 +63,17 @@ def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:
 
     The amounts of a list are all printed the same way, with or without cents.
     Without cents, each line may be rounded to the euro. A title between two
-    lines opens a section of the same list: its total may count them all.
+    lines opens a section of the same list: its total may count them all. So may
+    the first total of a page when the page before ends without one: not read.
     """
     lists = []
     run: list[tuple[str, int, bool]] = []       # label, cents, printed with cents
     whole = False                               # the list is read from its first line
+    waiting = cut = False                       # lines still without a total: at all, on a page before
     for i, row in enumerate(rows):
+        if row == NEW_PAGE:
+            cut = waiting
+            continue
         line = _LINE.match(row)
         if not line and run and _TITLE.search(row):
             continue
@@ -80,15 +85,17 @@ def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:
         if not (rest or _TOTAL.match(label)):
             whole = whole if run else _starts_a_list(rows[max(0, i - ROWS_ABOVE):i])
             run.append((label, value, with_cents))
+            waiting = True
             continue
         if rest:                                # "Impôt net 2 214", "Retenue - 3 100": the total, then what is taken off
             run = run[max((at for at, (_, cents, _) in enumerate(run) if cents >= 0), default=0):]
             whole = len(run) > 1 and bool(_BASE.search(run[0][0]))
         elif label == "net paye":               # without a deduction, what was taken off is not printed
             whole = whole and any(cents < 0 for _, cents, _ in run) and not any(_ANOTHER_NET.search(line) for line, *_ in run)
+        whole = whole and (bool(rest) or not cut)
         if whole and 2 <= len(run) <= MAX_LINES and all(same == with_cents for *_, same in run):
             lists.append((line[2].strip(), abs(value), [cents for _, cents, _ in run], 2 if with_cents else 50 * len(run)))
-        run, whole = [], False
+        run, whole, waiting, cut = [], False, False, False
     return lists[:MAX_LISTS]
 
 
@@ -99,7 +106,7 @@ def check_list_total(sheet: Sheet) -> Flag | None:
         "Loyer 650,00", "Charges 85,00", "Total payé 1 735,00" -> Flag(kind="list_total")
         "Impôt 2 214", "Retenue à la source - 3 100", "Somme à vous rembourser 1 886" -> the same
     """
-    rows = [re.sub(r"[–—−]", "-", re.sub(r"\.{4,}", "  ", row)) for page in sheet.pages for row in page.splitlines()]
+    rows = [re.sub(r"[–—−]", "-", re.sub(r"\.{4,}", "  ", row)) for row in sheet.rows]
     if any(_CARRIED.search(row) for row in rows):
         return None
     numbers = {cents for text in _ANY_NUMBER.findall(sheet.flat) if (cents := _cents(text)) >= 100}

@@ -57,6 +57,21 @@ def test_an_honest_list(text):
     assert _found(check_list_total, text.split("|")) is None
 
 
+FIRST_PAGE = ["Montant", "Loyer   650,00", "Charges   85,00"]
+
+
+@pytest.mark.parametrize("footer", ["Page 1/2", "Suite page suivante", "Suite au verso", "SARL au capital de 8 000 EUR"])
+def test_an_honest_list_cut_by_a_page_break(footer):
+    second = ["Désignation   Montant", "Parking   50,00", "Eau   20,00", "Total   805,00"]
+    assert _found(check_list_total, [*FIRST_PAGE, footer], second) is None
+
+
+def test_a_list_on_its_own_page():
+    wrong = ["Montant", "Parking   50,00", "Eau   20,00", "Total   170,00"]
+    assert _found(check_list_total, ["Bonjour", "Page 1/2"], wrong) == "170,00"
+    assert _found(check_list_total, [*FIRST_PAGE, "Total   735,00", "Page 1/2"], wrong) == "170,00"
+
+
 # --- balances -------------------------------------------------------------------
 
 def _money(cents: int) -> str:

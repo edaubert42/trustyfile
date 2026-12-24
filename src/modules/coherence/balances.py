@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from typing import NamedTuple
 
 from src.models import Flag
-from src.modules.coherence.sheet import Sheet, sums
+from src.modules.coherence.sheet import NEW_PAGE, Sheet, sums
 from src.modules.run_checks import finding
 
 CODE = "COHERENCE_SUM"
@@ -28,9 +28,6 @@ _CARRIED = re.compile(r"^\W*(?:(?:solde )?(?:a reporter|reporte?)\b|(?:balance )
 _BALANCE = re.compile(r"^\W*(?:(?:ancien|nouveau) |(?:opening|closing|previous|new) )?(?:solde|balance)\b")
 _HEADER = re.compile(r"\b(?:solde|balance|capital restant|restant du)\b")
 _CUT_NUMBER = re.compile(r"(?<![\d.,/-])\d{1,3} {2,}\d{3}[.,]\d{2}(?!\d)")
-
-
-NEW_PAGE = "\f"
 
 
 class _Row(NamedTuple):
@@ -57,7 +54,7 @@ def _follows(before: int, row: _Row) -> bool:
     return any(abs(abs(before + move) - row.balance) <= 1 for move in sums(row.amounts[-MAX_AMOUNTS:]))
 
 
-def _tables(pages: tuple[str, ...]) -> Iterator[list[_Row]]:
+def _tables(rows: list[str]) -> Iterator[list[_Row]]:
     """The tables of a document that have a balance on each row.
 
     A new page, a header or an opening balance may start another table: it does
@@ -68,7 +65,7 @@ def _tables(pages: tuple[str, ...]) -> Iterator[list[_Row]]:
     """
     table: list[_Row] = []
     other_line = may_start = False
-    for line in (line for page in pages for line in (NEW_PAGE, *page.splitlines())):
+    for line in rows:
         money = [int(re.sub(r"\D", "", text)) for text in _MONEY.findall(line)]
         carried = len(money) == 1 and _CARRIED.match(line)
         if carried or len(money) == 1 and _BALANCE.match(line):
@@ -100,10 +97,10 @@ def check_balances(sheet: Sheet) -> Flag | None:
         "05/10 Carte 20,00 480,00", "06/10 Carte 30,00 550,00", then rows that go on from 550,00
         -> Flag(kind="balance", found="550,00")
     """
-    for row in (row for page in sheet.pages for row in page.splitlines()):
+    for row in sheet.rows:
         if (start := _ROW.match(row)) and _CUT_NUMBER.search(row, start.end()):
             return None                         # "2   060,86": 2 060,86, or 60,86?
-    for table in _tables(sheet.pages):
+    for table in _tables(sheet.rows):
         breaks = [i for i in range(1, len(table)) if not _follows(table[i - 1].balance, table[i])]
         if len(table) >= MIN_ROWS and breaks and breaks == list(range(breaks[0], breaks[0] + len(breaks)))[:2] \
                 and breaks[0] + 2 < len(table) and not any(row.after_another_line for row in table[breaks[0]:breaks[0] + 2]):
