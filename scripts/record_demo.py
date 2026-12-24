@@ -40,6 +40,7 @@ SCREENSHOT_DIR = ROOT / "docs" / "screenshots"
 FRAMES_DIR = ROOT / "docs" / "_frames_tmp"
 APP_PORT = 8502  # Use a non-default port to avoid conflicts
 VIEWPORT = {"width": 1200, "height": 1000}  # tall enough for the whole preview card
+PHONE = {"width": 390, "height": 844}
 GIF_WIDTH = 1000
 
 
@@ -92,7 +93,7 @@ def set_compare(page, percent: float) -> None:
 
     Args:
         page: Playwright page showing a results page with a recovered version.
-        percent: 0 (original only) to 100 (submitted page only).
+        percent: 0 (received page only) to 100 (original only).
     """
     page.evaluate(
         """(percent) => {
@@ -113,9 +114,9 @@ def take_screenshots(browser, app_url: str) -> None:
     """
     Save the README's two stills of the sample invoice's results page.
 
-    preview.png: the page as submitted (bar all the way right), with the
-    retyped total and the invalid VAT number boxed and numbered.
-    verdict.png: the score card and the "Why" list, up to the feedback block.
+    preview.png: the page as received (bar all the way left), with the
+    retyped total and the changed date boxed and numbered.
+    verdict.png: the top of the page on a phone, down to the key facts.
 
     Args:
         browser: A launched Playwright browser.
@@ -126,26 +127,23 @@ def take_screenshots(browser, app_url: str) -> None:
     context = browser.new_context(viewport=VIEWPORT, device_scale_factor=2)
     page = context.new_page()
     page.goto(f"{app_url}/demo?lang=en", wait_until="networkidle")
-    set_compare(page, 100)
-    # At 100% the bar and its labels would still sit on the page's edges.
+    set_compare(page, 0)
+    # At 0% the bar and its labels would still sit on the page's edges.
     page.add_style_tag(content=".tf-ba-bar, .tf-ba-label { display: none; }")
 
     # The sample is one short page: keep its top, where the text is.
     preview = page.locator(".tf-preview").bounding_box()
     page.screenshot(
-        path=str(SCREENSHOT_DIR / "preview.png"),
+        path=str(SCREENSHOT_DIR / "preview.png"), full_page=True,
         clip={"x": preview["x"], "y": preview["y"],
               "width": preview["width"], "height": preview["height"] * 0.56},
     )
 
-    score = page.locator(".tf-score").bounding_box()
-    feedback = page.locator("#tf-feedback").bounding_box()
-    pad = 16
+    page.set_viewport_size(PHONE)
+    facts = page.locator(".tf-facts").bounding_box()
     page.screenshot(
-        path=str(SCREENSHOT_DIR / "verdict.png"),
-        clip={"x": score["x"] - pad, "y": score["y"] - pad,
-              "width": score["width"] + 2 * pad,
-              "height": feedback["y"] - score["y"] + pad},
+        path=str(SCREENSHOT_DIR / "verdict.png"), full_page=True,
+        clip={"x": 0, "y": 0, "width": PHONE["width"], "height": facts["y"] + facts["height"] + 16},
     )
     context.close()
 
@@ -234,14 +232,21 @@ def record_gif(browser, app_url: str) -> None:
     rec.shot(0.8)
     page.goto(app_url + demo_link.get_attribute("href"), wait_until="networkidle")
     page.wait_for_selector("#tf-feedback")
-    # The verdict and the highlighted preview
+    # The verdict and the key facts, then down to the preview
     rec.shot(3.5)
+    scroll_pos = 0
+    preview_top = page.locator(".tf-doc").bounding_box()["y"] - 24
+    while scroll_pos < preview_top:
+        scroll_pos = min(scroll_pos + 100, preview_top)
+        page.evaluate(f"window.scrollTo(0, {scroll_pos})")
+        rec.shot(0.1)
+    rec.shot(1.5)
 
-    # The before/after bar: all the way right shows the page as submitted
-    # (both boxes), all the way left the original version recovered from
-    # the file (the 1 200,00 EUR total).
+    # The before/after bar: all the way left shows the page as received
+    # (both boxes), all the way right the original version recovered from
+    # the file (the 1 025,00 EUR total).
     print("Moving the before/after bar...")
-    for target in (100, 0, 50):
+    for target in (0, 100, 40):
         start = compare_value(page)
         steps = 10
         for i in range(1, steps + 1):
@@ -252,7 +257,6 @@ def record_gif(browser, app_url: str) -> None:
     # Down to the modification history and file properties, then back up.
     print("Scrolling through results...")
     max_scroll = page.evaluate("document.documentElement.scrollHeight - window.innerHeight")
-    scroll_pos = 0
     while scroll_pos < max_scroll:
         scroll_pos = min(scroll_pos + 100, max_scroll)
         page.evaluate(f"window.scrollTo(0, {scroll_pos})")

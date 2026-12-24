@@ -1,9 +1,9 @@
-""""File properties" block: name, dates, producer, hash, doubtful rows highlighted."""
+"""The "File" block: dates, software, pages, hash; doubtful rows stand out."""
 
 from __future__ import annotations
 
 from src.i18n import translator
-from src.web.viewmodel import DocumentView, doubtful_properties
+from src.web.viewmodel import DocumentView, doubtful_properties, software_rows
 from src.web.views.common import esc
 
 
@@ -13,17 +13,17 @@ def _short_hash(file_hash: str) -> str:
 
 
 def properties_label_html(view: DocumentView, lang: str) -> str:
-    """Section label, with an "N to check" pill when some rows are doubtful."""
+    """Section title, with "N to check" on the right when some rows are doubtful."""
     t = translator(lang)
     count = len(doubtful_properties(view))
-    pill = f'<span class="tf-check-pill">{t("props_to_check").format(n=count)}</span>' if count else ""
-    return f'<p class="tf-sec-label" style="display:flex; align-items:center">{t("file_properties")}{pill}</p>'
+    to_check = f'<span class="tf-to-check">{t("props_to_check").format(n=count)}</span>' if count else ""
+    return f'<div class="tf-sec-head"><h2 class="tf-sec-label">{t("file_properties")}</h2>{to_check}</div>'
 
 
 def file_properties_html(view: DocumentView, lang: str) -> str:
     """
-    The file properties rows. A doubtful one (see viewmodel.doubtful_properties)
-    gets a red edge, a tint, and its reason under the label.
+    The rows of the "File" block. A doubtful one (see viewmodel.doubtful_properties)
+    has its value in the alert colour and its reason under the label.
 
     Args:
         view: The per-document data computed once after the analysis.
@@ -42,21 +42,18 @@ def file_properties_html(view: DocumentView, lang: str) -> str:
 
     # (label key, value HTML, tooltip). Values from the PDF are attacker
     # controlled: every one goes through esc().
-    rows: list[tuple[str, str, str]] = [("label_name", esc(view.file_name), view.file_name)]
+    rows: list[tuple[str, str, str]] = []
     if view.stated_date:
         rows.append(("label_stated_date", view.stated_date.strftime(day_format), ""))
     rows.append(("label_creation_date", date(meta.creation_date), ""))
     rows.append(("label_modification_date", date(meta.mod_date), ""))
-    producer = meta.producer or meta.creator or "—"
-    rows.append(("label_producer", esc(producer), producer))
-    # Creator when it differs from Producer: it often names the device or app.
-    creator = meta.creator or ""
-    if creator and creator.lower() != (meta.producer or "").lower():
-        rows.append(("label_creator", esc(creator), creator))
+    software = software_rows(view) or [("label_producer", "—")]
+    rows += [(key, esc(name), name) for key, name in software]
     if view.editor_name:
         rows.append(("label_editor", esc(view.editor_name), view.editor_name))
     if view.signature_info:
         rows.append(("label_signed_by", esc(view.signature_info), view.signature_info))
+    rows.append(("label_pages", str(view.page_count), ""))
     rows.append(("label_sha256", f'<span class="tf-code">{_short_hash(esc(view.file_hash))}</span>', view.file_hash))
     vt = view.virustotal
     if vt is not None:

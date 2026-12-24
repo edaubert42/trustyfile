@@ -183,7 +183,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 .tf-btn:hover { border-color: #4a90e2; color: #4a90e2; }
 .tf-btn:active { background: #4a90e2; border-color: #4a90e2; color: #fff; }
 .tf-btn:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
-.tf-btn-fit { width: auto; }
 
 /* Loading splash: one opaque overlay while the upload is analysed. */
 #tf-splash {

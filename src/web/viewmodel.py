@@ -22,7 +22,7 @@ from datetime import datetime
 
 import fitz
 
-from src.dates import days_between, seconds_between
+from src.dates import days_between, seconds_between, to_naive_utc
 from src.evidence import GENUINE_CODES
 from src.extractors.pdf_extractor import PDFMetadata, extract_pdf_data
 from src.models import AnalysisResult, Flag
@@ -179,6 +179,36 @@ PRODUCER_CODES = (
 )
 
 
+def software_rows(view: DocumentView) -> list[tuple[str, str]]:
+    """
+    The software the file names: what created it, then what saved it when it
+    is another one.
+
+    Returns:
+        (label key, name) pairs, empty when the file names none.
+
+    Example:
+        Creator "Microsoft Word", Producer "iLovePDF":
+        [("label_creator", "Microsoft Word"), ("label_producer", "iLovePDF")]
+    """
+    creator, producer = (view.metadata.creator or "").strip(), (view.metadata.producer or "").strip()
+    rows = [("label_creator", creator)] if creator else []
+    if producer and producer.lower() != creator.lower():
+        rows.append(("label_producer", producer))
+    return rows
+
+
+def _doubtful_software(view: DocumentView, flag: Flag) -> str:
+    """Label of the row a finding about the software speaks of, among software_rows()."""
+    names = {label: name.lower() for label, name in software_rows(view)}
+    tool = ((flag.details or {}).get("detected_tool") or "").lower()
+    if "label_creator" in names and (
+            "label_producer" not in names
+            or tool and tool in names["label_creator"] and tool not in names["label_producer"]):
+        return "label_creator"
+    return "label_producer"
+
+
 def doubtful_properties(view: DocumentView) -> dict[str, tuple[str, dict]]:
     """
     The file properties worth a second look, each with its reason.
@@ -195,7 +225,12 @@ def doubtful_properties(view: DocumentView) -> dict[str, tuple[str, dict]]:
     doubtful: dict[str, tuple[str, dict]] = {}
     gap = seconds_between(meta.mod_date, meta.creation_date)
     if gap is not None and gap > 86400:
-        doubtful["label_modification_date"] = ("prop_reason_days_after", {"days": int(gap // 86400)})
+        days = int(gap // 86400)
+        if to_naive_utc(meta.mod_date) < to_naive_utc(meta.creation_date):
+            reason = ("prop_reason_before_creation", {})
+        else:
+            reason = ("prop_reason_one_day_after", {}) if days == 1 else ("prop_reason_days_after", {"days": days})
+        doubtful["label_modification_date"] = reason
     # stated_date is read on the page (naive), creation_date in the metadata
     # (UTC-aware): days_between normalises both.
     stated_gap = days_between(view.stated_date, meta.creation_date)
@@ -203,7 +238,7 @@ def doubtful_properties(view: DocumentView) -> dict[str, tuple[str, dict]]:
         doubtful["label_stated_date"] = ("prop_reason_stated_gap", {"days": stated_gap})
     producer_flag = next((f for f in view.all_flags if f.code in PRODUCER_CODES), None)
     if producer_flag is not None:
-        doubtful["label_producer"] = (f"prop_reason_{producer_flag.code}", {})
+        doubtful[_doubtful_software(view, producer_flag)] = (f"prop_reason_{producer_flag.code}", {})
     if view.virustotal and view.virustotal.get("status") == "malicious":
         doubtful["label_virustotal"] = ("prop_reason_vt_malicious", {})
     return doubtful

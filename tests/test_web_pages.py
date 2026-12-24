@@ -249,7 +249,7 @@ def test_upload_redirects_to_a_results_page(client):
 def test_results_page_shows_the_verdict_and_is_not_indexed(client):
     page = client.get(_analysed(client))
     assert page.status_code == 200
-    assert 'class="tf-card tf-score"' in page.text    # the score card
+    assert 'class="tf-verdict"' in page.text and 'data-tone="' in page.text    # the verdict and its colour
     assert 'id="tf-preview-img"' in page.text
     assert 'id="tf-feedback"' in page.text
     assert "noindex" in page.text
@@ -412,7 +412,7 @@ def test_photo_gets_a_scan_page_without_a_score(client):
 def test_demo_page_shows_the_sample_document(client):
     page = client.get("/demo")
     assert page.status_code == 200
-    assert 'class="tf-card tf-score"' in page.text    # the score card
+    assert 'class="tf-verdict"' in page.text and 'data-tone="' in page.text    # the verdict and its colour
     # Analysed once, then kept under a fixed token whatever its age.
     assert web_app.store.get(web_app.DEMO_TOKEN).demo is True
     assert client.get("/r/demo/page/1.png").status_code == 200
@@ -599,7 +599,7 @@ def test_sample_report_puts_the_before_after_bar_in_the_preview(client):
     assert 'src="/r/demo/original/1.png"' in page
     assert 'data-pages="1"' in page
     assert "tf-ba-off" not in page
-    assert "Soumis" in page and "Original récupéré" in page
+    assert page.index(">Origine<") < page.index(">Reçu<")  # the original on the left
 
 
 def test_original_page_is_a_png(client):
@@ -681,7 +681,7 @@ def test_a_2d_doc_is_shown_under_the_verdict_not_folded(client, monkeypatch):
     monkeypatch.setattr(twod_doc, "scan_pdf_for_2d_doc", lambda path: [code])
     text = client.get(_analysed(client)).text
     panel = text.index("JEAN DUPONT")
-    assert text.index('class="tf-card tf-score"') < panel < text.index('class="tf-feedback"')
+    assert text.index('class="tf-verdict"') < panel < text.index('class="tf-feedback"')
 
 
 def test_landing_offers_a_2d_doc_scan_that_opens_the_camera(client):

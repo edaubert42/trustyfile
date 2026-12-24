@@ -78,6 +78,13 @@ def test_single_version_file_has_no_earlier_version(tmp_path):
         assert find_recovered_version(handle.read()) is None
 
 
+def test_a_warning_left_by_an_earlier_file_does_not_hide_the_original(tmp_path):
+    data = _edit_incrementally(_original(tmp_path), _stamp_total)
+    for _ in range(3):  # MuPDF holds a repeated warning back until it is read
+        fitz.mupdf.fz_warn("left by another file")
+    assert find_recovered_version(data) is not None
+
+
 def test_edited_total_is_recovered_with_its_region(tmp_path):
     path = _original(tmp_path)
     data = _edit_incrementally(path, _stamp_total)

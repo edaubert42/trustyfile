@@ -13,13 +13,13 @@
 
 *The sample invoice from the landing page ("Try it with an example", also at
 [`/demo`](https://www.trustyfile.com/demo)). Its total was retyped over the original
-in a later revision, and its VAT number is invalid. The bar over the preview slides
-between the page as submitted and the earlier version recovered from inside the file.
+in a later revision, and its date was changed. The bar over the preview slides
+between the page as received and the earlier version recovered from inside the file.
 Regenerate the GIF and the two screenshots below with `python scripts/record_demo.py`.*
 
 | The evidence, boxed on the page | The verdict |
 |---|---|
-| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the invalid VAT number are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="Trust score of 0 out of 100, critical risk, with the advice not to rely on the document and the four findings behind it" width="400"> |
+| <img src="docs/screenshots/preview.png" alt="Preview of the sample invoice: the retyped total and the changed date are highlighted and numbered" width="440"> | <img src="docs/screenshots/verdict.png" alt="The verdict on a phone: do not rely on this document, a trust score of 0 out of 100, then the old and new total and date, the number of revisions and the editor used" width="260"> |
 
 **Contents:** [Why it exists](#why-it-exists) · [Engineering highlights](#engineering-highlights) · [Detection modules](#detection-modules) · [Quick start](#quick-start) · [Scoring](#scoring-the-evidence-ledger) · [Example output](#example-output) · [Usage as library](#usage-as-library) · [Running tests](#running-tests) · [API](#api) · [Next](#next)
 
@@ -248,6 +248,7 @@ trustyfile/
 │   │   ├── api.py            # JSON API (/api/v1/*), mounted in the app
 │   │   ├── limited.py        # Runs each analysis in a child process: 60 s and 1.5 GB at most
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
+│   │   ├── key_facts.py      # The four facts shown under the verdict
 │   │   ├── templates/, static/   # Jinja templates, stylesheets (app.css + one per page), script
 │   │   └── views/            # Pure functions (data, lang) -> HTML (twod_doc.py: the 2D-Doc card,
 │   │                         # twod_summary.py: what it shows first)

@@ -284,3 +284,20 @@ def test_locating_regions_never_raises_on_a_missing_file():
     flag = Flag(severity="high", code="CONTENT_INVALID_VAT", message="m",
                 details={"vat": "FR40732829320"})
     assert with_located_regions([flag], "/nonexistent.pdf") == [flag]
+
+
+def test_a_wrong_total_is_boxed_with_its_euro_sign(tmp_path):
+    """The finding holds 2205.0, the page prints "2 205,00 €"."""
+    import fitz
+    from src.models import Flag
+    from src.preview import with_located_regions
+
+    pdf = tmp_path / "doc.pdf"
+    with fitz.open() as doc:
+        doc.new_page().insert_htmlbox(fitz.Rect(72, 72, 500, 120), "Total TTC 2 205,00 € à payer")
+        words = {word[4]: word for word in doc[0].get_text("words")}
+        doc.save(pdf)
+    flag = Flag(severity="critical", code="ARITH_VISIBLE_TOTALS_MISMATCH", message="m",
+                details={"gross": 2205.0, "expected": 2025.0})
+    x0, _, x1, _ = with_located_regions([flag], str(pdf))[0].details["instances"][0]["bbox"]
+    assert (round(x0), round(x1)) == (round(words["2"][0]), round(words["€"][2]))

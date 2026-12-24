@@ -122,4 +122,4 @@ def twod_pdf_panel_html(codes: list[TwoDocData], checks: list[SignatureCheck], l
         return ""
     cards = "".join(_code_html(code, check, *signature_verdict(check.status), lang, heading=2)
                     for code, check in zip(codes, checks, strict=True))
-    return f'<section><p class="tf-sec-label">{translator(lang)("check_twod_doc")}</p>{cards}</section>'
+    return f"<section>{cards}</section>"
