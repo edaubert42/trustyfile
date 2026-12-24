@@ -666,6 +666,25 @@ class TestUblTotals:
                        tax_incl="240.00", payable="240.00")
         assert _codes(_pdf(tmp_path, "taxes.pdf", ["Total TTC 240,00"], xml=xml)) == {"ARITH_XML_INTERNAL_INCONSISTENT"}
 
+    @pytest.mark.parametrize("unreadable", [b"", b"n/a"])
+    @pytest.mark.parametrize("xml, element", [
+        (_ubl_xml(tax_incl="240.00", payable="240.00"), b'<cbc:TaxAmount currencyID="EUR">'),
+        (_cii_xml("100.00", "20.00", "240.00"), b'<ram:TaxTotalAmount currencyID="EUR">')], ids=["ubl", "cii"])
+    def test_unreadable_tax_total_does_not_stop_the_check(self, xml, element, unreadable):
+        assert element + b"20.00" in xml
+        only = xml.replace(element + b"20.00", element + unreadable)
+        if element.startswith(b"<cbc"):
+            block = b"<cac:TaxTotal>" + element + unreadable + b"</cbc:TaxAmount></cac:TaxTotal>"
+            both = xml.replace(b"<cac:TaxTotal>", block + b"<cac:TaxTotal>", 1)
+        else:
+            both = xml.replace(element, element + unreadable + b"</ram:TaxTotalAmount>" + element, 1)
+        assert both != xml
+        for forged in (only, both):
+            assert internal_check(xml_totals(forged)).code == "ARITH_XML_INTERNAL_INCONSISTENT"
+        # The honest twins: an exempt invoice, and one that adds up.
+        assert internal_check(xml_totals(only.replace(b"240.00", b"100.00"))) is None
+        assert internal_check(xml_totals(both.replace(b"240.00", b"120.00"))) is None
+
     def test_vat_left_out_of_the_xml_is_flagged(self):
         """No VAT total means no VAT: 100 is not 240."""
         xml = _cii_xml("100.00", "140.00", "240.00").replace(b'<ram:TaxTotalAmount currencyID="EUR">140.00</ram:TaxTotalAmount>', b"")

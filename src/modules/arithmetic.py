@@ -229,18 +229,15 @@ def _add_document_tax(out: dict, tax_totals: list, currency: str | None) -> None
     A second tax total repeats the VAT in the accounting currency (BT-111): it is
     left out. When no currency tells them apart, the one that leads from the net
     to the total is the VAT, or their sum when there is one per rate. When none
-    does, the closest one is kept and internal_check speaks. No tax total means
-    no VAT (EN 16931, rule BR-CO-15).
+    does, the closest one is kept and internal_check speaks. No readable tax total
+    means no VAT (EN 16931, rule BR-CO-15).
 
     Example:
         net 100, total 120, tax totals 20 and 15 without a currency -> 20
         net 100, total 240, tax totals 20 and 15 without a currency -> 35, flagged
     """
-    try:
-        amounts = [float((el.text or "").strip()) for el in tax_totals
-                   if not (currency and el.get("currencyID", currency) != currency)]
-    except ValueError:
-        return
+    amounts = [amount for el in tax_totals if not (currency and el.get("currencyID", currency) != currency)
+               for amount in _child_amounts([el])]
     out["tax"] = min((*amounts, sum(amounts)),
                      key=lambda tax: abs(out.get("basis", 0) + tax - out["grand"]))
 
