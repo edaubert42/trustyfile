@@ -54,7 +54,7 @@ POLL_S = 0.05
 _children = threading.BoundedSemaphore(MAX_CHILDREN)
 _context = multiprocessing.get_context("forkserver")
 # "__main__" too, or every child would import the uvicorn command again.
-_context.set_forkserver_preload(["__main__", "src.web.api", "src.web.documents"])
+_context.set_forkserver_preload(["__main__", "src.web.api", "src.web.documents", "src.modules.twod_doc_photo"])
 
 
 class Stopped(Exception):

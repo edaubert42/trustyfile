@@ -140,7 +140,8 @@ trustyfile/
 │   ├── web/                  # The website (display layer)
 │   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
 │   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
-│   │   │                     # 2D-Doc phone photo upload; mounts the JSON API
+│   │   │                     # live 2D-Doc scanner (POST /scan, one
+│   │   │                     # image at a time) or photo upload; mounts the JSON API
 │   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
 │   │   │                     # button first in another browser, sign out, delete); current_account(request)
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
@@ -160,7 +161,8 @@ trustyfile/
 │   │   ├── static/           # chrome.css/.js (shared header, footer, themes) and app.css
 │   │   │                     # on every page; landing.css, pricing.css (and the daily limit, the
 │   │   │                     # accounts), account.css, results.css on their own pages (a class is styled in one file only,
-│   │   │                     # tests/test_css_ownership.py); app.js, fonts/ (/assets)
+│   │   │                     # tests/test_css_ownership.py); app.js; scan.js + scan.css, the
+│   │   │                     # landing's live 2D-Doc scanner; fonts/ (/assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
@@ -235,7 +237,8 @@ trustyfile/
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc.py       # French 2D-Doc barcodes
-│   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo (memory only, never on disk)
+│   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo or an image of the live scanner
+│   │   │                     # (memory only, never on disk)
 │   │   ├── twod_doc_crypto.py # 2D-Doc ECDSA verification (offline, certs
 │   │   │                     # committed under src/data/twod_doc_certs/)
 │   │   ├── pades.py          # PDF signature (PAdES) verification, pyHanko,
@@ -559,7 +562,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       flag names the old and the new IBAN, date or amount
 - [x] Before/after bar on the preview (`src/before_after.py`): the earlier
       revision still in the file, rendered next to the submitted one
-- [x] 2D-Doc from a phone photo (`twod_doc_photo.py`)
+- [x] 2D-Doc from a phone photo (`twod_doc_photo.py`), or live from the camera
+      (`src/web/static/scan.js`)
 - [x] The uploader may declare the document type instead of the classifier
 - [x] The same amount printed twice must agree: words vs figures
       (`amount_words.py`), transfer vs net pay (`payslip.py`), operations vs

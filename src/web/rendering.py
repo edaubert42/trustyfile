@@ -34,11 +34,11 @@ _templates = Environment(
 
 
 def _asset_version() -> str:
-    """Short hash of the stylesheet and script, appended to their URLs so a
+    """Short hash of the stylesheets and scripts, appended to their URLs so a
     deploy is picked up at once while browsers cache the files for long."""
     digest = hashlib.sha256()
     static = WEB_DIR / "static"
-    for path in [*sorted(static.glob("*.css")), static / "app.js"]:
+    for path in [*sorted(static.glob("*.css")), static / "app.js", static / "scan.js"]:
         digest.update(path.read_bytes())
     return digest.hexdigest()[:10]
 

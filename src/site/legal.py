@@ -107,6 +107,10 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "consultation de son résultat, et au plus tard une heure "
                         "après l'envoi. Il ne sert à rien d'autre que l'analyse que "
                         "vous avez demandée.",
+                        "Le scanner de 2D-Doc envoie au serveur des images de votre "
+                        "caméra, seulement pendant qu'il est ouvert. Chaque image est lue "
+                        "en mémoire puis effacée aussitôt. Les données lues dans le code "
+                        "suivent la même règle qu'un document déposé.",
                         "Pendant l'analyse, seuls ces éléments peuvent quitter le "
                         "serveur, pour être vérifiés :",
                     ],
@@ -263,6 +267,10 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "written to disk. It is deleted after 15 minutes without its "
                         "result being viewed, and at most one hour after upload. It "
                         "is used for nothing but the analysis you asked for.",
+                        "The 2D-Doc scanner sends images from your camera to the server, "
+                        "only while it is open. Each image is read in memory, then "
+                        "deleted at once. The data read in the code follows the same rule "
+                        "as an uploaded document.",
                         "During the analysis, only these may leave the server, to be "
                         "checked:",
                     ],
