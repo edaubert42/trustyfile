@@ -1,0 +1,140 @@
+/* trustyfile — the live 2D-Doc scanner of the landing page (scan.js).
+
+   The camera's image, a frame that rests in the middle and closes around the
+   code once it is read, then the verdict's colour (--frame). The whole screen
+   on a phone, a window on a computer. */
+html:has(.tf-cam[open]) { overflow: hidden; }
+.tf-cam {
+    --frame: var(--accent);
+    container-type: size;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+}
+.tf-cam[data-state="ok"] { --frame: var(--ok); }
+.tf-cam[data-state="alert"] { --frame: var(--red); }
+.tf-cam[data-state="neutral"] { --frame: var(--soft-text); }
+.tf-cam::backdrop { background: rgba(4, 8, 16, 0.72); backdrop-filter: blur(10px); }
+.tf-cam[open] { animation: tf-cam-in 0.25s ease-out; }
+@keyframes tf-cam-in { from { opacity: 0; transform: scale(0.98); } }
+.tf-cam video, .tf-cam-still, .tf-cam-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tf-cam video, .tf-cam-still { object-fit: cover; }
+.tf-cam-shade { fill: rgba(4, 8, 16, 0.55); }
+.tf-cam-fill { fill: var(--frame); opacity: 0; transition: fill 0.3s; }
+.tf-cam-brackets {
+    fill: none;
+    stroke: var(--frame);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 10px var(--frame));
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: stroke 0.3s;
+}
+.tf-cam[data-state="looking"] .tf-cam-brackets { animation: tf-cam-breathe 2.4s ease-in-out infinite; }
+@keyframes tf-cam-breathe { 50% { transform: scale(1.035); opacity: 0.75; } }
+.tf-cam:is([data-state="found"], [data-state="ok"], [data-state="alert"], [data-state="neutral"]) .tf-cam-fill {
+    opacity: 0.16;
+    animation: tf-cam-flash 0.7s ease-out;
+}
+@keyframes tf-cam-flash { 40% { opacity: 0.5; } }
+/* The light that goes down the resting frame, whose side is 66 % of the short
+   side of the scanner (resting() in scan.js). */
+.tf-cam-sweep {
+    position: absolute;
+    top: calc(50% - 33cqmin);
+    left: calc(50% - 31cqmin);
+    width: 62cqmin;
+    height: 18cqmin;
+    border-bottom: 2px solid var(--frame);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--frame) 30%, transparent));
+    opacity: 0;
+}
+.tf-cam[data-state="looking"] .tf-cam-sweep { animation: tf-cam-sweep 2.4s ease-in-out infinite; }
+@keyframes tf-cam-sweep {
+    15%, 80% { opacity: 1; }
+    100% { transform: translateY(46cqmin); opacity: 0; }
+}
+.tf-cam-top {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
+    background: linear-gradient(rgba(4, 8, 16, 0.6), transparent);
+    font-size: 1.05rem;
+}
+.tf-cam-close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--text);
+    background: rgba(11, 15, 22, 0.6);
+    backdrop-filter: blur(12px);
+}
+.tf-cam-bottom {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 32px 20px calc(24px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(4, 8, 16, 0.75) 60%);
+    text-align: center;
+}
+.tf-cam-status {
+    margin: 0;
+    padding: 11px 20px;
+    border: 1px solid color-mix(in srgb, var(--frame) 55%, transparent);
+    border-radius: 999px;
+    background: rgba(11, 15, 22, 0.78);
+    backdrop-filter: blur(12px);
+    font-weight: 600;
+    line-height: 1.4;
+    transition: border-color 0.3s;
+}
+.tf-cam[data-state="failed"] .tf-cam-status { border-radius: 18px; max-width: 24em; }
+/* The same signs as the results page's banner; colour is never the only hint. */
+.tf-cam-status::before { margin-right: 9px; color: var(--frame); }
+.tf-cam[data-state="ok"] .tf-cam-status::before { content: "\2713"; }
+.tf-cam[data-state="alert"] .tf-cam-status::before { content: "!"; }
+.tf-cam[data-state="neutral"] .tf-cam-status::before { content: "?"; }
+.tf-cam-photo {
+    padding: 10px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    background: rgba(11, 15, 22, 0.6);
+    backdrop-filter: blur(12px);
+    color: var(--text);
+    font-weight: 600;
+}
+.tf-cam-close:hover, .tf-cam-photo:hover { background: rgba(11, 15, 22, 0.9); }
+.tf-cam-close:focus-visible, .tf-cam-photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-cam-note { margin: 0; font-size: 12px; color: var(--soft-text); }
+/* Once the code is read there is nothing left to choose. */
+.tf-cam:not([data-state="looking"], [data-state="failed"]) :is(.tf-cam-photo, .tf-cam-note) { visibility: hidden; }
+/* No camera: no image, no frame, the message in the middle. */
+.tf-cam[data-state="failed"] :is(video, .tf-cam-frame) { display: none; }
+.tf-cam[data-state="failed"] .tf-cam-bottom { inset: 0; justify-content: center; pointer-events: none; }
+.tf-cam[data-state="failed"] .tf-cam-photo { pointer-events: auto; }
+@media (min-width: 800px) and (min-height: 560px) {
+    .tf-cam { width: min(1000px, 92vw); height: min(680px, 88vh); border: 1px solid var(--line); border-radius: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tf-cam, .tf-cam * { animation: none !important; }
+}

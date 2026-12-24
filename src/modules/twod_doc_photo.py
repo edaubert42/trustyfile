@@ -179,6 +179,10 @@ CROP, CROP_RECTIFIED = "crop", "crop_rectified"
 BINARY, RAW = "binary", "raw"
 DEFAULT_ATTEMPTS = (CROP, CROP_RECTIFIED, BINARY, RAW)
 _CROP_VARIANTS = (CROP, CROP_RECTIFIED)
+# One image of the live scanner. Most show no code: 0.04 s each this way against
+# 3 s with the whole-image attempts, which read almost nothing more (measured
+# 2026-12-24 on simulated camera images). The next image is the second chance.
+LIVE_ATTEMPTS = _CROP_VARIANTS
 
 
 def guard_attempts(first: str) -> tuple[str, ...]:
@@ -193,6 +197,8 @@ def guard_attempts(first: str) -> tuple[str, ...]:
     """
     return tuple(name for name in DEFAULT_ATTEMPTS if name != first)
 
+# (left, top, right, bottom), in pixels of the photo.
+Box = tuple[int, int, int, int]
 # (image, timeout_ms) -> objects with a `.data` bytes attribute (pylibdmtx API).
 Decoder = Callable[[Image.Image, int], list]
 
@@ -323,21 +329,14 @@ def _order_corners(points: np.ndarray) -> np.ndarray:
     ])
 
 
-def _rectify(crop: Image.Image) -> Image.Image | None:
-    """Undo the perspective of a code photographed at an angle.
+def _code_corners(gray: np.ndarray) -> np.ndarray | None:
+    """The 4 corners of the code in a gray crop, or None without a clean quadrilateral.
 
     1. Otsu threshold, then a morphological CLOSE that fills the gaps between
        modules, so the whole code becomes one solid blob.
     2. Its convex hull, simplified to a quadrilateral (approxPolyDP with a
        growing tolerance until exactly 4 corners remain).
-    3. A perspective transform maps those 4 corners to a square, with a white
-       margin (libdmtx needs a quiet zone).
-
-    Returns:
-        The straightened gray square, or None when no clean quadrilateral is
-        found (then this attempt is simply skipped).
     """
-    gray = np.asarray(crop.convert("L"))
     _, ink = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     k = max(3, min(gray.shape) // 40)
     ink = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((k, k), np.uint8))
@@ -353,8 +352,23 @@ def _rectify(crop: Image.Image) -> Image.Image | None:
             break
     else:
         return None
+    return _order_corners(approx.reshape(4, 2).astype(np.float32))
 
-    corners = _order_corners(approx.reshape(4, 2).astype(np.float32))
+
+def _rectify(crop: Image.Image) -> Image.Image | None:
+    """Undo the perspective of a code photographed at an angle.
+
+    A perspective transform maps the 4 corners of the code to a square, with a
+    white margin (libdmtx needs a quiet zone).
+
+    Returns:
+        The straightened gray square, or None when the corners are not found
+        (then this attempt is simply skipped).
+    """
+    gray = np.asarray(crop.convert("L"))
+    corners = _code_corners(gray)
+    if corners is None:
+        return None
     side = int(max(np.linalg.norm(corners[i] - corners[(i + 1) % 4]) for i in range(4)))
     if side < _CROP_MIN_SIDE:
         return None
@@ -367,8 +381,10 @@ def _rectify(crop: Image.Image) -> Image.Image | None:
     return Image.fromarray(out)
 
 
-def _attempts(img: Image.Image, names: tuple[str, ...]) -> Iterator[tuple[str, Image.Image, int]]:
-    """Yield (name, image, timeout_cap_ms) for the requested attempts.
+def _attempts(img: Image.Image, names: tuple[str, ...]) -> Iterator[tuple[str, Image.Image, int, Box | None]]:
+    """Yield (name, image, timeout_cap_ms, box) for the requested attempts.
+
+    `box` is where a crop was cut, None for a whole-image attempt.
 
     Order: every requested crop variant of the first candidate square, then
     of the next one, then the whole-image attempts. Looks for the code on a
@@ -389,15 +405,15 @@ def _attempts(img: Image.Image, names: tuple[str, ...]) -> Iterator[tuple[str, I
             crop = img.crop(box)
             for name in crop_names:
                 if name == CROP:
-                    yield CROP, _otsu(crop), CROP_TIMEOUT_MS
+                    yield CROP, _otsu(crop), CROP_TIMEOUT_MS, box
                 else:
                     straight = _rectify(crop)
                     if straight is not None:
-                        yield CROP_RECTIFIED, straight, CROP_TIMEOUT_MS
+                        yield CROP_RECTIFIED, straight, CROP_TIMEOUT_MS, box
     if BINARY in names:
-        yield BINARY, binary, ATTEMPT_TIMEOUT_MS
+        yield BINARY, binary, ATTEMPT_TIMEOUT_MS, None
     if RAW in names:
-        yield RAW, small, ATTEMPT_TIMEOUT_MS
+        yield RAW, small, ATTEMPT_TIMEOUT_MS, None
 
 
 def decode_photo(
@@ -406,7 +422,7 @@ def decode_photo(
     attempts: tuple[str, ...] = DEFAULT_ATTEMPTS,
     deadline_s: float = DECODE_DEADLINE_S,
     decoder: Decoder | None = None,
-) -> tuple[str, str] | None:
+) -> tuple[str, str, Box | None] | None:
     """Find the first 2D-Doc DataMatrix in a prepared photo, within a time budget.
 
     Args:
@@ -417,14 +433,15 @@ def decode_photo(
         decoder: Injectable for tests; defaults to libdmtx with max_count=1.
 
     Returns:
-        (raw_text, attempt_name) for the first symbol whose text starts with
-        the 2D-Doc header "DC", or None if none was found in time. A
+        (raw_text, attempt_name, box) for the first symbol whose text starts
+        with the 2D-Doc header "DC", or None if none was found in time. `box`
+        is the crop it was read in, None for a whole-image attempt. A
         DataMatrix that is not a 2D-Doc (a parcel label) is ignored.
         Never raises.
 
     Example:
         >>> decode_photo(load_photo(photo_bytes))
-        ('DC04FR000001...', 'crop')
+        ('DC04FR000001...', 'crop', (140, 140, 660, 660))
         >>> decode_photo(load_photo(photo_of_a_cat)) is None
         True
     """
@@ -436,7 +453,7 @@ def decode_photo(
 
     started = time.monotonic()
     try:
-        for name, candidate, cap_ms in _attempts(img, attempts):
+        for name, candidate, cap_ms, box in _attempts(img, attempts):
             remaining = deadline_s - (time.monotonic() - started)
             if remaining < _MIN_ATTEMPT_S:
                 logger.info("Photo decode: deadline reached before attempt %r", name)
@@ -447,10 +464,24 @@ def decode_photo(
                 # 2D-Doc is Latin-1 text; latin-1 maps every byte, never fails.
                 text = symbol.data.decode("latin-1")
                 if text.startswith(HEADER_MARKER):
-                    return text, name
+                    return text, name, box
     except Exception as exc:  # libdmtx/OpenCV failure: "no code", not a crash
         logger.warning("Photo decode failed: %s", type(exc).__name__)
     return None
+
+
+def _corners_in_photo(img: Image.Image, box: Box) -> Corners:
+    """Where the code read in `box` is, as fractions of the photo's sides.
+
+    The box itself (a little larger than the code) when its corners are not clear.
+    """
+    left, top, right, bottom = box
+    corners = _code_corners(np.asarray(img.crop(box)))
+    if corners is None:
+        points = [(left, top), (right, top), (right, bottom), (left, bottom)]
+    else:
+        points = [(left + x, top + y) for x, y in corners.tolist()]
+    return [(x / img.width, y / img.height) for x, y in points]
 
 
 # =============================================================================
@@ -458,6 +489,8 @@ def decode_photo(
 # =============================================================================
 
 ScanStatus = Literal["unreadable_image", "no_code", "decoded"]
+# (x, y) of the top-left, top-right, bottom-right and bottom-left corners.
+Corners = list[tuple[float, float]]
 
 
 @dataclass
@@ -476,6 +509,8 @@ class PhotoScanResult:
         guard_attempt: Name of the attempt that produced the second read of
             the double-read guard, None when the guard did not run or read
             nothing.
+        corners: Where the code is, as fractions of the photo's sides; None
+            when it was read on the whole image. The live scanner draws it.
         elapsed_s: Wall time of the whole scan (diagnostics, benchmarks).
     """
     status: ScanStatus
@@ -484,12 +519,14 @@ class PhotoScanResult:
     invalid_confirmed: bool = False
     attempt: str | None = None
     guard_attempt: str | None = None
+    corners: Corners | None = None
     elapsed_s: float = 0.0
 
 
 def scan_photo(
     data: bytes,
     *,
+    attempts: tuple[str, ...] = DEFAULT_ATTEMPTS,
     deadline_s: float = DECODE_DEADLINE_S,
     decoder: Decoder | None = None,
     store: CertificateStore | None = None,
@@ -507,6 +544,7 @@ def scan_photo(
 
     Args:
         data: Raw bytes of the uploaded photo.
+        attempts: Which attempts to run (LIVE_ATTEMPTS for the live scanner).
         deadline_s: Time budget of the scan, loading included.
         decoder: Injectable for tests (see decode_photo).
         store: Certificate store, injectable for tests (default: committed).
@@ -530,10 +568,10 @@ def scan_photo(
 
     # The load already used part of the budget: the decode gets what is left.
     remaining = deadline_s - (time.monotonic() - started)
-    found = decode_photo(img, deadline_s=remaining, decoder=decoder)
+    found = decode_photo(img, attempts=attempts, deadline_s=remaining, decoder=decoder)
     if found is None:
         return done(status="no_code")
-    text, attempt = found
+    text, attempt, box = found
 
     twod_doc = parse_twod_doc(text)
     if twod_doc is None:
@@ -556,7 +594,8 @@ def scan_photo(
 
     return done(status="decoded", twod_doc=twod_doc, signature=signature,
                 invalid_confirmed=confirmed, attempt=attempt,
-                guard_attempt=guard_attempt)
+                guard_attempt=guard_attempt,
+                corners=_corners_in_photo(img, box) if box else None)
 
 
 # Verdict levels: "ok" (green), "alert" (red), "neutral" (gray). Only ONE

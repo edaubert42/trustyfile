@@ -33,7 +33,8 @@
                         <input id="tf-file" class="tf-dz-input" type="file" name="files" multiple
                                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
                                aria-label="{{ t('drop_pdf_here') }}">
-                        {# Images only; on a phone, capture opens the back camera. #}
+                        {# Images only; on a phone, capture opens the back camera. Used when the
+                           live scanner (scan.js) has no camera, or from its "send a photo". #}
                         <input id="tf-scan" class="tf-dz-input" type="file" name="files"
                                accept="image/*" capture="environment" aria-label="{{ t('scan_2d_doc') }}">
                     </div>
@@ -139,4 +140,24 @@
 {% endif %}
             </div>
         </section>
+
+        {# The live 2D-Doc scanner (scan.js). Always dark: it lies over the camera's image. #}
+        <dialog id="tf-cam" class="tf-cam" data-theme="dark" data-state="looking" aria-label="{{ t('scan_2d_doc') }}"
+                data-aim="{{ t('scan_aim') }}" data-closer="{{ t('scan_closer') }}" data-found="{{ t('scan_found') }}"
+                data-nothing="{{ t('scan_nothing') }}" data-refused="{{ t('scan_refused') }}">
+            <video muted playsinline></video>
+            <canvas class="tf-cam-still" hidden></canvas>
+            <svg class="tf-cam-frame" aria-hidden="true"><path class="tf-cam-shade" fill-rule="evenodd"/><path class="tf-cam-fill"/><path class="tf-cam-brackets"/></svg>
+            <div class="tf-cam-sweep" aria-hidden="true"></div>
+            <div class="tf-cam-top">
+                <b>{{ t('scan_2d_doc') }}</b>
+                <button type="button" class="tf-cam-close" aria-label="{{ t('scan_close') }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+            <div class="tf-cam-bottom">
+                <p class="tf-cam-status" role="status"></p>
+                <button type="button" class="tf-cam-photo">{{ t('scan_photo') }}</button>
+                <p class="tf-cam-note">{{ t('scan_note') }}</p>
+            </div>
+        </dialog>
+        <script defer src="/assets/scan.js?v={{ asset_version }}"></script>
 {% endblock %}

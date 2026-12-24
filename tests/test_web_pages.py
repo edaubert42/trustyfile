@@ -163,7 +163,7 @@ def test_head_request_on_the_landing_page(client):
 # linked from that page only. A new stylesheet must be added here, or the
 # second test below fails.
 SHARED_STYLESHEETS = {"chrome.css", "app.css"}
-PAGE_STYLESHEETS = {"/": {"landing.css"}, "/tarifs": {"pricing.css"}, "/demo": {"results.css"},
+PAGE_STYLESHEETS = {"/": {"landing.css", "scan.css"}, "/tarifs": {"pricing.css"}, "/demo": {"results.css"},
                     "/compte": {"pricing.css", "account.css"}, "/page-qui-n-existe-pas": set()}
 
 
@@ -692,3 +692,56 @@ def test_landing_offers_a_2d_doc_scan_that_opens_the_camera(client):
     assert re.search(r'<input id="tf-scan"[^>]*accept="image/\*"[^>]*capture="environment"', page)
     assert page.index('class="tf-dz-browse"') < page.index('class="tf-dz-scan"')
     assert "Scan a 2D-Doc" in client.get("/?lang=en").text
+
+
+# --------------------------------------------------------------------------
+# Live 2D-Doc scanner: one image after the other, until a code is read
+# --------------------------------------------------------------------------
+
+
+def _scan(client, monkeypatch, status: str, confirmed: bool = False):
+    """POST /scan with an image whose 2D-Doc reading is known in advance."""
+    from src.modules import twod_doc, twod_doc_photo
+    from src.modules.twod_doc_crypto import SignatureCheck
+
+    code = twod_doc.parse_twod_doc("DC03FR000001234523450101" + "10JEAN DUPONT" + twod_doc.GS + twod_doc.US + "SIG")
+    result = twod_doc_photo.PhotoScanResult(
+        status="decoded", twod_doc=code, signature=SignatureCheck(status), invalid_confirmed=confirmed,
+        corners=[(0.25, 0.25), (0.75, 0.25), (0.75, 0.75), (0.25, 0.75)])
+    monkeypatch.setattr(twod_doc_photo, "scan_photo", lambda data, attempts: result)
+    return client.post("/scan", files={"files": ("scan.jpg", _jpeg())}, data={"lang": "en"})
+
+
+@pytest.mark.parametrize("status, confirmed, level, title", [
+    ("valid", False, "ok", "Authentic 2D-Doc code"),
+    ("invalid", True, "alert", "Signature does not match"),
+    ("cert_not_found", False, "neutral", "Signature cannot be checked"),
+])
+def test_live_scan_answers_with_the_place_and_the_verdict(client, monkeypatch, status, confirmed, level, title):
+    answer = _scan(client, monkeypatch, status, confirmed).json()
+    assert (answer["level"], answer["title"]) == (level, title)
+    assert answer["corners"][0] == [0.25, 0.25]
+    page = client.get(answer["url"]).text
+    assert '<html lang="en"' in page and title in page and "JEAN DUPONT" in page
+
+
+def test_live_scan_goes_on_after_a_reading_that_is_not_sure(client, monkeypatch):
+    assert _scan(client, monkeypatch, "invalid", confirmed=False).status_code == 204
+
+
+def test_live_scan_goes_on_without_a_code_and_refuses_anything_but_an_image(client):
+    assert client.post("/scan", files={"files": ("scan.jpg", _jpeg())}).status_code == 204
+    assert client.post("/scan", files={"files": ("a.pdf", b"%PDF-1.7")}).status_code == 415
+    assert client.post("/scan").status_code == 415
+
+
+def test_live_scan_goes_on_when_another_image_takes_too_long(client, monkeypatch):
+    monkeypatch.setattr(web_app, "LIVE_WAIT_S", 0.01)
+    with web_app._live_slot:
+        assert _scan(client, monkeypatch, "valid").status_code == 204
+    assert _scan(client, monkeypatch, "valid").status_code == 200    # the slot is given back
+
+
+def test_our_own_pages_may_use_the_camera():
+    # "camera=()" in the header would switch the live scanner off, silently.
+    assert "camera=(self)" in (ROOT / "Caddyfile").read_text()

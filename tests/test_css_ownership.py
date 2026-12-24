@@ -1,7 +1,7 @@
 """Stylesheets do not restyle each other's pages.
 
-chrome.css and app.css are linked from every page; landing.css, pricing.css
-and results.css each from their own page only (tests/test_web_pages.py
+chrome.css and app.css are linked from every page; landing.css, scan.css,
+pricing.css and results.css each from their own page only (tests/test_web_pages.py
 checks the links).
 A class styled in two stylesheets is how the results page once made the
 landing's "how it works" cards taller: this test forbids it.
