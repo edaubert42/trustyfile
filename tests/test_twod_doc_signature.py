@@ -147,6 +147,18 @@ class TestVerifySignature:
         td = parse_twod_doc(tampered)
         assert verify_twod_doc_signature(td, store=store).status == "invalid"
 
+    def test_a_key_published_for_two_issuers_names_neither(self, keypair, store, tmp_path):
+        """The signature does not say which of the two signed: a name could be the wrong one."""
+        key, _ = keypair
+        td = parse_twod_doc(_signed_barcode(key, _MESSAGE))
+        assert verify_twod_doc_signature(td, store=store).issuer
+
+        index = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
+        index["cas"][_CA_ID][0]["shared_key_subjects"] = ["CN=OTHER,O=AUTRE EMETTEUR,C=FR"]
+        (tmp_path / "index.json").write_text(json.dumps(index), encoding="utf-8")
+        check = verify_twod_doc_signature(td, store=CertificateStore(store_dir=tmp_path))
+        assert (check.status, check.issuer) == ("valid", None)
+
     def test_unknown_ca_is_cert_not_found(self, keypair, store):
         key, _ = keypair
         barcode = _signed_barcode(key, _MESSAGE).replace("FR00", "FR99", 1)

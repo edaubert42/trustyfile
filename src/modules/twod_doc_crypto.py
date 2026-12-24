@@ -93,7 +93,7 @@ class SignatureCheck:
         detail: human-oriented explanation of the outcome.
         cert_subject: subject of the certificate used, when one resolved.
         issuer: who signed, in plain words ("ELECTRICITE DE FRANCE"), for a
-            "valid" signature only.
+            "valid" signature only. None when the key belongs to two issuers.
     """
     status: SignatureStatus
     ca_id: str = ""
@@ -353,14 +353,16 @@ def verify_twod_doc_signature(td, store: CertificateStore | None = None) -> Sign
                 f"cert window {cert.not_valid_before_utc.date()} — "
                 f"{cert.not_valid_after_utc.date()}", subject)
 
+        issuer = _organisation(cert.subject)
         detail = ("ECDSA signature verified against the ANTS-published "
                   "issuer certificate")
         if winner["shared_key_subjects"]:
             # The same public key is published under other subjects in the
             # CA directory — attribution between them is ambiguous.
+            issuer = None
             detail += ("; NOTE: key also published for "
                        + "; ".join(winner["shared_key_subjects"]))
-        return SignatureCheck("valid", ca_id, cert_id, detail, subject, _organisation(cert.subject))
+        return SignatureCheck("valid", ca_id, cert_id, detail, subject, issuer)
 
     except Exception as exc:
         logger.warning("2D-Doc signature verification error: %s", exc)
