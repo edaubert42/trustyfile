@@ -169,8 +169,20 @@ def _only_seen(rows: str, known: str) -> tuple[dict[str, str], bool]:
 
 
 def _is_a_scan(page: fitz.Page) -> bool:
-    """True when all the text is hidden behind a picture: a machine wrote it, with its own mistakes."""
-    return all(span["type"] == 3 for span in page.get_texttrace())
+    """True when most of the text is not what the reader sees: a machine wrote it, with its own mistakes.
+
+    Not seen: invisible text, or text that a picture is drawn over afterwards.
+    Most of it, not all: a scan may carry a visible line added afterwards.
+    """
+    pictures = [(number, fitz.Rect(box)) for number, (kind, box) in enumerate(page.get_bboxlog())
+                if kind == "fill-image"]
+    hidden = total = 0
+    for span in page.get_texttrace():
+        total += len(span["chars"])
+        if span["type"] == 3 or any(number > span["seqno"] and box.contains(fitz.Rect(span["bbox"]))
+                                    for number, box in pictures):
+            hidden += len(span["chars"])
+    return 2 * hidden > total
 
 
 def check_seen_value(doc: fitz.Document) -> Flag | None:
