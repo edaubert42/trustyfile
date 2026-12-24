@@ -1,0 +1,126 @@
+"""Coherence module: a list that does not make its total, a balance column that breaks.
+
+The texts are made up. "|" separates the lines of a list.
+"""
+
+import time
+
+import pytest
+
+from src.modules.coherence.balances import check_balances
+from src.modules.coherence.lists import check_list_total
+from src.modules.coherence.sheet import Sheet
+from src.modules.payslip import _normalize
+
+
+def _found(check, *pages: list[str]) -> str | None:
+    flag = check(Sheet(tuple(_normalize("\n".join(page)) for page in pages)))
+    return flag and flag.details["found"]
+
+
+# --- lists ----------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, found", [
+    ("Loyer hors charges   650,00|Provision pour charges   85,00|Total payé   1 735,00", "1 735,00"),
+    ("Loyer   500,00|Charges   50,00|Aide au logement   200,00|Total à payer   470,00", "470,00"),
+    ("Allocations familiales   151,05|Prime d'activité   118,72|Total payé   682,17", "682,17"),
+    ("Salaire   2 150,00|Indemnité de congés   1 284,60|Cotisations   −912,34|Net payé   9 614,76", "9 614,76"),
+    ("Impôt sur le revenu net   2 214|Retenue à la source   - 3 100|Somme à vous rembourser   1 886", "1 886"),
+])
+def test_a_list_that_does_not_make_its_total(text, found):
+    assert _found(check_list_total, text.split("|")) == found
+
+
+@pytest.mark.parametrize("text", [
+    "Loyer hors charges   650,00|Provision pour charges   85,00|Total payé   735,00",
+    "Loyer   650,00|Charges   85,00|APL versée au bailleur   212,00|Total à payer   523,00",     # taken off, without a minus
+    "Loyer   650,00|Dont parking   50,00|Charges   85,00|Total   735,00",
+    "Loyer   650,00|Charges   85,00|Total   735,00|Déjà versé   500,00|Reste à payer   235,00",
+    "Impôt sur le revenu net   2 214|Retenue à la source   - 3 100|Somme à vous rembourser   886",
+    "Dépenses du mois :|Alimentation   412|Transport   84|Loisirs   55|Total   552",             # rounded to the euro
+    # the box of every French pay slip: three readings of one pay
+    "Net social   2 100,00|Net imposable   2 050,00|Impôt sur le revenu   80,00|Net payé   1 850,00",
+    "Salaire du mois   2 150,00|Indemnité de congés   1 284,60|Net payé   2 661,46",             # contributions not printed
+    "Mars   120,00|Avril   120,00|Mai   120,00|Total annuel   1 440,00",                         # the next months only
+    "Abonnement   12,00|Consommation   40,00|Total   67,00|Report du mois dernier   15,00",      # another number fills the gap
+    "Page 2|Suite de la liste|Loyer   650,00|Charges   85,00|Total   935,00",
+    "Autre dépense 300,00|Loyer   650,00|Charges   85,00|Total   1 035,00",                       # read from its middle
+    "Loyer   1   650,00|Charges   85,00|Total   1 735,00",                                       # 1 650,00, or one rent?
+])
+def test_an_honest_list(text):
+    assert _found(check_list_total, text.split("|")) is None
+
+
+# --- balances -------------------------------------------------------------------
+
+def _money(cents: int) -> str:
+    return f"{cents // 100:,}".replace(",", " ") + f",{cents % 100:02}"
+
+
+def _rows(start: int, count: int = 10) -> list[str]:
+    """Card payments, and money received every fourth day."""
+    rows, balance = [], start
+    for day in range(1, count + 1):
+        amount = 1337 * day % 5000 + 100
+        balance += amount if day % 4 == 0 else -amount
+        rows.append(f"{day:02}/10   Opération {day}   {_money(amount)}   {_money(balance)}")
+    return rows
+
+
+OPENING = f"Solde au 30/09   {_money(500000)}"
+ROWS = _rows(500000)
+
+
+def _changed(rows: list[str], index: int, column: int, text: str) -> list[str]:
+    cells = rows[index].split("   ")
+    cells[column] = text
+    return [*rows[:index], "   ".join(cells), *rows[index + 1:]]
+
+
+def test_a_balance_that_does_not_follow():
+    assert _found(check_balances, [OPENING, *ROWS]) is None
+    assert _found(check_balances, [OPENING, *_changed(ROWS, 4, 3, "9 999,99")]) == "9 999,99"
+    # an amount was raised, the balance after it was left
+    assert _found(check_balances, [OPENING, *_changed(ROWS, 4, 2, "1 850,00")]) == ROWS[4].split("   ")[3]
+    # the balance carried to the next page is not the same there
+    before = ROWS[4].split("   ")[3]
+    pages = [OPENING, *ROWS[:5], f"Solde à reporter   {before}"], ["Solde reporté   7 000,00", *_rows(700000)]
+    assert _found(check_balances, *pages) == "7 000,00"
+
+
+@pytest.mark.parametrize("pages", [
+    # two accounts on one statement
+    ([OPENING, *ROWS, "Livret A", f"Solde au 30/09   {_money(900000)}", *_rows(900000)],),
+    (["Compte courant", *ROWS, "Livret A", "Date   Libellé   Montant   Solde", *_rows(900000)],),
+    ([OPENING, *ROWS], ["Page 2", *_rows(900000)]),
+    # an operation printed another way
+    ([OPENING, *ROWS[:4], "05/10   Frais   12 EUR", *ROWS[5:]],),
+    ([OPENING, *ROWS[:4], "Frais de dossier   20,00", *ROWS[5:]],),
+    # a payment abroad: its price and its fee
+    ([OPENING, *_rows(500000, 5), "06/10   Achat   18,52   0,30   4 884,59", *_rows(488459)],),
+    # the last column is no balance
+    ([f"{day:02}/10   Pose   {day * 10},00   {day * 12},00" for day in range(1, 12)],),
+    # "4   950,00": 4 950,00 or 950,00?
+    ([OPENING, *_changed(ROWS, 4, 3, "4   950,00")],),
+    # too short to be sure
+    ([OPENING, *_changed(ROWS[:5], 2, 3, "9 999,99")],),
+])
+def test_honest_statements(pages):
+    assert _found(check_balances, *pages) is None
+
+
+def test_a_loan_schedule():
+    """The capital left moves by the capital paid, not by the payment."""
+    rows = [f"{i}   500,00   {_money(20000 - 100 * i)}   {_money(30000 + 100 * i)}   {_money(10000000 - sum(30000 + 100 * k for k in range(1, i + 1)))}"
+            for i in range(1, 13)]
+    assert _found(check_balances, rows) is None
+    assert _found(check_balances, _changed(rows, 6, 4, "87 654,32")) == "87 654,32"
+
+
+def test_hostile_pages_are_read_fast():
+    lists = ["Montants", *(f"ligne {'x' * i}   {i} 000,17" for i in range(1, 10)), "Total   99 999,99"] * 100
+    table = [f"{i % 28 + 1}/10   {'1,11 ' * 100}" for i in range(4000)]
+    start = time.monotonic()
+    _found(check_list_total, lists)
+    _found(check_balances, table)
+    assert time.monotonic() - start < 10
