@@ -82,7 +82,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-23",
+            modified="2026-12-24",
             title="Confidentialité et données personnelles | trustyfile",
             description=(
                 "Ce que trustyfile fait de vos documents et de vos données : "
@@ -139,10 +139,13 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "votre adresse et peut noter l'ouverture de l'e-mail et le clic "
                         "sur le lien. Pour limiter les envois, votre adresse IP est "
                         "gardée en mémoire, jamais sur disque.",
-                        "Une fois connecté, un cookie nommé <code>__Host-session</code> "
-                        "garde votre session ouverte 30 jours au plus. Il ne sert qu'à "
-                        "cela : il ne demande donc pas de consentement. Nous ne gardons "
-                        "qu'une empreinte du lien et du cookie.",
+                        "Quand vous demandez un lien, un cookie nommé "
+                        "<code>__Host-link</code> reconnaît votre navigateur pendant "
+                        "15 minutes : le lien vous connecte alors sans autre étape. Une "
+                        "fois connecté, un cookie nommé <code>__Host-session</code> "
+                        "garde votre session ouverte 30 jours au plus. Ils ne servent "
+                        "qu'à cela : ils ne demandent donc pas de consentement. Nous ne "
+                        "gardons qu'une empreinte du lien et de la session.",
                     ],
                 ),
                 Section(
@@ -233,7 +236,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-23",
+            modified="2026-12-24",
             title="Privacy Policy | trustyfile",
             description=(
                 "What trustyfile does with your documents and data: analysed in "
@@ -287,10 +290,13 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "your address and may record that the e-mail was opened and the "
                         "link clicked. To limit the e-mails sent, your IP address is kept "
                         "in memory, never on disk.",
-                        "Once you are signed in, a cookie named "
-                        "<code>__Host-session</code> keeps your session open for 30 days "
-                        "at most. It serves nothing else, so no consent is asked. We keep "
-                        "only a fingerprint of the link and of the cookie.",
+                        "When you ask for a link, a cookie named "
+                        "<code>__Host-link</code> recognises your browser for 15 minutes, "
+                        "so that the link signs you in without another step. Once you are "
+                        "signed in, a cookie named <code>__Host-session</code> keeps your "
+                        "session open for 30 days at most. They serve nothing else, so no "
+                        "consent is asked. We keep only a fingerprint of the link and of "
+                        "the session.",
                     ],
                 ),
                 Section(

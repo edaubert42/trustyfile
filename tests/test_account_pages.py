@@ -87,7 +87,7 @@ def signed_in(outbox: Outbox, email: str = EMAIL) -> TestClient:
 def test_ask_open_press_sign_out(outbox, lang, path):
     client = browser()
     assert 'name="email"' in client.get(path).text
-    link = ask(client, outbox, path=path)
+    link = ask(browser(), outbox, path=path)  # asked for on another device
     assert outbox[-1][0] == EMAIL and outbox[-1][2] == lang
 
     opened = client.get(link)
@@ -148,6 +148,63 @@ def test_deleting_signed_out_deletes_nothing(outbox):
 # --- The link -------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(("lang", "path"), PAGES)
+def test_the_browser_that_asked_is_signed_in_without_a_button(outbox, lang, path):
+    client = signed_in(outbox, "avant@exemple.fr")
+    old = client.cookies[account.SESSION_COOKIE]
+    link = ask(client, outbox, path=path)
+    opened = client.get(link)
+    assert (opened.status_code, opened.headers["location"]) == (303, path)
+    assert opened.headers["referrer-policy"] == "no-referrer"
+    assert EMAIL in client.get(path).text
+    assert AccountStore.from_env().session_account(old) is None
+
+    again = client.get(link)
+    assert again.status_code == 410, "a used link is refused, there as anywhere else"
+    assert "set-cookie" not in again.headers
+
+
+def test_the_link_cookie(client, outbox):
+    response = client.post("/compte", data={"email": EMAIL}, headers=FROM_US)
+    name, _, attributes = response.headers["set-cookie"].partition("=")
+    assert name == "__Host-link"
+    kept = {part.strip().lower() for part in attributes.split(";")[1:]}
+    assert {"secure", "httponly", "samesite=lax", "path=/", "max-age=900"} <= kept
+    token = outbox[-1][1].split("?token=")[1]
+    assert token not in response.headers["set-cookie"] and token not in response.text, "only the mailbox has it"
+
+
+@pytest.mark.parametrize("cookie", ["", "guess", None])
+def test_a_wrong_or_expired_cookie_gets_the_button(client, outbox, cookie):
+    link = ask(client, outbox)
+    client.cookies.clear()  # what the browser does after 15 minutes
+    if cookie is not None:
+        client.cookies.set(account.LINK_COOKIE, cookie)
+    opened = client.get(link)
+    assert opened.status_code == 200 and "Se connecter</button>" in opened.text
+    assert press(client, link).status_code == 303
+
+
+def test_an_earlier_link_of_the_same_browser_gets_the_button(client, outbox):
+    first, second = ask(client, outbox), ask(client, outbox)
+    assert client.get(first).status_code == 200
+    assert client.get(second).status_code == 303
+
+
+def test_the_cookie_does_not_outlive_the_link(client, outbox):
+    link = ask(client, outbox)
+    with sqlite3.connect(AccountStore.from_env().path) as conn:
+        conn.execute("UPDATE sign_in_links SET expires_at = '2026-01-01T00:00:00+00:00'")
+    assert client.get(link).status_code == 410
+
+
+def test_a_head_request_never_uses_the_link_up(client, outbox):
+    link = ask(client, outbox)
+    checked = client.head(link)
+    assert checked.status_code == 200 and "set-cookie" not in checked.headers
+    assert client.get(link).status_code == 303
+
+
 def test_opening_the_link_does_not_use_it_up(client, outbox):
     link = ask(client, outbox)
     for _ in range(3):  # a mail service that opens links, then the person
@@ -175,7 +232,8 @@ def test_the_link_page_keeps_its_address_to_itself(client, outbox):
     link = ask(client, outbox)
     used = ask(client, outbox, "voisin@exemple.fr")
     press(browser(), used)
-    for page in (client.get(link), client.get(used)):
+    # `client` asked for `used` last: its cookie is the one of a link that no longer works.
+    for page in (client.get(link), client.get(used), browser().get(used)):
         assert page.headers["referrer-policy"] == "no-referrer"
         assert page.headers["cache-control"] == "no-store"
         assert "umami" not in page.text, "the analytics script would send the token"
@@ -194,9 +252,10 @@ def test_the_link_page_keeps_its_address_to_itself_when_the_database_fails(clien
 
 def test_the_link_page_in_the_other_language_is_still_the_link(client, outbox):
     link = ask(client, outbox)
-    href = re.search(r'<a href="([^"]+)" hreflang="en"', client.get(link).text)[1]
+    other = browser()
+    href = re.search(r'<a href="([^"]+)" hreflang="en"', other.get(link).text)[1]
     assert href.startswith("/en/account/link?token=")
-    assert EMAIL in client.get(href).text
+    assert EMAIL in other.get(href).text
 
 
 def test_the_link_ignores_the_host_header(client, outbox):
@@ -213,6 +272,9 @@ def test_same_answer_for_a_known_and_an_unknown_address(outbox):
                       for email in ("connue@exemple.fr", "inconnu@exemple.fr"))
     assert known.status_code == unknown.status_code == 200
     assert known.text.replace("connue@", "x@") == unknown.text.replace("inconnu@", "x@")
+    known_cookie, unknown_cookie = (re.sub(r"=[0-9a-f]{64};", "=x;", answer.headers["set-cookie"])
+                                    for answer in (known, unknown))
+    assert known_cookie == unknown_cookie
 
 
 @pytest.mark.parametrize("typed", ["", "camille", '"><script>alert(1)</script>'])
