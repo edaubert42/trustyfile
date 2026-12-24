@@ -7,6 +7,7 @@ That is what these tests rely on: no Streamlit, no browser.
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,6 +15,8 @@ from src.analyzer import TrustyFileAnalyzer
 from src.batch import BatchItem
 from src.i18n import translate
 from src.models import AnalysisResult, Flag, ModuleResult
+from src.summary import AnalysisSummary, generate_rich_summary
+from src.web.key_facts import Fact, key_facts
 from src.web.viewmodel import (DocumentView, _editor_name, build_document_view,
                                 doubtful_properties, module_checks)
 from src.web.views import batch as batch_views
@@ -91,17 +94,18 @@ def test_virustotal_without_a_key_makes_no_call():
 @pytest.mark.parametrize("lang", ["fr", "en"])
 def test_results_views_render_in_both_languages(demo, lang):
     result, view = demo
-    from src.summary import generate_rich_summary
     summary = generate_rich_summary(result, lang=lang)
 
-    card = verdict.score_card_html(result, summary, lang)
-    assert 'class="tf-card tf-score"' in card and translate(f"risk_{result.risk_level}", lang) in card
+    facts = key_facts(result, view, lang)
+    top = verdict.hero_html(result, view, summary, facts, lang, demo=True)
+    assert f"<b>{result.trust_score}</b>" in top and translate("demo_meta", lang) in top
+    assert top.count('class="tf-fact"') == len(facts) == 4
 
     reasons = findings.reasons_html(result, view, lang)
     assert translate("why_label", lang) in reasons
 
     props = properties.file_properties_html(view, lang)
-    assert DEMO.name in props and result.file_hash in props
+    assert result.file_hash in props
 
     fold = details.all_details_html(
         findings.evidence_bars_html(result, lang),
@@ -116,14 +120,62 @@ def test_results_views_render_in_both_languages(demo, lang):
         assert translate(key, lang) in fold
 
 
+@pytest.mark.parametrize("band, codes, headline, sub", [
+    ("SUSPICIOUS", ["META_ONLINE_CONVERTER"], "Do not rely on this document.", "Ask the issuer for the original."),
+    ("GENUINE", [], "V.", "No issues found."),
+    ("GENUINE", ["META_VIRTUAL_PRINTER"], "V.", None),                 # a point was found: it is listed below
+    ("GENUINE", ["TWOD_DOC_SIGNATURE_VALID"], "V.", "Its 2D-Doc code is signed and matches the page."),
+    ("UNVERIFIABLE", ["COVERAGE_NO_TEXT_LAYER"], "V.", "Ask the issuer for the original PDF."),
+])
+def test_the_verdict_says_no_more_than_the_analysis(demo, band, codes, headline, sub):
+    _, view = demo
+    flags = [Flag(severity="low", code=code, message="m") for code in codes]
+    result = AnalysisResult(file_hash="h", trust_score=0 if band == "UNVERIFIABLE" else 90, risk_level="LOW",
+                            modules=[], analysis_time_ms=1, band=band, document_type="invoice")
+    top = verdict.hero_html(result, DocumentView(**{**view.__dict__, "all_flags": flags}),
+                            AnalysisSummary("V.", []), [], "en")
+    assert f"<h1>{headline}</h1>" in top
+    assert (f'<p class="tf-verdict-sub">{sub}</p>' in top) if sub else "tf-verdict-sub" not in top
+    assert ("/ 100" in top) == (band != "UNVERIFIABLE")    # a scan has no score, and never shows a 0
+
+
+def test_a_line_never_ends_inside_a_value():
+    out = findings._reason(1, "T", "« 1 025,00 € » a été cachée le 4 novembre")
+    assert "«\u00a01\u00a0025,00\u00a0€\u00a0» a été cachée le 4 novembre" in out
+
+
+def test_the_file_line_says_the_type_when_known_and_the_whole_name():
+    def line(document_type):
+        return verdict._file_line("facture-energie.pdf", document_type, lambda key: key)
+    assert line("invoice").startswith('<p class="tf-verdict-file"><span class="tf-pill">doctype_invoice</span>')
+    assert "tf-pill" not in line("unknown")
+    assert 'title="facture-energie.pdf"><span>facture</span><span>-energie.pdf</span>' in line("unknown")
+
+
+def test_a_scan_is_its_own_reason():
+    scan = Flag(severity="medium", code="COVERAGE_NO_TEXT_LAYER", message="m")
+    out = findings.reasons_html(SimpleNamespace(band="UNVERIFIABLE", document_type="unknown"),
+                                SimpleNamespace(reasons=[], all_flags=[scan]), "en")
+    assert out.count('class="tf-reason"') == 1 and translate("scan_reason", "en") in out
+
+
+def test_clean_checks_lists_only_the_checks_that_found_nothing():
+    checks = [("overlay", "bad", 1), ("fonts", "ok", 0), ("payslip", "na", 0)]
+    out = findings.clean_checks_html(checks, "en")
+    assert out.count("<li>") == 1 and translate("check_fonts", "en") in out and "1 check " in out
+    assert findings.clean_checks_html(checks[:1], "en") == ""
+
+
 def test_file_properties_escape_what_the_pdf_controls(demo):
     """File name, producer and signer come from the upload: never raw HTML."""
-    _, view = demo
+    result, view = demo
     hostile = DocumentView(**{**view.__dict__, "file_name": HOSTILE,
                               "signature_info": HOSTILE, "editor_name": HOSTILE})
     out = properties.file_properties_html(hostile, "en")
-    assert "<img" not in out
-    assert "&lt;img" in out
+    top = verdict.hero_html(result, hostile, AnalysisSummary(HOSTILE, []), [Fact(HOSTILE, HOSTILE, HOSTILE)], "en")
+    for html in (out, top):
+        assert "<img" not in html
+        assert "&lt;img" in html
 
 
 def test_virustotal_pill_follows_the_status(demo):

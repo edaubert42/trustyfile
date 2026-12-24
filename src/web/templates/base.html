@@ -8,7 +8,7 @@
 {% endif %}    <script defer src="/assets/app.js?v={{ asset_version }}"></script>
 </head>
 <body data-analyzing="{{ t('analyzing') }}">
-{{ site_header(lang, lang_urls=lang_urls or none, themable=themable or false) | safe }}    <main class="tf-page {% block page_class %}{% endblock %}">
+{{ site_header(lang, lang_urls=lang_urls or none, themable=themable or false) | safe }}    <main class="tf-page {% block page_class %}{% endblock %}"{% block page_attrs %}{% endblock %}>
 {% block content %}{% endblock %}
     </main>
 {{ site_footer(lang) | safe }}</body>

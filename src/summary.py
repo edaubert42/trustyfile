@@ -1539,21 +1539,21 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "suggérant que la valeur d'origine a été ressaisie."
     ),
     "OVERLAY_REVISION_VALUE_CHANGED": lambda f: (
-        f"Une valeur a changé entre deux versions enregistrées de ce document : "
+        f"Une valeur a changé entre deux versions : "
         f"« {f.details.get('old_value', '')} » est devenue "
         f"« {f.details.get('new_value', '')} »."
         if f.details and f.details.get('old_value') is not None
-        else "Une valeur a changé entre deux versions enregistrées de ce document."
+        else "Une valeur a changé entre deux versions."
     ),
     "OVERLAY_REVISION_VALUE_CHANGED_CONFIRMED": lambda f: (
-        f"Une valeur a changé entre deux versions enregistrées de ce document : "
+        f"Une valeur a changé entre deux versions : "
         f"« {f.details.get('old_value', '')} » est devenue "
         f"« {f.details.get('new_value', '')} ». Ceci est corroboré par le fait "
         f"que la version ayant introduit ce changement a été enregistrée par "
         f"un outil d'édition interactif."
         if f.details and f.details.get('old_value') is not None
-        else ("Une valeur a changé entre deux versions enregistrées de ce "
-              "document, corroboré par le fait que la version ayant introduit "
+        else ("Une valeur a changé entre deux versions, "
+              "corroboré par le fait que la version ayant introduit "
               "ce changement a été enregistrée par un outil d'édition "
               "interactif.")
     ),
@@ -2248,8 +2248,8 @@ def _modification_verdict(result: AnalysisResult, lang: str) -> str | None:
 # explicit code check in generate_rich_summary: the low-severity coverage
 # flag can never win severity-weighted theme dominance, so the VERDICTS
 # theme mechanism cannot route to it.
-COVERAGE_VERDICT = "Scan or photo: its content cannot be checked automatically."
-COVERAGE_VERDICT_FR = "Scan ou photo : son contenu ne peut pas être vérifié automatiquement."
+COVERAGE_VERDICT = "This scan cannot be verified."
+COVERAGE_VERDICT_FR = "Ce scan ne peut pas être vérifié."
 
 
 # =============================================================================

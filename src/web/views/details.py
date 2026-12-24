@@ -954,7 +954,7 @@ def _detail_section(title: str, intro: str, body_html: str) -> str:
     )
 
 
-_STATUS_COLOR = {"bad": "var(--red)", "warn": "var(--amber)", "ok": "var(--ok)", "na": "var(--line)"}
+_STATUS_COLOR = {"bad": "var(--red)", "warn": "var(--amber)", "ok": "var(--ok)", "na": "var(--muted)"}
 
 
 def _check_result(status: str, problems: int, t) -> str:
@@ -964,14 +964,16 @@ def _check_result(status: str, problems: int, t) -> str:
     return t("check_ok") if status == "ok" else t("check_na")
 
 
-def _checks_summary(checks: list[tuple[str, str, int]]) -> str:
-    """Coloured dots with a count per status, for the fold's title line."""
+def _checks_summary(checks: list[tuple[str, str, int]], t) -> str:
+    """The count of each status with its colour, for the fold's title line: "3 alertes"."""
     parts = []
     for status in ("bad", "warn", "ok", "na"):
         count = sum(1 for _, s, _ in checks if s == status)
         if count:
-            parts.append(f'<span class="tf-dots-item"><span class="tf-dot" style="background:{_STATUS_COLOR[status]}"></span>{count}</span>')
-    return f'<span class="tf-hidephone tf-dots">{"".join(parts)}</span>'
+            key = f"count_{status}" if status != "bad" else "count_bad_one" if count == 1 else "count_bad_many"
+            parts.append(f'<span class="tf-dots-item"><span class="tf-dot" style="background:{_STATUS_COLOR[status]}"></span>'
+                         f'{t(key).format(n=count)}</span>')
+    return "".join(parts)
 
 
 def all_details_html(bars_html: str, issues: str, file_panels: str,
@@ -980,7 +982,7 @@ def all_details_html(bars_html: str, issues: str, file_panels: str,
     """
     The single fold at the bottom of the page: every check, then the evidence.
 
-    Its title counts the checks ("14 checks run", coloured dots per status).
+    Its title counts the checks ("14 checks run", then how many per status).
     Inside, one row per check (viewmodel.module_checks), then four titled
     sections, each with one line of explanation:
 
@@ -1025,7 +1027,9 @@ def all_details_html(bars_html: str, issues: str, file_panels: str,
     title = t("n_checks_done").format(n=len(checks)) if checks else t("show_all_details")
     return (
         '<details class="tf-all-details">'
-        f'<summary>{esc(title)}{_checks_summary(checks)}<span class="tf-fold-chev">▸</span></summary>'
+        f'<summary><span class="tf-fold-title">{esc(title)}</span>{_checks_summary(checks, t)}'
+        '<svg class="tf-fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>'
         f'<div class="tf-foldbody">{body}</div>'
         '</details>'
     )

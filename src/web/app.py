@@ -76,6 +76,7 @@ from src.web.documents import (
     summary_for,
     to_document,
 )
+from src.web.key_facts import key_facts
 from src.web.rendering import (
     STYLE_TAGS,
     app_head,
@@ -556,17 +557,17 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
         + details.bank_panel_html(result, view.full_text, lang)
         + details.mrz_panel_html(result, lang)
     )
-    t = translator(lang)
-    meta = actions.meta_line(t(f"doctype_{result.document_type}"), view.page_count,
-                             result.analysis_time_ms, document.analysed_at, lang, demo=document.demo)
+    checks = module_checks(result)
+    # What went right is worth a list when nothing louder is on the page.
+    show_clean = result.band in ("GENUINE", "REVIEW") and not document.twod_docs
     blocks = {
         "print_header": verdict.print_header_html(document.name, result.file_hash, document.analysed_at, lang),
-        "top_row": actions.top_row_html(document.name, meta, url_with(f"/r/{token}/report.json", lang=lang),
-                                        lang, demo=document.demo),
-        "score_card": verdict.score_card_html(result, summary, lang),
+        "hero": verdict.hero_html(result, view, summary, key_facts(result, view, lang), lang, demo=document.demo),
         "reasons": findings.reasons_html(result, view, lang),
         # The signed barcode data is what a reader checks first: not folded.
         "twod_doc": twod_pdf_panel_html(document.twod_docs, document.twod_signatures, lang),
+        "clean_checks": findings.clean_checks_html(checks, lang) if show_clean else "",
+        "actions": actions.actions_html(url_with(f"/r/{token}/report.json", lang=lang), lang),
         "feedback_question": actions.feedback_question_html(lang),
         "feedback_thanks": actions.feedback_thanks_html(lang),
         "feedback_privacy": actions.feedback_privacy_html(lang),
@@ -580,7 +581,7 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
             details.modules_panel_html(result, lang),
             lang,
             has_score=result.band != "UNVERIFIABLE",
-            checks=module_checks(result),
+            checks=checks,
         ),
     }
     return {name: Markup(html) for name, html in blocks.items()}
@@ -609,6 +610,7 @@ def _results_page(request: Request, token: str, document: StoredDocument, lang: 
         lang,
         head=app_head(lang, description, stylesheets=("results.css",)),
         token=token,
+        tone=verdict.BAND_TONE[document.result.band][0],
         demo=document.demo,
         batch_url=batch_url,
         page_count=page_count,

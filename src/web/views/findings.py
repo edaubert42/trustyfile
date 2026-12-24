@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import math
+import re
 from datetime import datetime
 
 from src.evidence import (
-    BAND_GENUINE_MIN, BAND_REVIEW_MIN, GENUINE_CODES, PRIOR_LOG_ODDS, module_contributions,
+    BAND_GENUINE_MIN, BAND_REVIEW_MIN, PRIOR_LOG_ODDS, module_contributions,
 )
 from src.i18n import translator
 from src.models import AnalysisResult
@@ -149,11 +150,15 @@ def evidence_bars_html(result: AnalysisResult, lang: str) -> str:
     return bars_html
 
 
-# Severity -> pill / number-badge class (see .p-* in app.css).
-_SEVERITY_CLASS = {"critical": "p-bad", "high": "p-bad", "medium": "p-warn", "low": "p-na"}
 # Findings about a scientific paper, a legal notice...: the type itself is
 # worth a line, since the checks are tuned for business documents.
 _SECONDARY_TYPES = {"scientific", "legal_notice", "technical", "unknown"}
+
+# The spaces where a line must not end: inside « », and inside "2 025,00 €".
+_NEVER_CUT = re.compile(r"(?<=«) | (?=»)|(?<=\d) (?=\d{3}\b|€)")
+
+_ICON_CHECK = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" '
+               'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
 
 
 def _title_and_description(sentence: str, lang: str) -> tuple[str, str]:
@@ -170,6 +175,14 @@ def _title_and_description(sentence: str, lang: str) -> tuple[str, str]:
     return title, rest[:1].upper() + rest[1:]
 
 
+def _reason(number: int, title: str, description: str) -> str:
+    """One numbered line of the list: a title, then a sentence (may be empty)."""
+    title, description = (_NEVER_CUT.sub("\u00a0", text) for text in (title, description))
+    text = f'<div class="tf-reason-text">{esc(description)}</div>' if description else ""
+    return (f'<li class="tf-reason"><span class="tf-num">{number}</span>'
+            f'<div><div class="tf-reason-title">{esc(title)}</div>{text}</div></li>')
+
+
 def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
     """
     "Why": the few most severe findings, numbered like the boxes on the preview.
@@ -184,48 +197,57 @@ def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
         lang: "fr" or "en".
 
     Returns:
-        The section as an HTML string.
+        The section as an HTML string, "" when there is nothing to say.
     """
     t = translator(lang)
-    rows = ""
-    for number, flag in enumerate(view.reasons, start=1):
-        title, description = _title_and_description(get_flag_sentence(flag, lang), lang)
-        if flag.code in GENUINE_CODES:
-            badge_class, pill = "p-ok", ""
-        else:
-            badge_class = _SEVERITY_CLASS.get(flag.severity, "p-na")
-            pill = (f'<span class="tf-hidephone"><span class="tf-pill {badge_class}">'
-                    f'{esc(t(f"severity_{flag.severity}").upper())}</span></span>')
-        description_html = f'<div class="tf-reason-text">{esc(description)}</div>' if description else ""
-        rows += (
-            '<div class="tf-reason">'
-            f'<span class="tf-num {badge_class}">{number}</span>'
-            '<div style="min-width:0; flex:1">'
-            f'<div class="tf-reason-head"><b>{esc(title)}</b>{pill}</div>'
-            f'{description_html}</div></div>'
-        )
-    if not view.all_flags:
-        rows = f'<p class="tf-reason" style="color:var(--ok); margin:0">{t("no_issues")}</p>'
+    reasons = [_title_and_description(get_flag_sentence(flag, lang), lang) for flag in view.reasons]
+    scan = next((flag for flag in view.all_flags if flag.code == "COVERAGE_NO_TEXT_LAYER"), None)
+    if scan and result.band == "UNVERIFIABLE":
+        # Last: the numbers before it are drawn on the page.
+        hidden_text = (scan.details or {}).get("ocr_layer")
+        reasons.append((t("scan_reason_title"), t("scan_reason_hidden_text" if hidden_text else "scan_reason")))
+    rows = "".join(_reason(number, *reason) for number, reason in enumerate(reasons, start=1))
+    why = f'<h2 class="tf-sec-label">{t("why_label")}</h2><ol class="tf-reasons">{rows}</ol>' if rows else ""
     banner = ""
     # On a scan the type is unknown only because there is no text to read:
     # the headline already says so.
     if result.document_type in _SECONDARY_TYPES and result.band != "UNVERIFIABLE":
         banner = f'<p class="tf-note">{t(f"doctype_banner_{result.document_type}")}</p>'
-    return f'<section><p class="tf-sec-label">{t("why_label")}</p>{banner}{rows}</section>'
+    return f"<section>{banner}{why}</section>" if banner or why else ""
 
 
-def _elapsed(created: datetime, modified: datetime, lang: str) -> str:
-    """Time between creation and the last save: "+18j 12h", "+2h5min", "+3min", "+40s"."""
-    seconds = (modified - created).total_seconds()
-    hours = seconds / 3600
-    if hours >= 24:
-        day = "j" if lang == "fr" else "d"  # jours / days
-        return f"+{int(hours // 24)}{day} {int(hours % 24)}h"
-    if hours >= 1:
-        return f"+{int(hours)}h{int((hours % 1) * 60)}min"
-    if int(hours * 60) > 0:
-        return f"+{int(hours * 60)}min"
-    return f"+{int(seconds)}s"
+def clean_checks_html(checks: list[tuple[str, str, int]], lang: str) -> str:
+    """
+    The checks that found nothing, by name, in two columns.
+
+    Args:
+        checks: viewmodel.module_checks() of the result.
+        lang: "fr" or "en".
+    """
+    t = translator(lang)
+    names = [name for name, status, _ in checks if status == "ok"]
+    if not names:
+        return ""
+    title = t("clean_checks_one") if len(names) == 1 else t("clean_checks_many").format(n=len(names))
+    rows = "".join(f'<li>{_ICON_CHECK}<span>{esc(t(f"check_{name}"))}</span></li>' for name in names)
+    return f'<section><h2 class="tf-sec-label">{title}</h2><ul class="tf-clean">{rows}</ul></section>'
+
+
+def _elapsed(created: datetime, modified: datetime, t) -> str:
+    """The last save, counted from the creation: "18 jours après la création", "2 h 5 min après la création"."""
+    seconds = int((modified - created).total_seconds())
+    if seconds < 0:
+        return t("prop_reason_before_creation")
+    days = seconds // 86400
+    if days == 1:
+        return t("prop_reason_one_day_after")
+    if days > 1:
+        return t("prop_reason_days_after").format(days=days)
+    if seconds >= 3600:
+        time = f"{seconds // 3600} h {seconds % 3600 // 60} min"
+    else:
+        time = f"{seconds // 60} min" if seconds >= 60 else f"{seconds} s"
+    return f'{time} {t("after_creation")}'
 
 
 def _history_step(title: str, when: str, body: str, dot: str, is_last: bool) -> str:
@@ -244,7 +266,7 @@ def history_html(view: DocumentView, lang: str) -> str:
     The modification history as a vertical timeline, or "" without one.
 
     One step per version of the file: grey dot for the creation, red for each
-    later save, each change written "old -> new". A PDF stores two dates only
+    later save, each change written "old new", the old value struck out. A PDF stores two dates only
     (creation, last modification), so only those two steps are dated.
 
     Args:
@@ -285,19 +307,17 @@ def history_html(view: DocumentView, lang: str) -> str:
         if is_last and modified:
             when = modified.strftime(date_format)
             if created:
-                tool_parts.append(f'{_elapsed(created, modified, lang)} {t("after_creation")}')
-        body = f'<div class="tf-hstep-tool">{esc(" · ".join(tool_parts))}</div>' if tool_parts else ""
+                tool_parts.append(_elapsed(created, modified, t))
+        body = f'<div class="tf-hstep-tool">{esc(", ".join(tool_parts))}</div>' if tool_parts else ""
 
         pairs = []
         for change in diff["changes"] or []:
             pairs += pair_changes(change.get("removed", []), change.get("added", []))
         pairs = fill_covered_values(pairs, covered_by)
         for old, new in pairs[:max_changes]:
-            old_html = f'<span class="tf-old">{esc(old[:80])}</span>' if old else ""
-            new_html = f'<b class="tf-new">{esc(new[:80])}</b>' if new else ""
-            # The arrow only makes sense between two values.
-            arrow = '<span class="tf-arrow">&rarr;</span>' if old and new else ""
-            body += f'<div class="tf-change">{old_html}{arrow}{new_html}</div>'
+            old_html = f'<del>{esc(old[:80])}</del>' if old else ""
+            new_html = f'<ins>{esc(new[:80])}</ins>' if new else ""
+            body += f'<div class="tf-change">{old_html}{new_html}</div>'
         if len(pairs) > max_changes:
             body += f'<div class="tf-hstep-note">{_more_lines(len(pairs) - max_changes, t)}</div>'
         if not pairs:

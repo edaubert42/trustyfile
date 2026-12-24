@@ -88,24 +88,27 @@ def _find_words_matching(words: list[tuple], target: str) -> BBox | None:
     """
     for start in range(len(words)):
         glued = ""
+        found = None
         x0 = y0 = float("inf")
         x1 = y1 = float("-inf")
         for word in words[start:]:
             piece = _normalize(word[4])
-            if not piece:
+            if not piece and not (found and word[4] == "€"):
                 break  # punctuation only (":"): cannot be inside an identifier
             glued += piece
             x0, y0 = min(x0, word[0]), min(y0, word[1])
             x1, y1 = max(x1, word[2]), max(y1, word[3])
             if glued == target:
-                return (x0, y0, x1, y1)
-            if not target.startswith(glued):
+                found = (x0, y0, x1, y1)  # and the "€" that may follow an amount
+            elif not target.startswith(glued):
                 break  # this start cannot lead to the target any more
+        if found:
+            return found
     return None
 
 
 def with_located_regions(flags: list[Flag], pdf_path: str) -> list[Flag]:
-    """Give text findings (VAT, IBAN, SIRET...) a region on the page.
+    """Give text findings (VAT, IBAN, SIRET, wrong total) a region on the page.
 
     Only the geometry modules (overlay, invisible) know WHERE their finding
     is. A content finding such as "the VAT number is invalid" knows the value
@@ -146,6 +149,9 @@ def with_located_regions(flags: list[Flag], pdf_path: str) -> list[Flag]:
             if isinstance(value, str) and _normalize(value):
                 targets[index] = _normalize(value)
                 break
+        # A total is a number in the finding: 2205.0, printed "2 205,00 €".
+        if flag.code == "ARITH_VISIBLE_TOTALS_MISMATCH" and "gross" in details:
+            targets[index] = _normalize(f'{details["gross"]:.2f}')
     if not targets:
         return list(flags)
 
@@ -220,31 +226,36 @@ def first_flagged_page(result: AnalysisResult) -> int:
     return min(pages) if pages else 0
 
 
-# Tamper-region box, as drawn on the results-page mockup (RV12): a rounded
+# Tamper-region box, as drawn on the results-page mockup: a rounded
 # frame with a light tint, its number in a disc to its left. Sizes are the
 # mockup's pixels at the preview's width (595 pt page -> 521 px, 0.876 px/pt).
-HIGHLIGHT_COLOR = (0.941, 0.408, 0.247)  # #f0683f, the mockup's --red on paper
-HIGHLIGHT_PAD = 4.0          # pt, outward: frames the region rather than clipping it
+# (frame, disc), by colour. The disc is darker: its number is white.
+HIGHLIGHT_COLORS = {
+    "red": ((0.894, 0.341, 0.180), (0.761, 0.255, 0.047)),    # #e4572e, #c2410c
+    "amber": ((0.718, 0.498, 0.0), (0.541, 0.373, 0.0)),      # #b77f00, #8a5f00
+}
+HIGHLIGHT_PAD = 2.5          # pt, outward: frames the region rather than clipping it
 HIGHLIGHT_BORDER = 2.3       # pt (2 px)
 HIGHLIGHT_RADIUS = 4.6       # pt (4 px)
-HIGHLIGHT_FILL_OPACITY = 0.13  # the mockup's #ff8a6522
+HIGHLIGHT_FILL_OPACITY = 0.13
 
 
-def _draw_box(page, rect) -> None:
+def _draw_box(page, rect, color: str) -> None:
     """Frame a region with a rounded, lightly tinted rectangle."""
-    page.draw_rect(rect, color=HIGHLIGHT_COLOR, fill=HIGHLIGHT_COLOR, width=HIGHLIGHT_BORDER,
+    frame, _disc = HIGHLIGHT_COLORS[color]
+    page.draw_rect(rect, color=frame, fill=frame, width=HIGHLIGHT_BORDER,
                    fill_opacity=HIGHLIGHT_FILL_OPACITY,
                    radius=min(HIGHLIGHT_RADIUS / max(min(rect.width, rect.height), 1), 0.5))
 
 
 # Number badge linking a highlighted region to its reason in the list.
 BADGE_RADIUS = 11.4    # pt (a 20 px disc)
-BADGE_FONT_SIZE = 12.0  # pt (11 px)
+BADGE_FONT_SIZE = 14.0  # pt (12 px)
 BADGE_GAP = 8.0        # pt (7 px) between the disc and the box
 BADGE_TEXT_COLOR = (1.0, 1.0, 1.0)
 
 
-def _draw_number_badge(page, rect, number: int) -> None:
+def _draw_number_badge(page, rect, number: int, color: str) -> None:
     """Draw a filled disc carrying `number` beside a highlighted region.
 
     The disc sits just outside the (already padded) box, vertically centred
@@ -273,18 +284,20 @@ def _draw_number_badge(page, rect, number: int) -> None:
         if not any(disc.intersects(word) for word in words):
             cx = centre
             break
-    page.draw_circle(fitz.Point(cx, cy), r, color=HIGHLIGHT_COLOR, fill=HIGHLIGHT_COLOR)
+    _frame, fill = HIGHLIGHT_COLORS[color]
+    page.draw_circle(fitz.Point(cx, cy), r, color=fill, fill=fill)
 
     label = str(number)
-    text_width = fitz.get_text_length(label, fontname="helv", fontsize=BADGE_FONT_SIZE)
+    text_width = fitz.get_text_length(label, fontname="hebo", fontsize=BADGE_FONT_SIZE)
     baseline = fitz.Point(cx - text_width / 2, cy + BADGE_FONT_SIZE * 0.35)
-    page.insert_text(baseline, label, fontname="helv", fontsize=BADGE_FONT_SIZE,
+    page.insert_text(baseline, label, fontname="hebo", fontsize=BADGE_FONT_SIZE,
                      color=BADGE_TEXT_COLOR)
 
 
 def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
                     boxes: list[BBox] | None = None,
-                    numbered: list[tuple[BBox, int]] | None = None) -> bytes:
+                    numbered: list[tuple[BBox, int]] | None = None,
+                    color: str = "red") -> bytes:
     """Render a PDF page as a PNG image, optionally with tamper-region boxes.
 
     Args:
@@ -302,6 +315,7 @@ def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
             highlights so a neighbouring highlight never covers it. These
             regions are normally also in `boxes`; a pair whose bbox is not
             still gets its badge, just without a highlight under it.
+        color: "red" or "amber" (HIGHLIGHT_COLORS), the one of the verdict.
 
     Returns:
         PNG image bytes
@@ -316,7 +330,7 @@ def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
                 x0, y0, x1, y1 = (float(v) for v in box)
                 rect = fitz.Rect(x0 - HIGHLIGHT_PAD, y0 - HIGHLIGHT_PAD,
                                  x1 + HIGHLIGHT_PAD, y1 + HIGHLIGHT_PAD) & page.rect
-                _draw_box(page, rect)
+                _draw_box(page, rect, color)
             except Exception:
                 continue  # one bad box must not blank the whole preview
 
@@ -325,7 +339,7 @@ def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
                 x0, y0, x1, y1 = (float(v) for v in box)
                 rect = fitz.Rect(x0 - HIGHLIGHT_PAD, y0 - HIGHLIGHT_PAD,
                                  x1 + HIGHLIGHT_PAD, y1 + HIGHLIGHT_PAD) & page.rect
-                _draw_number_badge(page, rect, int(number))
+                _draw_number_badge(page, rect, int(number), color)
             except Exception:
                 continue  # a badge is decoration: never blank the preview for it
 

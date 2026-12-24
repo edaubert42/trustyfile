@@ -141,7 +141,9 @@ def _render_old_version(data: bytes, end: int, page_limit: int) -> list[np.ndarr
     version (no slider), never accept a broken one.
     """
     with _WARNINGS_LOCK:
-        fitz.TOOLS.reset_mupdf_warnings()
+        # Reads, then empties: reset_mupdf_warnings() leaves a repeated warning of
+        # an earlier file pending, and it would come out as one of this version.
+        fitz.TOOLS.mupdf_warnings()
         try:
             doc = fitz.open(stream=data[:end], filetype="pdf")
         except Exception:

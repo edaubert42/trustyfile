@@ -169,6 +169,7 @@ trustyfile/
 │   │   │                     # in the browser with zxing-wasm-3.1.9/ (npm, not edited:
 │   │   │                     # new version = new folder, cached for a year); fonts/ (/assets)
 │   │   ├── viewmodel.py      # DocumentView: per-document data, computed once
+│   │   ├── key_facts.py      # The four facts shown under the verdict
 │   │   ├── virustotal.py     # File-hash lookup (optional, network)
 │   │   └── views/            # Pure functions (data, lang) -> HTML string,
 │   │                         # free of any web framework: batch,
@@ -589,7 +590,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 
 **Site** (2026-12)
 - [x] Redesign: Geist, dark/light tokens, shared header/footer (`src/site/chrome.py`)
-      on the app, guides and API page; landing "piste B", results RV12/RV13
+      on the app, guides and API page; landing "piste B", results page "halo" (the verdict in the
+      middle of its colour, four key facts, then the page beside the reasons)
 - [x] Pricing page `/tarifs`, `/en/pricing` — paid plans shown, no billing yet; the free
       limit is enforced: 1 PDF a day on the website and the API (`FREE_PER_DAY`), 3 on the
       website with an account (`ACCOUNT_PER_DAY`)

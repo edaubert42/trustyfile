@@ -237,20 +237,20 @@ def summary_for(document: StoredDocument, lang: str) -> AnalysisSummary:
     return document.summaries[lang]
 
 
-def _highlights(document: StoredDocument, page_index: int) -> tuple[list, list]:
-    """The tamper regions of one page and the numbered reasons' boxes on it."""
+def _highlights(document: StoredDocument, page_index: int) -> tuple[list, list, str]:
+    """The tamper regions of one page, the numbered reasons' boxes on it, and their colour."""
     boxes = collect_evidence_boxes(document.result, page_index)
     numbered = collect_numbered_boxes(document.view.reasons, page_index)
     # Located text findings are not in `result`: highlight them too, so
     # a numbered badge never floats next to plain text.
     boxes += [bbox for bbox, _number in numbered if bbox not in boxes]
-    return boxes, numbered
+    return boxes, numbered, "red" if document.result.band == "SUSPICIOUS" else "amber"
 
 
-def _render(data: bytes, page_index: int, boxes: list, numbered: list) -> bytes:
+def _render(data: bytes, page_index: int, boxes: list, numbered: list, color: str) -> bytes:
     """One page as PNG, its regions drawn on it (runs in a child process)."""
     with temporary_pdf(data) as path:
-        return render_pdf_page(path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered)
+        return render_pdf_page(path, page_index, zoom=PREVIEW_ZOOM, boxes=boxes, numbered=numbered, color=color)
 
 
 def page_png(document: StoredDocument, page_index: int) -> bytes:
