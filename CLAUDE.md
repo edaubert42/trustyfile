@@ -185,6 +185,7 @@ trustyfile/
 │   │   ├── payment_qr.py     # Payment QR code (EPC069-12) vs the IBAN and amount on the page
 │   │   ├── kept_payment_qr.py # The same, for a code left in an image of the file that no page shows
 │   │   ├── iban.py           # IBANs in a text: finding, checking (content, arithmetic, payment_qr)
+│   │   ├── parties.py        # Whose name or number it is: the issuer's or its customer's (content, pades)
 │   │   ├── fonts.py          # Module D (also calls font_swaps)
 │   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit,
 │   │   │                     # second copy of the font, value font used nowhere else
@@ -544,7 +545,7 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       needs: intact, chains to an EU qualified CA (770 bundled in
       `src/data/eutl_certs/`, rebuild with `scripts/fetch_eutl_certs.py`),
       nothing changed since signing, and the signer's VAT/SIREN or exact
-      name on the page. It also outweighs soft page findings
+      name on the page as the issuer, not as the customer. It also outweighs soft page findings
       (`scoring.outweighed_codes`). `STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING`
       is proof of modification. Not checked offline: revocation; signing
       time is the one the signer claims.

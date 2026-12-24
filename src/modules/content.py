@@ -26,6 +26,7 @@ from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
 from src.modules.amount_words import check_amount_in_words
 from src.modules.iban import extract_iban, validate_iban_checksum, visible_ibans, without_ibans
+from src.modules.parties import is_the_buyers
 
 
 # =============================================================================
@@ -2283,25 +2284,12 @@ _FOREIGN_ISSUER = re.compile(
     rf"(?:(?:41{_TRUNK_ZERO}?|44{_TRUNK_ZERO}?{_PHONE_DIGIT}?){_PHONE_DIGIT}{{9}}"
     rf"|47{_PHONE_DIGIT}{{8}}|423{_PHONE_DIGIT}{{7}})"
     r"(?![./-]?\d)")
-# At the start of its line: "Service client" and "N° client" name nobody, nor does a
-# customer number ("Client n° 1042", "Client : C-1042").
-_BUYER_LABEL = re.compile(
-    r"^[ \t]*(?:client|customer|buyer|acheteur|destinataire|factur[ée]e?[ \t]+[àa]|adress[ée]e?[ \t]+[àa]"
-    r"|(?:bill(?:ed)?|invoiced?|sold|ship)[ \t]+to|(?:billing|invoice|shipping|delivery)[ \t]+address"
-    r"|adresse[ \t]+de[ \t]+(?:facturation|livraison)|kunde|rechnungsempf[äa]nger|rechnung[ \t]+an"
-    r"|rechnungsadresse|lieferadresse)\b"
-    r"(?![ \t:-]*(?:(?:n[°º]|(?:no|num[ée]ro|r[ée]f(?:[ée]rence)?|id|code|number)\b)[ \t.:#]*(?:$|[\w./-]*\d)"
-    r"|[\w./-]*\d[\w./-]*[ \t]*$))",
-    re.IGNORECASE | re.MULTILINE)
-# How far under "Client :" its address and its company numbers can go.
-_BUYER_BLOCK = 250
 
 
 def _is_the_buyers(siret: str, text: str) -> bool:
     """True when every place printing this SIRET is a few lines under a buyer label."""
     places = re.finditer(r"\s?".join(siret), text)
-    return all(_BUYER_LABEL.search(text[max(0, place.start() - _BUYER_BLOCK):place.start()])
-               for place in places)
+    return all(is_the_buyers(text, place.start()) for place in places)
 
 
 def check_foreign_iban(text: str) -> list[Flag]:

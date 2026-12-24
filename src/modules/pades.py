@@ -44,6 +44,9 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
+from src.modules.content import validate_siren_checksum
+from src.modules.parties import is_the_buyers
+
 logger = logging.getLogger(__name__)
 
 EUTL_DIR = Path(__file__).resolve().parent.parent / "data" / "eutl_certs"
@@ -161,35 +164,73 @@ def _identifier_pattern(identifier: str) -> re.Pattern:
     return re.compile(rf"(?<![A-Za-z0-9]){separated}(?![0-9])", re.IGNORECASE)
 
 
-def _normalise_name(text: str) -> str:
-    """Upper case, accents kept, runs of whitespace collapsed to one space."""
-    return " ".join(text.upper().split())
+# "SIREN 552 081 317", "RCS Paris 552 081 317", "FR03 552 081 317", "552 081 317 RCS Paris",
+# and a SIRET, which is a SIREN and 5 more digits.
+_SIREN = r"(\d{3}[ .\u00a0]?\d{3}[ .\u00a0]?\d{3})"
+_COMPANY_NUMBER = re.compile(
+    rf"(?:\b(?:siret|siren|r\.?c\.?s)\b[^\d\n]{{0,30}}\s?|\bFR[ \u00a0]?\d\d[ \u00a0]?){_SIREN}"
+    r"(?:[ \u00a0]?\d{3}[ \u00a0]?\d\d)?(?!\d)"
+    rf"|(?<!\d){_SIREN}(?=\s+r\.?c\.?s\b)", re.IGNORECASE)
+
+# The line where a company states its capital and its register: always its own.
+# Not "Exemple Capital", the name of an investment firm.
+_LEGAL_LINE = re.compile(r"\bcapital(?: (?:social|variable|de|of)\b| ?:)|\br\.?c\.?s\b", re.IGNORECASE)
+
+
+def _names_another_issuer(page_text: str, own_numbers: tuple[str, ...]) -> bool:
+    """Does the page print the valid number of a French company, neither the signer nor the customer?
+
+    Example:
+        "Novalis, SIRET 552 081 317 66522", ("732829320",) -> True
+        "N° TVA client : FR03 552 081 317", ("732829320",) -> False
+    """
+    for match in _COMPANY_NUMBER.finditer(page_text):
+        group = 1 if match[1] else 2
+        siren = re.sub(r"\D", "", match[group])
+        if siren not in own_numbers and validate_siren_checksum(siren) \
+                and not is_the_buyers(page_text, match.start(group)):
+            return True
+    return False
 
 
 def signer_on_page(check: SignatureCheck, page_text: str) -> bool:
     """Is the signer the issuer the page names?
 
     True when one of the certificate's company identifiers (VAT number or
-    SIREN) is printed on the page, or its exact organisation name is.
-    Anyone holding any EU qualified certificate can sign a forged invoice;
-    this cross-check is what binds the signature to the issuer on the page
-    (user rule 2026-11-14, as the 2D-Doc field match does).
+    SIREN) is printed on the page, or its exact organisation name is, as the
+    issuer. Anyone holding any EU qualified certificate can sign a forged
+    invoice; this cross-check is what binds the signature to the issuer on the
+    page (user rule 2026-11-14, as the 2D-Doc field match does).
+
+    The customer is on the page too, and can sign the invoice it forged:
+    - its block ("Facturé à") and its fields ("N° TVA client") do not count;
+    - without such a label, the company number of someone else says that the
+      signer is not the issuer, unless the signer is on the legal line
+      ("SAS au capital de 10 000 € - 732 829 320 RCS Paris"). A certificate
+      without a number skips this: the number printed may be the signer's.
 
     Example:
         EDF's certificate (VAT-FR03552081317, O=ELECTRICITE DE FRANCE) on a
         page printing "SIREN 552 081 317" -> True.
         The same signature on a page naming another company -> False.
+        The same on "Novalis, SIRET 732 829 320 00074 / Facturé à : ELECTRICITE
+        DE FRANCE" -> False.
     """
-    for identifier in check.identifiers:
-        if _identifier_pattern(identifier).search(page_text):
-            return True
-    if check.organisation:
-        name = _normalise_name(check.organisation)
+    patterns = [_identifier_pattern(identifier) for identifier in check.identifiers]
+    name = (check.organisation or "").split()
+    if len(" ".join(name)) >= 4:
         # Whole words only: "EDF" must not match inside "EDFX".
-        if len(name) >= 4 and re.search(rf"(?<!\w){re.escape(name)}(?!\w)",
-                                        _normalise_name(page_text)):
-            return True
-    return False
+        words = r"\s+".join(map(re.escape, name))
+        patterns.append(re.compile(rf"(?<!\w){words}(?!\w)", re.IGNORECASE))
+    places = [match.start() for pattern in patterns for match in pattern.finditer(page_text)
+              if not is_the_buyers(page_text, match.start())]
+    if not places:
+        return False
+    if not (check.identifiers and _names_another_issuer(page_text, check.identifiers)):
+        return True
+    return any(_LEGAL_LINE.search(page_text[max(0, place - 250):place].rpartition("\n")[2]
+                                  + page_text[place:place + 250].partition("\n")[0])
+               for place in places)
 
 
 def _attribute(cert, name: str) -> str | None:

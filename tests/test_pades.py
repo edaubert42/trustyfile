@@ -148,6 +148,61 @@ def test_signer_on_page(page, expected):
     assert signer_on_page(_check(), page) is expected
 
 
+# An invoice names two companies: only the issuer's signature proves something.
+OTHER = "Atelier Novalis SAS\nSIRET 552 081 317 66522\n"
+ADDRESS = "12 rue des Lilas\n75011 PARIS\n"
+LINES = "Prestation de conseil  1 000,00\nTotal TTC  1 200,00 EUR\n"
+
+
+@pytest.mark.parametrize("page", [
+    f"{OTHER}Facturé à :\n{COMPANY}\n{ADDRESS}SIREN {SIREN}\n{LINES}",
+    f"{OTHER}Client : {COMPANY}\n{ADDRESS}{LINES}",
+    f"{OTHER}Facturé à\n{COMPANY} au capital de 10 000 €\n{ADDRESS}{LINES}",
+    f"{OTHER}Bill to\n{COMPANY}\n{ADDRESS}VAT {VAT}\n{LINES}",
+    # billed and delivered to the same company
+    f"{OTHER}Facturé à\n{COMPANY}\n{ADDRESS}Livré à\n{COMPANY}\n{ADDRESS}{LINES}",
+    f"{OTHER}{LINES}N° TVA client : FR44 732 829 320\n",
+    f"{OTHER}{LINES}N° TVA client\nFR44 732 829 320\n",
+    # no label above the address: common in France, where it shows through the envelope
+    f"{OTHER}{COMPANY}\n{ADDRESS}{LINES}",
+    f"{OTHER}{COMPANY}\n{ADDRESS}SIREN {SIREN}\n{LINES}",
+    f"Émetteur\n{OTHER}{COMPANY}\n{ADDRESS}{LINES}",
+    f"{COMPANY}\n{ADDRESS}{LINES}Atelier Novalis SAS au capital de 5 000 € - RCS Paris 552 081 317\n",
+])
+def test_the_customer_is_not_the_issuer(page):
+    assert not signer_on_page(_check(), page)
+
+
+@pytest.mark.parametrize("page", [
+    f"{COMPANY}\n{ADDRESS}Facturé à :\n{OTHER}{LINES}",
+    # the customer first, then the issuer
+    f"Facturé à\n{OTHER}{ADDRESS}Émetteur\n{COMPANY}\nSIREN {SIREN}\n{LINES}",
+    # a short invoice: the legal footer is close to the customer's block
+    f"{COMPANY}\nClient\nMartin Conseil\nSIREN 552 081 317\n{LINES}{COMPANY} au capital de 10 000 € - {SIREN} RCS Paris\n",
+    # both numbers, the customer's without a label
+    f"{OTHER}{LINES}{COMPANY} au capital de 10 000 € - SIREN {SIREN}\n",
+    f"{COMPANY}\n{ADDRESS}{LINES}N° TVA client : FR03 552 081 317\n",
+    f"{COMPANY}\n{ADDRESS}{LINES}N° TVA client\nFR03552081317\n",
+    f"{COMPANY}\n{ADDRESS}SIRET 732 829 320 00074\n{LINES}",
+    # "Service client" is the issuer's
+    f"Service client {COMPANY} : 01 99 00 12 34\nMartin Conseil\n{LINES}",
+])
+def test_the_issuer_is_found_next_to_its_customer(page):
+    assert signer_on_page(_check(), page)
+
+
+def test_a_customer_named_capital_is_not_on_a_legal_line():
+    check = _check(organisation="EXEMPLE CAPITAL")
+    assert not signer_on_page(check, f"{OTHER}Facturé à\nEXEMPLE CAPITAL\n{ADDRESS}{LINES}")
+
+
+def test_a_certificate_without_a_company_number_goes_by_the_name():
+    """The number printed may be the signer's own: nothing says it is another company."""
+    page = f"{COMPANY}\nSIREN {SIREN}\n{LINES}"
+    assert signer_on_page(_check(identifiers=()), page)
+    assert not signer_on_page(_check(identifiers=()), f"{OTHER}Facturé à\n{COMPANY}\n{LINES}")
+
+
 def test_short_organisation_name_does_not_match_alone():
     """A 3-letter O= would match too much text; identifiers still work."""
     assert not signer_on_page(_check(organisation="EDF", identifiers=()), "Facture EDF")
@@ -301,6 +356,19 @@ def test_invoice_signed_by_another_company_is_not_issuer_verified(trust_test_ca,
     _invoice(plain, "Autre Société SARL - SIREN 552 081 317")
     _sign(pki, plain, other)
     _, codes = _analyse(other)
+    assert "STRUCT_SIGNATURE_ISSUER_VERIFIED" not in codes
+    assert "STRUCT_SIGNATURE_TRUSTED" in codes, codes
+
+
+def test_invoice_signed_by_its_customer_is_not_issuer_verified(trust_test_ca, pki, tmp_path):
+    plain, forged = tmp_path / "plain.pdf", tmp_path / "forged.pdf"
+    doc = fitz.open()
+    page = doc.new_page()
+    for row, line in enumerate(f"FACTURE N° 2026-0042\n{OTHER}Facturé à :\n{COMPANY}\n{LINES}".splitlines()):
+        page.insert_text((72, 72 + 20 * row), line)
+    doc.save(plain)
+    _sign(pki, plain, forged)
+    _, codes = _analyse(forged)
     assert "STRUCT_SIGNATURE_ISSUER_VERIFIED" not in codes
     assert "STRUCT_SIGNATURE_TRUSTED" in codes, codes
 
