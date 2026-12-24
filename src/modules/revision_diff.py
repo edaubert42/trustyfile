@@ -62,13 +62,13 @@ MIN_STABLE_FRACTION = 0.75
 _NUMBER_FRAGMENT_RE = re.compile(r"[\d.,\u202f\u00a0]+")
 
 # A full date ("14/03/1992", "14/03/ 1998", "2026-10-14", "14 mars 2026") or an
-# amount, with cents or in euros ("1 200,00", "-1,200.00", "850 EUR"). Not a piece
-# of a longer number: a phone number "01.23.45.67.89" holds neither.
+# amount, with cents or in euros ("1 200,00", "-1,200.00", "1'200.00", "850 EUR").
+# Not a piece of a longer number: a phone number "01.23.45.67.89" holds neither.
 _DATE_OR_AMOUNT_RE = re.compile(
     r"(?<![\d.,/-])(?P<date>\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*\d{2,4}|\d{4}-\d{2}-\d{2}"
     rf"|\d{{1,2}}(?:er|st|nd|rd|th)?\s(?:of\s)?{MONTH},?\s(?:19|20)\d\d"
     rf"|\b{MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,?\s(?:19|20)\d\d)(?![.,/-]?\d)"
-    r"|(?<![\d.,])(?P<amount>[-−]?(?:\d{1,3}(?:[\s.,]\d{3}){1,4}|\d+)"
+    r"|(?<![\d.,])(?P<amount>[-−]?(?:\d{1,3}(?:[\s.,'’]\d{3}){1,4}|\d+)"
     r"(?:[.,]\d{2}(?![.,]?\d)|(?=\s?(?:€|EUR\b|euros?\b))))", re.I)
 
 # Currency words are allowed inside a "value" change ("200,00 EUR").

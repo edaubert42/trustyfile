@@ -51,9 +51,9 @@ _BEFORE_A_NUMBER = re.compile(r"(?:^|[:;,.(=\"«]|\b(?:de|a|entre|soit|montant|s
 # "cent vingt euros", "un million d'euros", "douze euros et cinquante centimes"
 _SUM = (rf"\b(?P<euros>{NUMBER_WORDS})\s+(?:d')?euros?\b"
         rf"(?:\s+(?:et\s+)?(?P<cents>{NUMBER_WORDS})\s+(?:centimes?|cents?)\b)?")
-# "1 200,50", "1.200,50", "1200.50", "1,200.50". A thousands separator is never a
+# "1 200,50", "1.200,50", "1200.50", "1,200.50", "1'200.50". A thousands separator is never a
 # line break: "1" above "120,00" is a quantity and a price.
-_FIGURES = (r"(?<![\d.,])(?P<units>\d{1,3}(?:,\d{3})+(?=\.\d{2})|\d{1,3}(?:[ .]\d{3})+|\d+)"
+_FIGURES = (r"(?<![\d.,])(?P<units>\d{1,3}(?:,\d{3})+(?=\.\d{2})|\d{1,3}(?:[ .']\d{3})+|\d+)"
             r"(?:[.,](?P<decimals>\d{2}))?(?![\d.,]*\d)")
 _CURRENCY = r"(?:€|eur\b|euros?\b)"
 

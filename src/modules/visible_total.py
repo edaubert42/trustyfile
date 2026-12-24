@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 from src.modules.payslip import visual_lines
 from src.modules.revision_diff import CURRENCY_WORDS
-from src.modules.span_conflict import money_value
+from src.modules.span_conflict import THOUSANDS_APOSTROPHE, money_value
 from src.modules.total_labels import (
     BARE_TOTAL_LABELS, DISCOUNT_WORDS, DUE_WORDS, GRAND_TOTAL_LABELS, NET_LABELS,
     TAX_INCLUDED_WORDS, VAT_NAMES, VAT_WORDS,
@@ -96,7 +96,7 @@ _LONG_UNITS = frozenset({"heure", "heures", "jour", "jours"})
 
 # One amount and no more, in a run of amounts separated by single spaces.
 _ONE_AMOUNT_RE = re.compile(
-    "(?<!\\d)(?:\\d{1,3}(?:[ .,'\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
+    "(?<!\\d)(?:\\d{1,3}(?:[ .,\u00a0\u202f]\\d{3})+|\\d+)[.,]\\d{2}(?!\\d)")
 _COLON_RE = re.compile(r"\.?\s*[:=]")
 # What stands before a total is part of its label ("Remise : fidélité   Total   50,00"),
 # unless it says there is no such sum ("Escompte : néant   Total   120,00").
@@ -356,6 +356,7 @@ def read_totals(text: str, largest_sum: float = math.inf) -> set[Reading]:
     found = set()
     for line in (text or "").splitlines():
         line = _DOTTED_RE.sub(lambda m: re.sub(r"[.\s]", "", m.group()), line)
+        line = re.sub(THOUSANDS_APOSTROPHE, "", line)
         if not any(anchor.search(line) for anchor in _GRAND_RES):
             continue
         for piece in _label_pieces(line):

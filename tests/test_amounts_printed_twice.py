@@ -36,6 +36,8 @@ def test_words_that_are_not_a_number(words):
 @pytest.mark.parametrize("text, figures", [
     ("la somme de sept cent trente-cinq euros (755,00 EUR)", 755.0),
     ("la somme de sept\ncent trente-cinq euros (1 735,00 €)", 1735.0),
+    ("la somme de mille deux cents euros (1'950.00 EUR)", 1950.0),
+    ("Arrêtée la présente facture à la somme de mille deux cents euros. Total TTC 1’950.00", None),
     ("Arrêtée la présente facture à la somme de cent vingt euros. Total TTC 220,00", None),
     # The next line is not the rest of the sum, whatever it starts with.
     ("Arrêtée la présente facture à la somme de cent vingt euros\n150,00", None),
@@ -69,6 +71,9 @@ def test_words_that_disagree(text, figures):
     "Arrêtée la présente facture à cent vingt euros\nQté 1\n120,00",        # two lines, not 1 120
     "Arrêtée la présente facture à cent vingt euros. Total : 120.00",
     "Arrêtée la présente facture à mille deux cents euros. Total : 1,200.00",
+    "Arrêtée la présente facture à mille deux cents euros. Total : 1'200.00",
+    "Arrêtée la présente facture à mille deux cents euros. Total : 1’200.00",
+    "la somme de mille deux cents euros (1'200.00 EUR)",
     "la somme de cent vingt euros (120.00 EUR)",
     "la somme de cemt vingt euros (120,00 EUR)",                          # unknown word
     "la somme de deux milliards cent euros (2 000 000 100 EUR)",

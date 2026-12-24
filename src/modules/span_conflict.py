@@ -147,7 +147,7 @@ def norm(s: str) -> str:
 # ("1.200,00.") is unaffected \u2014 its "." is followed by a space/end, not a digit.
 # Used only to compare the amount portion of two spans in the embedded-span
 # cover-and-retype paths (Signals 3 and 5) \u2014 never for classification.
-_AMOUNT_RE = re.compile(r"(?<!\d)\d[\d\s.,]*[.,]\d{2}(?![.,]?\d)")
+_AMOUNT_RE = re.compile(r"(?<!\d)(?:\d{1,3}(?:['’]\d{3})+|\d[\d\s.,]*)[.,]\d{2}(?![.,]?\d)")
 
 
 def amount_token(text: str) -> str | None:
@@ -167,16 +167,19 @@ def amount_token(text: str) -> str | None:
 # covers the no-break (U+00A0) and narrow no-break (U+202F) spaces PDFs use
 # as thousands separators, which money_value() strips before parsing.
 _MONEY_RE = re.compile(r"\d[\d\s.,]*")
+# The apostrophe, straight or curly, between the thousands of a Swiss amount: "1'878.37".
+THOUSANDS_APOSTROPHE = r"(?<=\d)['’](?=\d{3}(?!\d))"
 
 
 def money_value(text: str) -> float | None:
     """Parse the numeric amount out of a span's text, or None if not money-like.
 
     Handles the French convention (space/U+202F thousands separator, comma
-    decimal) as well as the anglo convention (comma thousands, dot decimal).
-    Returns a float so callers can compute a delta between two amounts.
+    decimal), the anglo one (comma thousands, dot decimal) and the Swiss one
+    (apostrophe thousands). Returns a float so callers can compute a delta
+    between two amounts.
     """
-    m = _MONEY_RE.search(text or "")
+    m = _MONEY_RE.search(re.sub(THOUSANDS_APOSTROPHE, "", text or ""))
     if not m:
         return None
     raw = m.group(0)

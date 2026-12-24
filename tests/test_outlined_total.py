@@ -127,6 +127,15 @@ def test_amount_written_under_its_label(tmp_path, text, below, flagged):
     assert bool(_flags(_invoice(tmp_path, draw=draw))) is flagged
 
 
+@pytest.mark.parametrize("text", ["1'200.00 CHF", "1’200.00 CHF"])
+def test_swiss_amount_written_under_its_label(tmp_path, text):
+    def draw(page):
+        page.insert_font(fontname="F0", fontbuffer=fitz.Font("helv").buffer)    # the default one has no ’
+        page.insert_text((352, 414), text, fontname="F0", fontsize=10)
+        _draw_number()(page)
+    assert _flags(_invoice(tmp_path, draw=draw)) == []
+
+
 def test_wide_amount_under_its_label_with_a_second_line(tmp_path):
     def draw(page):
         page.insert_text((352, 414), "123 456 789,00 euros", fontsize=11)

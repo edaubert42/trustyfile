@@ -35,7 +35,7 @@ _TOTAL_LABEL_RE = re.compile(
 # follows: missing "200,00 EUR de TVA" is better than flagging a written total.
 _CURRENCY = r"(?:[€$£]|(?:EUR|USD|GBP|CHF|euros?)(?![a-z]))"
 _AMOUNT_RE = re.compile(
-    rf"(?!\d{{1,2}}[./-]\d{{1,2}}[./-]\d){_CURRENCY}?\s*-?\d[\d\s.,']*?"
+    rf"(?!\d{{1,2}}[./-]\d{{1,2}}[./-]\d){_CURRENCY}?\s*-?\d[\d\s.,'’]*?"
     rf"(?:[.,]\d{{2}}(?!\s*[%\d])|(?<=\d)\s*{_CURRENCY}|(?<=\d)$)", re.I)
 
 # Size of a drawn digit, relative to the height of the label's text box (a text
