@@ -56,7 +56,8 @@ trustyfile is a document fraud detection tool inspired by VirusTotal. Users uplo
 - **Language**: Python 3.11+ (production image: 3.13.18 on Debian 13; CI also
   builds the same Dockerfile on 3.14)
 - **PDF Parsing**: PyMuPDF (fitz) - preferred over PyPDF2 for speed and robustness
-- **Text Extraction**: pytesseract (OCR fallback only — the text layer is read
+- **Text Extraction**: pytesseract (scanned IDs, and the rows of a page with a
+  total or an IBAN, compared with its text — the text layer itself is read
   via PyMuPDF; pdfplumber was dropped and is neither installed nor imported)
 - **Date Parsing**: datefinder, python-dateutil
 - **QR Code Reading**: OpenCV `cv2.QRCodeDetector` (no system dep; pyzbar was rejected — needs libzbar0)
@@ -108,7 +109,7 @@ trustyfile/
 │                             # implements it and opens the PR (Opus if also `difficulty: hard`)
 ├── .github/actions/test-env/ # Python + system libs for the coding/fix/conflict agents
 ├── src/
-│   ├── analyzer.py           # Main orchestrator — wires all 16 analysis modules
+│   ├── analyzer.py           # Main orchestrator — wires all 17 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
 │   ├── evidence.py           # Ledger primitives
 │   ├── summary.py            # EN/FR verdict + narrative generation
@@ -180,7 +181,7 @@ trustyfile/
 │   │   ├── assets.py         # CSS/JS the pages inline
 │   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
-│   ├── modules/              # 16 analysis modules + helpers (see Analysis Modules)
+│   ├── modules/              # 17 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B (also calls amount_words)
 │   │   ├── amount_words.py   # Amounts in French words vs figures
@@ -226,7 +227,10 @@ trustyfile/
 │   │   │   ├── drawing_order.py # Out of turn, or in several pieces
 │   │   │   ├── ink.py        # Almost the same black, or a setting no other text has
 │   │   │   └── chunks.py     # The texts of a page in drawing order; what an IBAN or an amount looks like
-│   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout)
+│   │   ├── readings/         # The page shows a value, the file holds another
+│   │   │   ├── seen_value.py # Amount or IBAN read on the drawn page (OCR), absent from its text
+│   │   │   └── kept_value.py # Another value in a layer switched off
+│   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings)
 │   │   ├── provenance.py     # Producer structural fingerprints
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
 │   │   │                     # invoice_sums)
@@ -490,7 +494,7 @@ pytest tests/ --cov=src --cov-report=html
 ## Current Phase
 
 Phases 1-5 are largely shipped. The MVP is deployed (Railway, behind Caddy),
-16 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
+17 analysis modules are wired into `analyzer.py`, and ~1900 tests run in CI
 on every push (~2450 locally with the corpus). Phase 8 (detection depth) is
 where active work sits; the site was redesigned in 2026-12 (see Site).
 
@@ -613,7 +617,7 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 ## Important Notes
 
 - Always use `fitz.open()` with error handling - PDFs can be malformed
-- OCR is slow (~2-5s per page) - only trigger if no text layer detected
+- OCR is slow (~2-5s per page): never a whole page, only the rows that matter (< 1 s, `readings/seen_value.py`)
 - QR code scanning requires converting PDF pages to images first (use fitz.page.get_pixmap())
 - Test with both "clean" and intentionally "dirty" documents
 - The goal is risk scoring, NOT definitive fraud detection (minimize false positives)

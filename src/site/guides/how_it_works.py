@@ -70,7 +70,8 @@ FR = Guide(
                 "<strong>Texte</strong> : police qui change au milieu d'une "
                 "ligne, texte recouvert par un rectangle, texte invisible qui "
                 "contredit ce qui est affiché, montant ou IBAN écrit "
-                "autrement que le reste de la page.",
+                "autrement que le reste de la page, ou visible sur la page et "
+                "absent de son texte.",
                 "<strong>Images</strong> : collages, ruptures de résolution, "
                 "métadonnées EXIF, analyse du niveau d'erreur (ELA) sur les "
                 "zones retouchées.",
@@ -241,7 +242,8 @@ EN = Guide(
                 "Producer field.",
                 "<strong>Text</strong>: a font change mid-line, text covered by "
                 "a rectangle, invisible text that contradicts what is shown, an "
-                "amount or an IBAN not written like the rest of the page.",
+                "amount or an IBAN not written like the rest of the page, or "
+                "seen on the page and absent from its text.",
                 "<strong>Images</strong>: pasted blocks, resolution breaks, EXIF "
                 "metadata, error level analysis (ELA) on edited areas.",
                 "<strong>Content</strong>: impossible dates, inconsistent "

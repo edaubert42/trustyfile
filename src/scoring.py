@@ -290,6 +290,7 @@ UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
 # weighs 1.5 nats and scores 92, GENUINE. Low-severity flags never count.
 CONTRADICTION_CODES: frozenset[str] = frozenset({
     "LAYOUT_VALUE_APART",                   # one value is not written like the rest of its page
+    "READINGS_DIFFER",                      # the eye and the file do not find the same value
     "CONTENT_INCONSISTENT_REFERENCES",      # two numbers for one invoice
     "CONTENT_FOREIGN_IBAN_FR_ISSUER",       # a French company paid on a foreign account only
     "ARITH_XML_HIDDEN_IBAN",                # the same, and only the e-invoice XML says so

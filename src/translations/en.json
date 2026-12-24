@@ -361,6 +361,7 @@
     "check_overlay": "Overlay",
     "check_invisible": "Invisible text",
     "check_layout": "How the page is written",
+    "check_readings": "Page as seen, against its text",
     "check_provenance": "Software fingerprint",
     "check_arithmetic": "E-invoice",
     "check_forensics": "Error level analysis (ELA)",
