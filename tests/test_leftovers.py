@@ -105,6 +105,12 @@ def test_a_technical_text_may_explain_them():
     assert _found("Ville :\nnull\n{{ client.name }}") != []
 
 
+@pytest.mark.parametrize("page, found", [("Dear undefined,", "undefined"), ("Total\nNaN €", "NaN")])
+def test_the_word_void_elsewhere_does_not_hide_a_leftover(page, found):
+    terms = "The warranty is void if the seal is broken.\nAny other agreement is\nnull\nand void."
+    assert _found(terms, page) == [("empty_value", found)]
+
+
 def test_every_kind_has_its_sentence():
     assert SENTENCES[CODE].keys() == {*KINDS, "broken_accents", "lost_euro", "narrow_column"}
 

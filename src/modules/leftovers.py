@@ -33,7 +33,8 @@ KINDS: dict[str, re.Pattern] = {
     "empty_value": re.compile(
         r"^(?:[^\n:]{1,40}: ?|(?i:bonjour|hello|dear|cher|ch[èe]re|madame|monsieur) )?[€$£]?"
         r"((?:null|undefined|NaN|\[object Object\]|Invalid Date|#REF!|#VAL(?:UE|EUR)!)(?: (?:null|undefined))*)"
-        r"(?: ?(?:[€$£%]|EUR))?,?$", re.M),
+        r"(?: ?(?:[€$£%]|EUR))?,?$"
+        r"(?!(?<=null)\s+and\s+void\b)", re.M),     # "null / and void": a legal clause cut in two lines
     # Mail merge: "«Adresse_2»", "«Prénom» «Nom»". Code: "{{ client.name }}", "${total_ttc}".
     # In brackets two words at least: a judgment without the names prints "[Adresse]", a translator "[Company stamp]"
     "template_field": re.compile(
@@ -49,7 +50,7 @@ KINDS: dict[str, re.Pattern] = {
 
 # Words, anywhere in the document, that make a kind honest: "null" is 0 after "eins", a result in genetics
 _EXCUSES: dict[str, re.Pattern] = {
-    "empty_value": re.compile(r"^(?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun)$|g[ée]n[ée]ti|g[ée]notyp|\bvoid\b", re.I | re.M),
+    "empty_value": re.compile(r"^(?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun)$|g[ée]n[ée]ti|g[ée]notyp", re.I | re.M),
     "filler": re.compile(r"faux[- ]texte|blindtext|placeholder|typogra|maquette|mock-?up", re.I),
     "draft_number": re.compile(r"brouillon|draft|provisoire|pro ?forma", re.I),
 }
