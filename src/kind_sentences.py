@@ -16,6 +16,7 @@ THEMES: dict[str, str] = {
     "COHERENCE_BANK_DETAILS": "identity",
     "COHERENCE_SUM": "tampering",
     "TWOD_DOC_OTHER_DOCUMENT": "tampering",
+    "VISUAL_GENERATOR_LEFTOVER": "visual",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -66,6 +67,24 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                     "Le code 2D-Doc de cette page a été émis pour un bulletin de paie : ce n'est pas celui de ce document."),
         "bank_statement": ("The 2D-Doc barcode on this page was issued for a bank statement: it is not the one of this document.",
                            "Le code 2D-Doc de cette page a été émis pour un relevé de compte : ce n'est pas celui de ce document."),
+    },
+    "VISUAL_GENERATOR_LEFTOVER": {
+        "empty_value": ("The page prints \"{found}\": a program writes it when a value is missing.",
+                        "La page imprime « {found} » : un programme l'écrit quand une valeur manque."),
+        "narrow_column": ("The page prints {found} in place of a value: a spreadsheet does it when the column is too narrow.",
+                          "La page imprime {found} à la place d'une valeur : un tableur le fait quand la colonne est trop étroite."),
+        "template_field": ("The page comes from a template whose field \"{found}\" was never filled in.",
+                           "La page vient d'un modèle dont le champ « {found} » n'a pas été rempli."),
+        "filler": ("The page still holds the filler text of a template: \"{found}\".",
+                   "La page garde le faux texte d'un modèle : « {found} »."),
+        "missing_image": ("The page prints an error message in place of an image: \"{found}\".",
+                          "La page imprime un message d'erreur à la place d'une image : « {found} »."),
+        "lost_euro": ("The page prints a question mark in place of the euro sign: {found}",
+                      "La page imprime un point d'interrogation à la place du signe euro : {found}"),
+        "draft_number": ("{found} is the number of a draft: an issued invoice has another one.",
+                         "{found} est le numéro d'un brouillon : une facture émise en a un autre."),
+        "broken_accents": ("The accents of ordinary words are broken (\"{found}\"): a program misread its own text.",
+                           "Les accents de mots courants sont abîmés (« {found} ») : un programme a mal relu son propre texte."),
     },
 }
 

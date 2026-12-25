@@ -7,6 +7,7 @@ This module analyzes visual elements of the PDF:
    image and no page shows (kept_payment_qr.py)
 2. Watermarks - detect "SPECIMEN", "COPY", "DRAFT", etc.
 3. Converter watermarks - visible "Created with iLovePDF" text
+4. Leftovers of a generator - "null", "######", "«Adresse_2»" (leftovers.py)
 
 How it works:
 - Convert PDF pages to images using PyMuPDF
@@ -28,6 +29,7 @@ import numpy as np
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
 from src.modules.kept_payment_qr import check_kept_payment_qr
+from src.modules.leftovers import check_leftovers
 from src.modules.payment_qr import check_payment_qr
 from src.render_safety import MAX_SCAN_PAGES, safe_zoom
 
@@ -520,6 +522,7 @@ def analyze_visual(
     # these words appear too often in normal document text (e.g. "Duplicata"
     # on a driving license) causing false positives.
     all_flags.extend(check_converter_watermarks(full_text))
+    all_flags.extend(check_leftovers(pdf_data))
 
     # Check QR codes
     if check_qr:

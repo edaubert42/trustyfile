@@ -76,7 +76,7 @@ flowchart LR
 |---|---|
 | metadata | Producer/Creator fingerprints, date sanity, repair marks |
 | content | Dates, references, French company ids, IBAN checksums, a French company paid only abroad, anachronisms, amounts in words vs figures |
-| visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs, payment code vs the account and amount on the page |
+| visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs, payment code vs the account and amount on the page; what a generator prints when a value is missing ("null", "######", "«Adresse_2»", "Lorem ipsum") |
 | fonts | Font diversity, subset mixing, mid-line changes, digits drawn as one and declared as another, amounts retyped with their own copy of the font |
 | images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
 | structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page, certified signature claimed but absent |
@@ -277,6 +277,7 @@ trustyfile/
 │   │   ├── visual.py
 │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
 │   │   ├── kept_payment_qr.py  # payment QR code left in the file, that no page shows
+│   │   ├── leftovers.py      # what a generator prints when a value is missing
 │   │   ├── iban.py           # IBANs in a text: finding, checking
 │   │   ├── parties.py        # whose name or number: the issuer's or its customer's
 │   │   ├── fonts.py          # calls font_swaps.py (values replaced through the fonts)

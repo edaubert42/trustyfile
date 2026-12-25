@@ -305,6 +305,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "TWOD_DOC_FIELD_MISMATCH",              # a name, an IBAN, an amount that its 2D-Doc does not sign
     "MRZ_US_PASSPORT_CARD_ISSUER_MISMATCH",
     "VISUAL_QR_SUSPICIOUS_TLD",
+    "VISUAL_GENERATOR_LEFTOVER",            # "null", "######", "«Adresse_2»" printed on the page
 })
 
 # The 2D-Doc fields (details["di"]) that an honest page may write in a way
