@@ -145,6 +145,50 @@ def test_deleting_signed_out_deletes_nothing(outbox):
     assert EMAIL in client.get("/compte").text
 
 
+# --- The API key ----------------------------------------------------------------
+
+
+def key_in(page: str) -> str | None:
+    """The whole key a page shows, None when it shows none."""
+    found = re.search(r"tf_live_[\w-]{43}", page)
+    return found[0] if found else None
+
+
+@pytest.mark.parametrize(("lang", "path"), PAGES)
+def test_the_key_is_shown_once_then_replaced_then_revoked(outbox, lang, path):
+    client, copy, paths = signed_in(outbox), account.views.COPY[lang], account.PATHS[lang]
+    store = AccountStore.from_env()
+    assert copy["key_create"] in client.get(path).text
+
+    created = client.post(paths["key"], headers=FROM_US)
+    first = key_in(created.text)
+    assert created.status_code == 200 and copy["key_new"] in created.text
+    assert created.headers["cache-control"] == "no-store"
+    assert "umami" not in created.text, "no other script next to the key"
+    assert store.key_account(first).email == EMAIL
+
+    later = client.get(path).text
+    assert key_in(later) is None and f"{first[:12]}…" in later
+    assert copy["key_create"] not in later and copy["key_replace"] in later
+
+    second = key_in(client.post(paths["key"], headers=FROM_US).text)
+    assert second != first
+    assert store.key_account(first) is None and store.key_account(second)
+
+    revoked = client.post(paths["revoke_key"], headers=FROM_US)
+    assert (revoked.status_code, revoked.headers["location"]) == (303, path)
+    assert store.key_account(second) is None
+    assert copy["key_create"] in client.get(path).text
+
+
+def test_no_key_without_a_session(outbox):
+    client = signed_in(outbox)
+    secret = key_in(client.post("/compte/cle", headers=FROM_US).text)
+    for path in ("/compte/cle", "/compte/cle/revocation"):
+        assert browser().post(path, headers=FROM_US).status_code == 303
+    assert AccountStore.from_env().key_account(secret)
+
+
 # --- The link -------------------------------------------------------------------
 
 
@@ -331,7 +375,8 @@ def test_a_form_from_another_site_is_refused(outbox, headers):
     link, sent = ask(client, outbox, "autre@exemple.fr"), len(outbox)
     path, token = link.split("?token=")
     for action, data in (("/compte", {"email": EMAIL}), (path, {"token": token}),
-                         ("/compte/deconnexion", {}), ("/compte/suppression", {})):
+                         ("/compte/deconnexion", {}), ("/compte/suppression", {}),
+                         ("/compte/cle", {}), ("/compte/cle/revocation", {})):
         response = client.post(action, data=data, headers=headers)
         assert response.status_code == 403, action
         assert "set-cookie" not in response.headers
@@ -348,12 +393,14 @@ def test_a_form_too_long_for_ours_is_refused(client, outbox):
     assert response.status_code == 403 and not outbox
 
 
-def test_nobody_signs_out_or_deletes_by_opening_an_address(outbox):
+def test_nothing_happens_by_opening_the_address_of_a_button(outbox):
     client = signed_in(outbox)
-    for path in ("/compte/deconnexion", "/compte/suppression"):
+    secret = key_in(client.post("/compte/cle", headers=FROM_US).text)
+    for path in ("/compte/deconnexion", "/compte/suppression", "/compte/cle", "/compte/cle/revocation"):
         opened = client.get(path)
         assert (opened.status_code, opened.headers["location"]) == (303, "/compte")
     assert EMAIL in client.get("/compte").text
+    assert AccountStore.from_env().key_account(secret)
 
 
 # --- Logs, failures, sign-in switched off ----------------------------------------
@@ -365,15 +412,19 @@ def test_nothing_personal_in_the_logs(outbox, caplog, monkeypatch):
     token = ask(client, outbox).split("?token=")[1]
     session = client.cookies[account.SESSION_COOKIE]
     client.get(f"/compte/lien?token={token}")
+    key = key_in(client.post("/compte/cle", headers=FROM_US).text)
+    client.get("/api/v1/usage", headers={"Authorization": f"Bearer {key}"})
     # The worst case: a failure, which logs a traceback.
     monkeypatch.setenv(DB_ENV, "/nowhere/api.db")
+    assert client.get("/api/v1/usage", headers={"Authorization": f"Bearer {key}"}).status_code == 503
     for response in (client.get("/compte"), client.get(f"/compte/lien?token={token}"),
+                     client.post("/compte/cle", headers=FROM_US),
                      client.post("/compte", data={"email": EMAIL}, headers=FROM_US)):
         assert response.status_code == 503 and "ne répondent pas" in response.text
     ours = "\n".join(caplog.handler.format(record) for record in caplog.records
                      if not record.name.startswith("httpx"))  # the test's own browser
     assert "The accounts database failed" in ours
-    for secret in (EMAIL, token, session):
+    for secret in (EMAIL, token, session, key):
         assert secret not in ours
 
 

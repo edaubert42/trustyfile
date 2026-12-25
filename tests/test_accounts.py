@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, SESSION_TTL, UNUSED_TTL, Account, AccountStore, clean_email
-from src.api_keys import PENDING_TTL, KeyStore, hash_key
+from src.api_keys import KEY_PREFIX, PENDING_TTL, KeyStore, hash_key
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
 SECOND = timedelta(seconds=1)
@@ -30,7 +30,7 @@ def rows(store: AccountStore) -> dict[str, int]:
     conn = sqlite3.connect(store.path)
     try:
         return {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-                for table in ("accounts", "sign_in_links", "sessions", "account_usage")}
+                for table in ("accounts", "sign_in_links", "sessions", "account_usage", "account_keys")}
     finally:
         conn.close()
 
@@ -61,7 +61,7 @@ def test_the_first_sign_in_creates_the_account_and_the_next_one_finds_it(store):
 
 def test_asking_for_a_link_creates_no_account(store):
     store.create_link(EMAIL, NOW)
-    assert rows(store) == {"accounts": 0, "sign_in_links": 1, "sessions": 0, "account_usage": 0}
+    assert rows(store) == {"accounts": 0, "sign_in_links": 1, "sessions": 0, "account_usage": 0, "account_keys": 0}
 
 
 def test_opening_the_link_does_not_use_it_up_signing_in_does(store):
@@ -111,10 +111,11 @@ def test_deleting_the_account_leaves_nothing_of_it(store):
     neighbour = store.sign_in(store.create_link("voisin@exemple.fr"))
     for owner in (session, neighbour):
         store.reserve(store.session_account(owner))
+        store.create_key(store.session_account(owner))
     store.delete(store.session_account(session))
     assert store.session_account(session) is None
     assert store.session_account(other_device) is None
-    assert rows(store) == {"accounts": 1, "sign_in_links": 0, "sessions": 1, "account_usage": 1}
+    assert rows(store) == {"accounts": 1, "sign_in_links": 0, "sessions": 1, "account_usage": 1, "account_keys": 1}
     assert EMAIL.encode() not in Path(store.path).read_bytes(), "overwritten, not only unlinked"
     assert store.session_account(neighbour)
 
@@ -218,3 +219,56 @@ def test_the_purge_forgets_the_day_before_without_an_analysis(store):
     assert rows(store)["account_usage"] == 1, "still the same day"
     store.purge(midnight)
     assert rows(store)["account_usage"] == 0
+
+
+def test_reading_the_count_takes_nothing_and_forgets_the_day_before(store):
+    camille = account(store)
+    store.confirm(store.reserve(camille, NOW)[0], pages=1)
+    assert [store.quota(camille, NOW).used for _ in range(2)] == [1, 1]
+    assert store.quota(camille, NOW).remaining == ACCOUNT_PER_DAY - 1
+    tomorrow = store.quota(camille, NOW + timedelta(days=1))
+    assert (tomorrow.used, tomorrow.resets_at) == (0, datetime(2026, 12, 25, tzinfo=timezone.utc))
+
+
+# --- The API key --------------------------------------------------------------
+
+
+def test_the_key_finds_its_account_and_is_never_stored(store):
+    camille, neighbour = account(store), account(store, "voisin@exemple.fr")
+    assert store.key(camille) is None
+    secret = store.create_key(camille, NOW)
+    store.create_key(neighbour, NOW)
+    assert secret.startswith(KEY_PREFIX)
+    assert store.key_account(secret, NOW) == camille
+    assert store.key_account(secret + "x", NOW) is None
+    assert (store.key(camille).shown, store.key(camille).created_at) == (secret[:12], NOW)
+    dump = "\n".join(sqlite3.connect(store.path).iterdump())
+    assert secret not in dump and hash_key(secret) in dump
+
+
+def test_a_new_key_replaces_the_old_one_and_keeps_the_count(store):
+    camille = account(store)
+    old = store.create_key(camille, NOW)
+    store.reserve(store.key_account(old, NOW), NOW)
+    new = store.create_key(camille, NOW)
+    assert store.key_account(old, NOW) is None
+    assert store.quota(store.key_account(new, NOW), NOW).used == 1
+    assert rows(store)["account_keys"] == 1
+
+
+def test_a_revoked_key_leaves_nothing(store):
+    camille, neighbour = account(store), account(store, "voisin@exemple.fr")
+    secret, other = store.create_key(camille, NOW), store.create_key(neighbour, NOW)
+    store.revoke_key(camille)
+    assert store.key_account(secret, NOW) is None and store.key(camille) is None
+    assert store.key_account(other, NOW) == neighbour
+
+
+def test_using_the_key_is_a_visit(store):
+    """Somebody who only analyses from Claude keeps the account."""
+    camille = account(store)
+    secret = store.create_key(camille, NOW)
+    later = NOW + UNUSED_TTL - SECOND
+    assert store.key_account(secret, later) == camille
+    assert store.key_account(secret, later + UNUSED_TTL - SECOND) == camille
+    assert store.key_account(secret, later + 3 * UNUSED_TTL) is None

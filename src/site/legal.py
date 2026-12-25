@@ -84,7 +84,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-24",
+            modified="2026-12-25",
             title="Confidentialité et données personnelles | trustyfile",
             description=(
                 "Ce que trustyfile fait de vos documents et de vos données : "
@@ -150,7 +150,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "Si vous créez un compte, nous gardons votre adresse e-mail, la "
                         "date de création et celle de votre dernière visite, jusqu'à ce "
                         "que vous supprimiez le compte dans « Mon compte », ou après "
-                        "2 ans sans visite. Pas de mot de passe : vous recevez un lien, "
+                        "2 ans sans visite. Se servir de sa clé API vaut une visite. Pas de mot de passe : vous recevez un lien, "
                         "valable 15 minutes.",
                         f"Pour appliquer la limite de {ACCOUNT_PER_DAY} PDF par jour, nous gardons l'heure de "
                         "vos analyses de la journée, jamais le document ni son nom. Elle est "
@@ -171,10 +171,15 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                 Section(
                     heading="Clés API",
                     paragraphs=[
-                        "Pour une clé API, nous gardons le nom et l'adresse e-mail "
-                        "donnés à sa création, et le nombre d'analyses faites chaque "
-                        "mois pour appliquer le quota. La clé elle-même n'est pas "
-                        "conservée : seulement ses premiers caractères et une empreinte.",
+                        "La clé API créée dans « Mon compte » n'est pas conservée : "
+                        "seulement ses premiers caractères, une empreinte et sa date de "
+                        "création, effacés quand vous la remplacez, la révoquez ou supprimez "
+                        "le compte. Ses analyses sont comptées avec celles du compte.",
+                        "Pour une clé API que nous créons à votre demande, nous gardons "
+                        "le nom et l'adresse e-mail donnés à sa création, et le nombre "
+                        "d'analyses faites chaque mois pour appliquer le quota. La clé "
+                        "elle-même n'est pas conservée non plus : seulement ses premiers "
+                        "caractères et une empreinte.",
                         f"Sans clé ni compte, sur le site comme depuis Claude, {FREE_PER_DAY} analyse par jour est "
                         "gratuite. Pour la compter, votre adresse IP est gardée en "
                         "mémoire, jamais sur disque, et effacée à la première analyse "
@@ -256,7 +261,7 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-24",
+            modified="2026-12-25",
             title="Privacy Policy | trustyfile",
             description=(
                 "What trustyfile does with your documents and data: analysed in "
@@ -318,7 +323,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                     paragraphs=[
                         "If you create an account, we keep your e-mail address, the date "
                         "it was created and the date of your last visit, until you delete "
-                        "the account in “My account”, or after 2 years without a visit. No "
+                        "the account in “My account”, or after 2 years without a visit. Using the "
+                        "account's API key counts as a visit. No "
                         "password: you receive a link, valid for 15 minutes.",
                         f"To apply the limit of {ACCOUNT_PER_DAY} PDFs a day, we keep the time of your analyses "
                         "of the day, never the document nor its name. It is erased when the day "
@@ -339,10 +345,14 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                 Section(
                     heading="API keys",
                     paragraphs=[
-                        "For an API key, we keep the name and email address given "
-                        "when it was created, and the number of analyses run each "
-                        "month to apply the quota. The key itself is not stored: only "
-                        "its first characters and a fingerprint.",
+                        "The API key you create in “My account” is not stored: only its "
+                        "first characters, a fingerprint and the date it was created, "
+                        "erased when you replace it, revoke it or delete the account. Its "
+                        "analyses are counted with those of the account.",
+                        "For an API key we create at your request, we keep the name and "
+                        "email address given when it was created, and the number of "
+                        "analyses run each month to apply the quota. The key itself is "
+                        "not stored either: only its first characters and a fingerprint.",
                         f"Without a key or an account, on the website or from Claude, {FREE_PER_DAY} analysis a day is "
                         "free. To count it, your IP address is kept in memory, never on "
                         "disk, and erased at the first free analysis of another day.",

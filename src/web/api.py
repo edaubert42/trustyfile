@@ -23,10 +23,12 @@ Why the guards:
 - The upload lives on disk only for the duration of the analysis (the
   analyzer takes a path) and is unlinked in a ``finally`` — the same "not
   retained" promise the UI makes.
-- A call carries an API key (``Authorization: Bearer tf_live_...``) with a
-  monthly quota (``src/api_keys.py``), or none: the free plan, a few analyses a
-  day per client address, shared with the website. Only successful analyses count. The owner manages
-  keys through the ``/api/v1/admin/keys`` routes at the end of this file.
+- A call carries an API key (``Authorization: Bearer tf_live_...``) or none: the free
+  plan, a few analyses a day per client address, shared with the website. Two kinds of
+  key: the one a person creates in "My account" takes from the analyses of the day of the
+  account (``src/accounts.py``); the one the owner makes by hand, through the
+  ``/api/v1/admin/keys`` routes at the end of this file, has a monthly quota
+  (``src/api_keys.py``). Only successful analyses count.
 
 Run locally:
     TRUSTYFILE_API_DB=/tmp/api.db TRUSTYFILE_ADMIN_TOKEN=dev \
@@ -60,9 +62,9 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from src.analyzer import TrustyFileAnalyzer
-from src.accounts import ACCOUNT_PER_DAY, sign_in_enabled
+from src.accounts import ACCOUNT_PER_DAY, Account, AccountStore, sign_in_enabled
 from src.api_keys import DB_ENV as API_DB_ENV
-from src.api_keys import FREE_PER_DAY, UNCHANGED, ApiKey, FreeUse, KeyStore, Quota
+from src.api_keys import FREE_PER_DAY, SHOWN_CHARS, UNCHANGED, ApiKey, FreeUse, KeyStore, Quota
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import export_csv
 from src.intake import MAX_BYTES, MAX_PAGES, looks_like_pdf, page_count
@@ -99,14 +101,23 @@ MSG_TOO_LARGE = "The file is larger than {limit_mb} MB."
 MSG_BUSY = "Every analysis slot is busy. Retry shortly."
 MSG_RATE_LIMITED = "Too many requests from this client. Retry after the indicated delay."
 MSG_ANALYSIS_FAILED = "The analysis failed. The document was not retained; retry, or report the problem."
-MSG_KEY_MISSING = "An API key is required: send it as 'Authorization: Bearer <key>'."
+# Where a person creates their key; the API answers in English.
+ACCOUNT_URL = SITE + chrome.ACCOUNT_PATHS["en"]
+MSG_KEY_MISSING = (
+    "An API key is required: send it as 'Authorization: Bearer <key>'. "
+    f"Create one with a free account: {ACCOUNT_URL}."
+)
 MSG_KEY_INVALID = "This API key is not valid."
 MSG_KEY_EXPIRED = "This API key expired on {date}."
 MSG_QUOTA_EXCEEDED = "The monthly quota of {limit} analyses is used up. It resets on {date}."
 MSG_FREE_USED = (
     "Without an API key, {limit} analysis a day is free, and it is used up. It comes back on {date} at 00:00 UTC. "
-    f"A free account gives {ACCOUNT_PER_DAY} a day on the website: {SITE}{chrome.ACCOUNT_PATHS['en']}. "
-    "For more through the API, ask for a key: contact@trustyfile.com."
+    f"A free account gives {ACCOUNT_PER_DAY} a day, on the website and with the API key you create there: {ACCOUNT_URL}. "
+    "For more, write to contact@trustyfile.com."
+)
+MSG_ACCOUNT_USED = (
+    "The {limit} free analyses of the day of this account, website and API together, are used up. "
+    "They come back on {date} at 00:00 UTC. For more, write to contact@trustyfile.com."
 )
 MSG_KEYS_UNAVAILABLE = "API keys cannot be checked right now. Retry shortly."
 
@@ -177,9 +188,9 @@ api = FastAPI(
         "nothing is retained.\n\n"
         f"Without a key, {FREE_PER_DAY} analysis a day is free. For more, send an API key as "
         "`Authorization: Bearer tf_live_...`. "
-        "Keys are issued on request for now: write to contact@trustyfile.com. "
-        "Each key has a monthly quota of analyses (calendar month, UTC); only "
-        "successful analyses count. Each answer to `/api/v1/analyze` carries "
+        f"[Create one in your free account]({ACCOUNT_URL}): it gives {ACCOUNT_PER_DAY} analyses a day (UTC), "
+        "website and API together. For more than that, write to contact@trustyfile.com: we make a key with a "
+        "monthly quota (calendar month, UTC). Only successful analyses count. Each answer to `/api/v1/analyze` carries "
         "`X-Quota-Limit`, `X-Quota-Remaining` and `X-Quota-Reset`; "
         "`GET /api/v1/usage` gives the same figures without spending one."
     ),
@@ -195,8 +206,7 @@ DOCS_DESCRIPTION = (
     "JSON fraud report with a trust score, per-module findings and a verdict."
 )
 
-# Keys are issued by hand until self-service signup exists: the page says how
-# to ask for one, above the reference.
+# Above the reference, the page says where to create a key, and who to ask for more analyses.
 CONTACT_MAILTO = "mailto:contact@trustyfile.com?subject=trustyfile%20API%20key"
 # The site's header and footer around the stock Swagger UI. Swagger only draws
 # in light colours: in the dark theme it is inverted (hue turned back so GET
@@ -219,10 +229,12 @@ DOCS_THEME = (
 
 DOCS_CONTACT = (
     "<p>"
-    "Want an API key? Keys are issued on request for now: "
-    f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.<br>'
-    '<span lang="fr">Besoin d\'une clé API ? Elles sont délivrées sur demande pour le moment : '
-    f'<a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.</span></p>'
+    f'Want an API key? Create one in <a href="{chrome.ACCOUNT_PATHS["en"]}">your free account</a>: '
+    f"{ACCOUNT_PER_DAY} PDFs a day, website and API together. "
+    f'For more: <a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.<br>'
+    f'<span lang="fr">Besoin d\'une clé API ? Créez-la dans <a href="{chrome.ACCOUNT_PATHS["fr"]}">votre compte gratuit</a> : '
+    f"{ACCOUNT_PER_DAY} PDF par jour, site et API ensemble. "
+    f'Pour plus : <a href="{CONTACT_MAILTO}">contact@trustyfile.com</a>.</span></p>'
 )
 
 # The MCP server (mcp_server/). Caddy serves the two files.
@@ -347,9 +359,12 @@ def client_key(request: Request) -> str:
 _bearer = HTTPBearer(auto_error=False, description="Your trustyfile API key (tf_live_...).")
 
 
-def _authenticate(credentials: HTTPAuthorizationCredentials | None) -> tuple[KeyStore, ApiKey] | JSONResponse:
+def _authenticate(
+    credentials: HTTPAuthorizationCredentials | None,
+) -> tuple[KeyStore, ApiKey] | tuple[AccountStore, Account] | JSONResponse:
     """
-    The caller's key and the store it lives in, or the error to answer.
+    Where the caller's analyses are counted and for whom, or the error to answer:
+    a key made by hand has its own count, the key of an account takes from the account's.
 
     401 when the key is missing, unknown, revoked or expired; 503 when the
     key database is not configured or fails. An unknown and a revoked key get
@@ -363,6 +378,10 @@ def _authenticate(credentials: HTTPAuthorizationCredentials | None) -> tuple[Key
         return _error(503, "API_KEYS_UNAVAILABLE", MSG_KEYS_UNAVAILABLE, retry_after=60)
     try:
         key = store.lookup(credentials.credentials)
+        if key is None:
+            accounts = AccountStore(store.path)
+            if account := accounts.key_account(credentials.credentials):
+                return accounts, account
     except sqlite3.Error:
         logger.exception("API key lookup failed")
         return _error(503, "API_KEYS_UNAVAILABLE", MSG_KEYS_UNAVAILABLE, retry_after=60)
@@ -431,7 +450,7 @@ def health() -> dict:
         413: {"description": "File larger than 10 MB"},
         415: {"description": "Not a PDF"},
         422: {"description": "More than 20 pages, too long to analyse, or invalid parameters"},
-        429: {"description": "Rate limit, monthly quota or free analysis of the day reached (Retry-After header)"},
+        429: {"description": "Rate limit, monthly quota or free analyses of the day reached (Retry-After header)"},
         503: {"description": "Every analysis slot busy (Retry-After header)"},
     },
 )
@@ -473,8 +492,12 @@ async def analyze(
         if isinstance(auth, JSONResponse):
             return auth
         store, key = auth
-        caller = bucket = f"key:{key.id}"
-        quota_message = MSG_QUOTA_EXCEEDED
+        if isinstance(key, Account):
+            caller = bucket = f"account:{key.id}"  # a new key does not start a new minute
+            quota_message = MSG_ACCOUNT_USED
+        else:
+            caller = bucket = f"key:{key.id}"
+            quota_message = MSG_QUOTA_EXCEEDED
     else:
         store, key = free_use, client_key(request)
         caller, bucket = "free plan", f"free:{key}"  # the address stays out of the logs
@@ -562,9 +585,14 @@ async def analyze(
     return Response(content=text, media_type="application/json", headers=_quota_headers(quota))
 
 
-@api.get("/api/v1/usage", summary="Your key's quota this month")
+@api.get("/api/v1/usage", summary="Your key's quota")
 def usage(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> Response:
-    """The calling key's monthly quota, units used and reset date. Spends nothing."""
+    """
+    The calling key's quota, analyses used and reset date. Spends nothing.
+
+    The key of an account has a `daily_quota`, shared with the website; a key made
+    on request has a `monthly_quota`.
+    """
     auth = _authenticate(credentials)
     if isinstance(auth, JSONResponse):
         return auth
@@ -572,8 +600,20 @@ def usage(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -
     try:
         quota = store.quota(key)
     except sqlite3.Error:
-        logger.exception("API quota read failed (key %d)", key.id)
+        logger.exception("API quota read failed (%s %d)", type(key).__name__, key.id)
         return _error(503, "API_KEYS_UNAVAILABLE", MSG_KEYS_UNAVAILABLE, retry_after=60)
+    if isinstance(key, Account):
+        # Without the address of the account: whoever holds the key could read it.
+        return JSONResponse(
+            {
+                "key": credentials.credentials[:SHOWN_CHARS],
+                "daily_quota": quota.limit,
+                "used": quota.used,
+                "remaining": quota.remaining,
+                "resets_at": quota.resets_at.isoformat(),
+            },
+            headers=_quota_headers(quota),
+        )
     return JSONResponse(
         {
             "name": key.name,

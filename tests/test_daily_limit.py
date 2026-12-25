@@ -1,4 +1,4 @@
-"""The free PDFs of the day on the website: 1 without an account, 3 with one.
+"""The free PDFs of the day: 1 without an account, 3 with one, on the website and with its API key.
 
 Driven in-process through TestClient, like tests/test_web_pages.py. The counts on
 their own: tests/test_accounts.py (accounts) and tests/test_api_keys.py (addresses).
@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 import src.web.app as web_app
 import src.web.documents as documents
 from src.accounts import ACCOUNT_PER_DAY, MAIL_KEY_ENV, AccountStore
-from src.api_keys import DB_ENV, FreeUse
+from src.api_keys import DB_ENV, FreeUse, KeyStore
 from src.batch import BatchItem
 from src.database import utc_now
 from src.web.account import SESSION_COOKIE
@@ -109,6 +109,76 @@ def test_uploads_at_once_cannot_share_the_last_pdf(accounts):
     with ThreadPoolExecutor(2) as pool:
         answers = list(pool.map(lambda name: _upload(browser, (name, PDF)).status_code, ("a.pdf", "b.pdf")))
     assert sorted(answers) == [303, 429]
+
+
+# --- With the API key of the account ------------------------------------------
+
+
+def from_the_api(secret: str, data: bytes = PDF):
+    return TestClient(web_app.app).post(
+        "/api/v1/analyze", files={"file": ("k.pdf", data)}, params={"external": "false"},
+        headers={"Authorization": f"Bearer {secret}"},
+    )
+
+
+def usage(secret: str):
+    return TestClient(web_app.app).get("/api/v1/usage", headers={"Authorization": f"Bearer {secret}"})
+
+
+def test_the_website_and_the_key_take_from_the_same_three(accounts):
+    browser = signed_in(accounts)
+    camille = accounts.session_account(browser.cookies[SESSION_COOKIE])
+    secret = accounts.create_key(camille)
+    assert usage(secret).json()["used"] == 0
+    assert statuses(browser, 2) == [303, 303]
+    assert from_the_api(secret, b"not a pdf").status_code == 415, "refused: takes nothing"
+
+    third = from_the_api(secret)
+    assert third.status_code == 200, third.text
+    assert (third.headers["x-quota-limit"], third.headers["x-quota-remaining"]) == ("3", "0")
+
+    fourth = from_the_api(secret)
+    assert fourth.status_code == 429 and fourth.json()["error"]["code"] == "QUOTA_EXCEEDED"
+    assert "website and API together" in fourth.json()["error"]["message"]
+    assert "monthly" not in fourth.json()["error"]["message"]
+    assert 1 <= int(fourth.headers["retry-after"]) <= 24 * 3600
+    assert statuses(browser, 1) == [429]
+
+    seen = usage(secret)
+    assert (seen.json()["daily_quota"], seen.json()["used"], seen.json()["remaining"]) == (3, 3, 0)
+    assert seen.json()["key"] == secret[:12] and "camille" not in seen.text
+    # A new key gives no new analyses.
+    assert from_the_api(accounts.create_key(camille)).status_code == 429
+
+
+def test_a_replaced_revoked_or_deleted_key_is_refused_at_once(accounts):
+    camille = accounts.session_account(signed_in(accounts).cookies[SESSION_COOKIE])
+
+    def refused(secret: str) -> bool:
+        answers = from_the_api(secret), usage(secret)
+        return all(answer.status_code == 401 and answer.json()["error"]["code"] == "API_KEY_INVALID"
+                   for answer in answers)
+
+    old = accounts.create_key(camille)
+    new = accounts.create_key(camille)
+    assert refused(old) and usage(new).status_code == 200
+    accounts.revoke_key(camille)
+    assert refused(new)
+    last = accounts.create_key(camille)
+    assert usage(last).status_code == 200
+    accounts.delete(camille)
+    assert refused(last)
+
+
+def test_a_key_made_by_hand_keeps_its_monthly_quota(accounts):
+    """Even for a customer who also has an account with the same address."""
+    browser = signed_in(accounts)
+    secret, _ = KeyStore(accounts.path).create("Acme", monthly_quota=5, email="camille@exemple.fr")
+    assert statuses(browser, ACCOUNT_PER_DAY + 1)[-1] == 429
+    assert [from_the_api(secret).status_code for _ in range(4)] == [200] * 4
+    body = usage(secret).json()
+    assert (body["name"], body["monthly_quota"], body["used"], body["remaining"]) == ("Acme", 5, 4, 1)
+    assert "daily_quota" not in body
 
 
 # --- What does not count ------------------------------------------------------

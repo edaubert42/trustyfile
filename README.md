@@ -364,8 +364,8 @@ curl -H "Authorization: Bearer tf_live_..." -F file=@invoice.pdf \
 
 | | |
 |---|---|
-| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 1 analysis a day per client address (`FREE_PER_DAY`), counted in memory only, together with the website's uploads without an account |
-| Quota | per key, per calendar month (UTC); only successful analyses count. Every answer carries `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset`; `429 QUOTA_EXCEEDED` once used up. `GET /api/v1/usage` shows it for free |
+| Key | `Authorization: Bearer tf_live_...` — `401` when unknown, revoked or expired. Without a key: 1 analysis a day per client address (`FREE_PER_DAY`), counted in memory only, together with the website's uploads without an account. Two kinds of key: the one of a free account, created in [My account](https://www.trustyfile.com/en/account), and the ones made by hand (below) |
+| Quota | key of an account: 3 a day (UTC), shared with the website (`ACCOUNT_PER_DAY`). Key made by hand: its own quota per calendar month (UTC). Only successful analyses count. Every answer carries `X-Quota-Limit`, `X-Quota-Remaining`, `X-Quota-Reset`; `429 QUOTA_EXCEEDED` once used up. `GET /api/v1/usage` shows it for free |
 | `lang` | `fr` (default) or `en` — language of the sentences and verdict |
 | `external` | `true` (default, as in the web app) verifies SIRET/VAT against INSEE/VIES; `false` analyses the file alone, offline |
 | `document_type` | optional: `invoice`, `attestation`, `payslip`, `bank_statement`, `tax_document` or `identity`, used instead of the automatic detection; any other value is a `422` |
@@ -380,8 +380,8 @@ sent; nothing is retained. Locally: `uvicorn src.web.app:app --port 8000`.
 
 `mcp_server/trustyfile-mcp.mjs` gives an assistant one tool, `analyze_pdf`: it
 reads a PDF saved on the person's computer, sends it to the API above and
-returns the same JSON report. Same limits: 1 PDF a day without a key, more
-with one. A file that is not a PDF is never sent. Given a folder, it sends
+returns the same JSON report. Same limits: 1 PDF a day without a key, 3 with the
+key of a free account. A file that is not a PDF is never sent. Given a folder, it sends
 nothing and lists the PDFs in it, newest first, so "check the last invoice I
 downloaded" works; several documents are analysed one after the other.
 
@@ -408,7 +408,8 @@ After a change, raise `version` in `mcp_server/manifest.json` and in the server.
 <details>
 <summary><b>Managing keys (owner)</b></summary>
 
-Keys live in the SQLite file named by `TRUSTYFILE_API_DB` (on Railway, a path
+These are the keys made by hand, with a monthly quota; people create the key of
+their account themselves (see [Accounts](#accounts)). Keys live in the SQLite file named by `TRUSTYFILE_API_DB` (on Railway, a path
 on the Volume such as `/data/api.db`); only their SHA-256 is stored. Without
 that variable the API answers `503` to every call. The admin routes use HTTP
 Basic auth with `TRUSTYFILE_ADMIN_TOKEN` as the password and are not listed
@@ -438,8 +439,10 @@ than the one that asked for it, the link shows a button first: some mail service
 open links by themselves and would use it up. The database holds the address and two dates, and only the
 SHA-256 of the links and the sessions.
 
-An account analyses 3 PDFs a day on the website (`ACCOUNT_PER_DAY`), counted in
-the database, so a restart forgets nothing. Without one: 1 a day, per internet
+An account analyses 3 PDFs a day (`ACCOUNT_PER_DAY`), counted in
+the database, so a restart forgets nothing. "My account" also gives an API key, shown
+once, for the API and the MCP server: it takes from the same 3 PDFs. Creating another
+one replaces it; revoking it or deleting the account stops it at once. Without one: 1 a day, per internet
 address, in memory. A failed or refused analysis does not count.
 
 Sign-in needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same

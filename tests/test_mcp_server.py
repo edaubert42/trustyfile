@@ -20,6 +20,7 @@ import pytest
 import uvicorn
 
 import src.web.api as api_module
+from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import DB_ENV, FREE_PER_DAY, FreeUse, KeyStore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,8 +106,14 @@ def test_the_report_comes_back(store, api_url, tmp_path):
     assert refused["isError"] and "quota of 1 analyses is used up" in refused["content"][0]["text"]
 
 
-def test_the_texts_give_the_free_limit_of_the_api():
-    assert f"analyses, {FREE_PER_DAY} a day without an API key" in SERVER.read_text(encoding="utf-8")
+def test_the_texts_give_the_free_limits_and_where_to_get_a_key():
+    server, setting = SERVER.read_text(encoding="utf-8"), MANIFEST["user_config"]["api_key"]["description"]
+    for text in (server, setting, MANIFEST["long_description"]):
+        assert api_module.ACCOUNT_URL in text
+    assert f"gives a key for {ACCOUNT_PER_DAY} a day" in server
+    assert f"A free account gives {ACCOUNT_PER_DAY} PDFs a day" in MANIFEST["long_description"]
+    assert f"For {ACCOUNT_PER_DAY} a day" in setting
+    assert f"analyses, {FREE_PER_DAY} a day without an API key" in server
     assert f"{FREE_PER_DAY} PDF a day is free" in MANIFEST["long_description"]
     assert f"{FREE_PER_DAY} free PDF a day" in MANIFEST["user_config"]["api_key"]["description"]
 
@@ -116,7 +123,7 @@ def test_no_key_uses_the_free_analysis_of_the_day(api_url, monkeypatch):
     # What a client may pass when the setting is left empty, then nothing at all.
     assert "isError" not in _analyze(DEMO_PDF, url=api_url, key="${user_config.api_key}")
     refused = _analyze(DEMO_PDF, url=api_url, key="")
-    assert refused["isError"] and "contact@trustyfile.com" in refused["content"][0]["text"]
+    assert refused["isError"] and api_module.ACCOUNT_URL in refused["content"][0]["text"]
 
 
 def test_a_refused_key_says_so(api_url):

@@ -1,11 +1,12 @@
 """
 API keys and monthly quotas for ``POST /api/v1/analyze``.
 
-Every API call carries a key (``Authorization: Bearer tf_live_...``). A key
+The keys here are made by hand (``Authorization: Bearer tf_live_...``). A key
 belongs to one customer and has a monthly quota of analyses; the owner
 creates, edits and revokes keys through the admin routes in
 ``src/web/api.py``. The calls without a key and the website's uploads without an
-account share the free plan (`FreeUse`); an account has its own count (src/accounts.py).
+account share the free plan (`FreeUse`). An account has its own count, and the key
+its owner creates on the website takes from it: both are in src/accounts.py.
 
 Storage: a SQLite file named by ``TRUSTYFILE_API_DB`` — on Railway a path on
 the Volume (e.g. ``/data/api.db``), since the container's disk is wiped on
@@ -106,6 +107,11 @@ _KEY_COLUMNS = "id, shown, name, email, monthly_quota, created_at, expires_at, r
 UNCHANGED = object()
 
 
+def new_secret() -> str:
+    """A new key: 32 random bytes = 256 bits, written as 43 URL-safe characters after the prefix."""
+    return KEY_PREFIX + secrets.token_urlsafe(32)
+
+
 def hash_key(secret: str) -> str:
     """The SHA-256 hex digest stored in place of the key."""
     return hashlib.sha256(secret.encode("utf-8")).hexdigest()
@@ -192,8 +198,7 @@ class KeyStore:
         """Make a new key. Returns the secret — shown once, never stored —
         and the stored record."""
         now = now or utc_now()
-        # 32 random bytes = 256 bits, written as 43 URL-safe characters.
-        secret = KEY_PREFIX + secrets.token_urlsafe(32)
+        secret = new_secret()
         with self._transaction() as conn:
             cur = conn.execute(
                 "INSERT INTO api_keys (key_hash, shown, name, email, monthly_quota,"

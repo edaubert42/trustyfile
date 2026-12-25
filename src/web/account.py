@@ -1,6 +1,6 @@
 """
-The routes of the accounts: ask for a link, open it, "My account", sign out,
-delete the account. French and English.
+The routes of the accounts: ask for a link, open it, "My account", its API key,
+sign out, delete the account. French and English.
 
     POST /compte              the address typed: the link leaves by e-mail
     GET  /compte/lien?token=  the link, in the browser that asked for it: the session
@@ -8,10 +8,12 @@ delete the account. French and English.
                               button, nothing is used up
     POST /compte/lien         the button: the session opens -> 303 /compte
     GET  /compte              the account, or the sign-in form
+    POST /compte/cle          a new API key, in this answer and never again; it replaces the old one
+    POST /compte/cle/revocation
     POST /compte/deconnexion, POST /compte/suppression
 
 Mounted by src/web/app.py. Storage: src/accounts.py; HTML: src/web/views/account.py;
-the e-mail: src/web/mail.py. No address, link or session is ever logged.
+the e-mail: src/web/mail.py. No address, link, session or key is ever logged.
 """
 
 from __future__ import annotations
@@ -147,7 +149,9 @@ def _notice(lang: str, notice: str, status: int, wait: timedelta = timedelta(), 
 def _show_account(request: Request, lang: str, _: Form) -> Response:
     """The account, or the sign-in form."""
     account = current_account(request)
-    return _page(lang, views.account_html(lang, account) if account else views.sign_in_html(lang))
+    if account is None:
+        return _page(lang, views.sign_in_html(lang))
+    return _page(lang, views.account_html(lang, account, AccountStore.from_env().key(account)))
 
 
 def _ask_for_link(request: Request, lang: str, form: Form) -> Response:
@@ -218,6 +222,28 @@ def _sign_out(request: Request, lang: str, _: Form) -> Response:
     return response
 
 
+def _create_key(request: Request, lang: str, _: Form) -> Response:
+    """
+    A new API key, in place of the old one.
+
+    Shown in this very answer: a redirect would have to keep the key somewhere. No
+    analytics on this page: no other script runs next to the key.
+    """
+    account = current_account(request)
+    if account is None:
+        return _to_account(request, lang, _)
+    store = AccountStore.from_env()
+    secret = store.create_key(account)
+    return _page(lang, views.account_html(lang, account, store.key(account), secret), analytics=False)
+
+
+def _revoke_key(request: Request, lang: str, _: Form) -> Response:
+    """The key stops working at once; signed out, nothing happens."""
+    if account := current_account(request):
+        AccountStore.from_env().revoke_key(account)
+    return _to_account(request, lang, _)
+
+
 def _delete_account(request: Request, lang: str, _: Form) -> Response:
     """Delete the account of the session, never one named by the form."""
     account = current_account(request)
@@ -235,5 +261,9 @@ _add("GET", "link", _show_link)
 _add("POST", "link", _use_link)
 _add("POST", "sign_out", _sign_out)
 _add("POST", "delete", _delete_account)
+_add("POST", "key", _create_key)
+_add("POST", "revoke_key", _revoke_key)
 _add("GET", "sign_out", _to_account)
 _add("GET", "delete", _to_account)
+_add("GET", "key", _to_account)
+_add("GET", "revoke_key", _to_account)

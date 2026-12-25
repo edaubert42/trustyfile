@@ -94,7 +94,9 @@ def test_openapi_is_served_under_the_api_prefix(client):
     # The site's header (toggle, no FR · EN: English only) and footer.
     assert 'class="tf-header"' in docs.text and "tf-theme-toggle" in docs.text
     assert "tf-lang" not in docs.text and 'class="tf-footer"' in docs.text
-    # No self-service signup yet: the page and the schema say how to get a key.
+    # The page and the schema say where to create a key, and who to ask for more analyses.
+    assert 'href="/en/account">your free account</a>' in docs.text and 'href="/compte">' in docs.text
+    assert "https://www.trustyfile.com/en/account" in spec.json()["info"]["description"]
     assert 'href="mailto:contact@trustyfile.com?subject=trustyfile%20API%20key"' in docs.text
     assert "contact@trustyfile.com" in spec.json()["info"]["description"]
     # The two MCP downloads, which Caddy serves.

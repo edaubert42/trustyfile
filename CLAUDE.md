@@ -132,7 +132,8 @@ trustyfile/
 │   │                         # website (signed out) and API together, in memory
 │   ├── accounts.py           # Accounts, sign-in links, sessions (SHA-256 only), in the same
 │   │                         # SQLite file; sign_in_enabled: needs BREVO_API_KEY too;
-│   │                         # 3 analyses a day per account on the website
+│   │                         # 3 analyses a day per account, website and API key together;
+│   │                         # the account's API key (one at most, account_keys)
 │   ├── database.py           # The write transaction the two above share
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Flag, ModuleResult, AnalysisResult
@@ -146,7 +147,7 @@ trustyfile/
 │   │   │                     # live 2D-Doc scanner (POST /scan, the code
 │   │   │                     # it read) or photo upload; mounts the JSON API
 │   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
-│   │   │                     # button first in another browser, sign out, delete); current_account(request)
+│   │   │                     # button first in another browser, its API key, sign out, delete); current_account(request)
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
 │   │   ├── rendering.py      # Language, <head>, template and error card of a page,
 │   │   │                     # shared by app.py and account.py
@@ -595,11 +596,11 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       on the app, guides and API page; landing "piste B", results page "halo" (the verdict in the
       middle of its colour, four key facts, then the page beside the reasons)
 - [x] Pricing page `/tarifs`, `/en/pricing` — paid plans shown, no billing yet; the free
-      limit is enforced: 1 PDF a day on the website and the API (`FREE_PER_DAY`), 3 on the
-      website with an account (`ACCOUNT_PER_DAY`)
-- [x] Accounts: sign in with a link sent by e-mail, "My account", delete
-      (`src/accounts.py`, `src/web/account.py`). Its API key and
-      the history of results come next.
+      limit is enforced: 1 PDF a day on the website and the API (`FREE_PER_DAY`), 3 with an
+      account (`ACCOUNT_PER_DAY`), website and API key together
+- [x] Accounts: sign in with a link sent by e-mail, "My account", its API key (shown once,
+      replaced, revoked), delete (`src/accounts.py`, `src/web/account.py`).
+      The history of results comes next.
 
 ### Known gaps
 - The zero-FP corpus gates parametrize over `samples/`, which is gitignored.
