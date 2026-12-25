@@ -7,7 +7,7 @@
  * line, requests on stdin, answers on stdout. This server offers one tool,
  * analyze_pdf: it reads the file, sends it to POST /api/v1/analyze
  * (src/web/api.py) and hands the JSON report back. Given a folder, it lists the
- * PDFs in it. One analysis a day is free; an API key gives more.
+ * PDFs in it. One analysis a day is free; the API key of a free account gives three.
  *
  * It runs on the person's computer because Claude only sends files to remote
  * servers listed in its Connectors Directory; here the server reads the file
@@ -55,7 +55,8 @@ const TOOL = {
     "after the analysis. For several documents, call this once for each. The user has a limited number of " +
     (API_KEY
       ? "analyses: only send what they asked to check. "
-      : "analyses, 1 a day without an API key: when there are more documents than that, ask which ones to check. ") +
+      : "analyses, 1 a day without an API key: when there are more documents than that, ask which ones to check, " +
+        "and say that a free account gives a key for 3 a day, to create at https://www.trustyfile.com/en/account. ") +
     "Given a folder, it sends nothing and lists the PDFs in it, the newest first: use it to find " +
     "a document the user names without its path. Returns a JSON report: " +
     "`band` (GENUINE, REVIEW, SUSPICIOUS or UNVERIFIABLE), `trust_score` from 0 to 100 (null when " +
@@ -154,7 +155,7 @@ async function answer(method, params) {
           // What this server uses is the same in every revision, so the client's own is fine.
           protocolVersion: params.protocolVersion,
           capabilities: { tools: {} },
-          serverInfo: { name: "trustyfile", version: "1.0.1" },
+          serverInfo: { name: "trustyfile", version: "1.0.2" },
         },
       };
     case "ping":

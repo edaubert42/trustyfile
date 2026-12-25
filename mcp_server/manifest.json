@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "trustyfile",
   "display_name": "trustyfile",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Check a PDF of your computer for signs of forgery.",
-  "long_description": "Ask Claude to check an invoice, a payslip or a bank statement saved on your computer, by its name, its folder or \"the last one I downloaded\". The PDF is sent to trustyfile.com, analysed, then deleted; Claude receives the report: a trust score and the signs of tampering found.\n\n1 PDF a day is free, without an account. For more, ask for an API key: contact@trustyfile.com.",
+  "long_description": "Ask Claude to check an invoice, a payslip or a bank statement saved on your computer, by its name, its folder or \"the last one I downloaded\". The PDF is sent to trustyfile.com, analysed, then deleted; Claude receives the report: a trust score and the signs of tampering found.\n\n1 PDF a day is free, without an account. A free account gives 3 PDFs a day: create its API key at https://www.trustyfile.com/en/account. For more, write to contact@trustyfile.com.",
   "author": { "name": "trustyfile", "email": "contact@trustyfile.com", "url": "https://www.trustyfile.com" },
   "documentation": "https://www.trustyfile.com/api/docs",
   "privacy_policies": ["https://www.trustyfile.com/en/privacy"],
@@ -24,7 +24,7 @@
     "api_key": {
       "type": "string",
       "title": "API key (optional)",
-      "description": "Leave empty for 1 free PDF a day. For more, write to contact@trustyfile.com to get a key.",
+      "description": "Leave empty for 1 free PDF a day. For 3 a day, create a key in your free account: https://www.trustyfile.com/en/account",
       "sensitive": true,
       "required": false,
       "default": ""

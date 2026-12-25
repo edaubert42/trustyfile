@@ -157,6 +157,7 @@ def test_without_a_key_one_analysis_a_day_is_free(store, free_use):
     second = _analyze(client, None)
     assert second.status_code == 429
     assert second.json()["error"]["code"] == "QUOTA_EXCEEDED"
+    assert "https://www.trustyfile.com/en/account" in second.json()["error"]["message"], "where to get a key"
     assert "contact@trustyfile.com" in second.json()["error"]["message"]
     assert 1 <= int(second.headers["retry-after"]) <= 24 * 3600
     # A customer behind the same address keeps their own quota.
@@ -299,7 +300,8 @@ def test_usage_endpoint_spends_nothing(store):
     assert (body["monthly_quota"], body["used"], body["remaining"]) == (7, 0, 7)
     assert body["key"] == key.shown
     assert client.get("/api/v1/usage").json()["used"] == 0
-    assert TestClient(api).get("/api/v1/usage").status_code == 401
+    without = TestClient(api).get("/api/v1/usage")
+    assert without.status_code == 401 and "https://www.trustyfile.com/en/account" in without.json()["error"]["message"]
 
 
 def test_docs_offer_the_bearer_scheme_and_hide_admin_routes(store):

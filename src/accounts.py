@@ -1,10 +1,10 @@
 """
-Customer accounts: sign in with a link sent by e-mail, no password; the PDFs of the day.
+Customer accounts: sign in with a link sent by e-mail, no password; the PDFs of the day; the API key.
 
 Signing up and signing in are the same gesture: type an address, receive a
 link, open it. Pages: src/web/account.py; the e-mail: src/web/mail.py.
 
-Storage: four tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
+Storage: five tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
 - ``accounts``: the address, the creation date and the last visit. A row
   exists only once somebody has signed in, so an address typed by someone else
   never becomes an account.
@@ -13,7 +13,11 @@ Storage: four tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
 - ``sessions``: the SHA-256 of the cookie, never the cookie. 30 days.
 - ``account_usage``: one row per analysis of the day, account and time, never the document.
   `reserve`, `confirm` and `release` as in KeyStore (src/api_keys.py).
-Both tokens are 256 random bits: a plain hash is enough, as for the API keys.
+- ``account_keys``: the SHA-256 of the account's API key, never the key, and its first
+  characters. One row per account at most: a new key takes the place of the old one. Its
+  analyses go in ``account_usage`` with those of the website. The keys made by hand, with
+  their monthly quota, are apart: ``api_keys``, in src/api_keys.py.
+The tokens are 256 random bits: a plain hash is enough, as for the API keys.
 
 Whatever belongs to an account references ``accounts(id) ON DELETE CASCADE``,
 so that deleting the account, by hand or after two years without a visit,
@@ -39,10 +43,10 @@ import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
-from src.api_keys import DB_ENV, PENDING_TTL, Quota, hash_key, next_free_day
+from src.api_keys import DB_ENV, PENDING_TTL, SHOWN_CHARS, Quota, hash_key, new_secret, next_free_day
 from src.database import from_text, to_text, utc_now, write_transaction
 
 # The key of the service that sends the e-mail (src/web/mail.py).
@@ -50,9 +54,9 @@ MAIL_KEY_ENV = "BREVO_API_KEY"
 
 LINK_TTL = timedelta(minutes=15)
 SESSION_TTL = timedelta(days=30)
-# Analyses a day with an account; without one, FREE_PER_DAY in src/api_keys.py.
+# Analyses a day with an account, website and API key together; without one, FREE_PER_DAY in src/api_keys.py.
 ACCOUNT_PER_DAY = 3
-# An account nobody opened for this long is deleted (the privacy page says so).
+# An account nobody used for this long is deleted (the privacy page says so).
 UNUSED_TTL = timedelta(days=2 * 365)
 
 # One address, and nothing that could make it two or add a name to it. Whether
@@ -86,6 +90,13 @@ CREATE TABLE IF NOT EXISTS account_usage (
     created_at TEXT NOT NULL,
     done       INTEGER NOT NULL DEFAULT 0
 );
+-- The primary key is the account: it cannot have two keys.
+CREATE TABLE IF NOT EXISTS account_keys (
+    account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    key_hash   TEXT NOT NULL UNIQUE,
+    shown      TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -114,8 +125,16 @@ class Account:
     created_at: datetime
 
 
+@dataclass(frozen=True)
+class AccountKey:
+    """The API key of an account, as "My account" shows it: `shown` is its first characters, e.g. "tf_live_AbCd"."""
+
+    shown: str
+    created_at: datetime
+
+
 class AccountStore:
-    """The accounts, their links, their sessions and their analyses of the day, in the SQLite file at `path`."""
+    """The accounts, their links, sessions, analyses of the day and API keys, in the SQLite file at `path`."""
 
     def __init__(self, path: str):
         self.path = path
@@ -195,13 +214,15 @@ class AccountStore:
 
     def session_account(self, session: str, now: datetime | None = None) -> Account | None:
         """Whose session this is, noted as a visit; None if it is not open."""
+        return self._visit("SELECT account_id FROM sessions WHERE session_hash = ?", session, now)
+
+    def _visit(self, owner: str, token: str, now: datetime | None) -> Account | None:
+        """The account that `owner`, a query on the hash of `token`, finds; its last visit is now."""
         now = now or utc_now()
         with self._transaction(now) as conn:
             row = conn.execute(
-                "UPDATE accounts SET last_seen_at = ?"
-                " WHERE id = (SELECT account_id FROM sessions WHERE session_hash = ?)"
-                " RETURNING id, email, created_at",
-                (to_text(now), hash_key(session)),
+                f"UPDATE accounts SET last_seen_at = ? WHERE id = ({owner}) RETURNING id, email, created_at",
+                (to_text(now), hash_key(token)),
             ).fetchone()
         return Account(row[0], row[1], from_text(row[2])) if row else None
 
@@ -211,12 +232,56 @@ class AccountStore:
             conn.execute("DELETE FROM sessions WHERE session_hash = ?", (hash_key(session),))
 
     def delete(self, account: Account) -> None:
-        """Delete the account, its sessions and its count of the day (cascade), and the links sent to its address."""
+        """Delete the account, its sessions, its count of the day and its API key (cascade), and the links
+        sent to its address."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM sign_in_links WHERE email = ?", (account.email,))
             conn.execute("DELETE FROM accounts WHERE id = ?", (account.id,))
 
+    # --- the API key ------------------------------------------------------
+
+    def create_key(self, account: Account, now: datetime | None = None) -> str:
+        """Give the account a new API key; the one it had stops working.
+
+        Returns:
+            The key, to be shown once: only its hash is stored.
+        """
+        now = now or utc_now()
+        secret = new_secret()
+        with self._transaction(now) as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO account_keys (account_id, key_hash, shown, created_at) VALUES (?, ?, ?, ?)",
+                (account.id, hash_key(secret), secret[:SHOWN_CHARS], to_text(now)),
+            )
+        return secret
+
+    def key(self, account: Account) -> AccountKey | None:
+        """The key the account has now, None without one."""
+        with self._transaction(utc_now()) as conn:
+            row = conn.execute(
+                "SELECT shown, created_at FROM account_keys WHERE account_id = ?", (account.id,),
+            ).fetchone()
+        return AccountKey(row[0], from_text(row[1])) if row else None
+
+    def revoke_key(self, account: Account) -> None:
+        """The key stops working, and nothing of it is kept."""
+        with self._transaction(utc_now()) as conn:
+            conn.execute("DELETE FROM account_keys WHERE account_id = ?", (account.id,))
+
+    def key_account(self, secret: str, now: datetime | None = None) -> Account | None:
+        """Whose key this is, noted as a visit; None for an unknown, replaced or revoked key.
+
+        A visit, because somebody who only uses the key must not lose the account after UNUSED_TTL.
+        """
+        return self._visit("SELECT account_id FROM account_keys WHERE key_hash = ?", secret, now)
+
     # --- the analyses of the day ------------------------------------------
+
+    def quota(self, account: Account, now: datetime | None = None) -> Quota:
+        """Where the account stands today, website and API key together. Takes nothing."""
+        now = now or utc_now()
+        with self._transaction(now) as conn:
+            return _quota(conn, account, now)
 
     def reserve(self, account: Account, now: datetime | None = None) -> tuple[int | None, Quota]:
         """
@@ -227,19 +292,14 @@ class AccountStore:
             is left. Pass usage_id to `confirm` or `release`.
         """
         now = now or utc_now()
-        resets_at = next_free_day(now)
         with self._transaction(now) as conn:
-            _forget_days_before(conn, now)
-            (used,) = conn.execute(
-                "SELECT COUNT(*) FROM account_usage WHERE account_id = ? AND (done OR created_at > ?)",
-                (account.id, to_text(now - PENDING_TTL)),
-            ).fetchone()
-            if used >= ACCOUNT_PER_DAY:
-                return None, Quota(limit=ACCOUNT_PER_DAY, used=used, resets_at=resets_at)
+            quota = _quota(conn, account, now)
+            if quota.remaining == 0:
+                return None, quota
             cur = conn.execute(
                 "INSERT INTO account_usage (account_id, created_at) VALUES (?, ?)", (account.id, to_text(now)),
             )
-            return cur.lastrowid, Quota(limit=ACCOUNT_PER_DAY, used=used + 1, resets_at=resets_at)
+            return cur.lastrowid, replace(quota, used=quota.used + 1)
 
     def confirm(self, usage_id: int, pages: int) -> None:
         """The analysis succeeded: it counts. `pages` is for KeyStore only, nothing here needs it."""
@@ -250,6 +310,16 @@ class AccountStore:
         """The analysis did not happen: give it back."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM account_usage WHERE id = ? AND NOT done", (usage_id,))
+
+
+def _quota(conn: sqlite3.Connection, account: Account, now: datetime) -> Quota:
+    """Count the analyses of the day: the ones done, and the ones still running."""
+    _forget_days_before(conn, now)
+    (used,) = conn.execute(
+        "SELECT COUNT(*) FROM account_usage WHERE account_id = ? AND (done OR created_at > ?)",
+        (account.id, to_text(now - PENDING_TTL)),
+    ).fetchone()
+    return Quota(limit=ACCOUNT_PER_DAY, used=used, resets_at=next_free_day(now))
 
 
 def _forget_days_before(conn: sqlite3.Connection, now: datetime) -> None:

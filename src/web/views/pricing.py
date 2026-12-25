@@ -5,7 +5,7 @@ shown with VAT (individuals buy it), the subscriptions without (businesses).
 Nothing is sold yet: no billing. The free plan for the launch: FREE_PER_DAY
 without an account, counted per internet address (src/api_keys.py), and
 ACCOUNT_PER_DAY with one (src/accounts.py). The page shows the prices and sends anyone who needs more
-(or an API key) to the contact address. Like the guides (src/site/guides),
+to the contact address. Like the guides (src/site/guides),
 the copy lives here as data per language rather than as translation keys.
 """
 
@@ -97,13 +97,14 @@ COPY = {
         "faq": (
             ("Quand les offres payantes arrivent-elles ?",
              f"Bientôt. En attendant, {FREE_PER_DAY} PDF par jour est gratuit, {ACCOUNT_PER_DAY} avec un compte gratuit, "
-             "et une clé API se demande par e-mail."),
+             "et une clé API se crée dans votre compte."),
             ("Qu'est-ce qui compte comme une analyse ?",
              "Un PDF analysé, jusqu'à 20 pages, sur le site, par l'API ou depuis Claude. Une analyse qui échoue ne "
              "compte pas."),
             ("Comment se compte la limite gratuite ?",
              f"Sans compte : {FREE_PER_DAY} PDF par jour et par connexion internet, site, API et Claude ensemble. Avec un "
-             f"compte : {ACCOUNT_PER_DAY} PDF par jour sur le site, pour vous seul. Le compte est gratuit et sans mot de passe."),
+             f"compte : {ACCOUNT_PER_DAY} PDF par jour pour vous seul, sur le site et avec la clé API du compte ensemble. "
+             "Le compte est gratuit et sans mot de passe."),
             ("Mes documents sont-ils conservés ?",
              "Non. Le document est analysé puis effacé ; seul le résultat reste affiché 15 minutes."),
         ),
@@ -124,13 +125,14 @@ COPY = {
         "faq": (
             ("When do the paid plans arrive?",
              f"Soon. Until then, {FREE_PER_DAY} PDF a day is free, {ACCOUNT_PER_DAY} with a free account, "
-             "and an API key is one e-mail away."),
+             "and you create an API key in your account."),
             ("What counts as one analysis?",
              "One analysed PDF, up to 20 pages, on the website, through the API or from Claude. A failed analysis "
              "does not count."),
             ("How is the free limit counted?",
              f"Without an account: {FREE_PER_DAY} PDF a day per internet connection, website, API and Claude together. With "
-             f"an account: {ACCOUNT_PER_DAY} PDFs a day on the website, for you alone. The account is free and has no password."),
+             f"an account: {ACCOUNT_PER_DAY} PDFs a day for you alone, on the website and with the account's API key together. "
+             "The account is free and has no password."),
             ("Are my documents kept?",
              "No. The document is analysed then deleted; only the result stays on screen for 15 minutes."),
         ),

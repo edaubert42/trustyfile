@@ -175,10 +175,11 @@ FR = Guide(
         ),
         (
             "Peut-on utiliser trustyfile par API ?",
-            "Oui, avec une clé d'API, à demander à contact@trustyfile.com. "
+            f"Oui, avec une clé d'API : elle se crée dans « Mon compte », et donne {ACCOUNT_PER_DAY} PDF par jour, "
+            "site et API ensemble. Pour plus, écrivez à contact@trustyfile.com. "
             "POST /api/v1/analyze reçoit un PDF et renvoie le rapport "
             "d'analyse en JSON, le même que le téléchargement de la page de "
-            "résultats. Chaque clé a un quota mensuel d'analyses. La "
+            "résultats. La "
             "documentation est sur trustyfile.com/api/docs.",
         ),
     ],
@@ -344,10 +345,10 @@ EN = Guide(
         ),
         (
             "Can trustyfile be used through an API?",
-            "Yes, with an API key: ask for one at contact@trustyfile.com. "
+            f"Yes, with an API key: create it in “My account”. It gives {ACCOUNT_PER_DAY} PDFs a day, "
+            "website and API together. For more, write to contact@trustyfile.com. "
             "POST /api/v1/analyze takes a PDF and returns the analysis "
-            "report as JSON, the same as the results-page download. Each key "
-            "has a monthly quota of analyses. The documentation is at "
+            "report as JSON, the same as the results-page download. The documentation is at "
             "trustyfile.com/api/docs.",
         ),
     ],

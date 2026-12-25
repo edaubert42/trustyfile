@@ -3,7 +3,7 @@ an account (src/api_keys.py), ACCOUNT_PER_DAY with one (src/accounts.py).
 
 Not an error card: the visitor did nothing wrong. It says when they can come
 back, what became of their file, and how to go on today: a free account, or a
-key for someone who has one already. Drawn with the cards and buttons of the
+key made by hand, with its own quota, for someone who has one already. Drawn with the cards and buttons of the
 pricing page (static/pricing.css).
 """
 
@@ -41,7 +41,7 @@ COPY = {
         },
         "offer_key": {
             "title": "Besoin d'en vérifier d'autres aujourd'hui ?",
-            "text": "Écrivez-nous : on vous crée une clé pour continuer depuis Claude ou par l'API.",
+            "text": "Écrivez-nous : on vous crée une clé avec plus d'analyses, pour continuer depuis Claude ou par l'API.",
             "button": "Demander une clé",
         },
         "subject": "Demande de clé trustyfile",
@@ -73,7 +73,7 @@ COPY = {
         },
         "offer_key": {
             "title": "Need to check more today?",
-            "text": "Write to us: we will create a key so you can go on from Claude or through the API.",
+            "text": "Write to us: we will create a key with more analyses, so you can go on from Claude or through the API.",
             "button": "Ask for a key",
         },
         "subject": "trustyfile key request",

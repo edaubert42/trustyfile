@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, Account
+from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, Account, AccountKey
 from src.site.chrome import ACCOUNT_PATHS, LEGAL_PATHS
 from src.site.page import format_date
 from src.web.views.common import esc
@@ -21,12 +21,16 @@ PATHS = {
         "link": "/compte/lien",
         "sign_out": "/compte/deconnexion",
         "delete": "/compte/suppression",
+        "key": "/compte/cle",
+        "revoke_key": "/compte/cle/revocation",
     },
     "en": {
         "account": ACCOUNT_PATHS["en"],
         "link": "/en/account/link",
         "sign_out": "/en/account/sign-out",
         "delete": "/en/account/delete",
+        "key": "/en/account/key",
+        "revoke_key": "/en/account/key/revoke",
     },
 }
 
@@ -57,8 +61,18 @@ COPY = {
         "account_title": "Mon compte",
         "since": "Compte créé le {date}",
         "sign_out": "Se déconnecter",
+        "key_title": "Clé API",
+        "key_text": f"Pour vérifier vos PDF depuis Claude ou par l'API. Les {ACCOUNT_PER_DAY} PDF par jour sont "
+                    'les mêmes que sur le site. <a href="/api/docs">Comment s\'en servir</a>',
+        "key_create": "Créer une clé",
+        "key_new": "Copiez votre clé maintenant : elle ne sera plus affichée.",
+        "key_since": "Créée le {date}",
+        "key_manage": "Remplacer ou révoquer…",
+        "key_warning": "La clé actuelle cesse de marcher tout de suite.",
+        "key_replace": "Remplacer par une nouvelle clé",
+        "key_revoke": "Révoquer la clé",
         "delete_title": "Supprimer mon compte",
-        "delete_text": "Votre adresse et vos connexions sont effacées tout de suite.",
+        "delete_text": "Votre adresse, vos connexions et votre clé API sont effacées tout de suite.",
         "delete": "Supprimer…",
         "delete_warning": "C'est définitif. Vous pourrez recréer un compte avec la même adresse.",
         "delete_confirm": "Oui, supprimer mon compte",
@@ -87,8 +101,18 @@ COPY = {
         "account_title": "My account",
         "since": "Account created on {date}",
         "sign_out": "Sign out",
+        "key_title": "API key",
+        "key_text": f"To check your PDFs from Claude or through the API. The {ACCOUNT_PER_DAY} PDFs a day are "
+                    'the same as on the website. <a href="/api/docs">How to use it</a>',
+        "key_create": "Create a key",
+        "key_new": "Copy your key now: it will not be shown again.",
+        "key_since": "Created on {date}",
+        "key_manage": "Replace or revoke…",
+        "key_warning": "The current key stops working at once.",
+        "key_replace": "Replace with a new key",
+        "key_revoke": "Revoke the key",
         "delete_title": "Delete my account",
-        "delete_text": "Your address and your sessions are erased at once.",
+        "delete_text": "Your address, your sessions and your API key are erased at once.",
         "delete": "Delete…",
         "delete_warning": "This is final. You can create an account again with the same address.",
         "delete_confirm": "Yes, delete my account",
@@ -112,7 +136,7 @@ NOTICES = {
         "unavailable": ("Les comptes ne répondent pas.",
                         "Le problème vient de chez nous. Réessayez dans quelques minutes.", "Réessayer"),
         "deleted": ("Votre compte est supprimé.",
-                    "Votre adresse et vos connexions sont effacées.", "Créer un autre compte"),
+                    "Votre adresse, vos connexions et votre clé API sont effacées.", "Créer un autre compte"),
     },
     "en": {
         "bad_link": ("This link no longer works.",
@@ -128,7 +152,7 @@ NOTICES = {
         "unavailable": ("The accounts are not answering.",
                         "The problem is on our side. Try again in a few minutes.", "Try again"),
         "deleted": ("Your account is deleted.",
-                    "Your address and your sessions are erased.", "Create another account"),
+                    "Your address, your sessions and your API key are erased.", "Create another account"),
     },
 }
 
@@ -188,8 +212,37 @@ def link_html(lang: str, email: str, token: str) -> str:
 </div>""", lead=copy["link_lead"].format(email=esc(email)), above=_eyebrow(copy["link_eyebrow"]))
 
 
-def account_html(lang: str, account: Account) -> str:
-    """ "My account": the address, sign out, delete."""
+def _key_card(lang: str, key: AccountKey | None, secret: str | None) -> str:
+    """The API key: a button to create one, or its first characters and what replaces or
+    revokes it. `secret` is the whole key, right after its creation only."""
+    copy, paths = COPY[lang], PATHS[lang]
+    if key is None:
+        body = (f'<form method="post" action="{paths["key"]}">'
+                f'<button class="tf-pr-btn tf-ac-main">{copy["key_create"]}</button></form>')
+    else:
+        since = copy["key_since"].format(date=format_date(lang, key.created_at.date().isoformat()))
+        shown = (f'<p class="tf-ac-new" role="status">{copy["key_new"]}</p>\n<code class="tf-ac-key">{esc(secret)}</code>'
+                 if secret else f'<code class="tf-ac-key">{esc(key.shown)}…</code>')
+        body = f"""{shown}
+<p class="tf-ac-since">{since}</p>
+<details><summary>{copy["key_manage"]}</summary>
+<div class="tf-ac-confirm">
+<p class="tf-ac-help">{copy["key_warning"]}</p>
+<div class="tf-ac-choices">
+<form method="post" action="{paths["key"]}"><button class="tf-pr-btn2 tf-ac-out">{copy["key_replace"]}</button></form>
+<form method="post" action="{paths["revoke_key"]}"><button class="tf-ac-danger">{copy["key_revoke"]}</button></form>
+</div>
+</div>
+</details>"""
+    return f"""<div class="tf-pr-card tf-ac-card">
+<h2>{copy["key_title"]}</h2>
+<p class="tf-ac-help tf-ac-key-text">{copy["key_text"]}</p>
+{body}
+</div>"""
+
+
+def account_html(lang: str, account: Account, key: AccountKey | None, secret: str | None = None) -> str:
+    """ "My account": the address, sign out, the API key (`secret`: see `_key_card`), delete."""
     copy, paths = COPY[lang], PATHS[lang]
     since = copy["since"].format(date=format_date(lang, account.created_at.date().isoformat()))
     return _page(copy["account_title"], f"""<div class="tf-pr-card tf-ac-card">
@@ -197,7 +250,7 @@ def account_html(lang: str, account: Account) -> str:
 <div class="tf-ac-who"><p class="tf-ac-email">{esc(account.email)}</p><p class="tf-ac-since">{since}</p></div>
 <form method="post" action="{paths["sign_out"]}"><button class="tf-pr-btn2 tf-ac-out">{copy["sign_out"]}</button></form>
 </div>
-</div>""", f"""<div class="tf-pr-card tf-ac-card tf-ac-delete">
+</div>""", _key_card(lang, key, secret), f"""<div class="tf-pr-card tf-ac-card tf-ac-delete">
 <h2>{copy["delete_title"]}</h2>
 <p class="tf-ac-help">{copy["delete_text"]}</p>
 <details><summary>{copy["delete"]}</summary>
