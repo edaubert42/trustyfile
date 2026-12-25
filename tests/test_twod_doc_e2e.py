@@ -136,7 +136,7 @@ def test_decoder_only_sees_a_small_crop(tmp_path, monkeypatch):
         seen_sizes.append(image.size)
         return real(image, max_count=max_count)
 
-    monkeypatch.setattr(twod_doc, "scan_datamatrix_from_image", spy)
+    monkeypatch.setattr(twod_doc.scan, "scan_datamatrix_from_image", spy)
     path = _pdf_with_datamatrix_at(tmp_path, (36, 36, 156, 156))
     assert twod_doc.scan_pdf_for_2d_doc(path)
     # One decode, on a crop well under a quadrant (~826 x 1169 px at 200 DPI).
@@ -156,7 +156,7 @@ def test_falls_back_to_the_quadrant_when_the_crop_decodes_nothing(tmp_path, monk
         tried.append(where)
         return [] if where.startswith("candidate") else real(image, where, max_count)
 
-    monkeypatch.setattr(twod_doc, "_decode_2d_docs", crops_fail)
+    monkeypatch.setattr(twod_doc.scan, "_decode_2d_docs", crops_fail)
     path = _pdf_with_datamatrix_at(tmp_path, (36, 36, 156, 156))
     docs = twod_doc.scan_pdf_for_2d_doc(path)
     assert [d.beneficiary_name for d in docs] == ["JEAN DUPONT"]
@@ -168,7 +168,7 @@ def test_second_scan_of_the_same_bytes_is_served_from_cache(tmp_path, monkeypatc
     from src.modules import twod_doc
     calls = []
     real = twod_doc._scan_pdf_for_2d_doc_uncached
-    monkeypatch.setattr(twod_doc, "_scan_pdf_for_2d_doc_uncached",
+    monkeypatch.setattr(twod_doc.scan, "_scan_pdf_for_2d_doc_uncached",
                         lambda path, dpi, identity: calls.append(path) or real(path, dpi, identity))
 
     path = _pdf_with_datamatrix_at(tmp_path, (36, 36, 156, 156))
@@ -228,7 +228,7 @@ def test_a_qr_code_alone_is_never_handed_to_libdmtx(tmp_path, monkeypatch):
     import fitz
     from src.modules import twod_doc
     decodes = []
-    monkeypatch.setattr(twod_doc, "scan_datamatrix_from_image",
+    monkeypatch.setattr(twod_doc.scan, "scan_datamatrix_from_image",
                         lambda image, max_count=None: decodes.append(image.size) or [])
 
     path = tmp_path / "qr_invoice.pdf"
@@ -263,7 +263,7 @@ def test_only_tight_crops_stop_at_the_first_symbol(tmp_path, monkeypatch):
         calls.append((where, max_count))
         return [] if where.startswith("candidate") else real(image, where, max_count)
 
-    monkeypatch.setattr(twod_doc, "_decode_2d_docs", spy)
+    monkeypatch.setattr(twod_doc.scan, "_decode_2d_docs", spy)
     path = _pdf_with_datamatrix_at(tmp_path, (36, 36, 156, 156))
     assert twod_doc.scan_pdf_for_2d_doc(path)
     assert calls[0] == ("candidate 1", 1)

@@ -23,7 +23,7 @@ from src.summary import FLAG_THEME_MAP, SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_F
 _CODE_RE = re.compile(r'"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"')
 
 NOT_FLAG_CODES = {
-    "INCOME_CHECK",   # twod_doc.py: a ComparisonMatch DI label, not a Flag code
+    "INCOME_CHECK",   # twod_doc/: a ComparisonMatch DI label, not a Flag code
     "TRUSTYFILE_FEEDBACK_DB",  # feedback.py: an environment variable name, not a Flag code
     "TRUSTYFILE_API_DB",  # api_keys.py: an environment variable name, not a Flag code
     "BREVO_API_KEY",  # accounts.py: an environment variable name, not a Flag code

@@ -5,8 +5,8 @@ A landlord holds a paper tax notice, energy bill or ID card and photographs the
 2D-Doc barcode with a phone. This module turns that photo into decoded,
 signature-checked 2D-Doc data.
 
-Why a separate module (and not more code in twod_doc.py)?
-    twod_doc.py serves the PDF analysis. Keeping the photo path here guarantees
+Why a separate module (and not more code in twod_doc/)?
+    twod_doc/ serves the PDF analysis. Keeping the photo path here guarantees
     the PDF path does not change: this module only CALLS the existing decode,
     parse and signature functions.
 

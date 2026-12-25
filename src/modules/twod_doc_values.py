@@ -4,7 +4,7 @@ Is a value signed in a 2D-Doc printed on the page?
 One finder per kind of value: text, amount, number, BIC, date. A page writes the
 same value in its own way (digits in groups, a month in letters); each finder
 accepts those ways and nothing else, and returns None for any other value. The
-names of persons are compared in twod_doc.py.
+names of persons are compared in twod_doc/persons.py.
 """
 import re
 import unicodedata

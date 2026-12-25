@@ -315,7 +315,17 @@ trustyfile/
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums
-│   │   ├── twod_doc.py       # French 2D-Doc barcodes (types and fields: src/data/twod_doc_fields.json)
+│   │   ├── twod_doc/         # French 2D-Doc barcodes, one file per job
+│   │   │   ├── spec.py       # The types and fields (src/data/twod_doc_fields.json)
+│   │   │   ├── model.py      # What a code holds, and what comparing it gives
+│   │   │   ├── parsing.py    # Header, fields and signature of a barcode's text
+│   │   │   ├── datamatrix.py # Finding and reading DataMatrix codes (libdmtx)
+│   │   │   ├── scan.py       # The 2D-Docs of a PDF or an image, cached
+│   │   │   ├── persons.py    # The persons a code names, on the page
+│   │   │   ├── income.py     # The income a signed tax amount allows
+│   │   │   ├── compare.py    # The other fields against the visible text
+│   │   │   ├── flags.py      # The scoring flags
+│   │   │   └── analyze.py    # Entry points: analyze_twod_doc
 │   │   ├── twod_doc_values.py  # finds a signed amount, number, BIC or date on the page (twod_doc)
 │   │   ├── twod_doc_other_document.py  # a 2D-Doc issued for another kind of document than its page
 │   │   ├── twod_doc_crypto.py  # 2D-Doc ECDSA signature verification (offline)
