@@ -51,8 +51,8 @@ def analyse(monkeypatch):
         codes = [parse_twod_doc(raw) for raw in payloads]
         for code in codes:
             code.page = on
-        monkeypatch.setattr(twod_doc, "PYLIBDMTX_AVAILABLE", True)
-        monkeypatch.setattr(twod_doc, "scan_pdf_for_2d_doc", lambda *_, **__: codes)
+        monkeypatch.setattr(twod_doc.analyze, "PYLIBDMTX_AVAILABLE", True)
+        monkeypatch.setattr(twod_doc.analyze, "scan_pdf_for_2d_doc", lambda *_, **__: codes)
         return analyze_twod_doc(pages).flags
     return run
 

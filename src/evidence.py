@@ -35,7 +35,7 @@ HARD_NEGATIVE_CODES: frozenset[str] = frozenset({
     "INVISIBLE_TEXT_VALUE_CONFLICT_CONFIRMED",      # Phase 7: Tr-3 shadow value + editor Producer (C2)
 })
 # Hard genuine-direction evidence: cryptographic proof an attacker cannot
-# manufacture. TWOD_DOC_SIGNATURE_VALID is emitted (twod_doc._signature_flags)
+# manufacture. TWOD_DOC_SIGNATURE_VALID is emitted (twod_doc/flags.py, _signature_flags)
 # ONLY when the barcode's ECDSA signature verifies against the ANTS-published
 # issuer certificate AND every barcode field matches the visible text — the
 # cross-check is what binds the authentic barcode to the page it sits on.

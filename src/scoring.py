@@ -308,7 +308,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
 })
 
 # The 2D-Doc fields (details["di"]) that an honest page may write in a way
-# twod_doc.py does not recognise: not found, they stay a hint in the ledger. Any
+# twod_doc does not recognise: not found, they stay a hint in the ledger. Any
 # other field, a new one included, asks for a check on its own.
 LOOSE_TWOD_DOC_FIELDS: frozenset[str] = frozenset({
     "22", "25", "6A",                       # street, town, birthplace: "av.", "St Denis"

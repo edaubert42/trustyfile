@@ -252,8 +252,17 @@ trustyfile/
 │   │   ├── total_labels.py   # The words that name a net, VAT, total, discount (used by the two above)
 │   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
 │   │   ├── identity.py       # MRZ checksums (conditional)
-│   │   ├── twod_doc.py       # French 2D-Doc barcodes (names of the types and fields, and
-│   │   │                     # their lengths: src/data/twod_doc_fields.json)
+│   │   ├── twod_doc/         # French 2D-Doc barcodes, one file per job
+│   │   │   ├── spec.py       # The types and fields (src/data/twod_doc_fields.json)
+│   │   │   ├── model.py      # What a code holds, and what comparing it gives
+│   │   │   ├── parsing.py    # Header, fields and signature of a barcode's text
+│   │   │   ├── datamatrix.py # Finding and reading DataMatrix codes (libdmtx)
+│   │   │   ├── scan.py       # The 2D-Docs of a PDF or an image, cached
+│   │   │   ├── persons.py    # The persons a code names, on the page
+│   │   │   ├── income.py     # The income a signed tax amount allows
+│   │   │   ├── compare.py    # The other fields against the visible text
+│   │   │   ├── flags.py      # The scoring flags
+│   │   │   └── analyze.py    # Entry points: analyze_twod_doc
 │   │   ├── twod_doc_values.py # A signed amount, number, BIC or date, as a page may print it (twod_doc)
 │   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner
 │   │   │                     # (memory only, never on disk)

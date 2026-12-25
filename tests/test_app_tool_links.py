@@ -54,7 +54,7 @@ def test_every_identifier_flag_code_in_the_modules_resolves():
     from src.web.views import links as app
 
     codes = set()
-    for path in (ROOT / "src" / "modules").glob("*.py"):
+    for path in (ROOT / "src" / "modules").rglob("*.py"):
         codes |= set(re.findall(r'code="([A-Z_]*(?:IBAN|SIRET|SIREN|VAT|NIR)[A-Z_]*)"', path.read_text()))
     assert len(codes) >= 8, codes
     for code in sorted(codes):
@@ -109,7 +109,7 @@ def test_every_flag_code_in_the_modules_has_a_tool_or_a_guide():
     from src.web.views import links as app
 
     codes = set()
-    for path in (ROOT / "src" / "modules").glob("*.py"):
+    for path in (ROOT / "src" / "modules").rglob("*.py"):
         codes |= set(re.findall(r'code="([A-Z][A-Z_]+)"', path.read_text()))
     assert len(codes) > 60, len(codes)
     orphans = [

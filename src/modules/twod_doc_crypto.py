@@ -12,7 +12,7 @@ evidence in trustyfile — everything else is heuristics.
 It does NOT prove the whole document: a fraudster can paste a genuine
 barcode (their own tax notice's) into a forged PDF. The barcode's data would
 verify — and contradict the forged visible text. That is why the HARD
-POSITIVE flag is gated in twod_doc.py on BOTH a valid signature AND the
+POSITIVE flag is gated in twod_doc/flags.py on BOTH a valid signature AND the
 field-vs-visible-text consistency check passing.
 
 MECHANICS (ANTS spec §3.5; same construction as betagouv/2ddoc-parser)
