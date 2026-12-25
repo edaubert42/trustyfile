@@ -191,9 +191,10 @@ trustyfile/
 │   │   ├── metadata.py       # Module A
 │   │   ├── content.py        # Module B (also calls amount_words)
 │   │   ├── amount_words.py   # Amounts in French words vs figures
-│   │   ├── visual.py         # Module C (also calls payment_qr, kept_payment_qr)
+│   │   ├── visual.py         # Module C (also calls payment_qr, kept_payment_qr, leftovers)
 │   │   ├── payment_qr.py     # Payment QR code (EPC069-12) vs the IBAN and amount on the page
 │   │   ├── kept_payment_qr.py # The same, for a code left in an image of the file that no page shows
+│   │   ├── leftovers.py      # What a generator prints when a value is missing: "null", "######", "«Adresse_2»"
 │   │   ├── iban.py           # IBANs in a text: finding, checking (content, arithmetic, payment_qr)
 │   │   ├── parties.py        # Whose name or number it is: the issuer's or its customer's (content, pades)
 │   │   ├── fonts.py          # Module D (also calls font_swaps)
@@ -321,6 +322,8 @@ were specified below but never built — see Analysis Modules.
   shorteners and phishing TLDs
 - Payment QR code (EPC069-12): its IBAN and amount must be on the page
   (`payment_qr.py`); also a code the file keeps and no page shows (`kept_payment_qr.py`)
+- What a generator, a mail merge or a template leaves on the page: "null", "######", an unfilled
+  field, "Lorem ipsum", broken accents, "745,00 ?" (`leftovers.py`; asks for a check, never accuses)
 
 ### Module D: Font Analysis (`src/modules/fonts.py`) — MVP
 - List all fonts used in document
