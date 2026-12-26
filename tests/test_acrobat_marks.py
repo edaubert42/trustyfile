@@ -78,6 +78,8 @@ def test_harmless_mark_is_found_with_its_first_page(pdf, make, mark):
     lambda d: [_redaction(d, b"1 g\n98 699 142 13 re\nf\n")],                           # white: it hides that it hides
     lambda d: [_redaction(d, BLACK_BOX + b"1 g BT /F0 11 Tf 100 702 Td (1 884,20)Tj ET")],  # with a replacement text
     lambda d: [_redaction(d, b"0.3 g\n98 699 142 13 re\nf\n")],                         # grey: not the tool's black
+    lambda d: [_redaction(d, b"0 g 98 699 m 169 730 l 240 699 l h f")],                 # slanted sides: a logo
+    lambda d: [_redaction(d, b"0 g 98 699 m 120 730 200 730 240 699 c h f")],           # curves: a logo
     lambda d: [_redaction(d, BLACK_BOX), _watermark(d, _text("FR76 3000 4028 3700"))],  # one harmless, one not
 ])
 def test_any_other_mark_explains_nothing(pdf, make):
@@ -94,6 +96,14 @@ def test_later_save_is_graded_low_and_the_mark_named(pdf):
         ("META_DOCUMENT_MODIFIED", "low"), ("STRUCT_XMP_EDITOR_MISMATCH", "low"),
         ("STRUCT_ACROBAT_TEXT_EDIT", "high"), ("STRUCT_XMP_EDITOR_MISMATCH", "high"), (CODE, "medium")]
     assert LATE.severity == "high"      # the flags received are not modified
+
+
+def test_black_box_without_acrobat_explains_nothing(pdf):
+    """The form has no name nor date: an issuer's black logo, saved later by any editor."""
+    path = pdf(lambda d: [_redaction(d, BLACK_BOX)])
+    foxit = Flag("high", "STRUCT_XMP_EDITOR_MISMATCH", "", {"detected_editor": "Foxit PDF Editor"})
+    for flags in ([LATE], [LATE, foxit]):
+        assert explain_last_save(flags, path, SAVED) == flags
 
 
 def test_an_issuer_s_own_watermark_is_not_reported(pdf):
