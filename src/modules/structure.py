@@ -842,6 +842,13 @@ XMP_TOOLKIT_SIGNATURES = {
     "itext": "iText (Java PDF library)",
 }
 
+# Acrobat is built on Adobe's own C++ toolkit, whose version carries a "-c"
+# build number: "5.6-c016", "9.1-c001". Its ports to other languages name Adobe
+# as well, and every file their library writes carries that name: Java in iText
+# ("5.1.0-jc003"), .NET in Spire.PDF ("6.1.10"). An invoice made by iText and
+# never touched came out SUSPICIOUS, "modified with Adobe Acrobat" (2026-12-26).
+_ACROBAT_TOOLKIT_RE = re.compile(r"-c\d", re.I)
+
 # PDF libraries that ship a HARDCODED xmptk string in their XMP template, so
 # every file they generate claims a toolkit they never ran. TCPDF embeds Adobe's
 # 2009 XMP Core string verbatim in its source, which made the check below report
@@ -1085,9 +1092,13 @@ def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str
 
         # A library's frozen boilerplate toolkit string is not evidence that the
         # named editor ever touched this file — see XMP_TOOLKIT_LIBRARY_BOILERPLATE.
+        # The library is looked for in the XMP as well: a later tool (a stamp, a
+        # merge) puts its own name in /Info and leaves the XMP as it was.
         producer_creator = f"{(producer or '').lower()} {(creator or '').lower()}"
+        xmp_tools = " ".join((m.group(2) or m.group(3) or "").lower()
+                             for m in _XMP_TOOL_FIELD_RE.finditer(xmp_text))
         for boilerplate, library in XMP_TOOLKIT_LIBRARY_BOILERPLATE.items():
-            if boilerplate in xmptk_lower and library in producer_creator:
+            if boilerplate in xmptk_lower and library in f"{producer_creator} {xmp_tools}":
                 return flags
 
         # Check if the toolkit belongs to a known editor
@@ -1099,16 +1110,16 @@ def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str
 
         if not detected_editor:
             return flags  # Unknown toolkit, can't determine mismatch
+        if detected_editor == "Adobe Acrobat" and not _ACROBAT_TOOLKIT_RE.search(xmptk):
+            return flags  # A port of Adobe's toolkit inside another library
 
         # Check if this editor is different from the Producer/Creator
         # If the Producer already says "Adobe", then Acrobat in xmptk is expected
-        producer_lower = (producer or "").lower()
-        creator_lower = (creator or "").lower()
-        editor_lower = detected_editor.lower()
-
         # No mismatch if producer/creator already mentions the same software
-        editor_keyword = editor_lower.split()[0]  # "adobe", "microsoft", etc.
-        if editor_keyword in producer_lower or editor_keyword in creator_lower:
+        editor_keywords = [detected_editor.lower().split()[0]]  # "adobe", "microsoft", etc.
+        if detected_editor == "Adobe Acrobat":
+            editor_keywords.append("acrobat")  # "Acrobat Distiller 20.0" is Adobe's too
+        if any(keyword in producer_creator for keyword in editor_keywords):
             return flags  # No mismatch — same software
 
         # Mismatch detected!
