@@ -281,6 +281,8 @@ UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
     "META_VIRTUAL_PRINTER", "PROVENANCE_WRITER_UNVERIFIED",
     "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "CONTENT_REMADE_AFTER_ISSUE",
     "STRUCT_SIGNATURE_SELF_SIGNED",         # anyone can write any name in such a certificate
+    "STRUCT_ACROBAT_MARK",                  # "COPIE" or a black box explains the last save,
+                                            # not what may have been done before it
 })
 
 
@@ -489,8 +491,11 @@ def edited_unknown_codes(flags: list[Flag], document_type: str,
     """
     if document_type != "unknown":
         return []
-    found = _unexcused_provenance_codes(flags, einvoice_xml)
-    return sorted(found & EDITOR_TRACE_CODES)
+    found = _unexcused_provenance_codes(flags, einvoice_xml) & EDITOR_TRACE_CODES
+    codes = {f.code for f in flags}
+    if not codes & VERIFIED_DOCUMENT_CODES:
+        found |= codes & {"STRUCT_ACROBAT_MARK"}    # explained, but Acrobat was there
+    return sorted(found)
 
 
 def apply_doc_type_suppression(evidence, document_type: str):

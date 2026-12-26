@@ -204,10 +204,11 @@ trustyfile/
 │   │   ├── font_names.py     # Shared helper: subset prefix, font family
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
-│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, editor_marks, form_fields,
+│   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, acrobat_marks, editor_marks, form_fields,
 │   │   │                     # signature_claim, signature_removed, later_dates, einvoice_traces,
 │   │   │                     # other_version, kept_text, page_writers)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
+│   │   ├── acrobat_marks.py  # A "COPIE" watermark or a blacked-out zone explains the last save (REVIEW)
 │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
 │   │   ├── other_version.py  # Another version of the page, still in the file (old page, attached original)
