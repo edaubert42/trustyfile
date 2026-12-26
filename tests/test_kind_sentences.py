@@ -21,7 +21,7 @@ def test_every_kind_has_a_sentence(package):
 
 
 def test_sentences_quote_the_document_in_both_languages():
-    values = {"found": "CCC"}
+    values = {"found": "CCC", "declared": "DDD"}
     assert SENTENCES.keys() == THEMES.keys()
     for code, kinds in SENTENCES.items():
         for kind, texts in kinds.items():

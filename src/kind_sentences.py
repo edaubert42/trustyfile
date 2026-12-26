@@ -3,7 +3,8 @@ Sentences of the findings that come in several kinds.
 
 One code covers a family ("a value written apart"), and details["kind"] says
 which check found it. Each kind has its own sentence, English then French.
-{found} is quoted from the document. src/summary.py shows them like any other.
+{found} is quoted from the document, or names a program; {declared} is the
+software the file names. src/summary.py shows them like any other.
 """
 
 from src.models import Flag
@@ -18,6 +19,7 @@ THEMES: dict[str, str] = {
     "TWOD_DOC_OTHER_DOCUMENT": "tampering",
     "VISUAL_GENERATOR_LEFTOVER": "visual",
     "STRUCT_ACROBAT_MARK": "tampering",
+    "PROVENANCE_PAGE_OTHER_WRITER": "origin",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -92,6 +94,12 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                       "La mention « {found} » a été posée sur la page dans Acrobat après la création du fichier : comparez avec l'original."),
         "blackout": ("Part of the page was blacked out in Acrobat: the file no longer holds what was there. Ask for the original.",
                      "Une partie de la page a été noircie dans Acrobat : le fichier ne contient plus ce qui s'y trouvait. Demandez l'original."),
+    },
+    "PROVENANCE_PAGE_OTHER_WRITER": {
+        "generator": ("The file says it comes from {declared}, but its page was written by {found}: that name is false, or the page was made again.",
+                      "Le fichier dit venir de {declared}, mais sa page a été écrite par {found} : ce nom est faux, ou la page a été refaite."),
+        "rewritten": ("The page was written again by other software after {declared} made it, as an editing tool does.",
+                      "La page a été réécrite par un autre logiciel après sa création par {declared}, comme le fait un outil de retouche."),
     },
 }
 

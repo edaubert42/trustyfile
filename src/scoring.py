@@ -135,6 +135,9 @@ PROVENANCE_BREAK_CODES: frozenset[str] = frozenset({
                                    # the file was written again afterwards (the pass
                                    # that wipes an edit's traces). 0 legit files
                                    # (measures in modules/provenance.py)
+    "PROVENANCE_PAGE_OTHER_WRITER",  # the page is not written by the software the
+                                   # file names. 0 honest file of 1500 from the web
+                                   # (measures in modules/page_dialect.py)
 })
 
 # Among the provenance codes, the ones showing that an editor WROTE ON THE
