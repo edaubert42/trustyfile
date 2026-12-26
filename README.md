@@ -284,6 +284,7 @@ trustyfile/
 │   │   ├── font_swaps.py, font_names.py, digit_shapes.py, text_operators.py
 │   │   ├── images.py
 │   │   ├── structure.py
+│   │   ├── acrobat_marks.py  # a "COPIE" watermark or a blacked-out zone explains the last save
 │   │   ├── form_fields.py    # form fields that contradict the page
 │   │   ├── other_version.py  # another version of the page still in the file
 │   │   ├── page_compare.py   # two versions of one page: what differs (other_version)

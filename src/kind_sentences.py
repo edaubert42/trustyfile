@@ -17,6 +17,7 @@ THEMES: dict[str, str] = {
     "COHERENCE_SUM": "tampering",
     "TWOD_DOC_OTHER_DOCUMENT": "tampering",
     "VISUAL_GENERATOR_LEFTOVER": "visual",
+    "STRUCT_ACROBAT_MARK": "tampering",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -85,6 +86,12 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                          "{found} est le numéro d'un brouillon : une facture émise en a un autre."),
         "broken_accents": ("The accents of ordinary words are broken (\"{found}\"): a program misread its own text.",
                            "Les accents de mots courants sont abîmés (« {found} ») : un programme a mal relu son propre texte."),
+    },
+    "STRUCT_ACROBAT_MARK": {
+        "copy_mark": ("The mark \"{found}\" was laid over the page in Acrobat after the file was created: compare with the original.",
+                      "La mention « {found} » a été posée sur la page dans Acrobat après la création du fichier : comparez avec l'original."),
+        "blackout": ("Part of the page was blacked out in Acrobat: the file no longer holds what was there. Ask for the original.",
+                     "Une partie de la page a été noircie dans Acrobat : le fichier ne contient plus ce qui s'y trouvait. Demandez l'original."),
     },
 }
 

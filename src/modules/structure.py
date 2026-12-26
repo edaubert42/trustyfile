@@ -43,6 +43,7 @@ from src.render_safety import safe_zoom
 from src.extractors.pdf_extractor import PDFData
 from src.modules.metadata import check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
+from src.modules.acrobat_marks import explain_last_save
 from src.modules.editor_marks import find_editor_marks
 from src.modules.einvoice_traces import check_einvoice_traces
 from src.modules.form_fields import check_form_fields
@@ -2618,6 +2619,7 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
         pdf_data.metadata.mod_date,
     ))
     all_flags.extend(check_later_dates(pdf_data.file_path))
+    all_flags = explain_last_save(all_flags, pdf_data.file_path, pdf_data.metadata.mod_date)
 
     # Calculate score
     score = 100
