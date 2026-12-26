@@ -75,9 +75,6 @@ BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
     "b42a6005af09": ({"GENUINE", "SUSPICIOUS"},
         "the client name was retyped in Acrobat (STRUCT_ACROBAT_TEXT_EDIT is true); "
         "the same file also sits in samples/suspicious/"),
-    "ec64ef68d83a": ({"GENUINE", "SUSPICIOUS"},
-        "web order printed to the Adobe PDF printer, then re-saved in Acrobat 31 s "
-        "later. " + _RESAVED),
     "6931ca370401": ({"GENUINE", "SUSPICIOUS"},
         "invoice drawn in Illustrator, saved again 1 h 47 after creation. Same lone "
         "date signal as b00195e97f8c, same accepted cost"),

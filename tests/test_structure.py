@@ -407,6 +407,43 @@ class TestWordXmpBoilerplate:
         assert codes == ["STRUCT_XMP_EDITOR_MISMATCH"]
 
 
+class TestToolkitThatIsNotAcrobat:
+    """Adobe's toolkit is also inside iText, Spire.PDF, TCPDF and Distiller."""
+
+    TCPDF_XMPTK = "Adobe XMP Core 4.2.1-c043 52.372728, 2009/01/18-15:08:04"
+    ACROBAT_XMPTK = "Adobe XMP Core 9.1-c001 79.675d0f7, 2023/06/11-19:21:16"
+
+    def _flags(self, tmp_path, xmptk, producer, xmp_producer=""):
+        doc = fitz.open()
+        doc.new_page()
+        doc.set_xml_metadata(
+            f'<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="{xmptk}">'
+            '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+            f'<pdf:Producer>{xmp_producer or producer}</pdf:Producer></rdf:RDF></x:xmpmeta>'
+        )
+        path = str(tmp_path / "toolkit.pdf")
+        doc.save(path)
+        doc.close()
+        return check_xmp_toolkit_mismatch(path, producer, None)
+
+    @pytest.mark.parametrize("xmptk, producer, xmp_producer", [
+        ("Adobe XMP Core 5.1.0-jc003", "iText® Core 9.0.0 (AGPL version)", ""),
+        ("Adobe XMP Core 6.1.10", "LibreOffice 26.8.3.1 (X86_64)", ""),
+        (ACROBAT_XMPTK, "Acrobat Distiller 20.0 (Windows)", ""),
+        (TCPDF_XMPTK, "pdfcpu 0.16.4", "TCPDF 6.7.8 (http://www.tcpdf.org)"),
+    ])
+    def test_not_taken_for_an_acrobat_edit(self, tmp_path, xmptk, producer, xmp_producer):
+        assert self._flags(tmp_path, xmptk, producer, xmp_producer) == []
+
+    @pytest.mark.parametrize("xmptk, producer", [
+        (ACROBAT_XMPTK, "iText® Core 9.0.0 (AGPL version)"),
+        # TCPDF's string under a name that is not TCPDF, in /Info and in the XMP
+        (TCPDF_XMPTK, "Sage 100 Gestion commerciale 9.00"),
+    ])
+    def test_still_flagged(self, tmp_path, xmptk, producer):
+        assert [f.severity for f in self._flags(tmp_path, xmptk, producer)] == ["high"]
+
+
 # =============================================================================
 # XMP <-> INFO CREATION DATE CROSS-CHECK
 # =============================================================================
