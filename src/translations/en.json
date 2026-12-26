@@ -334,6 +334,7 @@
     "prop_reason_META_VIRTUAL_PRINTER": "Virtual printer",
     "prop_reason_PROVENANCE_PRODUCER_MISMATCH": "Does not match the file's structure",
     "prop_reason_PROVENANCE_FILE_REWRITTEN": "File rewritten by other software",
+    "prop_reason_PROVENANCE_PAGE_OTHER_WRITER": "Page written by other software",
     "prop_reason_vt_malicious": "Flagged by antivirus engines",
     "check_problems_one": "1 issue",
     "check_problems_many": "{n} issues",

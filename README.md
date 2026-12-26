@@ -85,7 +85,7 @@ flowchart LR
 | layout | A value written apart from the rest of its page: out of turn, in several pieces, in almost the same black, with a setting of its own |
 | readings | The page read as an image, against its text: a total or an IBAN that is seen and not written; another value kept in a hidden layer |
 | coherence | Numbers that contradict each other: check digits of a VAT number (EU, UK, Switzerland), a SEPA creditor, a French tax or doctor's number, a payment reference; RIB, IBAN and BIC of different accounts; a list that does not make its total, a balance column that breaks |
-| provenance | Producer structural fingerprints — catches a forged/stripped Producer string |
+| provenance | Producer structural fingerprints — catches a forged/stripped Producer string; a page that is not written the way the named software writes |
 | arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); without XML, the printed sums: net + VAT = total, VAT rate, invoice lines; bank statements: operations vs totals vs balances |
 | forensics | Error-level analysis (ELA) of page renders |
 | identity | MRZ check digits on ID documents (conditional) |
@@ -307,6 +307,7 @@ trustyfile/
 │   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py (sheet.py: its text, row by row)
 │   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # producer structural fingerprints
+│   │   ├── page_dialect.py   # a page not written the way the named software writes
 │   │   ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)
 │   │   ├── amount_words.py   # amounts in French words vs figures
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)

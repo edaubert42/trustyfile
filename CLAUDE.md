@@ -246,7 +246,8 @@ trustyfile/
 │   │   │   ├── balances.py   # A balance column that breaks (statement, loan schedule)
 │   │   │   └── sheet.py      # What these checks read: the visual rows of each page
 │   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
-│   │   ├── provenance.py     # Producer structural fingerprints
+│   │   ├── provenance.py     # Producer structural fingerprints (also calls page_dialect)
+│   │   ├── page_dialect.py   # The page is not written the way the software named by the file writes
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
 │   │   │                     # invoice_sums)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
@@ -572,7 +573,8 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - [x] MRZ checksums on digital-native identity documents
 - [x] Evidence highlighting — tamper-region boxes drawn on the preview
 - [x] Producer structural fingerprints (`provenance`) — catches a forged or
-      stripped Producer string via byte-level layout tells
+      stripped Producer string via byte-level layout tells; `page_dialect.py`
+      reads the pages too: a page of TCPDF in a file that names Word
 - [x] Crypto verification (part 1): 2D-Doc ECDSA signature verification
       (`twod_doc_crypto.py`) — `TWOD_DOC_SIGNATURE_VALID` is the first
       HARD_POSITIVE code; certs bundled offline in `src/data/twod_doc_certs/`

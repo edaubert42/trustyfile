@@ -13,6 +13,8 @@ Two families of flags:
     structure, the one pass that wipes an edit's file traces; pdf-lib's or
     PDFium's when the Producer names another writer.
 
+The pages themselves are read by src/modules/page_dialect.py.
+
 Deferred (do NOT wire here): a "verifiability damper" that caps the GENUINE
 ceiling for converter-rewritten documents belongs in the coverage-gate build;
 this module only emits flags on the default (soft) evidence path.
@@ -24,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.models import Flag, ModuleResult
+from src.modules.page_dialect import check_page_dialect
 
 logger = logging.getLogger(__name__)
 
@@ -562,6 +565,8 @@ def analyze_provenance(pdf_data) -> ModuleResult:
         # A different family of tools (categories never overlap), so at
         # most one of the two calls returns a flag.
         flags += build_rewrite_flags(cls, producer, creator)
+        if not any(f.severity == "high" for f in flags):    # one finding is enough
+            flags += check_page_dialect(pdf_data.file_path, producer)
     except Exception as exc:
         logger.warning("provenance: analysis failed for %s: %s",
                        getattr(pdf_data, "file_path", "?"), exc)
