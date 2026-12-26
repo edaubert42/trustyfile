@@ -11,7 +11,11 @@ How each one is recognised (Acrobat 2023, files made with the real program):
                 /Watermark, with the time it was laid. It explains the last
                 save only when both times agree.
     redaction   a form XObject whose /Matrix moves its /BBox to the origin,
-                holding black boxes and nothing else. The text under it is gone.
+                holding black upright rectangles and nothing else. The text under
+                it is gone. The form carries no name and no date: it counts only
+                when the file says Acrobat saved it, or an issuer's black logo
+                would excuse a save by any editor. A logo of black rectangles in
+                a file Acrobat saved later is still taken for a redaction.
 
 One mark that says anything else (an amount, "payé", an IBAN, a white box, a
 replacement text) and nothing is explained: that is how these two tools forge.
@@ -62,6 +66,18 @@ def _is_redaction(doc: fitz.Document, form: int) -> bool:
             and all(abs(corner + move) < 0.01 for corner, move in zip(box, matrix[4:])))
 
 
+def _is_box(item: tuple) -> bool:
+    """Whether a piece of a drawing is a rectangle, or an upright side of one.
+
+    Example:
+        ("re", rect, 1) -> True; a curve or a slanted line, as in a logo -> False
+    """
+    if item[0] == "l":
+        start, end = item[1], item[2]
+        return abs(start.x - end.x) < 0.01 or abs(start.y - end.y) < 0.01
+    return item[0] == "re"
+
+
 def _alone(doc: fitz.Document, form: int) -> fitz.Page:
     """A new page of `doc` (in memory, never saved) that draws this form only."""
     number = doc.new_page().number
@@ -88,8 +104,9 @@ def _harmless(doc: fitz.Document, form: int, is_watermark: bool, saved: datetime
         laid = parse_pdf_date(doc.xref_get_key(form, "PieceInfo/ADBE_CompoundType/LastModified")[1])
         in_time = laid and abs(to_naive_utc(laid) - to_naive_utc(saved)) <= MAX_GAP
         return ("copy_mark", text) if in_time and drawn == {"fill-text"} and text.lower() in COPY_WORDS else None
-    black = not any(level for shape in page.get_drawings() for level in shape["fill"] or (1,))
-    return ("blackout", "") if drawn == {"fill-path"} and black else None
+    boxes = all(not any(shape["fill"] or (1,)) and all(map(_is_box, shape["items"]))
+                for shape in page.get_drawings())
+    return ("blackout", "") if drawn == {"fill-path"} and boxes else None
 
 
 def find_harmless_marks(pdf_path: str, saved: datetime | None) -> dict[tuple[str, str], int]:
@@ -127,11 +144,15 @@ def find_harmless_marks(pdf_path: str, saved: datetime | None) -> dict[tuple[str
     return marks
 
 
+def _by_acrobat(flag: Flag) -> bool:
+    """Whether the flag says the file was saved by Acrobat."""
+    return (flag.code == "STRUCT_XMP_EDITOR_MISMATCH"
+            and (flag.details or {}).get("detected_editor") == "Adobe Acrobat")
+
+
 def _explained(flag: Flag) -> bool:
     """Whether the flag says no more than "Acrobat saved this file later"."""
-    if flag.code == "STRUCT_XMP_EDITOR_MISMATCH":
-        return (flag.details or {}).get("detected_editor") == "Adobe Acrobat"
-    return flag.code == "META_DOCUMENT_MODIFIED"
+    return flag.code == "META_DOCUMENT_MODIFIED" or _by_acrobat(flag)
 
 
 def explain_last_save(flags: list[Flag], pdf_path: str, saved: datetime | None) -> list[Flag]:
@@ -146,6 +167,8 @@ def explain_last_save(flags: list[Flag], pdf_path: str, saved: datetime | None) 
     if not any(_explained(f) and f.severity != "low" for f in flags):
         return flags
     marks = find_harmless_marks(pdf_path, saved)
+    if not any(map(_by_acrobat, flags)):
+        marks.pop(("blackout", ""), None)   # nothing says the black boxes are Acrobat's
     if not marks:
         return flags
     return ([replace(f, severity="low", message=f.message + " (explained by a mark laid in Acrobat)")
