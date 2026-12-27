@@ -16,7 +16,8 @@ from datetime import date, timedelta
 
 from src.models import Flag
 from src.modules.coherence.document_day import Days, dates, document_days
-from src.modules.coherence.legal_facts import CEILINGS, FACTS, FRENCH_PAY_SLIP, VAT_RATES
+from src.modules.coherence.legal_facts import (CEILINGS, DESTINATION_RATE_SINCE, FACTS, FRENCH_PAY_SLIP, UNION, UNION_RATES,
+                                               VAT_RATES, Rate)
 from src.modules.coherence.sheet import NEW_PAGE, Sheet
 from src.modules.run_checks import finding
 
@@ -97,6 +98,22 @@ def _too_early(first: date, days: Days, margin: timedelta = timedelta()) -> bool
     return days.last < first - margin and days.latest < first
 
 
+def _applied(rate: Rate, days: Days) -> bool:
+    """The rate, margins included, may be charged on the day of the document."""
+    return days.oldest <= rate.last + _AFTER and not _too_early(rate.first, days, _BEFORE)
+
+
+def _of_a_buyer_abroad(percent: float, countries: set[str], days: Days) -> bool:
+    """The rate may be the one of another country of the Union, where the consumer lives.
+
+    Example:
+        Italian seller, 2026, "TVA 20 %", the French rate of that day -> True
+    """
+    if not countries <= UNION or days.last < DESTINATION_RATE_SINCE:
+        return False
+    return any(rate.percent == percent and _applied(rate, days) for rate in UNION_RATES)
+
+
 def _vat_rows(sheet: Sheet) -> Iterator[tuple[int, str, bool]]:
     """The VAT rates that are charged: page, rate, and whether the row holds a base and its tax.
 
@@ -136,9 +153,10 @@ def check_vat_rate(sheet: Sheet) -> Flag | None:
         name, percent = f"TVA {text} %", _value(text)
         rates = [rate for country in countries for rate in VAT_RATES[country] if rate.percent == percent]
         if rates:
-            late = [rate for rate in rates if days.oldest > rate.last + _AFTER]
-            if len(late) + sum(_too_early(rate.first, days, _BEFORE) for rate in rates) == len(rates):
-                if not late:
+            # Two French companies: the sale is at home
+            abroad = not all_french and _of_a_buyer_abroad(percent, countries, days)
+            if not abroad and not any(_applied(rate, days) for rate in rates):
+                if not any(days.oldest > rate.last + _AFTER for rate in rates):
                     return finding(CODE, "not_yet", _shown(name, days.last), page)
                 if not _CREDIT_NOTE.search(flat):
                     return finding(CODE, "no_longer", _shown(name, days.first), page)

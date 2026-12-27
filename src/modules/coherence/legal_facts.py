@@ -43,6 +43,16 @@ VAT_RATES: dict[str, tuple[Rate, ...]] = {
 }
 
 
+# A seller of the Union charges a consumer abroad the rate of the buyer's country and prints its own tax
+# number only: digital services since 2015, goods sold at a distance mostly since July 2021
+DESTINATION_RATE_SINCE = date(2015, 1, 1)
+UNION = frozenset(VAT_RATES) - {"gb", "ch"}
+# The rates of the members, those of the table with their days, those of the other members at any time.
+# Portugal is left out: its other rates are all here, and the 16 % of the Azores would excuse any old 16 %
+UNION_RATES: tuple[Rate, ...] = (*_any_time(5, 8, 9, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 25.5, 27),
+                                 *(rate for country in sorted(UNION - {"pt"}) for rate in VAT_RATES[country]))
+
+
 class Fact(NamedTuple):
     """Something printed on a document that belongs to a period.
 
