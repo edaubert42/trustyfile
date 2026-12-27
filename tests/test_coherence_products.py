@@ -9,11 +9,11 @@ import pytest
 
 from src.modules.coherence.products import check_table_products, check_written_products
 from src.modules.coherence.sheet import Sheet
-from src.modules.payslip import _normalize
+from src.modules.page_rows import normalize
 
 
 def _found(check, *pages: str) -> str | None:
-    flag = check(Sheet(tuple(_normalize(page.replace("|", "\n")) for page in pages)))
+    flag = check(Sheet(tuple(normalize(page.replace("|", "\n")) for page in pages)))
     return flag and flag.details["found"]
 
 

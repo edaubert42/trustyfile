@@ -9,7 +9,9 @@ from src.modules.amount_words import check_amount_in_words, french_number
 from src.modules.arithmetic import analyze_arithmetic
 from src.modules.bank_statement import check_bank_statement
 from src.modules.content import analyze_content
-from src.modules.payslip import _normalize, analyze_payslip, check_transfer
+from src.modules.page_rows import normalize
+from src.modules.payslip import analyze_payslip
+from src.modules.payslip.checks import check_transfer
 from src.scoring import create_analysis_result
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
@@ -108,7 +110,7 @@ NET = "NET PAYÉ EN EUROS   2 964,14"
 
 
 def _transfer(*lines):
-    return check_transfer(list(lines), _normalize(" ".join(lines)))
+    return check_transfer(list(lines), normalize(" ".join(lines)))
 
 
 @pytest.mark.parametrize("line", [

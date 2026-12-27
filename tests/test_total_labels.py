@@ -3,7 +3,7 @@ import pytest
 
 from src.modules import total_labels
 from src.modules.invoice_sums import _label_kind, check_rows
-from src.modules.payslip import _normalize
+from src.modules.page_rows import normalize
 from src.modules.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, NET_LABELS
 from src.modules.visible_total import read_totals
 
@@ -25,14 +25,14 @@ def test_both_modules_read_every_label(labels, visible_kinds, sums_kinds):
     for label in labels:
         assert {reading.kind for reading in read_totals(f"{label} : 120,00")} == visible_kinds, label
         expected = {"other"} if label in UNREAD_BY_INVOICE_SUMS else sums_kinds
-        assert _label_kind(_normalize(label)) in expected, label
+        assert _label_kind(normalize(label)) in expected, label
 
 
 def test_accented_words_are_listed_without_accent_too():
     """invoice_sums removes the accents: an accented word alone would never match there."""
     for name, words in vars(total_labels).items():
         if name.endswith(("_WORDS", "_NAMES", "_LABELS")):
-            assert {_normalize(word) for word in words} <= set(words), name
+            assert {normalize(word) for word in words} <= set(words), name
 
 
 @pytest.mark.parametrize("rows", [

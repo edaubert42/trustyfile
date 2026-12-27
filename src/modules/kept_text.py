@@ -31,7 +31,7 @@ from src.models import Flag
 from src.modules.acrobat_edit import MAX_PAGES, MAX_STREAM_BYTES, content_streams, tokenize
 from src.modules.content import extract_all_invoice_references
 from src.modules.form_fields import numbers
-from src.modules.payslip import visual_lines
+from src.modules.page_rows import visual_lines
 from src.modules.pdf_objects import reachable, read_objects, references
 from src.modules.text_operators import string_bytes
 from src.modules.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, VAT_WORDS

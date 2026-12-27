@@ -15,7 +15,7 @@ import fitz  # PyMuPDF
 
 from src.document_type import detect_document_type
 from src.models import Flag
-from src.modules.payslip import page_lines
+from src.modules.page_rows import page_lines
 from src.modules.run_checks import finding
 
 CODE = "VISUAL_GENERATOR_LEFTOVER"

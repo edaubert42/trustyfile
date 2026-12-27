@@ -10,11 +10,11 @@ import pytest
 from src.modules.coherence.balances import check_balances
 from src.modules.coherence.lists import check_list_total
 from src.modules.coherence.sheet import Sheet
-from src.modules.payslip import _normalize
+from src.modules.page_rows import normalize
 
 
 def _found(check, *pages: list[str]) -> str | None:
-    flag = check(Sheet(tuple(_normalize("\n".join(page)) for page in pages)))
+    flag = check(Sheet(tuple(normalize("\n".join(page)) for page in pages)))
     return flag and flag.details["found"]
 
 

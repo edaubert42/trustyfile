@@ -262,7 +262,11 @@ trustyfile/
 │   │   ├── invoice_sums.py   # Printed sums of an invoice (net + VAT, rate, lines)
 │   │   ├── visible_total.py  # Shared helper: the grand total printed on the page
 │   │   ├── total_labels.py   # The words that name a net, VAT, total, discount (used by the two above)
-│   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
+│   │   ├── payslip/          # Payslip arithmetic (conditional: payslips only)
+│   │   │   ├── checks.py     # One function per check
+│   │   │   ├── reading.py    # One value per label, or nothing
+│   │   │   └── labels.py     # The words a French payslip prints
+│   │   ├── page_rows.py      # Shared helper: the rows of a page and their amounts, for every table
 │   │   ├── identity.py       # MRZ checksums (conditional)
 │   │   ├── twod_doc/         # French 2D-Doc barcodes, one file per job
 │   │   │   ├── spec.py       # The types and fields (src/data/twod_doc_fields.json)
@@ -609,9 +613,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       (`src/web/static/scan.js`)
 - [x] The uploader may declare the document type instead of the classifier
 - [x] The same amount printed twice must agree: words vs figures
-      (`amount_words.py`), transfer vs net pay (`payslip.py`), operations vs
+      (`amount_words.py`), transfer vs net pay (`payslip/`), operations vs
       totals vs balances (`bank_statement.py`)
-- [x] Top of the payslip (`payslip.py`): net vs gross pay and contributions,
+- [x] Top of the payslip (`payslip/`): net vs gross pay and contributions,
       taxable net of the month vs year so far
 
 **Site** (2026-12)

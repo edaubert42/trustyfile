@@ -12,7 +12,7 @@ import re
 from collections.abc import Callable
 from typing import NamedTuple
 
-from src.modules.payslip import visual_lines
+from src.modules.page_rows import visual_lines
 from src.modules.revision_diff import CURRENCY_WORDS
 from src.modules.span_conflict import THOUSANDS_APOSTROPHE, money_value
 from src.modules.total_labels import (
@@ -113,7 +113,7 @@ _NEXT_AMOUNT_RE = re.compile(
 # lookahead), tolerant of NBSP/narrow-NBSP thousands separators. A rate
 # ("TVA 20,00 %") is not an amount.
 _LINE_AMOUNT_RE = re.compile("(?<!\\d)\\d[\\d\\s.,]*[.,]\\d{2}(?![.,]?\\d|\\s*%)")
-# What payslip.visual_lines puts between two columns of the same visual row.
+# What page_rows.visual_lines puts between two columns of the same visual row.
 _COLUMN_GAP = "   "
 # A minus sign glued to the amount: "-120,00", "-€120.00" (hyphen, true minus,
 # en dash). A detached one ("Total TTC - 120,00") is a separator, not a sign.
