@@ -57,7 +57,8 @@ _WRITTEN = tuple(re.compile(rf"(?<![\d.,/:-])(?P<a>{pattern}(?P<rest>.*)$") for 
     rf"{_DIGITS}) ?(?:{_CURRENCY}|{_UNIT})? ?[x×*] ?(?P<b>{_DIGITS})(?: ?(?:{_CURRENCY}|{_UNIT}))?(?:/{_UNIT})?(?: \([a-z ]+\))?(?=   | ?=)",
     rf"\d{{1,3}}) ?[x×] [a-z][^\d]{{2,40}} (?P<b>{_DIGITS})(?: ?{_CURRENCY})?(?=   )",
     rf"\d{{1,2}}(?:[.,]\d{{1,2}})? ?%) (?:sur|de|of|von|aus)(?: [a-z.]+){{0,2}} (?P<b>{_DIGITS})(?: ?{_CURRENCY})?(?: h\.?t\.?| ttc)?(?=   | ?=)"))
-_CHAINED = re.compile(r"[-x×*+/÷(] ?$|\d[.,]\S* ?: ?$")                     # "2 x 3 x 1,65", "(1 x 349,00) + (60 x 1,89) = 462,40"
+_SIZE = re.compile(r" ?(?:kwh|mwh|kg|km|ml|m3|m2|m|l|litres?)\b")           # a measure right after a number
+_CHAINED =re.compile(r"[-x×*+/÷(] ?$|\d[.,]\S* ?: ?$")                     # "2 x 3 x 1,65", "(1 x 349,00) + (60 x 1,89) = 462,40"
 _NOT_ALONE = re.compile(r"\b(?:interets?|interest|zinsen|prorata|p\.a|per annum|an|annuel\w*|annual|taeg|teg|maximum|plafon\w*|a partir)\b")
 _VAT_RATES = (20, 10, 5.5, 2.1, 19, 7, 21, 6, 22, 25, 8.1, 7.7, 8)
 _DAYS_OF_A_MONTH = (28, 29, 30, 31)
@@ -155,6 +156,10 @@ def _explained(row: Row, a: Number, b: Number, result: Number, scale: float, tex
                                for one, two, three in combinations(others, 3)):
         return True                                                     # number x width x height
     product = a.value * b.value * scale
+    amounts = [n.value for n in others if n is not a and n is not b and n.decimals == 2 and not n.percent]
+    if any(abs(made - result.value) < 0.011 for amount in amounts
+           for made in (product - amount, product + amount, a.value * (b.value - amount) * scale)):
+        return True                                                     # a column in money: discount on the line or on each, a fee
     if abs(product - result.value) <= max(MIN_GAP * product, *(scale * other.value / 2 for n, other in ((a, b), (b, a))
                                                               if not n.decimals and n.value >= 10), 0):
         return True                                                     # 26,30 m printed "26"
@@ -246,6 +251,7 @@ def check_written_products(sheet: Sheet) -> Flag | None:
     Examples:
         "titres-restaurant : 19 x 4,40 (part salariale)   -183,60" -> Flag(kind="product", found="19 x 4,40 = 183,60")
         "3 x 2,50 mm2   86,40" -> None, a cable
+        "eau minerale 6 x 1,50 l   3,12" -> None, the size of a bottle
     """
     texts = sheet.rows[:MAX_ROWS]
     sign = _decimal_sign(texts)
@@ -255,6 +261,9 @@ def check_written_products(sheet: Sheet) -> Flag | None:
             found = written.search(text)
             if not found or _CHAINED.search(text[:found.start()]) or found["a"].endswith("%") and _NOT_ALONE.search(text):
                 continue
+            equals = found["rest"].startswith((" =", "="))
+            if not equals and _SIZE.match(text, found.end("b")):
+                continue                        # "6 x 1,50 l   3,12": six of this size, not this price
             after = found["rest"].lstrip(" =")
             results = [n for cell in re.split(r" {2,}", after) if (n := _number(cell, sign))] or \
                       [n for cell in re.findall(rf"^-? ?(?:{_DIGITS})(?![\d.,]| ?[-x×*+/÷%])", after) if (n := _number(cell, sign))]
@@ -263,7 +272,7 @@ def check_written_products(sheet: Sheet) -> Flag | None:
             results = [n for n in results if n.decimals] or results                 # not the "1" of the column "Qté"
             # Without "=", "50x24" or "4,50 x 2,15" is a size: a count and a price are not
             if not (a and b and results) or not (a.decimals or b.decimals) or (
-                    not found["rest"].startswith((" =", "=")) and (b.decimals != 2 or a.decimals and not a.percent)):
+                    not equals and (b.decimals != 2 or a.decimals and not a.percent)):
                 continue
             if len({n.value for n in results}) > 1 and results[0].decimals:
                 continue                        # several amounts on the row: which one is the result?
