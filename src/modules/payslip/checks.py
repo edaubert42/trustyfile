@@ -4,10 +4,11 @@ from datetime import date
 
 from src.models import Flag
 from src.modules.page_rows import line_amounts, normalize
+from src.modules.payslip.gap import contribution_totals, explained_gaps
 from src.modules.payslip.labels import (
-    ADDITION_WORDS, BEFORE_TAX_LABELS, CONTRIBUTION_DETAILS, CONTRIBUTION_LABELS, CORRECTION_WORDS,
-    EMPLOYER_TRANSPORT_TAX, GROSS_BONUS, GROSS_LABELS, NET_OVER_GROSS, NET_PAID_LABELS, OTHER_PAYMENT_WORDS,
-    RAISES_NET, TAXABLE_CUMUL_LABELS, TRANSFER_LABELS, TRANSFER_WORDS, YEAR_TO_DATE_WORDS,
+    ADDITION_WORDS, BEFORE_TAX_LABELS, CORRECTION_WORDS, EMPLOYER_TRANSPORT_TAX, GROSS_BONUS, GROSS_LABELS,
+    NET_OVER_GROSS, NET_PAID_LABELS, OTHER_PAYMENT_WORDS, RAISES_NET, TAXABLE_CUMUL_LABELS, TRANSFER_LABELS,
+    TRANSFER_WORDS, YEAR_TO_DATE_WORDS,
 )
 from src.modules.payslip.reading import (
     TOLERANCE, has_adjustment, label_remainders, month_taxable_net, only_filler_words, single_value,
@@ -134,16 +135,15 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
 
     PAYSLIP_NET_EXCEEDS_GROSS: the net is above the gross. Skipped when the
     payslip mentions money paid on top of it (expenses, bonus, benefits...).
-    PAYSLIP_GROSS_CONTRIB_MISMATCH: gross - contributions is not the net. Also
-    skipped when contributions are detailed apart (CSG, health cover...).
+    PAYSLIP_GROSS_CONTRIB_MISMATCH: gross - contributions is not the net, and no
+    amount of the payslip explains the gap (an allowance, vouchers, a CSG row...),
+    whichever amount named "brut" is the gross pay.
 
     Example:
         gross 3 200,00, contributions 704,00, net before tax 3 496,00
         -> Flag(critical, PAYSLIP_NET_EXCEEDS_GROSS)
     """
     paid_to_employee = EMPLOYER_TRANSPORT_TAX.sub("", full_text_norm)
-    if any(word in paid_to_employee for word in ADDITION_WORDS):
-        return None
     before_tax = single_value(label_remainders(lines, BEFORE_TAX_LABELS))
     # "Salaire brut de base" leaves out the overtime: not the gross pay.
     gross = single_value(
@@ -151,7 +151,9 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
         extra=frozenset({"mensuel", "total"}))
     if before_tax is None or not gross:
         return None
-    if before_tax > gross * NET_OVER_GROSS:
+    if any("-" in row for row in label_remainders(lines, BEFORE_TAX_LABELS)):
+        return None  # a net below zero, after a long sick leave: read without its sign
+    if before_tax > gross * NET_OVER_GROSS and not any(word in paid_to_employee for word in ADDITION_WORDS):
         return Flag(
             severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
             code="PAYSLIP_NET_EXCEEDS_GROSS",
@@ -159,17 +161,23 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
             details={"net_before_tax": before_tax, "gross": gross},
         )
 
-    contributions = single_value(label_remainders(lines, CONTRIBUTION_LABELS))
-    if contributions is None or has_adjustment(full_text_norm) or any(
-            word in full_text_norm for word in CONTRIBUTION_DETAILS):
+    totals = contribution_totals(lines)
+    explained = explained_gaps(lines) if totals else None
+    if explained is None:
         return None
+    # "Salaire brut" may be the one of the contract, and "BRUT" the gross pay of the month.
+    all_gross = {gross, *(amount for line in lines if re.search("brut|total des gains", row := normalize(line))
+                          and not any(word in row for word in YEAR_TO_DATE_WORDS) for amount in line_amounts(row))}
+    slack = round(TOLERANCE * 100)
+    if any(round((before_tax - one + total) * 100) + cent in explained
+           for one in all_gross for total in totals for cent in range(-slack, slack + 1)):
+        return None
+    contributions = totals[0]
     expected = round(gross - contributions, 2)
-    if abs(expected - before_tax) <= TOLERANCE:
-        return None
     return Flag(
         severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
         code="PAYSLIP_GROSS_CONTRIB_MISMATCH",
-        message=(f"Gross pay ({gross:.2f}) minus the employee's contributions "
+        message=(f"Gross pay ({gross:.2f}) minus contributions "
                  f"({contributions:.2f}) is {expected:.2f}, not the net before tax "
                  f"shown ({before_tax:.2f})."),
         details={"gross": gross, "contributions": contributions,

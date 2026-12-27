@@ -30,6 +30,8 @@ CONTRIBUTION_LABELS = (
     "total des cotisations et contributions salariales",
     "total des retenues salariales", "total retenues salariales",
 )
+# One row for the employee's total and the employer's, and nothing to say which is which.
+BOTH_TOTALS_LABELS = ("total des cotisations et contributions", "total cotisations et contributions")
 
 # A net this much above the gross cannot come from a rounding or a small line.
 NET_OVER_GROSS = 1.05
