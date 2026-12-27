@@ -315,7 +315,8 @@ trustyfile/
 │   │   ├── invoice_sums.py   # printed sums of an invoice: net + VAT, rate, lines
 │   │   ├── visible_total.py  # reads the grand total printed on the page
 │   │   ├── total_labels.py   # the words that name a net, VAT, total, discount
-│   │   ├── payslip.py        # Payslip arithmetic (conditional: payslips only)
+│   │   ├── payslip/          # Payslip arithmetic (conditional: payslips only): checks.py, reading.py (one value per label), labels.py
+│   │   ├── page_rows.py      # shared helper: the rows of a page and their amounts, for every table
 │   │   ├── forensics.py      # ELA
 │   │   ├── identity.py       # MRZ checksums
 │   │   ├── twod_doc/         # French 2D-Doc barcodes, one file per job

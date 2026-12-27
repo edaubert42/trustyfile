@@ -37,9 +37,9 @@ from decimal import Decimal
 import fitz
 
 from src.models import Flag
-# The label helpers of the payslip and the "words -> visual rows" helper of
-# the comparison of two revisions: same tables, same problem.
-from src.modules.payslip import _normalize
+# The text helper of page_rows and the "words -> visual rows" helper of the
+# comparison of two revisions: same tables, same problem.
+from src.modules.page_rows import normalize
 from src.modules.revision_diff import visual_rows
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,7 @@ def _cells(row: dict) -> list[tuple[str, float, float]]:
             cells[-1][2] = x1
         else:
             cells.append([text, x0, x1])
-    return [(" ".join(_normalize(text).split()), x0, x1) for text, x0, x1 in cells]
+    return [(" ".join(normalize(text).split()), x0, x1) for text, x0, x1 in cells]
 
 
 def _amount(text: str) -> Decimal | None:

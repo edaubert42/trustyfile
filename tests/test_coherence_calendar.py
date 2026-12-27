@@ -14,12 +14,12 @@ from src.modules.coherence import analyze_coherence
 from src.modules.coherence.calendar_days import CODE, check_calendar
 from src.modules.coherence.document_day import dates, written_dates
 from src.modules.coherence.sheet import Sheet
-from src.modules.payslip import _normalize
+from src.modules.page_rows import normalize
 from src.scoring import CONTRADICTION_CODES
 
 
 def _found(text: str) -> tuple[str, str] | None:
-    flag = check_calendar(Sheet(tuple(_normalize(page.replace("|", "\n")) for page in text.split("\f"))))
+    flag = check_calendar(Sheet(tuple(normalize(page.replace("|", "\n")) for page in text.split("\f"))))
     return flag and (flag.details["kind"], flag.details["found"])
 
 
@@ -161,7 +161,7 @@ def test_a_duration_left_alone(text):
 
 def test_the_page_and_the_first_finding():
     text = "Conditions générales\fDate de facturation : 29/02/2026|Échéance : 31/11/2026"
-    flag = check_calendar(Sheet(tuple(_normalize(page.replace("|", "\n")) for page in text.split("\f"))))
+    flag = check_calendar(Sheet(tuple(normalize(page.replace("|", "\n")) for page in text.split("\f"))))
     assert flag.details == {"kind": "no_such_day", "found": "29/02/2026", "page": 1}
 
 
@@ -191,5 +191,5 @@ def test_the_dates_of_a_row_read_as_before():
 ])
 def test_a_hostile_text_is_read_fast(text):
     start = time.monotonic()
-    check_calendar(Sheet((_normalize(text.replace("|", "\n")),)))
+    check_calendar(Sheet((normalize(text.replace("|", "\n")),)))
     assert time.monotonic() - start < 3

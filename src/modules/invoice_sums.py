@@ -34,7 +34,7 @@ from typing import NamedTuple
 
 from src.models import Flag
 from src.modules.identity import _is_digital_native_page
-from src.modules.payslip import _normalize, line_percents, visual_lines
+from src.modules.page_rows import line_percents, normalize, visual_lines
 from src.modules.total_labels import DISCOUNT_WORDS, DUE_WORDS, NET_WORDS, TAX_INCLUDED_WORDS, VAT_WORDS
 
 logger = logging.getLogger(__name__)
@@ -231,7 +231,7 @@ def read_row(row: str) -> Row:
     """
     if len(row) > MAX_ROW_LENGTH:
         return Row("other", 0.0, (), "")
-    text = _normalize(row).strip()
+    text = normalize(row).strip()
     if _SHARE_CAPITAL.search(text):
         return Row("", 0.0, (), text)
     rates = tuple(line_percents(text))

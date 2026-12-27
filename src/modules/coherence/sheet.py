@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import fitz  # PyMuPDF
 
-from src.modules.payslip import _normalize, page_lines
+from src.modules.page_rows import normalize, page_lines
 
 MAX_PAGES = 50
 NEW_PAGE = "\f"                 # no row can be this one: splitlines cuts there
@@ -51,7 +51,7 @@ class Sheet:
 
 def read_sheet(doc: fitz.Document) -> Sheet:
     """Build the Sheet of an open document."""
-    return Sheet(tuple("\n".join(_normalize(row[:MAX_ROW]) for row in page_lines(page))
+    return Sheet(tuple("\n".join(normalize(row[:MAX_ROW]) for row in page_lines(page))
                        for page in doc.pages(0, min(len(doc), MAX_PAGES))))
 
 
