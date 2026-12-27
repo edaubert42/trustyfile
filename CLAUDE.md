@@ -265,6 +265,7 @@ trustyfile/
 │   │   ├── payslip/          # Payslip arithmetic (conditional: payslips only)
 │   │   │   ├── checks.py     # One function per check
 │   │   │   ├── reading.py    # One value per label, or nothing
+│   │   │   ├── gap.py        # The amounts that explain why gross - contributions is not the net
 │   │   │   └── labels.py     # The words a French payslip prints
 │   │   ├── page_rows.py      # Shared helper: the rows of a page and their amounts, for every table
 │   │   ├── identity.py       # MRZ checksums (conditional)
