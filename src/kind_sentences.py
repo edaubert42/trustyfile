@@ -17,6 +17,7 @@ THEMES: dict[str, str] = {
     "COHERENCE_BANK_DETAILS": "identity",
     "COHERENCE_SUM": "tampering",
     "COHERENCE_DATE": "tampering",
+    "COHERENCE_CALENDAR": "tampering",
     "TWOD_DOC_OTHER_DOCUMENT": "tampering",
     "VISUAL_GENERATOR_LEFTOVER": "visual",
     "STRUCT_ACROBAT_MARK": "tampering",
@@ -73,6 +74,14 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                   "La page applique un taux de TVA qui n'a jamais existé en France : {found}."),
         "ceiling": ("The social security ceiling of the pay slip is the one of another year: {found}.",
                     "Le plafond de la sécurité sociale du bulletin est celui d'une autre année : {found}."),
+    },
+    "COHERENCE_CALENDAR": {
+        "no_such_day": ("The page prints a date that does not exist: {found}.",
+                        "La page imprime une date qui n'existe pas : {found}."),
+        "weekday": ("The page prints \"{found}\", but that date is not that day of the week.",
+                    "La page imprime « {found} », mais cette date ne tombe pas ce jour de la semaine."),
+        "duration": ("The page prints a duration that its two dates do not make: {found}.",
+                     "La page imprime une durée qui ne correspond pas à ses deux dates : {found}."),
     },
     "TWOD_DOC_OTHER_DOCUMENT": {        # the kind of document the code was issued for
         "invoice": ("The 2D-Doc barcode on this page was issued for an invoice: it is not the one of this document.",

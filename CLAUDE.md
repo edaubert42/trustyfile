@@ -250,7 +250,8 @@ trustyfile/
 │   │   │   ├── products.py   # A multiplication with a wrong result (quantity x price, base x rate, written out)
 │   │   │   ├── legal_dates.py # Something that did not exist on the day of the document
 │   │   │   ├── legal_facts.py # The dated facts: VAT rates by country, pay slip lines, names
-│   │   │   ├── document_day.py # The day a document says it was made
+│   │   │   ├── calendar_days.py # A date that does not exist, a wrong weekday, a duration its dates do not make
+│   │   │   ├── document_day.py # The dates of a row, the day a document says it was made
 │   │   │   └── sheet.py      # What these checks read: the visual rows of each page
 │   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # Producer structural fingerprints (also calls page_dialect)
