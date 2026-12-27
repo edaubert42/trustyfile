@@ -2,6 +2,7 @@
 
 import calendar
 import re
+from collections.abc import Iterator
 from datetime import date
 from itertools import islice
 from typing import NamedTuple
@@ -76,21 +77,49 @@ class Days(NamedTuple):
     slip: bool
 
 
-def dates(text: str, month_first: bool = False) -> list[tuple[date, str, str]]:
-    """The dates of a row, each with what is written before and after it. A month alone counts as its last day."""
-    found = []
+class Written(NamedTuple):
+    """A date as it is written in a row, that may not exist.
+
+    Attributes:
+        day: None for a month alone.
+        numeric: "05/06/2026": the first two numbers may be read either way.
+        full_year: The year has four figures.
+        start, end: Where it is in the row.
+    """
+    day: int | None
+    month: int
+    year: int
+    numeric: bool
+    full_year: bool
+    start: int
+    end: int
+
+    def read(self, month_first: bool = False) -> date | None:
+        """The date itself, None when the calendar has no such day. A month alone is its last day."""
+        day, month = (self.month, self.day) if self.numeric and month_first else (self.day, self.month)
+        if not 1 <= month <= 12:
+            return None
+        last_day = calendar.monthrange(self.year, month)[1]
+        return date(self.year, month, day or last_day) if day is None or 1 <= day <= last_day else None
+
+
+def written_dates(text: str) -> Iterator[Written]:
+    """What is written as a date in a row.
+
+    Example:
+        "du 01/09/2026 au 31/09/2026" -> Written(day=1, month=9, ...), Written(day=31, month=9, ...)
+    """
     for match in islice(_DATE.finditer(text) if any(char.isdigit() for char in text) else (), _DATES_IN_ROW):
         day, month, year = (next((part for name in names if (part := match[name])), None)
                             for names in (("d", "d2", "d3", "d4"), ("m", "m2", "m3", "m4", "m5"), ("y", "y2", "y3", "y4", "y5")))
-        if match["d"] and month_first:
-            day, month = month, day
-        year = int(year) + (0 if len(year) == 4 else 1900 if int(year) > 69 else 2000)
-        month = int(month) if month.isdigit() else _MONTHS[month.rstrip(".")]
-        if 1 <= month <= 12:
-            last_day = calendar.monthrange(year, month)[1]
-            if 1 <= int(day or last_day) <= last_day:
-                found.append((date(year, month, int(day or last_day)), text[:match.start()], text[match.end():]))
-    return found
+        yield Written(int(day) if day else None, int(month) if month.isdigit() else _MONTHS[month.rstrip(".")],
+                      int(year) + (0 if len(year) == 4 else 1900 if int(year) > 69 else 2000),
+                      bool(match["d"]), len(year) == 4, match.start(), match.end())
+
+
+def dates(text: str, month_first: bool = False) -> list[tuple[date, str, str]]:
+    """The dates of a row, each with what is written before and after it. A month alone counts as its last day."""
+    return [(day, text[:written.start], text[written.end:]) for written in written_dates(text) if (day := written.read(month_first))]
 
 
 def _month_first(rows: list[str]) -> bool:

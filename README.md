@@ -84,7 +84,7 @@ flowchart LR
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | layout | A value written apart from the rest of its page: out of turn, in several pieces, in almost the same black, with a setting of its own |
 | readings | The page read as an image, against its text: a total or an IBAN that is seen and not written; another value kept in a hidden layer |
-| coherence | Numbers that contradict each other: check digits of a VAT number (EU, UK, Switzerland), a SEPA creditor, a French tax or doctor's number, a payment reference; RIB, IBAN and BIC of different accounts; a list that does not make its total, a balance column that breaks, a multiplication with a wrong result (quantity × price, base × rate, or written out); something that did not exist on the day of the document (a VAT rate, a line of a pay slip, a name) |
+| coherence | Numbers that contradict each other: check digits of a VAT number (EU, UK, Switzerland), a SEPA creditor, a French tax or doctor's number, a payment reference; RIB, IBAN and BIC of different accounts; a list that does not make its total, a balance column that breaks, a multiplication with a wrong result (quantity × price, base × rate, or written out); something that did not exist on the day of the document (a VAT rate, a line of a pay slip, a name); a date that the calendar contradicts (31 September, a wrong weekday, a number of days) |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string; a page that is not written the way the named software writes |
 | arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); without XML, the printed sums: net + VAT = total, VAT rate, invoice lines; bank statements: operations vs totals vs balances |
 | forensics | Error-level analysis (ELA) of page renders |
@@ -304,7 +304,7 @@ trustyfile/
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── layout/           # a value written apart: drawing_order.py, ink.py (chunks.py: the texts, in drawing order)
 │   │   ├── readings/         # the page as seen, against the file: seen_value.py (OCR), kept_value.py
-│   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, products.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
+│   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
 │   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # producer structural fingerprints
 │   │   ├── page_dialect.py   # a page not written the way the named software writes
