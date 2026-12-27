@@ -74,6 +74,7 @@ FR = "|SIRET 552 081 317 00012   TVA FR 27 552 081 317"
     ("Invoice date: 5 April 2024|VAT 17.5%   £ 175.00", ("no_longer", "TVA 17.5 %, 05/04/2024")),
     ("Facture du 15/10/2026|Commande du 12/03/2013|TVA 19,6 %   196,00" + FR, ("no_longer", "TVA 19,6 %, 15/10/2026")),   # not said to be a copy
     ("Rechnungsdatum: 06.10.2019|MWST 8.1 %   81.00|CHE-116.281.710 MWST", ("not_yet", "TVA 8.1 %, 06/10/2019")),
+    ("Facture du 15/10/2026|TVA 7 %   70,00|TVA client FR 40 303 265 045" + FR, ("no_longer", "TVA 7 %, 15/10/2026")),   # a sale at home
     ("Facture du 15/10/2026|Taux   Base HT   TVA|18 %   1 665,00   299,70|TVA client FR 40 303 265 045" + FR, ("never", "TVA 18 %, 15/10/2026")),
 ])
 def test_a_rate_of_another_time(text, found):
@@ -103,6 +104,10 @@ def test_a_rate_of_another_time(text, found):
     "Factuurdatum: 05-04-2024|BTW 21 %   84,00 €",                                          # Belgium or the Netherlands
     "Data fattura: 09/10/2024|Ritenuta 20 %   IVA 22 %   220,00 €|P. IVA IT 00743110157",
     "Data fattura: 09/10/2024|IVA esclusa, ritenuta 20 %   200,00 €|Ritenuta 20 % (IVA esclusa)   200,00 €",
+    # A consumer abroad pays the rate of their own country, the seller prints its own number only
+    "Facture du 15/10/2026|TVA 20 %   84,00|P. IVA IT 00743110157",
+    "Rechnungsdatum: 06.10.2026|19 % MwSt.   160,00 €|BTW NL 004495445B01",
+    "Facture du 15/03/2017|TVA 20 %   84,00|P. IVA IT 00743110157",
     "Remise 7 %   84,00|Facture du 15/10/2026|TVA 20 %   84,00" + FR,
 ])
 def test_an_honest_rate(text):
