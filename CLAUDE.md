@@ -245,6 +245,9 @@ trustyfile/
 │   │   │   ├── lists.py      # A list that does not make its total
 │   │   │   ├── balances.py   # A balance column that breaks (statement, loan schedule)
 │   │   │   ├── products.py   # A multiplication with a wrong result (quantity x price, base x rate, written out)
+│   │   │   ├── legal_dates.py # Something that did not exist on the day of the document
+│   │   │   ├── legal_facts.py # The dated facts: VAT rates by country, pay slip lines, names
+│   │   │   ├── document_day.py # The day a document says it was made
 │   │   │   └── sheet.py      # What these checks read: the visual rows of each page
 │   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # Producer structural fingerprints (also calls page_dialect)
