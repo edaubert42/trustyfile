@@ -3,7 +3,7 @@ import re
 from datetime import date
 
 from src.models import Flag
-from src.modules.page_rows import line_amounts
+from src.modules.page_rows import line_amounts, normalize
 from src.modules.payslip.labels import (
     ADDITION_WORDS, BEFORE_TAX_LABELS, CONTRIBUTION_DETAILS, CONTRIBUTION_LABELS, CORRECTION_WORDS,
     EMPLOYER_TRANSPORT_TAX, GROSS_BONUS, GROSS_LABELS, NET_OVER_GROSS, NET_PAID_LABELS, OTHER_PAYMENT_WORDS,
@@ -18,6 +18,24 @@ _PERIOD_RE = re.compile(r"periode\s*(?:de paie\s*)?:?\s*du\s+" + _DATE + r"\s+au
 _PAYMENT_RE = re.compile(
     r"(?:date de paiement|date du paiement|paye le|paiement le|verse le)\s*:?\s*(?:le\s+)?" + _DATE
 )
+
+
+def _paid_back_after_tax(lines: list[str], gap: float) -> bool:
+    """Whether the rows between the two nets add exactly this gap: one of them, or all together.
+
+    A bonus above the net before tax is part of it already, and explains nothing.
+
+    Example:
+        >>> _paid_back_after_tax(["Net à payer avant impôt   1 870,00",
+        ...                       "Remboursement de frais   120,00", "Net payé   1 890,00"], 120.0)
+        True
+    """
+    rows = [normalize(line) for line in lines]
+    before_tax = [i for i, row in enumerate(rows) if any(label in row for label in BEFORE_TAX_LABELS)]
+    net_paid = [i for i, row in enumerate(rows) if any(label in row for label in NET_PAID_LABELS) and "avant" not in row]
+    paid = [line_amounts(row)[-1] for row in rows[before_tax[0]:net_paid[-1]]
+            if line_amounts(row) and any(word in row for word in RAISES_NET)]
+    return any(abs(gap - amount) <= TOLERANCE for amount in (*paid, sum(paid)))
 
 
 def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag | None:
@@ -43,6 +61,8 @@ def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag |
 
     expected = round(before_tax - pas["amount"], 2)
     if abs(expected - net_paid) <= TOLERANCE or only_lower and net_paid < expected:
+        return None
+    if _paid_back_after_tax(lines, net_paid - expected):
         return None
     return Flag(
         # Critical but SOFT, like ARITH_XML_INTERNAL_INCONSISTENT: a lone

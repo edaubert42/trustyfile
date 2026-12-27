@@ -23,6 +23,36 @@ _FILLER_WORDS = frozenset({
     "applique", "a", "de", "la", "source",
 })
 
+# "1 234.56", "5.0000": a point for the cents of an amount or the decimals of a rate.
+# "le 28.03" is matched first, whole, to be left alone: it is a day and a month.
+_POINT_NUMBER = re.compile(
+    r"(?P<day>\b(?:le|au|du|virement)\b\s*:?\s*(?:0[1-9]|[12]\d|3[01])\.(?:0[1-9]|1[0-2])(?![.,]?\d))"
+    r"|(?<![\d.,])(?P<units>\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)\.(?P<decimals>\d{2}|\d{4})(?![.,]?\d)",
+    re.IGNORECASE,
+)
+# Hours, days and rates may have a point on any payslip: only these tell how it counts.
+_LARGE = 1000
+
+# A rate without its "%": four decimals, which no amount has.
+_TABLE_RATE = re.compile(r"(?<![\d.,])(\d{1,2},\d{4})(?![.,]?\d)")
+
+
+def with_decimal_comma(lines: list[str]) -> list[str]:
+    """The same rows with "1 234,56" for "1 234.56", when the payslip counts with a point.
+
+    A payslip whose large amounts have a comma is left as it is.
+
+    Example:
+        >>> with_decimal_comma(["Net payé   1 234.56"])
+        ['Net payé   1 234,56']
+        >>> with_decimal_comma(["Net payé le 28.03   1 234.56"])
+        ['Net payé le 28.03   1 234,56']
+    """
+    converted = [_POINT_NUMBER.sub(lambda m: m["day"] or f"{m['units']},{m['decimals']}", line) for line in lines]
+    with_comma, all_of_them = (
+        sum(abs(amount) >= _LARGE for line in rows for amount in line_amounts(line)) for rows in (lines, converted))
+    return converted if all_of_them - with_comma > with_comma else lines
+
 
 def has_adjustment(full_text_norm: str) -> bool:
     """True if something is taken from the net after tax (advance, vouchers...).
@@ -124,6 +154,46 @@ def _names_only_a_rate(remainder: str) -> bool:
     return not line_amounts(own_box) and bool(line_percents(own_box))
 
 
+def _read_table_row(row: str) -> dict | None:
+    """The tax of a table row "base | rate | tax" that prints no "%", else None.
+
+    Four decimals make a rate. What stands before it is the base, and "rate | tax"
+    gives the tax alone. "tax | rate | year so far" is left out: the first amount is
+    smaller than the last, or negative when the tax is given back.
+    With two decimals nothing tells the rate from an amount: the row is read only
+    when the product is right.
+
+    Example:
+        >>> _read_table_row("   2 000,00   - 5,0000   100,00")
+        {'base': 2000.0, 'rate': 5.0, 'amount': 100.0, 'consistent': True}
+        >>> _read_table_row("   2 000,00   5,00   170,00") is None
+        True
+    """
+    amounts = line_amounts(row)
+    if "+" in row or len(amounts) > 1 and amounts[0] < 0:
+        return None  # tax given back
+    amounts = [abs(amount) for amount in amounts]
+    rate_box = _TABLE_RATE.search(row)
+    if rate_box:
+        rate = float(rate_box[1].replace(",", "."))
+        before = len(line_amounts(row[:rate_box.start()]))
+        if not rate and amounts and amounts[-1]:
+            return None  # no tax this month: the amount is the year so far
+        if len(amounts) == 1 and before == 0:
+            return {"amount": amounts[0]}
+        if len(amounts) != 2 or before != 1:
+            return None
+        base, amount = amounts
+    elif len(amounts) == 3:
+        base, rate, amount = amounts
+    else:
+        return None
+    consistent = abs(base * rate / 100 - amount) <= TOLERANCE
+    if base <= amount or not rate_box and not consistent:
+        return None
+    return {"base": base, "rate": rate, "amount": amount, "consistent": consistent}
+
+
 def read_pas_line(lines: list[str]) -> dict | None:
     """Read the withholding-tax line: base, rate and amount.
 
@@ -137,7 +207,7 @@ def read_pas_line(lines: list[str]) -> dict | None:
     Returns:
         {"base", "rate", "amount", "consistent"} when the line has one rate
         and two amounts, one of which equals the taxable net;
-        {"amount"} alone when it has a single amount and no rate;
+        {"amount"} alone when it has a single amount and no rate, or no base;
         None when there is no PAS line or it cannot be read for sure.
 
     Example:
@@ -148,12 +218,14 @@ def read_pas_line(lines: list[str]) -> dict | None:
     # "Cumul prélèvement à la source" is the year so far, never this month's tax.
     pas_rows = [row for row in label_remainders(lines, PAS_LABELS, exclude=YEAR_TO_DATE_WORDS)
                 if not _names_only_a_rate(row)]
-    if len(pas_rows) != 1 or not only_filler_words(pas_rows[0]):
+    if len(pas_rows) != 1 or not only_filler_words(pas_rows[0], frozenset({"pas"})):
         return None
     line = pas_rows[0]
     amounts = [abs(a) for a in line_amounts(line)]
     rates = line_percents(line)
 
+    if not rates and (len(amounts) > 1 or _TABLE_RATE.search(line)):
+        return _read_table_row(line)
     if len(amounts) == 1 and not rates:
         return {"amount": amounts[0]}
     if len(amounts) not in (1, 2) or len(rates) != 1:
