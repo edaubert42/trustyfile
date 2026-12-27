@@ -1,4 +1,4 @@
-"""Dates in the file after its last recorded save (src/modules/later_dates.py)."""
+"""Dates in the file after its last recorded save (src/modules/later_dates/__init__.py)."""
 
 import time
 

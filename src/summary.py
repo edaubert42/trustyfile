@@ -429,13 +429,19 @@ def _first(flag: Flag) -> dict:
     return flag.details["instances"][0]
 
 
-# Where a kept text was found (src/modules/kept_text.py).
-_LATER_EN = {                   # STRUCT_DATE_AFTER_LAST_SAVE: the parts that are not a date written in the file
-    "font": "the font “{name}” it contains was built later",
+def _named(flag: Flag, before: str, after: str) -> str:
+    """The name of what the flag points at between its quotes, nothing when it has no name."""
+    return f"{before}{flag.details['name']}{after}" if flag.details["name"] else ""
+
+
+# What is younger than the last save (STRUCT_DATE_AFTER_LAST_SAVE), when it is not a date written in the file
+_LATER_EN = {
+    "font": "a font it contains{name} was built later",
     "colour profile": "the colour profile it contains was made later",
-    "toolkit": "the tool that wrote its properties, “{name}”, was built later",
-    "software": "the software it names, “{name}”, came out later",
+    "toolkit": "the tool that wrote its properties{name} was built later",
+    "software": "the software it names{name} came out later",
 }
+# Where a kept text was found (src/modules/kept_text.py).
 _KEPT_TEXT_EN = {
     "drawing": "a line of text switched off in its drawing instructions",
     "screen reader text": "a text meant for screen readers",
@@ -1218,7 +1224,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
         f"The file says it was last saved on {f.details['last_save']}, but "
-        f"{_LATER_EN.get(f.details['place'], 'it holds a later date').format(name=f.details['name'])} "
+        f"{_LATER_EN.get(f.details['place'], 'it holds a later date').format(name=_named(f, ', “', '”,'))} "
         f"({f.details['date']}): it was probably made or changed since "
         f"(some tools also rebuild an old document and keep its dates)."
         if f.details else "The file holds a date later than its last recorded save."
@@ -1290,10 +1296,10 @@ def _date_fr(iso: str) -> str:
 
 
 _LATER_FR = {
-    "font": "la police « {name} » qu'il contient a été fabriquée plus tard",
+    "font": "une police qu'il contient{name} a été fabriquée plus tard",
     "colour profile": "le profil de couleur qu'il contient a été fabriqué plus tard",
-    "toolkit": "l'outil qui a écrit ses propriétés, « {name} », a été fabriqué plus tard",
-    "software": "le logiciel qu'il nomme, « {name} », est sorti plus tard",
+    "toolkit": "l'outil qui a écrit ses propriétés{name} a été fabriqué plus tard",
+    "software": "le logiciel qu'il nomme{name} est sorti plus tard",
 }
 _KEPT_TEXT_FR = {
     "drawing": "une ligne de texte désactivée dans ses instructions de dessin",
@@ -2095,7 +2101,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "STRUCT_DATE_AFTER_LAST_SAVE": lambda f: (
         f"Le fichier indique un dernier enregistrement le {_date_fr(f.details['last_save'])}, mais "
-        f"{_LATER_FR.get(f.details['place'], 'il contient une date postérieure').format(name=f.details['name'])} "
+        f"{_LATER_FR.get(f.details['place'], 'il contient une date postérieure').format(name=_named(f, ', « ', ' »,'))} "
         f"({_date_fr(f.details['date'])}) : il a sans doute été créé ou modifié "
         f"depuis (certains outils régénèrent aussi un ancien document en gardant ses dates)."
         if f.details else "Le fichier contient une date postérieure à son dernier enregistrement."
