@@ -60,6 +60,8 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                        "Les lignes de la liste ne donnent pas son total, {found}."),
         "balance": ("The balance {found} does not follow from the one above it, unlike all the others.",
                     "Le solde {found} ne découle pas du précédent, contrairement à tous les autres."),
+        "product": ("A calculation printed on the page is wrong: {found}.",
+                    "Un calcul imprimé sur la page est faux : {found}."),
     },
     "TWOD_DOC_OTHER_DOCUMENT": {        # the kind of document the code was issued for
         "invoice": ("The 2D-Doc barcode on this page was issued for an invoice: it is not the one of this document.",

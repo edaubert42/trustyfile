@@ -244,6 +244,7 @@ trustyfile/
 │   │   │   ├── bank_details.py # RIB, IBAN and BIC that are not of the same account
 │   │   │   ├── lists.py      # A list that does not make its total
 │   │   │   ├── balances.py   # A balance column that breaks (statement, loan schedule)
+│   │   │   ├── products.py   # A multiplication with a wrong result (quantity x price, base x rate, written out)
 │   │   │   └── sheet.py      # What these checks read: the visual rows of each page
 │   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # Producer structural fingerprints (also calls page_dialect)
