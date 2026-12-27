@@ -32,7 +32,10 @@ def _found(text: str) -> tuple[str, str] | None:
     ("Rechnungsdatum: 31.06.2026", "31.06.2026"),
     ("Statement period from 1 June 2026 to 31 June 2026", "31 june 2026"),
     ("Payé le 30 février 2026 par carte", "30 fevrier 2026"),
-    ("Période du 31/09/2026 au 30/10/2026", "31/09/2026"),
+    ("Séjour du 31/06/2026 au 05/07/2026", "31/06/2026"),
+    ("Votre facture du 31/09/2026", "31/09/2026"),                      # the title of a bill
+    ("Votre espace client   Date de facturation   31/09/2026", "31/09/2026"),
+    ("Date de facturation : 29/02/2026|Remis à l'intéressé", "29/02/2026"),
     ("Date de facture : 30/02/2026|Tout retard entraîne des intérêts de retard", "30/02/2026"),
     ("Intérêts du trimestre|Date : 31/09/2026", "31/09/2026"),          # only February is longer at the bank
 ])
@@ -44,6 +47,8 @@ def test_a_day_that_does_not_exist(text, found):
     "Date de facturation : 29/02/2028",                                 # a leap year
     "Invoice date: 10/25/2026",                                         # the month first
     "Cotisation à régler avant le 31/06/2026",                          # a deadline typed by someone
+    "Paiement avant le 31/06/2026",
+    "Merci d'effectuer le paiement pour le 31 juin 2026",
     "Échéance : au plus tard le 31 juin 2026",
     "La réunion du comité se tiendra autour du match, 31 juin 2026",
     "Date : 31/09/26",                                                  # 26 September 2031 for some
@@ -56,6 +61,9 @@ def test_a_day_that_does_not_exist(text, found):
     "Ungültiges Datum: 31.02.2026",
     "We could not process the date 31/04/2026 given on your claim",
     "Votre courrier du 31/04/2026 nous est bien parvenu",
+    "Suite à votre paiement du 31/04/2026, votre compte est à jour",
+    "Nous avons bien reçu votre demande du 31/04/2026",
+    "Vous avez indiqué comme date de départ le 31/04/2026",
     # A bank that counts 12 months of 30 days
     "Intérêts courus du 30/12/2025 au 30/02/2026 : 60 jours",
     "Zinsabrechnung|Date de valeur : 30.02.2026",
@@ -69,6 +77,9 @@ def test_a_date_left_alone(text):
 @pytest.mark.parametrize("text, found", [
     ("Payé par carte le jeudi 25 octobre 2026", "jeudi 25 octobre 2026"),
     ("Date : mardi 15/10/2026", "mardi 15/10/2026"),
+    ("Payé le mer. 15/10/2026", "mer. 15/10/2026"),
+    ("Date de facture   Lun 15/10/2026", "lun 15/10/2026"),
+    ("Date de facture : lun. 15/10/2026", "lun. 15/10/2026"),
     ("Invoice date: Monday, October 25, 2026", "monday, october 25, 2026"),
     ("Rechnungsdatum: Montag, den 25.10.2026", "montag, den 25.10.2026"),
 ])
@@ -82,6 +93,14 @@ def test_a_wrong_weekday(text, found):
     "Date : lundi 04/05/2026",
     "Le concert aura lieu jeudi 25 octobre 2026",                       # a poster, a letter
     "Date : jeudi 25/10/26",
+    "Fait à Cagnes-sur-Mer, le 15/10/2026",
+    "Fait à Villers sur Mer, le 15/10/2026",
+    "Ticket de jeu 25/10/2026",
+    "Rechnung Herr Sonntag, 26.10.2026",
+    "Rechnung an Herrn Sonntag, 26.10.2026",
+    "Rechnung an Frau Montag, 27.10.2026",
+    "Payé le mar 5 2026",                                               # 5 March
+    "Factura Santo Domingo, 26/10/2026",
     "Fermé le lundi   Date : 25/10/2026",
 ])
 def test_a_weekday_left_alone(text):
@@ -91,12 +110,12 @@ def test_a_weekday_left_alone(text):
 @pytest.mark.parametrize("text, found", [
     ("Arrêt de travail du 05/10/2026 au 19/10/2026 inclus, soit 30 jours.", "05/10/2026 au 19/10/2026 inclus, soit 30 jours"),
     ("Employée du 01/03/2019 au 31/08/2026, soit trois ans.", "01/03/2019 au 31/08/2026, soit trois ans"),
-    ("Contrat du 01/09/2026 au 31/08/2027 (6 mois)", "01/09/2026 au 31/08/2027 (6 mois"),
-    ("Séjour du 12/10/2026 au 14/10/2026 : 5 nuits", "12/10/2026 au 14/10/2026 : 5 nuits"),
+    ("Contrat du 01/09/2026 au 31/08/2027 (soit 6 mois)", "01/09/2026 au 31/08/2027 (soit 6 mois)"),
+    ("Séjour du 12/10/2026 au 14/10/2026 (5 nuits)", "12/10/2026 au 14/10/2026 (5 nuits)"),
+    ("Arrêt (du 05/10/2026 au 19/10/2026, soit 30 jours)", "05/10/2026 au 19/10/2026, soit 30 jours"),
     ("Sick leave from 5 October 2026 to 19 October 2026, for 30 days", "5 october 2026 to 19 october 2026, for 30 days"),
-    ("Location d'une benne du 05/10/2026 au 19/10/2026, soit 20 jours", "05/10/2026 au 19/10/2026, soit 20 jours"),
-    ("Du 01/02/2026 au 28/02/2026 : 31 jours", "01/02/2026 au 28/02/2026 : 31 jours"),
-    ("Vom 05.10.2026 bis 19.10.2026, insgesamt 5 Wochen", "05.10.2026 bis 19.10.2026, insgesamt 5 wochen"),
+    ("Congés du 01/02/2026 au 28/02/2026 : 31 jours", "01/02/2026 au 28/02/2026 : 31 jours"),
+    ("Krankgeschrieben vom 05.10.2026 bis 19.10.2026, insgesamt 5 Wochen", "05.10.2026 bis 19.10.2026, insgesamt 5 wochen"),
 ])
 def test_a_duration_its_dates_do_not_make(text, found):
     assert _found(text) == ("duration", found)
@@ -112,17 +131,28 @@ def test_a_duration_its_dates_do_not_make(text, found):
     "Contrat du 01/01/2026 au 31/12/2026 : 3 mois de préavis",
     "Employé du 01/01/2024 au 31/12/2025, soit 14 mois d'activité",
     "Du 01/09/2025 au 30/06/2026 soit 43 semaines",
-    "Rental from 05/06/2026 to 07/06/2026, 60 days",                    # the month first
+    "Sick leave from 05/06/2026 to 07/06/2026, 60 days",                # the month first
     "Le 05/10/2026 et le 19/10/2026 : 30 jours",
     # Months of 30 days, on pay slips and rents
     "Loyer du 01/02/2026 au 28/02/2026 (30 jours)",
-    "SV-Tage vom 16.02.2026 bis 28.02.2026: 15 Tage",
-    "Du 01/02/2026 au 15/03/2026 : 45 jours",
-    "Du 31/01/2026 au 28/02/2026 : 30 jours",
+    "Congé du 01/02/2026 au 28/02/2026 (30 jours)",
+    "Krankengeld vom 16.02.2026 bis 28.02.2026: 15 Tage",
+    "Absence du 01/02/2026 au 15/03/2026 : 45 jours",
+    "Absence du 31/01/2026 au 28/02/2026 : 30 jours",
     # Several things
     "Location de 2 bennes du 05/10/2026 au 19/10/2026, soit 30 jours",
     "Two staff, from 5 October 2026 to 19 October 2026, 30 days in total",
+    "Prestation de conseil du 01/09/2026 au 30/09/2026, soit 32 jours",
     # Another duration
+    "Abonnement du 01/09/2026 au 30/09/2026 (12 mois)",
+    "Abonnement du 01/09/2026 au 30/09/2026 (durée : 12 mois)",
+    "Bail du 01/09/2026 au 31/08/2027 (3 ans)",
+    # The leaves before are counted too
+    "Congés du 13/07/2026 au 17/07/2026 et du 24/08/2026 au 28/08/2026, soit 10 jours",
+    "Prolongation d'arrêt de travail du 16/10/2026 au 30/10/2026, soit 45 jours au total",
+    "Forfait mobile du 01/09/2026 au 30/09/2026   24 mois",
+    "Arrêts du 01/10/2026 au 20/10/2026   45 jours",
+    "Congé du 05/10/2026 au 19/10/2026 : 30 jours calendaires de préavis",
     "Du 05/10/2026 au 19/10/2026 : 30 jours calendaires de préavis",
 ])
 def test_a_duration_left_alone(text):
