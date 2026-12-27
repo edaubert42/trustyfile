@@ -23,23 +23,32 @@ _OWN = re.compile(r"\b(?:date|\w*datum|fecha|data|periode|period|zeitraum|echean
                   r"paiement|payment|payee?|paid|bezahlt|pagado|pagato|reglee?|preleve(?:e|ment)?|virement|releve|statement|quittance|recu|receipt|ticket|"
                   r"arrivee|depart|arrival|departure|check-?(?:in|out)|anreise|abreise|entree|sortie|editee?|emise?|delivree?|issued|fait a)\b[^.;:?!()]{0,30}(?:: *)?$")
 # "à régler avant le 31 juin": a deadline that a person typed
-_DEADLINE = re.compile(r"\b(?:avant|before|by|until|till|jusqu'au|au plus tard|later than|bis|spatestens|entro|antes)\b[^,;:]{0,15}$")
-# "La date du 31/04/2026 est invalide", "Ungültiges Datum: 31.02.2026": a letter or a program that points at the mistake
-_IN_A_SENTENCE = re.compile(r"\b(?:la|the|cette|this|une|a|das) (?:date|datum|fecha|data)\b[^:]*$")
+_DEADLINE = re.compile(r"\b(?:avant|before|by|until|till|jusqu'au|au plus tard|later than|pour le|bis|spatestens|entro|antes)\b[^,;:]{0,15}$")
+# "La date du 31/04/2026 est invalide", "votre demande du 31/04/2026": a letter repeats the mistake of someone else
+_IN_A_SENTENCE = re.compile(r"\b(?:(?:la|the|cette|this|une|a|das) (?:date|datum|fecha|data)|vous avez|you (?:have|gave)|"
+                            r"(?:votre|vos|your|ihre?) (?!facture|releve|bulletin|echeance|invoice|bill|statement|rechnung))\b(?:(?!   )[^:])*$")
 _SAID_WRONG = re.compile(r"\b(?:in|un)valid\w*|\bungultig\w*|\bongeldig\w*|\b(?:no|non) valid\w*|\bimpossible\b|\bn'existe\b|\binexistant\w*|\bnot exist\b|\berrat\w+|\berrone\w*|"
                          r"\berreur\b|\berror\b|\bincorrect\w*|\brectifiee?s?\b|\bcorrig\w*|\bremplacee?\b|\breplaced\b|\bberichtig\w*")
 # Banks count years of 12 months of 30 days, and may print the 30 February. Not the interest of a late payment
-_YEAR_OF_360_DAYS = re.compile(r"\binterets?\b(?! (?:de retard|moratoire))|\bagios?\b|\b(?!verzugs)\w*zins\w*|\binterest\b(?! (?:on|for) (?:late|overdue))|\binteress[ei]\b|\bintereses\b|"
+_YEAR_OF_360_DAYS = re.compile(r"\binterets?\b(?! (?:de retard|moratoire))|\bagios?\b|\b(?!verzugs)\w*zins\w*|\binterest\b(?! (?:on|for) (?:late|overdue))|\binteressi\b|\bintereses\b|"
                                r"\bcoupon\b|\bvaluta\b|\bwertstellung\b|\bdate de valeur\b|\b360\b|\bmois de 30 jours\b|\b\d+ tage [\d,.]+ ?%")
 _FROM = re.compile(r"\b(?:du|from|vom|dal|del)\W{0,3}$")
 _BETWEEN = re.compile(r"^ ?(?:inclus )?(?:au|to|bis|al|-|–|jusqu'au|until|through|tot)(?: (?:le|the|zum))? ?$")
 
-_WEEKDAYS = {name: number for number, names in enumerate((
-    "lundi lun monday mon montag lunes lunedi maandag", "mardi mar tuesday tue tues dienstag martes martedi dinsdag",
-    "mercredi mer wednesday wed mittwoch miercoles mercoledi woensdag", "jeudi jeu thursday thu thur thurs donnerstag jueves giovedi donderdag",
-    "vendredi ven friday fri freitag viernes venerdi vrijdag", "samedi sam saturday sat samstag sonnabend sabado sabato zaterdag",
-    "dimanche dim sunday sun sonntag domingo domenica zondag")) for name in names.split()}
-_WEEKDAY = re.compile(rf"\b({'|'.join(sorted(_WEEKDAYS, key=len, reverse=True))})\b\.?,? ?(?:the |den |dem |le |el |il )?$")
+
+def _numbered(*weeks: str) -> dict[str, int]:
+    """The place of each name in its list: "lundi mardi" -> {"lundi": 0, "mardi": 1}."""
+    return {name: number for week in weeks for number, name in enumerate(week.split())}
+
+
+_FULL_NAMES = _numbered("lundi mardi mercredi jeudi vendredi samedi dimanche", "monday tuesday wednesday thursday friday saturday sunday",
+                        "montag dienstag mittwoch donnerstag freitag samstag sonntag", "lunes martes miercoles jueves viernes sabado domingo",
+                        "lunedi martedi mercoledi giovedi venerdi sabato domenica", "maandag dinsdag woensdag donderdag vrijdag zaterdag zondag")
+_SHORT_NAMES = _numbered("lun mar mer jeu ven sam dim", "mon tue wed thu fri sat sun", "mon tues wed thurs fri sat sun")
+_WEEKDAYS = _FULL_NAMES | _SHORT_NAMES
+# "Cagnes-sur-Mer, le 15/10/2026", "ticket de jeu 15/10/2026": a short name counts at the start of a column, or after "le"
+_WEEKDAY = re.compile(rf"(?:(?<![\w-])(?<!herr )(?<!herrn )(?<!frau )(?<!santo )(?P<full>{'|'.join(_FULL_NAMES)})|(?:^|[:(] ?|   |\b(?:le|the) )(?P<short>{'|'.join(_SHORT_NAMES)}))"
+                      r"\b\.?,? ?(?:the |den |dem |le |el |il )?$")
 _LONGEST_WEEKDAY = 20
 
 _NUMBERS = {name: number for number, names in enumerate((
@@ -50,11 +59,12 @@ _UNITS = {"day": "jour jours day days tag tage tagen dias giorni dagen", "night"
           "year": "an ans annee annees year years jahr jahre jahren"}
 _UNIT = {name: unit for unit, names in _UNITS.items() for name in names.split()}
 _DAYS_IN = {"day": 1, "night": 1, "week": 7, "month": 30.44, "year": 365.25}
-# "soit 30 jours", "(3 nuits)": nothing else after the unit. Not "3 mois de préavis"
-_DURATION = re.compile(rf"^\W{{0,4}}(?:(?:inclus|included|inclusive|soit|for|a total of|i\.e\.|duree|duration|total|dauer|insgesamt)\W{{1,3}}){{0,3}}"
-                       rf"(\d{{1,4}}|{'|'.join(_NUMBERS)}) (?:calendar |consecutive )?({'|'.join(sorted(_UNIT, key=len, reverse=True))})"
-                       r"(?=(?: (?:inclus|calendaires?|consecutifs?|au total|in total|insgesamt))* *(?:$|[.,;)]|   ))")
-# "2 bennes du 05/10 au 19/10, soit 30 jours" is right, "arrêt de travail" is about one person
+# "soit 30 jours", "(3 nuits)": nothing else after the unit. Not "3 mois de préavis", nor "soit 45 jours au total",
+# with the leaves before. "Durée : 12 mois" may be the one of the whole contract
+_DURATION = re.compile(rf"^\W{{0,4}}(?:inclu\w*\W{{1,3}})?(?:(?P<so>soit|for|a total of|i\.e\.)\W{{1,3}}|(?:duree|duration|total|dauer|insgesamt)\W{{1,3}})?"
+                       rf"(?P<count>\d{{1,4}}|{'|'.join(_NUMBERS)}) (?:calendar |consecutive )?(?P<unit>{'|'.join(sorted(_UNIT, key=len, reverse=True))})"
+                       r"(?=(?: (?:inclus|calendaires?|consecutifs?))* *(?:$|[.,;)]|   ))")
+# Two skips for 15 days, two consultants: 30 days are right. A sick leave is about one person
 _ONE_PERSON = re.compile(r"\barrets?\b|\bsick\b|\bkrank\w*|\barbeitsunfahig\w*|\bmalattia\b|\bbaja\b|\bhospitalis\w*|\bconges?\b|\babsence\b|\bemploye?e?\b|\bemployed\b")
 
 
@@ -96,11 +106,14 @@ def _wrong_weekday(row: str, all_written: list[Written]) -> str | None:
         "paye par carte le jeudi 25 octobre 2026", a Sunday -> "jeudi 25 octobre 2026"
     """
     for written in all_written:
-        named = _WEEKDAY.search(row[max(0, written.start - _LONGEST_WEEKDAY):written.start])
+        window = max(0, written.start - _LONGEST_WEEKDAY)
+        named = _WEEKDAY.search(row[window:written.start])
         days = [day for day in (written.read(), written.read(month_first=True)) if day]
-        if named and written.day and written.full_year and days and all(day.weekday() != _WEEKDAYS[named[1]] for day in days):
-            if _OWN.search(row[:written.start - len(named[0])][-_LABEL:]):      # alone, it may be the one of a poster
-                return f"{named[0]}{_shown(row, written, written)}"
+        if named and written.day and written.full_year and days:
+            name = named["full"] or named["short"]
+            start = window + named.start("full" if named["full"] else "short")
+            if all(day.weekday() != _WEEKDAYS[name] for day in days) and _OWN.search(row[:start][-_LABEL:]):    # alone, it may be the one of a poster
+                return _shown(row, written._replace(start=start), written)
     return None
 
 
@@ -115,14 +128,13 @@ def _commercial_days(first: date, last: date) -> int:
     return 360 * (last.year - first.year) + 30 * (last.month - first.month) + of_month[1] - of_month[0]
 
 
-def _fits(first: date, last: date, count: int, unit: str, one_person: bool) -> bool:
+def _fits(first: date, last: date, count: int, unit: str) -> bool:
     """A number of days, nights, months... that two dates can make, whatever the way of counting."""
     days, wanted = (last - first).days, count * _DAYS_IN[unit]
     if unit in ("month", "year"):
         return abs(wanted - days) <= 1.1 * _DAYS_IN[unit]
-    # Fewer: only the days worked, the nights paid. A multiple: two skips, two rooms
-    several = unit != "week" and not one_person and 0 in (count % days, count % (days + 1))
-    return wanted <= max(days, _commercial_days(first, last)) + _DAYS_IN[unit] or several
+    # Fewer: only the days worked, the nights paid. Two rooms for three nights are six nights
+    return wanted <= max(days, _commercial_days(first, last)) + _DAYS_IN[unit] or unit == "night" and count % days == 0
 
 
 def _wrong_duration(row: str, all_written: list[Written]) -> str | None:
@@ -131,16 +143,24 @@ def _wrong_duration(row: str, all_written: list[Written]) -> str | None:
     Example:
         "du 05/10/2026 au 19/10/2026 inclus, soit 30 jours" -> "05/10/2026 au 19/10/2026 inclus, soit 30 jours"
     """
-    for first, last in zip(all_written, all_written[1:]):
-        duration = _DURATION.match(row[last.end:last.end + _LABEL])
-        if duration and first.day and last.day and _BETWEEN.match(row[first.end:last.start]):
-            count = int(duration[1]) if duration[1].isdigit() else _NUMBERS[duration[1]]
-            # "05/06/2026 to 07/06/2026, 60 days" is right with the month first
-            periods = [(start, end) for order in (False, True) if (start := first.read(order)) and (end := last.read(order)) and start < end]
-            one_person = bool(_ONE_PERSON.search(row))
-            if periods and not any(_fits(start, end, count, _UNIT[duration[2]], one_person) for start, end in periods):
-                return _shown(row, first, last._replace(end=last.end + duration.end()))
-    return None
+    if len(all_written) != 2:                           # "du 13 au 17 et du 24 au 28, soit 10 jours"
+        return None
+    first, last = all_written
+    duration = _DURATION.match(row[last.end:last.end + _LABEL])
+    if not duration or "   " in duration[0] or not first.day or not last.day or not _BETWEEN.match(row[first.end:last.start]):
+        return None                                     # in the next column, it is the one of something else
+    unit = _UNIT[duration["unit"]]
+    # "Abonnement du 01/09 au 30/09 (12 mois)" is the whole contract, "conseil : 32 jours" the days of a team
+    if not {"night": True, "month": duration["so"], "year": duration["so"]}.get(unit, _ONE_PERSON.search(row)):
+        return None
+    count = int(duration["count"]) if duration["count"].isdigit() else _NUMBERS[duration["count"]]
+    # "05/06/2026 to 07/06/2026, 60 days" is right with the month first
+    periods = [(start, end) for order in (False, True) if (start := first.read(order)) and (end := last.read(order)) and start < end]
+    if not periods or any(_fits(start, end, count, unit) for start, end in periods):
+        return None
+    end = last.end + duration.end()
+    closes = "(" in duration[0] and row[end:end + 1] == ")"
+    return _shown(row, first, last._replace(end=end + closes))
 
 
 def _findings(sheet: Sheet) -> Iterator[Flag]:
