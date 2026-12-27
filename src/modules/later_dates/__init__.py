@@ -35,7 +35,8 @@ logger = logging.getLogger(__name__)
 TOLERANCE = timedelta(days=2)
 # "D:1970..." is a clock that was never set, "D:19104..." a year 2000 bug: no save date.
 FIRST_PDF_YEAR = 1993
-# What build tools write to make the same file twice (ReportLab "invariant", Bazel): no save date either.
+# What build tools write to make the same file twice (ReportLab "invariant", Bazel): it says
+# nothing of the day the file was made, so its parts and its software may be younger.
 PLACEHOLDERS = (datetime(2000, 1, 1), datetime(2010, 1, 1))
 
 _DATE_RE = re.compile(r"/(LastModified|SourceModified|ModDate|CreationDate)\s*\((D:\d[^)]{0,30})\)")
@@ -78,11 +79,11 @@ def _later(doc: fitz.Document, last: datetime) -> tuple[datetime, str, str] | No
     xmp, objects = doc.get_xml_metadata() or "", read_objects(doc)
     names = "\n".join([doc.metadata.get("producer") or "", doc.metadata.get("creator") or "", *_XMP_SOFTWARE_RE.findall(xmp)])
     found = [(to_naive_utc(date), place, "") for date, place in _dates_inside(doc, objects, xmp)]
-    # A date to come is a clock that was wrong when the font was built
-    found += [part for part in built_dates(doc, objects, xmp) if part[0] <= datetime.now() + TOLERANCE]
-    found = [thing for thing in found if thing[0] - last > TOLERANCE]
-    found += [(date, "software", name) for date, name in software_releases(names) if date - last > BEFORE_RELEASE]
-    return max(found, default=None)
+    if last not in PLACEHOLDERS:
+        # A date to come is a clock that was wrong when the font was built
+        found += [part for part in built_dates(doc, objects, xmp) if part[0] <= datetime.now() + TOLERANCE]
+        found += [(date, "software", name) for date, name in software_releases(names) if date - last > BEFORE_RELEASE]
+    return max((thing for thing in found if thing[0] - last > TOLERANCE), default=None)
 
 
 def check_later_dates(pdf_path: str) -> list[Flag]:
@@ -101,8 +102,7 @@ def check_later_dates(pdf_path: str) -> list[Flag]:
             saved = [parse_pdf_date(doc.metadata.get(key)) for key in ("creationDate", "modDate")]
             saved += [parse_xmp_date(value) for value in _XMP_SAVED_RE.findall(doc.get_xml_metadata() or "")]
             last = max((to_naive_utc(date) for date in saved if date), default=None)
-            dated = last and last.year >= FIRST_PDF_YEAR and last not in PLACEHOLDERS
-            later = _later(doc, last) if dated else None
+            later = _later(doc, last) if last and last.year >= FIRST_PDF_YEAR else None
     except Exception:  # a broken file: the other checks say so
         logger.debug("later dates: %s could not be read", pdf_path, exc_info=True)
         return []

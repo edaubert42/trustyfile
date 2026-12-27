@@ -71,6 +71,7 @@ def _found(path) -> tuple[str, str, str] | None:
     (_with_font(_font("2015-03-13")), None),                                # the next day: a time zone
     (_with_font(_font("2011-06-01")), None),
     (_with_font(_font("2090-01-01")), None),                                # the clock of its maker was wrong
+    (_with_font(_font("2023-02-28"), "ABCDEF+#82l#82r#96"), ("font", "", "2023-02-28")),        # a Japanese name
     (_with_profile(_profile("2020-10-09")), ("colour profile", "", "2020-10-09")),
     (_with_profile(_profile("1998-02-09")), None),
     (lambda doc: doc.set_xml_metadata(TOOLKIT.format("2023/06/11")), ("toolkit", "Adobe XMP Core 9.1", "2023-06-11")),
@@ -85,6 +86,7 @@ def test_a_part_younger_than_the_file(tmp_path, change, found):
     ("Microsoft® Word 2021", "Microsoft® Word 2021", ("software", "Microsoft® Word 2021", "2021-10-05")),
     ("Microsoft® Word für Microsoft 365", "", ("software", "Microsoft® Word für Microsoft 365", "2020-04-22")),
     ("Skia/PDF m131", "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/131.0.0.0", ("software", "Skia/PDF m131", "2024-10-15")),
+    ("qpdf", "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/131.0.0.0", ("software", "HeadlessChrome/131", "2024-10-15")),
     ("macOS Version 15.1 (Build 24B83) Quartz PDFContext", "Pages", ("software", "macOS Version 15.1", "2024-09-16")),
     ("iOS Version 17.2 (Build 21C62) Quartz PDFContext", "", ("software", "iOS Version 17", "2023-09-18")),
     ("LibreOffice 24.8", "Writer", ("software", "LibreOffice 24.8", "2024-07-09")),
@@ -109,6 +111,13 @@ def test_the_date_of_a_build_tool_is_no_date(tmp_path, saved, found):
     assert _found(_file(tmp_path, change)) == found
 
 
+def test_a_date_written_after_the_one_of_a_build_tool(tmp_path):
+    def change(doc):
+        doc.set_metadata({"producer": "ReportLab", "creationDate": "D:20000101000000Z", "modDate": "D:20000101000000Z"})
+        doc.xref_set_key(doc[0].xref, "LastModified", "(D:20230501101500Z)")
+    assert _found(_file(tmp_path, change)) == ("page", "", "2023-05-01")
+
+
 @pytest.mark.parametrize("name, day", [("Microsoft® Office Word 2007", "20060601"), ("Microsoft® Word 2010", "20091201")])
 def test_a_public_test_version_of_office(tmp_path, name, day):
     def change(doc):
@@ -124,6 +133,7 @@ def test_the_software_named_in_the_history(tmp_path):
 
 @pytest.mark.parametrize("names, release", [
     ("Skia/PDF m134", datetime(2024, 10, 15)),          # not listed: the last one before it
+    ("Microsoft&#xAE; Word 2021", datetime(2021, 10, 5)),
     ("Skia/PDF m999", max(_SOFTWARE[0][1].values())),
     ("Chrome/12.0", None), ("macOS Version 16.0", datetime(2024, 9, 16)), ("Mac OS X 10.2.5", None),
 ])
@@ -160,6 +170,29 @@ def test_a_file_of_thousands_of_fonts(tmp_path):
     path, start = _file(tmp_path, change, producer="Microsoft " * 5000), time.monotonic()
     assert _found(path) is None and MAX_PARTS < 3000
     assert time.monotonic() - start < 5
+
+
+@pytest.mark.parametrize("producer", ["Microsoft." * 20_000, "Microsoft" + "x" * 200_000 + " Word 2021", "Skia/PDF m" * 20_000, "iText" * 40_000])
+def test_a_very_long_producer(tmp_path, producer):
+    path, start = _file(tmp_path, producer=producer), time.monotonic()
+    assert _found(path) is None
+    assert time.monotonic() - start < 3
+
+
+def test_fonts_that_are_huge_once_decompressed(tmp_path, monkeypatch):
+    monkeypatch.setattr("src.modules.later_dates.parts.MAX_BYTES", 1000)
+    def change(doc):
+        for font in (_font("2010-01-01") + bytes(2000), _font("2023-02-28")):
+            _with_font(font)(doc)
+    assert _found(_file(tmp_path, change)) is None
+
+
+@pytest.mark.parametrize("name", ["", "Open Sans"])
+def test_a_font_without_a_name(name):
+    flag = Flag(severity="critical", code="STRUCT_DATE_AFTER_LAST_SAVE", message="",
+                details={"place": "font", "name": name, "date": "2023-02-28", "last_save": "2015-03-12", "days": 2910})
+    french = "une police qu'il contient, « Open Sans », a été" if name else "une police qu'il contient a été"
+    assert french in SENTENCE_TEMPLATES_FR[flag.code](flag)
 
 
 @pytest.mark.parametrize("place", ["font", "colour profile", "toolkit", "software", "page"])
