@@ -87,6 +87,22 @@ def test_other_tables(text):
     assert _found(check_table_products, text) is None
 
 
+DISCOUNTS = "Pose   3   25,00   0,00   75,00|Peinture   12   31,40   0,00   376,80|Vernis   4   18,25   0,00   73,00|"
+
+
+@pytest.mark.parametrize("row", [
+    "Ponçage   4   31,40   7,00   118,60",                              # money taken off the line
+    "Ponçage   4   31,40   1,75   118,60",                              # or off each one
+    "Ponçage   4   31,40   7,00   132,60",                              # a fee added
+])
+def test_a_column_in_money_explains_the_amount(row):
+    assert _found(check_table_products, DISCOUNTS + row) is None
+
+
+def test_a_column_in_money_that_does_not_give_the_amount():
+    assert _found(check_table_products, DISCOUNTS + "Ponçage   4   31,40   7,00   518,60") == "4 x 31,40 = 518,60"
+
+
 def test_two_wrong_rows_among_three_are_another_kind_of_table():
     assert _found(check_table_products, RIGHT + "A   7   31,00   500,10|B   9   12,00   431,70|C   5   17,00   219,30") is None
 
@@ -108,6 +124,8 @@ def test_a_written_calculation_that_is_wrong(text, found):
 @pytest.mark.parametrize("text", [
     "Titres-restaurant : 19 x 4,40 (part salariale)   -83,60",
     "Câble 3 x 2,50 mm2   86,40",
+    "Eau minérale 6 x 1,50 L   3,12",                                   # the size of a bottle
+    "Farine 4 x 2,50 kg   7,96",
     "Tuile de rive 50x24   6,21   0,70   4,35",
     "Pneu 26 x 2,00   60,20|Pneu 20 x 2,25   56,00",
     "Panneau 4,50 x 2,15   447,37",
