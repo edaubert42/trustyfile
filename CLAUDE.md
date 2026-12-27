@@ -219,7 +219,10 @@ trustyfile/
 │   │   ├── hand_signature.py # Shared helper: a pen stroke in the place kept for a signature (structure, overlay)
 │   │   ├── kept_text.py      # A text kept out of sight (comment, /ActualText, XFA data, property,
 │   │   │                     # earlier title) that the page contradicts
-│   │   ├── later_dates.py    # Dates in the file (page, attachment, history) after its last save
+│   │   ├── later_dates/      # What is later in the file than its last save
+│   │   │   ├── __init__.py   # The last save, the dates written in the file (page, attachment, history)
+│   │   │   ├── parts.py      # The day its fonts, colour profiles and Adobe toolkit were built
+│   │   │   └── software.py   # Release dates of the software a file names (Chrome, macOS, LibreOffice, Office)
 │   │   ├── page_writers.py   # A text that comes from another program than the rest of its page
 │   │   ├── page_drawings.py  # What this other program draws on a line of the page (page_writers)
 │   │   ├── einvoice_traces.py # E-invoice XML announced and absent, or replaced (checksum, size)
@@ -363,7 +366,7 @@ were specified below but never built — see Analysis Modules.
 - "Signed electronically (eIDAS, PAdES)" on the page, no signature in the file
   (`signature_claim.py`)
 - A signature removed or emptied: what it leaves in the file (`signature_removed.py`)
-- A date in the file later than its last recorded save (`later_dates.py`)
+- A date, a font, a colour profile or a software later than the last recorded save (`later_dates/`)
 - A text the file keeps out of sight and the page contradicts (`kept_text.py`)
 - A text, or a drawing on a line, that comes from another program than the rest of its page
   (`page_writers.py`, `page_drawings.py`)
