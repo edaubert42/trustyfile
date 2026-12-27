@@ -79,7 +79,7 @@ flowchart LR
 | visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs, payment code vs the account and amount on the page; what a generator prints when a value is missing ("null", "######", "«Adresse_2»", "Lorem ipsum") |
 | fonts | Font diversity, subset mixing, mid-line changes, digits drawn as one and declared as another, amounts retyped with their own copy of the font |
 | images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
-| structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page, certified signature claimed but absent |
+| structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page, certified signature claimed but absent, a date, a font or a software later than the last save |
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
 | layout | A value written apart from the rest of its page: out of turn, in several pieces, in almost the same black, with a setting of its own |
@@ -293,7 +293,7 @@ trustyfile/
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
-│   │   ├── later_dates.py    # dates in the file after its last recorded save
+│   │   ├── later_dates/      # what is later in the file than its last recorded save: dates written in it, its fonts and colour profiles (parts.py), the software it names (software.py: release dates)
 │   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
 │   │   ├── page_drawings.py  # what this other program draws on a line of the page (page_writers)
 │   │   ├── einvoice_traces.py  # e-invoice XML announced and absent, or replaced
