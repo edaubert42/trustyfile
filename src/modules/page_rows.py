@@ -88,7 +88,8 @@ def _without_cumul(cells: list[list[tuple]], columns: tuple[float, float]) -> li
     "Cumul". A row with a single amount, or with a base and an amount, is whole.
     """
     month, year = columns
-    amounts = [line_amounts(" ".join(word[4] for word in cell)) for cell in cells[-2:]]
+    texts = [" ".join(word[4] for word in cell) for cell in cells[-2:]]
+    amounts = [line_amounts(text) or line_amounts(text.replace(".", ",")) for text in texts]    # "1 234.56" too
     ends = [cell[-1][2] for cell in cells[-2:]]
     if len(cells) > 2 and all(amounts) and month < ends[0] <= year < ends[1]:
         return cells[:-1]
@@ -98,7 +99,9 @@ def _without_cumul(cells: list[list[tuple]], columns: tuple[float, float]) -> li
 def page_lines(page: fitz.Page, month_only: bool = False) -> list[str]:
     """The visual rows of one page, top to bottom (see visual_lines)."""
     lines, columns = [], None
-    for row in visual_rows(page.get_text("words")):
+    # Bold imitated by printing a word twice at the same place: "Net Net payé payé".
+    words = list({word[:5]: word for word in page.get_text("words")}.values())
+    for row in visual_rows(words):
         cells = _cells(row["words"])
         if month_only:
             columns = _cumul_column(cells) or columns

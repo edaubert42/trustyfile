@@ -44,7 +44,7 @@ from src.modules.page_rows import normalize, visual_lines
 from src.modules.payslip.checks import (
     check_gross, check_net, check_paid_before_period, check_pas_rate, check_taxable_cumul, check_transfer,
 )
-from src.modules.payslip.reading import read_pas_line
+from src.modules.payslip.reading import read_pas_line, with_decimal_comma
 
 logger = logging.getLogger(__name__)
 
@@ -61,8 +61,8 @@ def analyze_payslip(pdf_data) -> ModuleResult:
     text = "\n".join(getattr(pdf_data, "text_by_page", []) or [])
     # Visual rows when the file can be read (table layouts), plain text
     # lines otherwise.
-    lines = visual_lines(getattr(pdf_data, "file_path", ""), month_only=True) or [
-        line for line in text.splitlines() if line.strip()]
+    lines = with_decimal_comma(visual_lines(getattr(pdf_data, "file_path", ""), month_only=True) or [
+        line for line in text.splitlines() if line.strip()])
     full_text_norm = normalize(text)
     flags: list[Flag] = []
     confidence = 1.0
