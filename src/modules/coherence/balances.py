@@ -42,6 +42,11 @@ class _Row(NamedTuple):
     after_another_line: bool
 
 
+def _restarts(row: _Row) -> bool:
+    """True for the first row of a running total: it holds the amount of this row and nothing before."""
+    return row.balance != 0 and _follows(0, row)
+
+
 def _follows(before: int, row: _Row) -> bool:
     """True when the amounts lead from a balance to the next one, whatever their signs.
 
@@ -59,7 +64,8 @@ def _tables(rows: list[str]) -> Iterator[list[_Row]]:
     """The tables of a document that have a balance on each row.
 
     A new page, a header or an opening balance may start another table: it does
-    when its first row does not follow. A balance carried over never does.
+    when its first row does not follow. So does a running total that starts
+    again: the stock of the next article. A balance carried over never does.
 
     Example:
         "Solde au 30/09 500,00", "02/10 Loyer 200,00 300,00" -> [[_Row((0,), 50000, False), _Row((20000,), 30000, False)]]
@@ -78,7 +84,7 @@ def _tables(rows: list[str]) -> Iterator[list[_Row]]:
             other_line = other_line or bool(money) or bool(_ROW.match(line))
             may_start = may_start or line == NEW_PAGE or bool(_HEADER.search(line))
             continue
-        if table and may_start and not _follows(table[-1].balance, row):
+        if table and (may_start or _restarts(row)) and not _follows(table[-1].balance, row):
             yield table
             table = []
         table.append(row)
@@ -94,8 +100,9 @@ def check_balances(sheet: Sheet) -> Flag | None:
     table, and when a line with money stands next to the row (an operation
     printed another way).
 
-    A long table proves by itself that its last column is a balance. A short one
-    has to say it: it starts with its opening balance.
+    A long table proves by itself that its last column is a balance, if this
+    column moves: one price on every row "follows" too. A short one has to say
+    it: it starts with its opening balance.
 
     Example:
         "05/10 Carte 20,00 480,00", "06/10 Carte 30,00 550,00", then rows that go on from 550,00
@@ -108,11 +115,13 @@ def check_balances(sheet: Sheet) -> Flag | None:
         breaks = [i for i in range(1, len(table)) if not _follows(table[i - 1].balance, table[i])]
         if not breaks:
             continue
-        named = table[0].amounts == (0,) and len(table) - 1 - len(breaks) >= MIN_FOLLOWING
+        following = len(table) - 1 - len(breaks)
+        moving = sum(table[i].balance != table[i - 1].balance for i in range(1, len(table)) if i not in breaks)
+        named = table[0].amounts == (0,) and following >= MIN_FOLLOWING
         one_place = len(breaks) == 1 or breaks == [breaks[0], breaks[0] + 1]
         at_the_end = breaks[0] + 2 >= len(table)
         read_whole = not any(row.after_another_line for row in table[breaks[0]:breaks[0] + 2])
-        if (named or len(table) >= MIN_ROWS) and one_place and not at_the_end and read_whole:
+        if (named or len(table) >= MIN_ROWS) and 2 * moving > following and one_place and not at_the_end and read_whole:
             euros, cents = divmod(table[breaks[0]].balance, 100)
             found = f"{euros:,}".replace(",", " ") + f",{cents:02}"
             return finding(CODE, "balance", found, sheet.page_of(found))

@@ -140,12 +140,23 @@ def test_a_short_statement_under_its_opening_balance(column, text, found):
     ([OPENING, *ROWS[:2], "dont commission   15,00", *_rows(400000, 5)[2:]],),
     ([OPENING, *ROWS[:2], "03/10   Carte   12,00", *_rows(400000, 6)[2:]],),
     ([f"Solde au 31/10   {ROWS[5].split('   ')[3]}", *reversed(ROWS[:6]), OPENING],),
+    # the last column does not move: a price, a rent, a rate, changed once
+    ([f"{day:02}/10   Journée   450,00   {'225,00' if day == 4 else '450,00'}" for day in range(1, 11)],),
+    ([f"{day:02}/10   Loyer   700,00   35,00   {'735,00' if day < 6 else '748,00'}" for day in range(1, 11)],),
+    # a running total that starts again: the stock of two articles
+    (["Article A", *(f"{day:02}/10   Entrée   10,00   {day * 10},00" for day in range(1, 7)),
+      "Article B", *(f"{day:02}/10   Entrée   5,00   {day * 5},00" for day in range(1, 7))],),
     # a client who pays each invoice
     (["Solde au 01/01   0,00", "05/01   Facture 12   240,00   240,00", "20/01   Règlement   240,00   0,00",
       "05/02   Facture 31   180,00   180,00", "10/02   Avoir   30,00   150,00", "20/02   Règlement   150,00   0,00"],),
 ])
 def test_honest_statements(pages):
     assert _found(check_balances, *pages) is None
+
+
+def test_a_running_total_that_does_not_follow():
+    rows = [f"{day:02}/10   Entrée   10,00   {day * 10},00" for day in range(1, 11)]
+    assert _found(check_balances, _changed(rows, 4, 3, "90,00")) == "90,00"
 
 
 def test_a_loan_schedule():
