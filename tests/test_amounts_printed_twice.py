@@ -200,6 +200,42 @@ def test_total_printed_on_one_side_only(tmp_path):
     assert _codes(_statement(tmp_path, total=("", "Total des débits", "836,40", ""))) == []
 
 
+@pytest.mark.parametrize("label", ["Total des frais du mois", "Total carte au 31/10", "Total des virements", "Total des prélèvements à venir"])
+def test_total_of_a_part_of_the_operations(tmp_path, label):
+    assert _codes(_statement(tmp_path, total=None, after_total=[("", label, "12,50", "")])) == []
+
+
+@pytest.mark.parametrize("label", ["Total", "Totaux au 31/10/2026", "Total de la période", "Total des débits et crédits", "Total général EUR", "Total à débiter",
+                                   "Total des opérations d'octobre", "Total des mouvements au 31 octobre 2026", "Total des écritures", "Totaux mensuels"])
+def test_total_of_all_the_operations(tmp_path, label):
+    assert _codes(_statement(tmp_path, total=("", label, "836,40", "1 650,00"))) == []
+    assert _codes(_statement(tmp_path, total=("", label, "136,40", "1 650,00"))) == ["ARITH_BANK_TOTALS_MISMATCH"]
+
+
+def test_purchases_less_refunds(tmp_path):
+    """A card statement: one figure for the two columns."""
+    operations = [("02/10/2026", "Achat", "100,00", ""), ("05/10/2026", "Avoir", "", "30,00")]
+    for total, codes in (("70,00", []), ("90,00", ["ARITH_BANK_TOTALS_MISMATCH"])):
+        path = _statement(tmp_path, operations, opening=None, total=("", "Total à prélever", total, ""), closing=None)
+        assert _codes(path) == codes
+
+
+@pytest.mark.parametrize("label", ["Report", "À nouveau", "À nouveau au 01/10", "Solde au 01/10/2026", "Solde reporté"])
+def test_opening_balance_printed_as_an_operation(tmp_path, label):
+    opening = ("01/10/2026", label, "", "1 500,00")
+    assert _codes(_statement(tmp_path, opening=opening)) == []
+    assert _codes(_statement(tmp_path, opening=opening, closing=(*CLOSING[:3], "9 313,60"))) == ["ARITH_BANK_BALANCE_MISMATCH"]
+
+
+def test_ledger_with_equal_totals(tmp_path):
+    """The balances are counted too: 836,40 + 2 313,60 = 1 500,00 + 1 650,00."""
+    total = ("", "Totaux", "3 150,00", "3 150,00")
+    assert _codes(_statement(tmp_path, total=total)) == []
+    # the salary and the last balance were raised, not the totals
+    operations = [OPERATIONS[0], ("05/10/2026", "Salaire", "", "2 650,00"), OPERATIONS[2]]
+    assert _codes(_statement(tmp_path, operations, total=total, closing=(*CLOSING[:3], "3 313,60"))) == ["ARITH_BANK_TOTALS_MISMATCH"]
+
+
 def test_running_balance_column_is_ignored(tmp_path):
     operations = [(*row, balance) for row, balance in zip(OPERATIONS, ("99,00", "98,00", "97,00"))]
     header = ("Date", "Libellé", "Débit", "Crédit", "Solde")
@@ -281,6 +317,7 @@ def test_negative_balance_in_the_credit_column(tmp_path, label):
 @pytest.mark.parametrize("change", [
     {"extra": [("", "Sous-total", "750,00", "")]},
     {"extra": [("", "Report", "", "10,00")]},
+    {"opening": None, "extra": [("12/10/2026", "Solde au 12/10/2026", "", "10,00")]},      # not where the statement starts
     {"extra": [("", "Frais sans date", "5,00", "")]},
     {"extra": [("", "Ancien solde créditeur", "", "10,00")]},      # a second account
     {"opening": ("", "Ancien solde débiteur", "", "1 500,00")},    # wrong column for its label
