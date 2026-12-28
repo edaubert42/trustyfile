@@ -69,29 +69,29 @@
     position: absolute;
     inset: 0 0 auto;
     z-index: -1;
-    height: 820px;
+    height: 660px;
     background: radial-gradient(62% 78% at 50% 0%, var(--far), var(--mid) 42%, transparent);
 }
 /* It replaces the accent glow of the other pages. */
 body:has(.tf-halo) { background-image: none; }
 
-.tf-verdict { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 20px; text-align: center; }
+.tf-verdict { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 8px; text-align: center; }
 .tf-verdict p { margin: 0; color: var(--label); text-wrap: balance; }
 .tf-verdict-mark {
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: var(--tone);
     color: var(--ink);
-    font-size: 31px;
+    font-size: 24px;
     font-weight: 800;
 }
-.tf-verdict h1 { max-width: 16em; margin: 6px 0 0; font-size: 54px; font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
-.tf-verdict .tf-verdict-sub { font-size: 20px; }
-.tf-verdict .tf-verdict-score { margin-top: 10px; font-size: 43px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
-.tf-verdict-score b { color: var(--text); font-size: 120px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+.tf-verdict h1 { max-width: 22em; margin: 4px 0 0; font-size: 36px; font-weight: 700; line-height: 1.15; letter-spacing: -0.035em; text-wrap: balance; }
+.tf-verdict .tf-verdict-sub { font-size: 17px; }
+.tf-verdict .tf-verdict-score { margin-top: 4px; font-size: 24px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.tf-verdict-score b { color: var(--text); font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
 .tf-verdict .tf-verdict-none { margin-top: 6px; padding: 9px 18px; border-radius: 999px; background: var(--edge); font-size: 15px; font-weight: 500; }
 .tf-verdict-note { font-size: 15px; }
 .tf-verdict-file { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: min(100%, 460px); font-size: 15px; white-space: nowrap; }
@@ -102,7 +102,7 @@ body:has(.tf-halo) { background-image: none; }
 .tf-nowrap { white-space: nowrap; }
 .tf-pill { flex: none; margin-right: 6px; padding: 3px 9px; border-radius: 999px; background: var(--edge); color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 
-.tf-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 26px 0 0; text-align: left; }
+.tf-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 16px 0 0; text-align: left; }
 .tf-fact { padding: 16px 18px; border-radius: 20px; background: var(--edge); font-size: 14px; color: var(--label); }
 .tf-fact dd { margin: 0; overflow-wrap: anywhere; }
 .tf-fact .tf-fact-value { margin-top: 1px; color: var(--text); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
@@ -270,15 +270,14 @@ body:has(.tf-halo) { background-image: none; }
     .tf-page-results { gap: 34px; padding: 6px 20px 48px; }
     .tf-results-cols, .tf-side-col { display: contents; }
     .tf-doc-col { position: static; }
-    .tf-halo { height: 760px; background-image: radial-gradient(120% 62% at 50% 0%, var(--far), var(--mid) 42%, transparent); }
+    .tf-halo { height: 620px; background-image: radial-gradient(120% 62% at 50% 0%, var(--far), var(--mid) 42%, transparent); }
     .tf-back { margin-bottom: -18px; }
-    .tf-verdict { gap: 12px; padding-top: 14px; }
-    .tf-verdict-mark { width: 44px; height: 44px; font-size: 26px; }
-    .tf-verdict h1 { font-size: 33px; }
-    .tf-verdict .tf-verdict-sub { font-size: 17px; }
-    .tf-verdict .tf-verdict-score { font-size: 30px; }
-    .tf-verdict-score b { font-size: 84px; }
-    .tf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+    .tf-verdict-mark { width: 36px; height: 36px; font-size: 22px; }
+    .tf-verdict h1 { font-size: 26px; }
+    .tf-verdict .tf-verdict-sub { font-size: 16px; }
+    .tf-verdict .tf-verdict-score { font-size: 20px; }
+    .tf-verdict-score b { font-size: 52px; }
+    .tf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
     .tf-below { grid-template-columns: minmax(0, 1fr); gap: 34px; }
     .tf-clean, .tf-props-wide { grid-template-columns: minmax(0, 1fr); }
     .tf-clean li:nth-child(2), .tf-props-wide .tf-row:nth-child(2) { border-top: 1px solid var(--line); }
