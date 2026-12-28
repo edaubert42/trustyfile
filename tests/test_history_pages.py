@@ -169,6 +169,8 @@ def test_a_result_shows_a_small_image_of_its_document(accounts):
 
 
 def test_a_page_that_cannot_be_drawn_still_has_its_result(accounts, monkeypatch, caplog):
+    caplog.set_level("WARNING")
+
     def broken(path):
         raise RuntimeError(NAME)
 
