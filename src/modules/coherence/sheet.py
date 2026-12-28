@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import fitz  # PyMuPDF
 
-from src.modules.page_rows import normalize, page_lines
+from src.modules.page_rows import normalize, page_cells, row_text
 
 MAX_PAGES = 50
 NEW_PAGE = "\f"                 # no row can be this one: splitlines cuts there
@@ -20,8 +20,11 @@ class Sheet:
     Attributes:
         pages: The visual rows of each page, one per line. Columns are
             separated by three spaces: a label and its value are on one row.
+        places: For each page, for each of its rows, where each column starts
+            and ends. Empty when only the text is known.
     """
     pages: tuple[str, ...]
+    places: tuple[tuple[tuple[tuple[float, float], ...], ...], ...] = ()
 
     @property
     def rows(self) -> list[str]:
@@ -32,6 +35,13 @@ class Sheet:
             ['\\x0c', 'loyer   650,00', 'charges   85,00', '\\x0c', 'total   735,00']
         """
         return [row for page in self.pages for row in (NEW_PAGE, *page.splitlines())]
+
+    @property
+    def row_places(self) -> list[tuple[tuple[float, float], ...]]:
+        """The places of the columns of each of the `rows`, () where they are not known."""
+        found = [place for page in self.places for place in ((), *page)]
+        rows = self.rows
+        return found if len(found) == len(rows) else [()] * len(rows)
 
     @property
     def flat(self) -> str:
@@ -51,8 +61,9 @@ class Sheet:
 
 def read_sheet(doc: fitz.Document) -> Sheet:
     """Build the Sheet of an open document."""
-    return Sheet(tuple("\n".join(normalize(row[:MAX_ROW]) for row in page_lines(page))
-                       for page in doc.pages(0, min(len(doc), MAX_PAGES))))
+    pages = [page_cells(page) for page in doc.pages(0, min(len(doc), MAX_PAGES))]
+    return Sheet(tuple("\n".join(normalize(row_text(cells)[:MAX_ROW]) for cells in page) for page in pages),
+                 tuple(tuple(tuple((cell.left, cell.right) for cell in cells) for cells in page) for page in pages))
 
 
 def sums(amounts: Iterable[int]) -> set[int]:

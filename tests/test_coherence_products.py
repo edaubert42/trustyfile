@@ -5,10 +5,11 @@ The texts are made up. "|" separates the rows, three spaces the columns.
 
 import time
 
+import fitz
 import pytest
 
 from src.modules.coherence.products import check_table_products, check_written_products
-from src.modules.coherence.sheet import Sheet
+from src.modules.coherence.sheet import Sheet, read_sheet
 from src.modules.page_rows import normalize
 
 
@@ -142,6 +143,89 @@ def test_a_written_calculation_that_is_wrong(text, found):
 ])
 def test_an_honest_writing(text):
     assert _found(check_written_products, text) is None
+
+
+# --- where the numbers stand on the page (issue #346) -----------------------------
+
+CONTRIBUTIONS = [("Assurance maladie", "2 480.00", "0.7300", "18.10"), ("Vieillesse", "2 480.00", "6.9000", "171.12"),
+                 ("Retraite complémentaire", "2 480.00", "4.0100", "99.45")]
+
+
+def _drawn(rows, right_aligned=True):
+    """The check on a drawn page: label | base | rate | employee | employer | box beside the table."""
+    with fitz.open() as doc:
+        page = doc.new_page()
+        for i, (label, *cells) in enumerate(rows):
+            page.insert_text((30, 80 + 14 * i), label, fontsize=8)
+            for x, cell in zip((260, 310, 370, 430, 540), cells):
+                page.insert_text((x - right_aligned * fitz.get_text_length(cell, fontsize=8), 80 + 14 * i), cell, fontsize=8)
+        flag = check_table_products(read_sheet(doc))
+    return flag and flag.details["found"]
+
+
+@pytest.mark.parametrize("right_aligned", [True, False])
+@pytest.mark.parametrize("employer, box", [
+    ("243.30", "17 360.00"),                            # the gross of the year so far
+    ("45.50", "1 806.40"),                              # it could be 45.50 % of 2 480.00
+])
+def test_a_box_beside_the_table_is_not_the_result(right_aligned, employer, box):
+    row = ("Autres contributions dues par l'employeur", "2 480.00", "", "", employer, box)
+    assert _drawn([*CONTRIBUTIONS, row], right_aligned) is None
+
+
+@pytest.mark.parametrize("right_aligned", [True, False])
+@pytest.mark.parametrize("raised", ["72.28", "1 272.28"])
+def test_a_wrong_result_in_its_column_is_still_reported(right_aligned, raised):
+    rows = [*CONTRIBUTIONS, ("Prévoyance", "2 480.00", "1.1000", raised)]
+    assert _drawn(rows, right_aligned) == f"2 480.00 x 1.1000 = {raised}"
+
+
+def test_the_rows_in_the_same_columns_may_be_further_down():
+    """The rows next to the wrong one are the employer's, in columns of their own."""
+    employer = [(f"Part patronale {i}", "2 480.00", "", "", rate, amount) for i, (rate, amount) in enumerate(
+        [("8.2900", "205.59"), ("6.3700", "157.98"), ("1.8300", "45.38"), ("4.3900", "108.87"), ("0.6100", "15.13")])]
+    assert _drawn([("Prévoyance", "2 480.00", "1.1000", "72.28"), *employer, *CONTRIBUTIONS]) == "2 480.00 x 1.1000 = 72.28"
+
+
+ARTICLES = [("Article", "Qte", "Prix unitaire", "Montant"), ("Chaise", "3", "150,00", "450,00"),
+            ("Table", "8", "200,00", "1 600,00"), ("Lampe", "5", "12,40", "62,00")]
+
+
+@pytest.mark.parametrize("right_aligned", [True, False])
+@pytest.mark.parametrize("row, found", [
+    (("Autre", "12", "35,00", "", "", "9 870,45"), None),       # the amount is missing, a box is on the right
+    (("9 870,45", "12", "35,00"), None),                        # or on the left
+    (("Autre", "12", "35,00", "920,00"), "12 x 35,00 = 920,00"),
+])
+def test_a_box_beside_a_table_with_titles(right_aligned, row, found):
+    assert _drawn([*ARTICLES, row], right_aligned) == found
+    assert _drawn([*ARTICLES[:2], row], right_aligned) == found                 # known by its titles only
+
+
+def test_a_long_table_does_not_hide_the_columns_of_the_next_one():
+    """Right-aligned amounts start at many different places, and are one column."""
+    long = [f"{i}   1,37   {i * 1.37:.2f}".replace(".", ",") for i in range(2, 82)]
+    short = ["3   17,35   52,05", "7   23,15   162,05", "9   41,45   973,05"]
+    places = [((90 - i / 10, 100), (150, 160), (210 - i / 10, 220)) for i in range(80)] + [((300, 305), (350, 370), (410, 430))] * 3
+    assert check_table_products(Sheet(("\n".join(long + short),), (tuple(places),))).details["found"] == "9 x 41,45 = 973,05"
+
+
+def test_titles_repeated_on_each_row_are_read_fast():
+    rows = [f"qte prix montant   {i}   1,37   {i * 1.37 + i % 2 * 7000:.2f}".replace(".", ",") for i in range(2, 800)]
+    places = tuple(((0, 50), *((x + i / 1000, x + 1 + i / 1000) for x in (100, 200, 300 + i % 2 * 50))) for i in range(798))
+    start = time.process_time()
+    check_table_products(Sheet(("\n".join(rows),), (places,)))
+    assert time.process_time() - start < 8
+
+
+def test_many_places_are_compared_fast():
+    """Rows that multiply right and rows that do not, no two of them at the same place."""
+    amounts = [i * 1.37 + (i % 2) * 7000 for i in range(2, 2000)]
+    text = "\n".join(f"a   {i}   1,37   {amount:.2f}".replace(".", ",") for i, amount in enumerate(amounts, 2))
+    places = tuple(tuple((x + i / 1000, x + 1 + i / 1000) for x in ((0, 100, 200, 300), (0, 110, 210, 310))[i % 2]) for i in range(1998))
+    start = time.process_time()
+    assert check_table_products(Sheet((text,), (places,))) is None
+    assert time.process_time() - start < 3
 
 
 @pytest.mark.parametrize("page", [
