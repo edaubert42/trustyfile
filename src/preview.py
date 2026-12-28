@@ -299,20 +299,39 @@ def _draw_number_badge(page, rect, number: int, color: str) -> None:
 # is not enlarged to 160 px: its text would become readable.
 THUMBNAIL_ZOOM = 160 / 595
 THUMBNAIL_BOX = (160, 240)
+# A page covered this much by pictures is a scan or a photo, whatever text comes with it.
+THUMBNAIL_SCAN_SHARE = 0.5
+THUMBNAIL_PICTURE_GREY = (221, 221, 221)
 
 
 def render_thumbnail(pdf_path: str) -> bytes | None:
     """The first page as a small WebP, 1 to 5 KB, without the highlights of `render_pdf_page`.
 
-    None for a page without text: a scan may be an identity card, and its photo a face.
+    No picture of the page is shown: any may hold a face (an identity card the identity checks
+    did not recognise). Each is covered by a grey box, and annotations are not drawn.
+
+    None for a scan (pictures over half of the page, even with a hidden text copy or the footer
+    of a scanner app) and for a page without text.
     """
     import fitz
     with fitz.open(pdf_path) as doc:
         page = doc[0]
         if not page.get_text().strip():
             return None
+        # get_image_info: where each picture is drawn, inline images and forms included.
+        # Its boxes ignore the page rotation, hence rotation_matrix.
+        pictures = [fitz.Rect(info["bbox"]) * page.rotation_matrix & page.rect
+                    for info in page.get_image_info()]
+        pictures = [box for box in pictures if not box.is_empty]
+        if sum(box.get_area() for box in pictures) > THUMBNAIL_SCAN_SHARE * page.rect.get_area():
+            return None
         zoom = min(THUMBNAIL_ZOOM, THUMBNAIL_BOX[0] / page.rect.width, THUMBNAIL_BOX[1] / page.rect.height)
-        return page.get_pixmap(matrix=fitz.Matrix(zoom, zoom)).pil_tobytes(format="WEBP", quality=60)
+        matrix = fitz.Matrix(zoom, zoom)
+        pixmap = page.get_pixmap(matrix=matrix, annots=False)
+        # Painted on the pixels, so nothing the file draws can come on top of the box.
+        for box in pictures:
+            pixmap.set_rect((box * matrix).irect, THUMBNAIL_PICTURE_GREY)
+        return pixmap.pil_tobytes(format="WEBP", quality=60)
 
 
 def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
