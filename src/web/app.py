@@ -428,8 +428,6 @@ def _keep_in_history(day: DayCount, name: str, data: bytes, item: BatchItem, lan
     """
     Keep the report of an analysis, and a small image, for the person signed in; for a visitor, nothing.
 
-    No image of an identity document: even that small, it could show a face.
-
     The same JSON as the download of the results page. A failure must not cost them
     the page they are waiting for.
     """
@@ -441,8 +439,7 @@ def _keep_in_history(day: DayCount, name: str, data: bytes, item: BatchItem, lan
         if history and history.days(who):
             report = build_report(item.result, filename=name, analysed_at=item.analysed_at,
                                   lang=lang, summary=item.summary)
-            image = None if item.result.document_type == "identity" else thumbnail(data)
-            history.keep(who, report_json(report), thumbnail=image)
+            history.keep(who, report_json(report), thumbnail=thumbnail(data, item.result))
     except Exception as exc:
         # The kind of error only: its message could quote the report.
         logger.error("Result not kept in the history: %s", type(exc).__name__)

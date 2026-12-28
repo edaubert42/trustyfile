@@ -147,7 +147,7 @@ FR = Guide(
                 "Le fichier est analysé puis supprimé. La page de résultats est "
                 "gardée en mémoire seulement, et disparaît après quinze minutes "
                 "sans consultation, une heure au plus. Si vous êtes connecté à un "
-                "compte, son rapport et une petite image floue de la première page "
+                "compte, son rapport et une petite image de la première page "
                 "(jamais le PDF) y sont aussi gardés, chiffrés, pendant 1 jour ou "
                 "le temps que vous choisissez : rien, 7 ou 30 jours. Seuls l'empreinte du "
                 "fichier et les identifiants d'entreprise (SIRET, TVA) peuvent "
@@ -175,7 +175,7 @@ FR = Guide(
             "trustyfile conserve-t-il mes documents ?",
             "Non. Le fichier est analysé puis supprimé ; le résultat reste en "
             "mémoire quinze minutes sans consultation, une heure au plus. Avec "
-            "un compte, le rapport et une petite image floue de la première page "
+            "un compte, le rapport et une petite image de la première page "
             "sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous "
             "choisissez.",
         ),
@@ -324,7 +324,7 @@ EN = Guide(
                 "The file is analysed, then deleted. The results page is kept "
                 "in memory only, and disappears after fifteen minutes without "
                 "being viewed, one hour at most. If you are signed in to an "
-                "account, its report and a small blurred image of the first page "
+                "account, its report and a small image of the first page "
                 "(never the PDF) are also kept there, "
                 "encrypted, for 1 day or the time you choose: nothing, 7 or "
                 "30 days. Only the file's hash and the "
@@ -352,7 +352,7 @@ EN = Guide(
             "Does trustyfile keep my documents?",
             "No. The file is analysed, then deleted; the result stays in "
             "memory for fifteen minutes without being viewed, one hour at most. "
-            "With an account, the report and a small blurred image of the first "
+            "With an account, the report and a small image of the first "
             "page are also kept, encrypted, for 1 day or "
             "the time you choose.",
         ),

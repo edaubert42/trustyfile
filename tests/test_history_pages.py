@@ -29,6 +29,7 @@ from src.api_keys import DB_ENV
 from src.batch import BatchItem
 from src.database import to_text, utc_now
 from src.history import DELAYS, HISTORY_KEY_ENV, HistoryStore
+from src.models import ModuleResult
 from src.web.account import SESSION_COOKIE
 from src.web.views.account import COPY, NOTICES, PATHS, RESULT_PATHS
 from tests.test_web_pages import DEMO_PDF, _jpeg, _upload, client  # noqa: F401 (fixture)
@@ -178,9 +179,14 @@ def test_a_page_that_cannot_be_drawn_still_has_its_result(accounts, monkeypatch,
     assert "No thumbnail" in caplog.text and NAME not in caplog.text
 
 
-def test_an_identity_document_has_no_image(accounts, monkeypatch):
+@pytest.mark.parametrize("change", [
+    {"document_type": "identity"},
+    # Picked as an invoice, but the analysis found it looks like an identity card.
+    {"document_type": "invoice", "modules": [ModuleResult(module="identity", flags=[], score=100, confidence=1.0)]},
+])
+def test_an_identity_document_has_no_image(accounts, monkeypatch, change):
     item = _analysis(DEMO_PDF.read_bytes(), "fr")
-    card = dataclasses.replace(item, result=dataclasses.replace(item.result, document_type="identity"))
+    card = dataclasses.replace(item, result=dataclasses.replace(item.result, **change))
     monkeypatch.setattr(web_app, "analyse_item", lambda *args: card)
     browser = signed_in(accounts)
     analyse(browser)
@@ -189,7 +195,7 @@ def test_an_identity_document_has_no_image(accounts, monkeypatch):
 
 def test_no_image_is_drawn_for_who_keeps_nothing(accounts, monkeypatch):
     drawn = []
-    monkeypatch.setattr(web_app, "thumbnail", lambda data: drawn.append(1))
+    monkeypatch.setattr(web_app, "thumbnail", lambda *args: drawn.append(1))
     browser = signed_in(accounts)
     choose(browser, 0)
     analyse(browser)
@@ -258,7 +264,8 @@ def test_the_pages_are_private(accounts):
     browser = signed_in(accounts)
     analyse(browser)
     path = f"/compte/resultats/{ids(browser)[0]}"
-    for answer in (browser.get("/compte"), browser.get(path), browser.get(f"{path}/rapport.json"), visitor().get(path)):
+    for answer in (browser.get("/compte"), browser.get("/compte/reglages"), browser.get(path),
+                   browser.get(f"{path}/rapport.json"), visitor().get(path)):
         assert answer.headers["cache-control"] == "private, no-store"
         assert answer.headers["x-robots-tag"] == "noindex"
         assert "umami" not in answer.text, "no other script next to a result"

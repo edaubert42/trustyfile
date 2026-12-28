@@ -301,11 +301,16 @@ THUMBNAIL_ZOOM = 160 / 595
 THUMBNAIL_BOX = (160, 240)
 
 
-def render_thumbnail(pdf_path: str) -> bytes:
-    """The first page as a small WebP, 1 to 5 KB, without the highlights of `render_pdf_page`."""
+def render_thumbnail(pdf_path: str) -> bytes | None:
+    """The first page as a small WebP, 1 to 5 KB, without the highlights of `render_pdf_page`.
+
+    None for a page without text: a scan may be an identity card, and its photo a face.
+    """
     import fitz
     with fitz.open(pdf_path) as doc:
         page = doc[0]
+        if not page.get_text().strip():
+            return None
         zoom = min(THUMBNAIL_ZOOM, THUMBNAIL_BOX[0] / page.rect.width, THUMBNAIL_BOX[1] / page.rect.height)
         return page.get_pixmap(matrix=fitz.Matrix(zoom, zoom)).pil_tobytes(format="WEBP", quality=60)
 

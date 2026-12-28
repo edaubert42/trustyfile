@@ -82,7 +82,7 @@ COPY = {
         "ask": "Recevoir mon lien",
         "bad_email": "Cette adresse n'est pas complète. Exemple : vous@exemple.fr",
         "kept": f"Nous gardons votre adresse et, {delay_text('fr', DEFAULT_DAYS)} sauf autre choix, vos résultats, "
-                "avec une petite image floue de la première page. Jamais vos PDF.",
+                "avec une petite image de la première page. Jamais vos PDF.",
         "privacy": "Confidentialité",
         "sent_title": "Regardez votre boîte mail.",
         "sent_lead": "Nous envoyons un lien à <strong>{email}</strong>. Ouvrez-le pour vous connecter.",
@@ -107,7 +107,7 @@ COPY = {
         "results_off": "Vos résultats ne sont pas gardés.",
         "analyse": "Analyser un PDF",
         "keep_title": "Durée de conservation",
-        "keep_text": "Le rapport des PDF analysés sur le site quand vous êtes connecté, avec une petite image floue "
+        "keep_text": "Le rapport des PDF analysés sur le site quand vous êtes connecté, avec une petite image "
                      "de la première page. Chiffrés. Jamais le PDF.",
         "keep_label": "Garder mes résultats",
         "keep_nothing": "Ne rien garder",
@@ -151,7 +151,7 @@ COPY = {
         "ask": "Send me the link",
         "bad_email": "This address is not complete. Example: you@example.com",
         "kept": f"We keep your address and, for {delay_text('en', DEFAULT_DAYS)} unless you choose otherwise, your results, "
-                "with a small blurred image of the first page. Never your PDFs.",
+                "with a small image of the first page. Never your PDFs.",
         "privacy": "Privacy",
         "sent_title": "Look in your mailbox.",
         "sent_lead": "We are sending a link to <strong>{email}</strong>. Open it to sign in.",
@@ -176,7 +176,7 @@ COPY = {
         "results_off": "Your results are not kept.",
         "analyse": "Analyse a PDF",
         "keep_title": "How long results are kept",
-        "keep_text": "The report of the PDFs analysed on the website while signed in, with a small blurred image "
+        "keep_text": "The report of the PDFs analysed on the website while signed in, with a small image "
                      "of the first page. Encrypted. Never the PDF.",
         "keep_label": "Keep my results",
         "keep_nothing": "Keep nothing",
