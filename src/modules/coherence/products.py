@@ -49,6 +49,7 @@ _OTHER_TERMS = re.compile(
     r"\b(?:remises?|rabais|ristourne|promo\w*|offerte?s?|gratuite?s?|discount\w*|free|rabatt|nachlass|skonto|gratis|descuento|sconto|korting|"
     r"degressi\w*|mini?|minim\w*|mindest\w*|plancher|floor|forfait\w*|flat|pauschal\w*|plafond|plafonnee? a|plafonne|cap|capped|max|maxim\w*|"
     r"massimo|hochst\w*|pro ?rata|prorat\w*|anteilig\w*|partiel\w*|partial|coef\w*|major\w*|surcharge|zuschlag\w*|multiplier)\b|-\d+ ?%|\d(?::| ?h ?)\d\d\b")
+_OFFER = re.compile(r"\b([1-9]\d?) (?:pour|for|fur) (\d{1,4}(?:[.,]\d\d)?)\b")                       # "2 pour 5 eur"
 # The row may count several of them without saying how many: "du 01/09 au 31/12", "carton de vin"
 _SEVERAL = re.compile(
     r"\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?(?![\d,])|\b(?:mois|mensuel\w*|trimestr\w*|semestr\w*|ans?|annees?|annuel\w*|semaines?|jours?|nuits?|personnes?|pers|"
@@ -63,7 +64,9 @@ _WRITTEN = tuple(re.compile(rf"(?<![\d.,/:-])(?P<a>{pattern}(?P<rest>.*)$") for 
 _SIZE = re.compile(r" ?(?:kwh|mwh|kg|km|ml|m3|m2|m|l|litres?)\b")           # a measure right after a number
 _CHAINED =re.compile(r"[-x×*+/÷(] ?$|\d[.,]\S* ?: ?$")                     # "2 x 3 x 1,65", "(1 x 349,00) + (60 x 1,89) = 462,40"
 _NOT_ALONE = re.compile(r"\b(?:interets?|interest|zinsen|prorata|p\.a|per annum|an|annuel\w*|annual|taeg|teg|maximum|plafon\w*|a partir)\b")
+MAX_PACK = 48                                                                # bottles or cans sold together
 _VAT_RATES = (20, 10, 5.5, 2.1, 19, 7, 21, 6, 22, 25, 8.1, 7.7, 8)
+_RARE_VAT_RATES = (8.5, 13, 12, 4, 3.8, 2.6)                                 # French overseas, reduced ones of Europe
 _DAYS_OF_A_MONTH = (28, 29, 30, 31)
 
 
@@ -169,10 +172,11 @@ def _explained(row: Row, a: Number, b: Number, result: Number, scale: float, tex
                                for one, two, three in combinations(others, 3)):
         return True                                                     # number x width x height
     product = a.value * b.value * scale
-    amounts = [n.value for n in others if n is not a and n is not b and n.decimals == 2 and not n.percent]
+    # A fixed part may have no cents: "0,357" a km, then "1 395". A small whole number is a count.
+    amounts = [n.value for n in others if n is not a and n is not b and not n.percent and (n.decimals == 2 or not n.decimals and n.value >= 10)]
     if any(abs(made - result.value) < 0.011 for amount in amounts
-           for made in (product - amount, product + amount, a.value * (b.value - amount) * scale)):
-        return True                                                     # a column in money: discount on the line or on each, a fee
+           for made in (product - amount, product + amount, a.value * (b.value - amount) * scale, a.value * (b.value + amount) * scale)):
+        return True                                                     # a column in money: discount or fee, on the line or on each
     if abs(product - result.value) <= max(MIN_GAP * product, *(scale * other.value / 2 for n, other in ((a, b), (b, a))
                                                               if not n.decimals and n.value >= 10), 0):
         return True                                                     # 26,30 m printed "26"
@@ -183,13 +187,20 @@ def _explained(row: Row, a: Number, b: Number, result: Number, scale: float, tex
         next_to += [text for text in texts if text.startswith(mark[0])]
     if _OTHER_TERMS.search("\n".join([label, *next_to])):
         return True
+    for count, price in _OFFER.findall("\n".join([label, *next_to])):
+        offers, alone = divmod(a.value, int(count))
+        if abs(offers * float(price.replace(",", ".")) + alone * b.value - result.value) <= 0.01:
+            return True                                                 # "3 x 3,19   8,19", under "2 pour 5 eur"
     ratio = result.value / product
     margin = (a.slack / a.value + b.slack / b.value) * ratio + result.slack / product + 1e-6
     printed = [float(text.replace(",", ".")) for text in _FACTOR.findall(label)]                 # "x1.50", "remise 12,5"
-    if any(abs(ratio - factor) <= margin for value in (*printed, *_VAT_RATES) for factor in (value, 1 + value / 100, 1 - value / 100)):
+    factors = [factor for value in (*printed, *_VAT_RATES) for factor in (value, 1 + value / 100, 1 - value / 100)]
+    if any(abs(ratio - factor) <= margin for factor in (*factors, *(1 + rate / 100 for rate in _RARE_VAT_RATES))):
         return True
     if ratio < 1 and scale == 0.01:
         return True                                                     # a rate on the part of the pay above a threshold, or under a ceiling
+    if ratio < 1 and _SEVERAL.search(label) and _whole(12 * ratio, 12 * margin):
+        return True                                                     # "tarif annuel", and one month of it
     if ratio < 1:
         free = min((n.value * ratio for n in (a, b) if _whole(n.value) and n.value > 1), key=lambda n: abs(n - round(n)), default=0.5)
         return (_whole(100 * ratio, 100 * margin) or any(_whole(days * ratio, days * margin) for days in _DAYS_OF_A_MONTH)
@@ -315,9 +326,10 @@ def check_written_products(sheet: Sheet) -> Flag | None:
             a, b = _number(found["a"], sign), _number(found["b"], sign)
             results = [n for n in results if not n.percent]
             results = [n for n in results if n.decimals] or results                 # not the "1" of the column "Qté"
-            # Without "=", "50x24" or "4,50 x 2,15" is a size: a count and a price are not
+            # Without "=", "50x24", "4,50 x 2,15" or "12 x 0,33" (cans) is a size: a count and a price are not
+            pack = b and b.value < 1 and a and a.value <= MAX_PACK
             if not (a and b and results) or not (a.decimals or b.decimals) or (
-                    not equals and (b.decimals != 2 or a.decimals and not a.percent)):
+                    not equals and (b.decimals != 2 or pack or a.decimals and not a.percent)):
                 continue
             if len({n.value for n in results}) > 1 and results[0].decimals:
                 continue                        # several amounts on the row: which one is the result?

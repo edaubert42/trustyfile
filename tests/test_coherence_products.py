@@ -249,6 +249,53 @@ def test_titles_repeated_on_the_next_page_are_the_same_table():
     assert check_table_products(Sheet(pages)).details["found"] == "6 x 45,00 = 987,65"
 
 
+@pytest.mark.parametrize("rows", [
+    # a fee on each article, in a column of its own
+    [("Article", "Qte", "PU HT", "Eco-part.", "Montant HT"), ("Chaise", "2", "114,84", "0,00", "229,68"),
+     ("Table", "6", "189,22", "0,00", "1 135,32"), ("Canape", "4", "186,17", "5,80", "767,88")],
+    # a fixed part without cents: the French scale of mileage expenses
+    [("Trajet", "Km", "Bareme", "Fixe", "Montant"), ("Avril", "200", "0,636", "0", "127,20"),
+     ("Mai", "300", "0,636", "0", "190,80"), ("Juin", "6000", "0,357", "1 395", "3 537,00")],
+    # one month of a price for the year
+    [("Designation", "Qte", "Prix unitaire", "Montant"), ("Support", "3", "100,00", "300,00"),
+     ("Formation", "4", "150,00", "600,00"), ("Licence, tarif annuel", "7", "300,00", "175,00")],
+    # the VAT of Martinique, in the amount
+    [("Designation", "Qte", "PU HT", "Montant TTC"), ("Article", "3", "100,00", "325,50"), ("TVA 8,5 %", "", "", "25,50")],
+])
+def test_an_honest_table_with_another_term(rows):
+    assert _drawn(rows) is None
+
+
+def test_a_small_whole_number_explains_nothing():
+    """"34,68" is 2 x 14,84 and 5: the 5 is the number of the line."""
+    rows = [("Article", "Qte", "PU HT", "Ligne", "Montant HT"), ("Chaise", "2", "14,84", "5", "34,68"),
+            ("Table", "6", "189,22", "6", "1 135,32"), ("Lampe", "4", "186,17", "7", "744,68")]
+    assert _drawn(rows) == "2 x 14,84 = 34,68"
+
+
+@pytest.mark.parametrize("wrong", ["8 000,00", "17 000,00"])
+def test_a_rare_vat_rate_is_not_a_multiple(wrong):
+    rows = [("Designation", "Qte", "PU HT", "Montant"), ("Chaise", "3", "150,00", "450,00"),
+            ("Table", "2", "200,00", "400,00"), ("Lampe", "10", "200,00", wrong)]
+    assert _drawn(rows) == f"10 x 200,00 = {wrong}"
+
+
+def test_a_price_for_several():
+    assert _found(check_written_products, "cafe 2 x 3,19   5,00\noffre 2 pour 5 eur") is None
+    assert _found(check_written_products, "cafe 5 x 3,19   13,19\noffre 2 pour 5 eur") is None          # twice the offer, and one more
+    assert _found(check_written_products, "cafe 2 x 3,19   5,00") == "2 x 3,19 = 5,00"
+    assert _found(check_written_products, "cafe 2 x 3,19   15,00\noffre 2 pour 5 eur") == "2 x 3,19 = 15,00"
+
+
+@pytest.mark.parametrize("text", ["biere blonde 12 x 0,33   9,90", "tablette chene 2 x 0,80   34,50"])
+def test_a_size_without_its_unit(text):
+    assert _found(check_written_products, text) is None
+
+
+def test_a_small_price_many_times():
+    assert _found(check_written_products, "photocopies 500 x 0,10   80,00") == "500 x 0,10 = 80,00"
+
+
 def test_a_long_table_does_not_hide_the_columns_of_the_next_one():
     """Right-aligned amounts start at many different places, and are one column."""
     long = [f"{i}   1,37   {i * 1.37:.2f}".replace(".", ",") for i in range(2, 82)]
