@@ -13,6 +13,7 @@ counts as wrong only when none of them gives the printed amount.
 
 import re
 from collections import Counter
+from collections.abc import Iterable
 from itertools import combinations
 from typing import NamedTuple
 
@@ -27,6 +28,8 @@ MAX_ROWS = 2000
 NEAR = 4                        # rows between two lines of one table: a description may take several
 MIN_GAP = 0.01                  # of the result: under it, a figure rounded somewhere else
 MIN_FITTING = 2                 # rows that multiply the same way, for the columns to be known
+MAX_PLACES = 50                 # different places of the columns of one table
+MAX_TITLES = 50                 # rows of titles in a document: a hostile page may repeat them on each row
 
 _CURRENCY = r"(?:€|\$|£|us\$|eur|euros?|usd|gbp|chf|cad)"
 _UNIT = (r"(?:kwh|mwh|m3|m2|ml|m|km|h|hrs?|hours?|heures?|std|stunden|j|jours?|days?|tage?|mois|months?|monate?|nuits?|nights?|"
@@ -65,11 +68,12 @@ _DAYS_OF_A_MONTH = (28, 29, 30, 31)
 
 
 class Number(NamedTuple):
-    """A number of a row. `slack`: half of its last decimal, 0 for a whole number."""
+    """A number of a row. `slack`: half of its last decimal, 0 for a whole number. `place`: its left and right."""
     text: str
     value: float
     decimals: int
     percent: bool
+    place: tuple[float, float] | None = None
 
     @property
     def slack(self) -> float:
@@ -110,8 +114,10 @@ def _rows(sheet: Sheet) -> list[Row]:
     texts = sheet.rows[:MAX_ROWS]
     sign = _decimal_sign(texts)
     rows = []
-    for i, text in enumerate(texts):
+    for i, (text, places) in enumerate(zip(texts, sheet.row_places)):
         cells = [_number(cell, sign) for cell in re.split(r" {2,}", text.strip())]
+        if len(places) == len(cells):
+            cells = [cell and cell._replace(place=place) for cell, place in zip(cells, places)]
         shape = "".join("N" if cell else "-" for cell in cells).strip("-")
         if 3 <= shape.count("N") <= MAX_CELLS:
             rows.append(Row(i, shape, [cell for cell in cells if cell]))
@@ -185,6 +191,39 @@ def _explained(row: Row, a: Number, b: Number, result: Number, scale: float, tex
         not known or bool(_SEVERAL.search(label)) or any(str(round(ratio)) in _FACTOR.findall(text) for text in next_to))
 
 
+def _columns(rows: Iterable[Iterable[Number]]) -> list[tuple]:
+    """Where the numbers of these rows stand, those that end at the same place on the right taken together."""
+    columns = {}
+    for row in rows:
+        places = [number.place for number in row]
+        ends = tuple(place and round(place[1] / 5) for place in places)
+        columns[ends] = tuple(place and (min(place[0], known[0]), max(place[1], known[1]))
+                              for place, known in zip(places, columns.get(ends, places)))
+    return list(columns.values())[:MAX_PLACES]
+
+
+def _in_the_columns(numbers: Iterable[Number], columns: list[tuple]) -> bool:
+    """Each number stands below or above the same one of another row, as far as the page tells.
+
+    Otherwise it is in another column, or in a box printed beside the table.
+
+    Example:
+        >>> _in_the_columns([Number("245.50", 245.5, 2, False, (400, 430))], [((290, 310),)])
+        False
+    """
+    here = [number.place for number in numbers]
+    return not columns or any(all(not a or not b or a[0] < b[1] and b[0] < a[1] for a, b in zip(here, places)) for places in columns)
+
+
+def _is_a_box_beside(numbers: Iterable[Number], columns: list[tuple]) -> bool:
+    """Two numbers stand in the table, which leaves a column empty, and the third one outside: a box, on the left or the right.
+
+    A row with fewer numbers in the columns is another table: it is still compared.
+    """
+    inside = [sum(any(not n.place or not c or n.place[0] < c[1] and c[0] < n.place[1] for c in places) for n in numbers) for places in columns]
+    return not _in_the_columns(numbers, columns) and max(inside) == 2
+
+
 def _wrong_by_the_other_rows(rows: list[Row], texts: list[str]) -> tuple[Number, Number, Number] | None:
     """The row that breaks a multiplication the other rows of its table follow."""
     for shape in {row.shape for row in rows}:
@@ -201,6 +240,8 @@ def _wrong_by_the_other_rows(rows: list[Row], texts: list[str]) -> tuple[Number,
                 wrong = [row for row in same if factors(row)[2].decimals == 2
                          and any(abs(row.index - other.index) <= NEAR for other in fitting)
                          and not _explained(row, *factors(row), scale, texts, known=True)]
+                columns = _columns(map(factors, fitting))
+                wrong = [row for row in wrong if _in_the_columns(factors(row), columns)]
                 if 1 <= len(wrong) <= len(multiply) // 2:
                     return factors(wrong[0])
     return None
@@ -209,10 +250,9 @@ def _wrong_by_the_other_rows(rows: list[Row], texts: list[str]) -> tuple[Number,
 def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Number, Number] | None:
     """The only wrong row under the titles "Qté", "Prix unitaire", "Montant": for a table of one or two lines."""
     by_index = {row.index: row for row in rows}
-    for at, title in enumerate(texts):
-        if not all(name.search(title) for name in _TITLES):
-            continue
-        wrong, last = [], at
+    titles = [at for at, title in enumerate(texts) if all(name.search(title) for name in _TITLES)]
+    for at in titles[:MAX_TITLES]:
+        wrong, right, last = [], [], at
         for index in range(at + 1, len(texts)):
             if index - last > NEAR or _END_OF_TABLE.match(texts[index]) or texts[index] == NEW_PAGE:
                 break
@@ -223,8 +263,12 @@ def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Num
             if len(numbers) != 3 or numbers[2].decimals != 2:
                 wrong = []
                 break
-            if not _gives(*numbers) and not _explained(row, *numbers, 1, texts, known=False):
+            if _gives(*numbers):
+                right.append(numbers)
+            elif not _explained(row, *numbers, 1, texts, known=False):
                 wrong.append(numbers)
+        columns = _columns(right)
+        wrong = [numbers for numbers in wrong if not _is_a_box_beside(numbers, columns)]
         if len(wrong) == 1:
             return tuple(wrong[0])
     return None

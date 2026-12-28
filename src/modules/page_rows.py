@@ -6,6 +6,7 @@ in another. PyMuPDF gives each cell apart; here the row is put back together.
 import logging
 import re
 import unicodedata
+from typing import NamedTuple
 
 import fitz
 
@@ -62,6 +63,13 @@ def line_percents(line: str) -> list[float]:
     return [float(m.group(1).replace(",", ".")) for m in PERCENT_RE.finditer(line)]
 
 
+class Cell(NamedTuple):
+    """What one column prints on a row, and where: `left` and `right` in points."""
+    text: str
+    left: float
+    right: float
+
+
 def _cells(words: list[tuple]) -> list[list[tuple]]:
     """The words of a row grouped by column: a gap wider than a space starts a new cell."""
     cells = [[words[0]]]
@@ -96,9 +104,9 @@ def _without_cumul(cells: list[list[tuple]], columns: tuple[float, float]) -> li
     return cells
 
 
-def page_lines(page: fitz.Page, month_only: bool = False) -> list[str]:
-    """The visual rows of one page, top to bottom (see visual_lines)."""
-    lines, columns = [], None
+def page_cells(page: fitz.Page, month_only: bool = False) -> list[list[Cell]]:
+    """The cells of each visual row of one page, top to bottom (see visual_lines)."""
+    rows, columns = [], None
     # Bold imitated by printing a word twice at the same place: "Net Net payé payé".
     words = list({word[:5]: word for word in page.get_text("words")}.values())
     for row in visual_rows(words):
@@ -106,8 +114,18 @@ def page_lines(page: fitz.Page, month_only: bool = False) -> list[str]:
         if month_only:
             columns = _cumul_column(cells) or columns
             cells = _without_cumul(cells, columns) if columns else cells
-        lines.append("   ".join(" ".join(word[4] for word in cell) for cell in cells))
-    return lines
+        rows.append([Cell(" ".join(word[4] for word in cell), cell[0][0], cell[-1][2]) for cell in cells])
+    return rows
+
+
+def row_text(cells: list[Cell]) -> str:
+    """A row as one string, three spaces between its columns."""
+    return "   ".join(cell.text for cell in cells)
+
+
+def page_lines(page: fitz.Page, month_only: bool = False) -> list[str]:
+    """The visual rows of one page, top to bottom (see visual_lines)."""
+    return [row_text(cells) for cells in page_cells(page, month_only)]
 
 
 def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
