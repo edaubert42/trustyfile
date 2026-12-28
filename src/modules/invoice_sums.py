@@ -428,9 +428,11 @@ def _explained_after_the_net(rows: list[Row], total: float, net: float, gross: f
         return any(_same(known, target, slack) for known in sums)
 
     # The lines may lead to the total when the net does too: the net alone may be the figure that was changed.
-    # With several VAT amounts, which ones to add is unknown.
-    vats = {row.amount for row in rows if row.kind == "vat"}
-    net_is_right = len(vats) > 1 or any(leads_to(net + vat, gross) for vat in vats)
+    # With several VAT amounts, which ones to add is unknown: any of them, as long as they reach the total.
+    taxes: set[float] = set()
+    for vat in [row.amount for row in rows if row.kind == "vat"][:MAX_LINES_COMBINED]:
+        taxes |= {vat} | {known + vat for known in taxes}
+    net_is_right = any(leads_to(net + tax, gross) for tax in taxes)
     return leads_to(total, net) or net_is_right and leads_to(total, gross)
 
 
