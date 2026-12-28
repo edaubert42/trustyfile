@@ -51,7 +51,8 @@ body {
 }
 
 /* Header: logo and name on the left, the menu and the two chips on the right.
-   On a phone only the chips stay ("My account" as its icon); the menu links
+   On a phone only the chips stay ("My account" as its icon, or the initial of
+   who is signed in); the menu links
    are repeated in the footer. */
 .tf-header {
     max-width: 1200px;
@@ -93,6 +94,22 @@ body {
 .tf-lang { padding: 0 10px; font-family: "Geist Mono", monospace; font-size: 12px; white-space: pre; }
 .tf-nav .tf-lang a { color: var(--muted); }
 .tf-nav .tf-account-link { gap: 7px; padding: 0 10px; color: var(--text); font-size: 13px; }
+.tf-account-link span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-avatar {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--ink);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1;
+}
 .tf-chip:focus-visible, .tf-nav a:focus-visible, .tf-footer a:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

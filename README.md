@@ -465,8 +465,9 @@ A session ends after 7 days without a visit, 30 days at most; "My account" can e
 all at once.
 
 The analyses made on the website while signed in are listed in "My account"
-(`src/history.py`): the JSON report, never the PDF. They are deleted after 1 day, or the
-time the person chooses (nothing, 1, 7 or 30 days), checked every hour. The reports are
+(`src/history.py`): the JSON report and an image of page 1, 160 px wide, never the PDF.
+They are deleted after 1 day, or the
+time the person chooses (nothing, 1, 7 or 30 days), checked every hour. Both are
 encrypted with `TRUSTYFILE_HISTORY_KEY`, which must not be stored next to the database.
 Without this variable nothing is kept and the list is hidden. Create it once:
 

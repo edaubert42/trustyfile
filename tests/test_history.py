@@ -65,6 +65,34 @@ def test_the_file_holds_neither_the_name_nor_an_amount(accounts, history):
     assert history.results(camille)[0].text == REPORT
 
 
+def test_the_image_is_encrypted_and_leaves_with_its_result(accounts, history):
+    camille = account(accounts)
+    with_image = history.keep(camille, REPORT, NOW, thumbnail=b"RIFF-image")
+    without = history.keep(camille, REPORT, NOW + SECOND)
+    assert [result.thumbnail for result in history.results(camille, NOW)] == [None, b"RIFF-image"]
+    assert b"RIFF-image" not in Path(history.path).read_bytes()
+
+    def images() -> int:
+        conn = sqlite3.connect(history.path)
+        try:
+            return conn.execute("SELECT COUNT(*) FROM kept_thumbnails").fetchone()[0]
+        finally:
+            conn.close()
+
+    assert images() == 1
+    purge(history.path, NOW + DAY)  # its time is over, not the other one's
+    assert images() == 0 and history.result(camille, with_image, NOW + DAY) is None
+    assert history.result(camille, without, NOW + DAY)
+
+
+def test_a_database_from_before_the_images_still_opens(accounts, history):
+    camille = account(accounts)
+    result_id = history.keep(camille, REPORT, NOW)
+    with sqlite3.connect(history.path) as conn:
+        conn.execute("DROP TABLE kept_thumbnails")
+    assert history.result(camille, result_id, NOW).thumbnail is None
+
+
 def test_nobody_else_reads_or_deletes_it(accounts, history):
     camille, neighbour = account(accounts), account(accounts, "voisin@exemple.fr")
     result_id = history.keep(camille, REPORT)

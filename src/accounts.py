@@ -127,6 +127,11 @@ class Account:
     email: str
     created_at: datetime
 
+    @property
+    def name(self) -> str:
+        """What the header shows: the address before the "@". No name is asked for."""
+        return self.email.partition("@")[0]
+
 
 @dataclass(frozen=True)
 class AccountKey:

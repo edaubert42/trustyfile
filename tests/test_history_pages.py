@@ -6,7 +6,10 @@ its own, with explicit times: tests/test_history.py.
 
 from __future__ import annotations
 
+import base64
+import dataclasses
 import functools
+import io
 import json
 import logging
 import re
@@ -17,6 +20,7 @@ from pathlib import Path
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
+from PIL import Image
 
 import src.web.app as web_app
 import src.web.documents as documents
@@ -148,6 +152,50 @@ def test_a_file_name_is_escaped(accounts):
         assert "&lt;img src=x&gt;.pdf" in page and "<img src=x>" not in page
 
 
+def images(browser: TestClient) -> list[Image.Image]:
+    """The small images "My results" shows."""
+    found = re.findall(r'src="data:image/webp;base64,([^"]+)"', browser.get("/compte").text)
+    return [Image.open(io.BytesIO(base64.b64decode(image))) for image in found]
+
+
+def test_a_result_shows_a_small_image_of_its_document(accounts):
+    browser, neighbour = signed_in(accounts), signed_in(accounts, "voisin@exemple.fr")
+    analyse(browser)
+    (image,) = images(browser)
+    assert image.format == "WEBP" and image.width == 160
+    assert images(neighbour) == []
+    assert b"WEBP" not in Path(accounts.path).read_bytes(), "encrypted, like the report"
+
+
+def test_a_page_that_cannot_be_drawn_still_has_its_result(accounts, monkeypatch, caplog):
+    def broken(path):
+        raise RuntimeError(NAME)
+
+    monkeypatch.setattr(documents, "render_thumbnail", broken)
+    browser = signed_in(accounts)
+    analyse(browser)
+    assert len(ids(browser)) == 1 and images(browser) == []
+    assert "No thumbnail" in caplog.text and NAME not in caplog.text
+
+
+def test_an_identity_document_has_no_image(accounts, monkeypatch):
+    item = _analysis(DEMO_PDF.read_bytes(), "fr")
+    card = dataclasses.replace(item, result=dataclasses.replace(item.result, document_type="identity"))
+    monkeypatch.setattr(web_app, "analyse_item", lambda *args: card)
+    browser = signed_in(accounts)
+    analyse(browser)
+    assert len(ids(browser)) == 1 and images(browser) == []
+
+
+def test_no_image_is_drawn_for_who_keeps_nothing(accounts, monkeypatch):
+    drawn = []
+    monkeypatch.setattr(web_app, "thumbnail", lambda data: drawn.append(1))
+    browser = signed_in(accounts)
+    choose(browser, 0)
+    analyse(browser)
+    assert drawn == []
+
+
 # --- Nobody else's --------------------------------------------------------------
 
 
@@ -201,7 +249,8 @@ def test_the_forms_of_another_site_are_refused(accounts):
                        ("/compte/conservation", {"days": "0"})):
         assert browser.post(path, data=data, headers={"sec-fetch-site": "cross-site"}).status_code == 403
         opened = browser.get(path)  # and opening the address of a button does nothing
-        assert (opened.status_code, opened.headers["location"]) == (303, "/compte")
+        page = "/compte/reglages" if path == "/compte/conservation" else "/compte"
+        assert (opened.status_code, opened.headers["location"]) == (303, page)
     assert ids(browser) == [result_id]
 
 
@@ -223,16 +272,17 @@ def test_the_pages_are_private(accounts):
 def test_the_delay_is_said_next_to_the_upload_and_can_be_changed(accounts, lang):
     browser = signed_in(accounts)
     home = {"fr": "/?lang=fr", "en": "/en"}[lang]
-    words = {"fr": ("gardé 1 jour", "gardé 7 jours", "non gardé"),
+    words = {"fr": ("gardés 1 jour", "gardés 7 jours", "non gardé"),
              "en": ("kept for 1 day", "kept for 7 days", "not kept")}[lang]
     for days, text in zip((None, 7, 0), words):
         if days is not None:
             assert choose(browser, days, lang).status_code == 303
-            assert f'<option value="{days}" selected>' in browser.get(PATHS[lang]["account"]).text
+            assert f'<option value="{days}" selected>' in browser.get(PATHS[lang]["settings"]).text
         page = browser.get(home)
-        assert f"{text} " in page.text and f'href="{PATHS[lang]["account"]}#tf-results"' in page.text
+        assert f"{text} " in page.text and f'href="{PATHS[lang]["settings"]}#tf-keep"' in page.text
         assert page.headers["cache-control"] == "private, no-store"
-    assert 'id="tf-results"' in browser.get(PATHS[lang]["account"]).text
+    assert 'id="tf-keep"' in browser.get(PATHS[lang]["settings"]).text
+    assert COPY[lang]["results_off"] in browser.get(PATHS[lang]["account"]).text
     assert "tf-kept-note" not in visitor().get(home).text
 
 
@@ -258,8 +308,8 @@ def test_a_delay_that_is_not_in_the_list_changes_nothing(accounts, days):
     browser = signed_in(accounts)
     choose(browser, 30)
     assert choose(browser, days).status_code == 303
-    assert '<option value="30" selected>' in browser.get("/compte").text
-    assert browser.get("/compte").text.count("<option") == len(DELAYS)
+    assert '<option value="30" selected>' in browser.get("/compte/reglages").text
+    assert browser.get("/compte/reglages").text.count("<option") == len(DELAYS)
 
 
 def test_the_site_deletes_the_expired_results_by_itself(accounts, monkeypatch):
@@ -332,15 +382,16 @@ def test_without_a_key_nothing_is_kept_and_nothing_is_said(accounts, monkeypatch
     analyse(browser)
     assert rows(accounts) == 0
     assert "tf-kept-note" not in browser.get("/").text
-    page = browser.get("/compte")
-    assert page.status_code == 200 and 'id="tf-results"' not in page.text
+    assert browser.get("/compte").headers["location"] == "/compte/reglages", "no results to show"
+    page = browser.get("/compte/reglages")
+    assert page.status_code == 200 and 'id="tf-keep"' not in page.text
     assert browser.get("/compte/resultats/x").status_code == 404
     assert choose(browser, 7).status_code == 303
 
 
 def test_a_history_that_fails_does_not_cost_the_report(accounts, monkeypatch, caplog):
     caplog.set_level("ERROR")
-    def broken(self, account, text, now=None):
+    def broken(self, account, text, now=None, thumbnail=None):
         raise sqlite3.OperationalError(text)
 
     monkeypatch.setattr(HistoryStore, "keep", broken)

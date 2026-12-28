@@ -51,6 +51,17 @@ _PERSON = ('<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="
            'stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/>'
            '<path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>')
 
+# Signed in, the link shows the name the app left in a cookie (src/web/account.py: show_name).
+# Done by the page itself: the generated ones are files, the same for everybody. Right after
+# the link, before it is painted, and on its line (start.sh takes the line out).
+_NAME_SCRIPT = (
+    '<script>(function(a){var m=document.cookie.match(/(?:^|; )__Host-name=([^;]+)/);if(!m)return;'
+    'var n=decodeURIComponent(m[1]),i=document.createElement("i");'
+    'i.className="tf-avatar";i.textContent=n[0].toUpperCase();a.replaceChild(i,a.firstChild);'
+    'a.lastChild.textContent=n;a.setAttribute("aria-label",a.getAttribute("aria-label")+", "+n)'
+    '})(document.currentScript.previousElementSibling)</script>'
+)
+
 
 def _version() -> str:
     """Short hash of chrome.css and chrome.js: a change reaches browsers at once."""
@@ -90,7 +101,7 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
         themable: show the theme toggle (pages that still hard-code dark
             colours leave it out).
         languages: show FR · EN (the API reference exists in English only).
-        account: show "My account", the same link signed in or not. The app
+        account: show "My account", or the name of who is signed in (_NAME_SCRIPT). The app
             shows it when sign-in is on (src/accounts.py: sign_in_enabled);
             the generated pages always hold it, alone on its line, and
             start.sh takes it out when sign-in is off.
@@ -104,7 +115,7 @@ def header_html(lang: str, *, lang_urls: dict[str, str] | None = None,
     toggle = (f'            <button type="button" class="tf-chip tf-theme-toggle" aria-label="{t("theme_toggle")}">\n'
               f"                {_MOON}\n                {_SUN}\n            </button>\n") if themable else ""
     account_link = (f'            <a class="tf-chip tf-account-link" href="{ACCOUNT_PATHS[lang]}" aria-label="{t("nav_account")}">'
-                    f"{_PERSON}<span>{t('nav_account')}</span></a>\n") if account else ""
+                    f"{_PERSON}<span>{t('nav_account')}</span></a>{_NAME_SCRIPT}\n") if account else ""
     switch = ""
     if languages:
         links = []

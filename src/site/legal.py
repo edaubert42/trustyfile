@@ -167,8 +167,10 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "15 minutes : le lien vous connecte alors sans autre étape. Une "
                         "fois connecté, un cookie nommé <code>__Host-session</code> "
                         "garde votre session ouverte : elle se ferme après 7 jours sans "
-                        "visite, et au bout de 30 jours au plus. Un bouton de « Mon "
-                        "compte » la ferme sur tous vos appareils. Ces cookies ne servent "
+                        "visite, et au bout de 30 jours au plus. Un troisième, "
+                        "<code>__Host-name</code>, contient le début de votre adresse, avant "
+                        "le « @ », pour l'afficher en haut des pages. Un bouton de « Mon "
+                        "compte » ferme la session sur tous vos appareils. Ces cookies ne servent "
                         "qu'à cela : ils ne demandent donc pas de consentement. Nous ne "
                         "gardons qu'une empreinte du lien et de la session.",
                     ],
@@ -179,13 +181,16 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "Quand vous analysez un PDF sur le site en étant connecté, nous "
                         "gardons son rapport pour que vous le retrouviez dans « Mon compte » : "
                         "nom du fichier, date, verdict, score et points relevés, qui peuvent "
-                        "citer le document (dates, montants, IBAN). Jamais le PDF ni son image. "
+                        "citer le document (dates, montants, IBAN). Avec lui, une petite image de la "
+                        "première page, de 160 pixels de large au plus, pour reconnaître le document : le "
+                        "texte courant n'y est pas lisible, un titre ou un montant écrit en gros peut "
+                        "l'être. Pas d'image d'un document reconnu comme pièce d'identité. Jamais le PDF. "
                         "Les analyses faites par l'API ou depuis Claude ne sont pas gardées.",
-                        "Un rapport est effacé après 1 jour. Dans « Mon compte », vous "
+                        "Un rapport et son image sont effacés après 1 jour. Dans « Mon compte », vous "
                         "pouvez choisir 7 jours, 30 jours ou de ne rien garder : un délai plus "
                         "court s'applique aussi aux rapports déjà gardés. Vous pouvez aussi en "
                         "supprimer un, ou tous, tout de suite. Supprimer le compte les efface.",
-                        "Les rapports sont chiffrés dans la base de données, et la clé est "
+                        "Les rapports et les images sont chiffrés dans la base de données, et la clé est "
                         "gardée ailleurs. Aucun autre compte ne peut les lire. Ils ne servent à "
                         "rien d'autre qu'à vous les montrer.",
                     ],
@@ -362,7 +367,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "so that the link signs you in without another step. Once you are "
                         "signed in, a cookie named <code>__Host-session</code> keeps your "
                         "session open: it ends after 7 days without a visit, and after 30 "
-                        "days at most. A button in “My account” ends it on all your "
+                        "days at most. A third one, <code>__Host-name</code>, holds the "
+                        "start of your address, before the “@”, to show it at the top "
+                        "of the pages. A button in “My account” ends the session on all your "
                         "devices. These cookies serve nothing else, so no "
                         "consent is asked. We keep only a fingerprint of the link and of "
                         "the session.",
@@ -374,13 +381,16 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "When you analyse a PDF on the website while signed in, we keep its "
                         "report so that you find it again in “My account”: file name, date, "
                         "verdict, score and findings, which may quote the document (dates, "
-                        "amounts, IBAN). Never the PDF nor its image. Analyses made through "
+                        "amounts, IBAN). With it, a small image of the first page, 160 pixels "
+                        "wide at most, to recognise the document: its body text cannot be read, "
+                        "a title or an amount in large type may be. No image of a document recognised "
+                        "as an identity document. Never the PDF. Analyses made through "
                         "the API or from Claude are not kept.",
-                        "A report is erased after 1 day. In “My account”, you can choose 7 "
+                        "A report and its image are erased after 1 day. In “My account”, you can choose 7 "
                         "days, 30 days or to keep nothing: a shorter time also applies to the "
                         "reports already kept. You can also delete one of them, or all, at "
                         "once. Deleting the account erases them.",
-                        "The reports are encrypted in the database, and the key is kept "
+                        "The reports and the images are encrypted in the database, and the key is kept "
                         "elsewhere. No other account can read them. They are used for nothing "
                         "but showing them to you.",
                     ],

@@ -3,8 +3,8 @@
 <head>
     <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
     <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/chrome.css?v=6c7a869cbf">
-    <script defer src="/assets/chrome.js?v=6c7a869cbf"></script>
+    <link rel="stylesheet" href="/assets/chrome.css?v=73bb7fc320">
+    <script defer src="/assets/chrome.js?v=73bb7fc320"></script>
     <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -179,7 +179,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does trustyfile keep my documents?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report is also kept, encrypted, for 1 day or the time you choose."
+                                "text": "No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report and a small blurred image of the first page are also kept, encrypted, for 1 day or the time you choose."
                         }
                 },
                 {
@@ -205,7 +205,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <a class="tf-navlink" href="/api/docs">API</a>
             <a class="tf-navlink" href="/en/pricing">Pricing</a>
             <span class="tf-chips">
-            <a class="tf-chip tf-account-link" href="/en/account" aria-label="My account"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>My account</span></a>
+            <a class="tf-chip tf-account-link" href="/en/account" aria-label="My account"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>My account</span></a><script>(function(a){var m=document.cookie.match(/(?:^|; )__Host-name=([^;]+)/);if(!m)return;var n=decodeURIComponent(m[1]),i=document.createElement("i");i.className="tf-avatar";i.textContent=n[0].toUpperCase();a.replaceChild(i,a.firstChild);a.lastChild.textContent=n;a.setAttribute("aria-label",a.getAttribute("aria-label")+", "+n)})(document.currentScript.previousElementSibling)</script>
             <button type="button" class="tf-chip tf-theme-toggle" aria-label="Switch theme">
                 <svg class="tf-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
                 <svg class="tf-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -265,14 +265,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Replace checking with the issuer: SVAIR for a French tax notice, the URSSAF security code for a vigilance certificate, a call to the supplier for a change of bank details.</li>
     </ul>
     <h2 id="what-happens-to-your-documents">What happens to your documents</h2>
-    <p>The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. If you are signed in to an account, its report (never the PDF) is also kept there, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, VIES) to check them.</p>
+    <p>The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. If you are signed in to an account, its report and a small blurred image of the first page (never the PDF) are also kept there, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, VIES) to check them.</p>
     <p>The analysis is free: 1 PDF a day with no sign-up, 3 with a free account. It is also available <a href="/api/docs">from Claude and through the API</a>: POST /api/v1/analyze returns the same JSON report as the results page.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>Is trustyfile reliable?</dt>
         <dd>trustyfile finds the technical traces of editing and explains each one. It certifies nothing: a high score means few signs of manipulation, a low score deserves a manual check, and a document with no usable signal is marked unverifiable. A valid 2D-Doc signature is the only result that proves the data it covers is genuine.</dd>
         <dt>Does trustyfile keep my documents?</dt>
-        <dd>No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report is also kept, encrypted, for 1 day or the time you choose.</dd>
+        <dd>No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report and a small blurred image of the first page are also kept, encrypted, for 1 day or the time you choose.</dd>
         <dt>Can trustyfile be used through an API?</dt>
         <dd>Yes, with an API key: create it in “My account”. It gives 3 PDFs a day, website and API together. For more, write to contact@trustyfile.com. POST /api/v1/analyze takes a PDF and returns the analysis report as JSON, the same as the results-page download. The documentation is at trustyfile.com/api/docs.</dd>
     </dl>

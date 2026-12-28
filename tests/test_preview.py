@@ -6,6 +6,8 @@ idiomatic style for this codebase's pure functions — see test_evidence.py).
 Two integration tests at the bottom run the REAL detectors to prove the real
 output shapes are handled, not just a hand-shaped fixture.
 """
+import pytest
+
 from src.models import AnalysisResult, ModuleResult, Flag
 from src.preview import collect_evidence_boxes, first_flagged_page
 
@@ -301,3 +303,26 @@ def test_a_wrong_total_is_boxed_with_its_euro_sign(tmp_path):
                 details={"gross": 2205.0, "expected": 2025.0})
     x0, _, x1, _ = with_located_regions([flag], str(pdf))[0].details["instances"][0]["bbox"]
     assert (round(x0), round(x1)) == (round(words["2"][0]), round(words["€"][2]))
+
+
+@pytest.mark.parametrize(("width", "height", "size"), [
+    (595, 842, (160, 226)),
+    (842, 595, (160, 113)),
+    (200, 520, (54, 140)),      # a ticket: not enlarged, or its text would be readable
+    (14400, 14400, (160, 160)),
+    (100, 14400, (2, 240)),
+])
+def test_a_thumbnail_is_small_whatever_the_page(tmp_path, width, height, size):
+    import io
+
+    import fitz
+    from PIL import Image
+
+    from src.preview import render_thumbnail
+    path = tmp_path / "page.pdf"
+    with fitz.open() as doc:
+        doc.new_page(width=width, height=height)
+        doc.save(path)
+    drawn = Image.open(io.BytesIO(render_thumbnail(str(path))))
+    assert drawn.format == "WEBP"
+    assert all(abs(got - wanted) <= 1 for got, wanted in zip(drawn.size, size)), drawn.size

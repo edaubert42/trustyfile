@@ -1,13 +1,14 @@
 """
-The routes of the accounts: ask for a link, open it, "My account", its results, its API
-key, sign out, delete the account. French and English.
+The routes of the accounts: ask for a link, open it, the results of the account, its settings
+(API key, delay, sign out, delete the account). French and English.
 
     POST /compte              the address typed: the link leaves by e-mail
     GET  /compte/lien?token=  the link, in the browser that asked for it: the session
                               opens -> 303 /compte. Anywhere else: a page with a
                               button, nothing is used up
     POST /compte/lien         the button: the session opens -> 303 /compte
-    GET  /compte              the account, or the sign-in form
+    GET  /compte              the results of the account, or the sign-in form
+    GET  /compte/reglages     the settings
     POST /compte/cle          a new API key, in this answer and never again; it replaces the old one
     POST /compte/cle/revocation
     POST /compte/deconnexion, POST /compte/deconnexion/partout, POST /compte/suppression
@@ -18,8 +19,8 @@ key, sign out, delete the account. French and English.
 A result is looked for among those of the account of the session, never from its id
 alone: someone else's answers 404, exactly like one that does not exist.
 
-Mounted by src/web/app.py. Storage: src/accounts.py, src/history.py; HTML: src/web/views/account.py;
-the e-mail: src/web/mail.py. No address, link, session, key or result is ever logged.
+Mounted by src/web/app.py. Storage: src/accounts.py, src/history.py; HTML: src/web/views/account.py
+and account_results.py; the e-mail: src/web/mail.py. No address, link, session, key or result is ever logged.
 """
 
 from __future__ import annotations
@@ -28,14 +29,14 @@ import logging
 import sqlite3
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, quote, urlsplit
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 
-from src.accounts import LINK_TTL, SESSION_TTL, Account, AccountStore, clean_email, sign_in_enabled
+from src.accounts import LINK_TTL, SESSION_IDLE_TTL, SESSION_TTL, Account, AccountStore, clean_email, sign_in_enabled
 from src.api_keys import hash_key
 from src.history import DELAYS, HistoryStore, KeptResult
 from src.report import filename_for_hash
@@ -44,6 +45,7 @@ from src.web.api import SlidingWindowLimiter, client_key
 from src.web.mail import send_sign_in_link
 from src.web.rendering import app_head, not_found_page, render_page, url_with
 from src.web.views import account as views
+from src.web.views import account_results
 from src.web.views.account import PATHS, RESULT_PATHS
 
 logger = logging.getLogger(__name__)
@@ -54,6 +56,9 @@ SESSION_COOKIE = "__Host-session"
 # service that opens links by itself; without the link it opens nothing.
 # shortcut: one link per browser, so an earlier e-mail shows the button; keep a list if people often ask twice.
 LINK_COOKIE = "__Host-link"
+# The name the header shows (src/site/chrome.py), the only cookie a script of the page can
+# read. It says who is signed in and proves nothing: the session does.
+NAME_COOKIE = "__Host-name"
 _COOKIE = {"path": "/", "secure": True, "httponly": True, "samesite": "lax"}
 # A form here holds one address or one token.
 MAX_FORM_BYTES = 4096
@@ -76,6 +81,26 @@ def current_account(request: Request) -> Account | None:
     """Whose session the request carries; None when signed out, or when sign-in is off."""
     session = request.cookies.get(SESSION_COOKIE)
     return AccountStore.from_env().session_account(session) if session and sign_in_enabled() else None
+
+
+def show_name(request: Request, response: Response) -> None:
+    """Leave the name of the person signed in for the header of every page, or take it away.
+
+    Follows the session as it is after the request: signed out here, on another device or by
+    time, the name goes at the next page of the account or of the upload.
+    """
+    try:
+        account = current_account(request)
+    except sqlite3.Error:  # logged by the page itself; the name stays as it is
+        return
+    if account:
+        response.set_cookie(NAME_COOKIE, quote(account.name), max_age=int(SESSION_IDLE_TTL.total_seconds()),
+                            **{**_COOKIE, "httponly": False})
+    elif NAME_COOKIE in request.cookies:
+        response.delete_cookie(NAME_COOKIE, **{**_COOKIE, "httponly": False})
+    else:
+        return
+    response.headers["Cache-Control"] = "private, no-store"
 
 
 def history_days(request: Request) -> int | None:
@@ -140,6 +165,8 @@ def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Call
             except sqlite3.Error:
                 logger.exception("The accounts database failed")
                 response = _notice(lang, "unavailable", 503, analytics=not secret)
+        if response.status_code < 400:  # a refused request changes nothing
+            await run_in_threadpool(show_name, request, response)
         response.headers["Cache-Control"] = "private, no-store"
         # On top of the tag in the pages: a downloaded report has no tag.
         response.headers["X-Robots-Tag"] = "noindex"
@@ -176,22 +203,30 @@ def _notice(lang: str, notice: str, status: int, wait: timedelta = timedelta(), 
 
 
 def _show_account(request: Request, lang: str, _: Form) -> Response:
-    """The account, or the sign-in form."""
+    """The results, or the sign-in form. A site that keeps no result only has the settings to show."""
     account = current_account(request)
     if account is None:
         return _page(lang, views.sign_in_html(lang))
-    return _account_page(lang, account)
+    history = HistoryStore.from_env()
+    if history is None:
+        return _to_settings(request, lang, _)
+    # No analytics next to results: no other script runs on this page.
+    return _page(lang, account_results.results_html(lang, history.days(account), history.results(account)),
+                 analytics=False)
 
 
-def _account_page(lang: str, account: Account, secret: str | None = None) -> Response:
-    """ "My account". `secret`: the API key just created, shown this once.
+def _show_settings(request: Request, lang: str, _: Form) -> Response:
+    account = current_account(request)
+    return _settings_page(lang, account) if account else _to_account(request, lang, _)
 
-    No analytics next to a key or to results: no other script runs on these pages.
-    """
-    store = HistoryStore.from_env()
-    history = (store.days(account), store.results(account)) if store else None
-    body = views.account_html(lang, account, AccountStore.from_env().key(account), secret, history)
-    return _page(lang, body, analytics=not (secret or history))
+
+def _settings_page(lang: str, account: Account, secret: str | None = None) -> Response:
+    """The settings. `secret`: the API key just created, shown this once; no other script runs next to it."""
+    history = HistoryStore.from_env()
+    body = views.settings_html(lang, account, AccountStore.from_env().key(account), secret,
+                               history.days(account) if history else None)
+    return _page(lang, body, analytics=not secret,
+                 lang_urls={code: paths["settings"] for code, paths in PATHS.items()})
 
 
 def _ask_for_link(request: Request, lang: str, form: Form) -> Response:
@@ -254,6 +289,11 @@ def _to_account(request: Request, lang: str, _: Form) -> Response:
     return RedirectResponse(PATHS[lang]["account"], status_code=303)
 
 
+def _to_settings(request: Request, lang: str, _: Form) -> Response:
+    """The same, for a button of the settings."""
+    return RedirectResponse(PATHS[lang]["settings"], status_code=303)
+
+
 def _sign_out(request: Request, lang: str, _: Form) -> Response:
     if session := request.cookies.get(SESSION_COOKIE):
         AccountStore.from_env().sign_out(session)
@@ -283,14 +323,14 @@ def _create_key(request: Request, lang: str, _: Form) -> Response:
     account = current_account(request)
     if account is None:
         return _to_account(request, lang, _)
-    return _account_page(lang, account, AccountStore.from_env().create_key(account))
+    return _settings_page(lang, account, AccountStore.from_env().create_key(account))
 
 
 def _revoke_key(request: Request, lang: str, _: Form) -> Response:
     """The key stops working at once; signed out, nothing happens."""
     if account := current_account(request):
         AccountStore.from_env().revoke_key(account)
-    return _to_account(request, lang, _)
+    return _to_settings(request, lang, _)
 
 
 # --- The results kept (src/history.py) ----------------------------------------
@@ -318,8 +358,8 @@ def _show_result(request: Request, lang: str, _: Form) -> Response:
     result = _own_result(request)
     if result is None:
         return _no_result(lang)
-    return _page(lang, views.result_html(lang, result), analytics=False,
-                 lang_urls={code: views.result_path(code, "result", result.id) for code in RESULT_PATHS})
+    return _page(lang, account_results.result_html(lang, result), analytics=False,
+                 lang_urls={code: account_results.result_path(code, "result", result.id) for code in RESULT_PATHS})
 
 
 def _download_result(request: Request, lang: str, _: Form) -> Response:
@@ -352,7 +392,7 @@ def _set_days(request: Request, lang: str, form: Form) -> Response:
     days = {str(delay): delay for delay in DELAYS}.get(form.get("days", ""))
     if own and days is not None:
         own[0].set_days(own[1], days)
-    return _to_account(request, lang, form)
+    return _to_settings(request, lang, form)
 
 
 def _delete_account(request: Request, lang: str, _: Form) -> Response:
@@ -367,6 +407,7 @@ def _delete_account(request: Request, lang: str, _: Form) -> Response:
 
 
 _add("GET", "account", _show_account)
+_add("GET", "settings", _show_settings)
 _add("POST", "account", _ask_for_link)
 _add("GET", "link", _show_link)
 _add("POST", "link", _use_link)
@@ -377,12 +418,12 @@ _add("POST", "revoke_key", _revoke_key)
 _add("POST", "sign_out_all", _sign_out_everywhere)
 _add("POST", "keep_days", _set_days)
 _add("POST", "clear", _delete_results)
-_add("GET", "sign_out", _to_account)
-_add("GET", "delete", _to_account)
-_add("GET", "key", _to_account)
-_add("GET", "revoke_key", _to_account)
-_add("GET", "sign_out_all", _to_account)
-_add("GET", "keep_days", _to_account)
+_add("GET", "sign_out", _to_settings)
+_add("GET", "delete", _to_settings)
+_add("GET", "key", _to_settings)
+_add("GET", "revoke_key", _to_settings)
+_add("GET", "sign_out_all", _to_settings)
+_add("GET", "keep_days", _to_settings)
 # Before "result": its address has the shape of a result's.
 _add("GET", "clear", _to_account)
 _add("GET", "result", _show_result, RESULT_PATHS)

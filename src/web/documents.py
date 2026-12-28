@@ -29,7 +29,7 @@ from src.before_after import RecoveredVersion, find_recovered_version
 from src.models import AnalysisResult
 from src.modules.twod_doc_crypto import SignatureCheck
 from src.pipeline import temporary_pdf
-from src.preview import collect_evidence_boxes, collect_numbered_boxes, render_pdf_page
+from src.preview import collect_evidence_boxes, collect_numbered_boxes, render_pdf_page, render_thumbnail
 from src.summary import AnalysisSummary, generate_rich_summary
 from src.web import limited
 from src.web.viewmodel import DocumentView, build_document_view
@@ -269,6 +269,21 @@ def page_png(document: StoredDocument, page_index: int) -> bytes:
             _render, limited.DISPLAY_LIMIT_S, document.data, page_index, *_highlights(document, page_index),
         )
     return document.pages[page_index]
+
+
+def _thumbnail(data: bytes) -> bytes:
+    """Runs in a child process."""
+    with temporary_pdf(data) as path:
+        return render_thumbnail(path)
+
+
+def thumbnail(data: bytes) -> bytes | None:
+    """The small image an account keeps next to a report; None when the page cannot be drawn."""
+    try:
+        return limited.run(_thumbnail, limited.DISPLAY_LIMIT_S, data)
+    except Exception as exc:  # the report is worth keeping without it; the message could quote the document
+        logger.warning("No thumbnail: %s", type(exc).__name__)
+        return None
 
 
 def original_png(document: StoredDocument, page_index: int) -> bytes:
