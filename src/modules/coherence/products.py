@@ -85,6 +85,7 @@ class Row(NamedTuple):
     index: int
     shape: str
     numbers: list[Number]
+    table: int = 0
 
 
 def _decimal_sign(rows: list[str]) -> str:
@@ -110,17 +111,23 @@ def _number(cell: str, sign: str) -> Number | None:
 
 
 def _rows(sheet: Sheet) -> list[Row]:
-    """The rows that hold at least three numbers alone in their cell."""
+    """The rows that hold at least three numbers alone in their cell.
+
+    Three words or more above numbers only start another table: "Base HT   TVA   Port", then their amounts.
+    A line of the table has a label, so "Garantie   inclus   inclus" does not hide the lines under it.
+    """
     texts = sheet.rows[:MAX_ROWS]
     sign = _decimal_sign(texts)
-    rows = []
+    rows, table, titles = [], 0, False
     for i, (text, places) in enumerate(zip(texts, sheet.row_places)):
         cells = [_number(cell, sign) for cell in re.split(r" {2,}", text.strip())]
         if len(places) == len(cells):
             cells = [cell and cell._replace(place=place) for cell, place in zip(cells, places)]
+        table += titles and len(cells) > 2 and all(cells)
+        titles = len(cells) > 2 and not any(cells)
         shape = "".join("N" if cell else "-" for cell in cells).strip("-")
         if 3 <= shape.count("N") <= MAX_CELLS:
-            rows.append(Row(i, shape, [cell for cell in cells if cell]))
+            rows.append(Row(i, shape, [cell for cell in cells if cell], table))
     return rows
 
 
@@ -215,15 +222,6 @@ def _in_the_columns(numbers: Iterable[Number], columns: list[tuple]) -> bool:
     return not columns or any(all(not a or not b or a[0] < b[1] and b[0] < a[1] for a, b in zip(here, places)) for places in columns)
 
 
-def _is_a_box_beside(numbers: Iterable[Number], columns: list[tuple]) -> bool:
-    """Two numbers stand in the table, which leaves a column empty, and the third one outside: a box, on the left or the right.
-
-    A row with fewer numbers in the columns is another table: it is still compared.
-    """
-    inside = [sum(any(not n.place or not c or n.place[0] < c[1] and c[0] < n.place[1] for c in places) for n in numbers) for places in columns]
-    return not _in_the_columns(numbers, columns) and max(inside) == 2
-
-
 def _wrong_by_the_other_rows(rows: list[Row], texts: list[str]) -> tuple[Number, Number, Number] | None:
     """The row that breaks a multiplication the other rows of its table follow."""
     for shape in {row.shape for row in rows}:
@@ -238,7 +236,7 @@ def _wrong_by_the_other_rows(rows: list[Row], texts: list[str]) -> tuple[Number,
                 if len({factors(row)[2].value for row in fitting}) < MIN_FITTING:
                     continue
                 wrong = [row for row in same if factors(row)[2].decimals == 2
-                         and any(abs(row.index - other.index) <= NEAR for other in fitting)
+                         and any(abs(row.index - other.index) <= NEAR and row.table == other.table for other in fitting)
                          and not _explained(row, *factors(row), scale, texts, known=True)]
                 columns = _columns(map(factors, fitting))
                 wrong = [row for row in wrong if _in_the_columns(factors(row), columns)]
@@ -252,12 +250,15 @@ def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Num
     by_index = {row.index: row for row in rows}
     titles = [at for at, title in enumerate(texts) if all(name.search(title) for name in _TITLES)]
     for at in titles[:MAX_TITLES]:
-        wrong, right, last = [], [], at
+        wrong, right, last, table = [], [], at, None
         for index in range(at + 1, len(texts)):
             if index - last > NEAR or _END_OF_TABLE.match(texts[index]) or texts[index] == NEW_PAGE:
                 break
             if not (row := by_index.get(index)):
                 continue
+            table = row.table if table is None else table
+            if row.table != table:
+                break
             last = index
             numbers = [n for n in row.numbers if not n.percent]
             if len(numbers) != 3 or numbers[2].decimals != 2:
@@ -268,7 +269,7 @@ def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Num
             elif not _explained(row, *numbers, 1, texts, known=False):
                 wrong.append(numbers)
         columns = _columns(right)
-        wrong = [numbers for numbers in wrong if not _is_a_box_beside(numbers, columns)]
+        wrong = [numbers for numbers in wrong if _in_the_columns(numbers, columns)]
         if len(wrong) == 1:
             return tuple(wrong[0])
     return None
