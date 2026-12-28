@@ -343,18 +343,19 @@ def _key_card(lang: str, key: AccountKey | None, secret: str | None) -> str:
 </div>"""
 
 
-def space_html(lang: str, tab: str, *blocks: str) -> str:
+def space_html(lang: str, tab: str | None, *blocks: str) -> str:
     """The page of someone signed in: a heading, the two tabs, then what is under the one open.
 
-    `tab`: "account" (the results) or "settings", as in PATHS.
+    `tab`: "account" (the results) or "settings", as in PATHS; None for a page without
+    tabs, when the site keeps no result and only has the settings to show.
     """
     copy, paths = COPY[lang], PATHS[lang]
     tabs = "\n".join(
         f'<a href="{paths[name]}" aria-current="{"page" if name == tab else "false"}">{copy[label]}</a>'
         for name, label in (("account", "tab_results"), ("settings", "tab_settings")))
+    nav = f'<nav class="tf-ac-tabs" aria-label="{copy["space_title"]}">\n{tabs}\n</nav>\n' if tab else ""
     return (f'<div class="tf-pricing tf-account tf-ac-space">\n<h1>{copy["space_title"]}</h1>\n'
-            f'<nav class="tf-ac-tabs" aria-label="{copy["space_title"]}">\n{tabs}\n</nav>\n'
-            + "\n".join(blocks) + "\n</div>")
+            + nav + "\n".join(blocks) + "\n</div>")
 
 
 def _keep_card(lang: str, days: int) -> str:
@@ -383,7 +384,7 @@ def settings_html(lang: str, account: Account, key: AccountKey | None, secret: s
     """
     copy, paths = COPY[lang], PATHS[lang]
     since = copy["since"].format(date=format_date(lang, account.created_at.date().isoformat()))
-    return space_html(lang, "settings", f"""<div class="tf-ac-settings">
+    return space_html(lang, None if days is None else "settings", f"""<div class="tf-ac-settings">
 <div class="tf-pr-card tf-ac-card">
 <div class="tf-ac-row">
 <div class="tf-ac-who"><p class="tf-ac-email">{esc(account.email)}</p><p class="tf-ac-since">{since}</p></div>

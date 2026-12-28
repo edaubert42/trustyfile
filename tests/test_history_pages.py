@@ -290,7 +290,8 @@ def test_the_delay_is_said_next_to_the_upload_and_can_be_changed(accounts, lang)
         page = browser.get(home)
         assert f"{text} " in page.text and f'href="{PATHS[lang]["settings"]}#tf-keep"' in page.text
         assert page.headers["cache-control"] == "private, no-store"
-    assert 'id="tf-keep"' in browser.get(PATHS[lang]["settings"]).text
+    settings = browser.get(PATHS[lang]["settings"]).text
+    assert 'id="tf-keep"' in settings and COPY[lang]["tab_results"] in settings
     assert COPY[lang]["results_off"] in browser.get(PATHS[lang]["account"]).text
     assert "tf-kept-note" not in visitor().get(home).text
 
@@ -394,6 +395,7 @@ def test_without_a_key_nothing_is_kept_and_nothing_is_said(accounts, monkeypatch
     assert browser.get("/compte").headers["location"] == "/compte/reglages", "no results to show"
     page = browser.get("/compte/reglages")
     assert page.status_code == 200 and 'id="tf-keep"' not in page.text
+    assert COPY["fr"]["tab_results"] not in page.text, "a tab that would only lead back here"
     assert browser.get("/compte/resultats/x").status_code == 404
     assert choose(browser, 7).status_code == 303
 
