@@ -42,7 +42,8 @@ logger = logging.getLogger(__name__)
 TOLERANCE = 0.02            # each printed amount is rounded to the cent
 SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
-MAX_LINES_COMBINED = 12     # see _taxed_in_part
+MAX_LINES_COMBINED = 12     # see _taxed_in_part and _printed_twice
+MAX_CHARGES_COMBINED = 4    # see _explained_after_the_net
 MAX_VAT_RATE = 30           # the highest in Europe is 27: "100 %" on a line is something else
 MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers too big for a float
 
@@ -93,12 +94,17 @@ _CHARGE = re.compile(
     r"|timbres?|retenue|caution|consigne|participation|contribution|deja|regle|debours"
     r"|shipping|deposit|handling|allowance|charges?|freight|delivery|paid|credit|tip)\b")
 # Legal notices quote these words and an amount without charging anything.
-_NOTICE = re.compile(r"\b(?:recouvrement|retard|penalites?|anticipe|comptant|capital|late payment|recovery)\b")
+_NOTICE = re.compile(r"\b(?:recouvrement|retard|penalites?|anticipe|comptant|capital|late payment|recovery|indemnite forfaitaire)\b")
 # Part of the net pays no VAT, or the VAT is on something else.
 _NOT_TAXED = re.compile(
     r"\b(?:exoner\w*|exempt\w*|debours|non (?:soumis|assujetti)\w*|hors champ|autoliquid\w*|reverse charge|marge)\b")
 # Lines that are printed but not added: the content of a pack, an option.
-_NOT_ADDED = re.compile(r"\b(?:dont|inclus\w*|compris\w*|options?|optionnel\w*|variantes?|included|optional)\b")
+_NOT_ADDED = re.compile(r"\b(?:dont|inclus\w*|compris\w*|options?|optionnel\w*|variantes?|included|optional"
+                        r"|facultati\w*|offert\w*|pse|en supplement)\b")
+# The lines give the whole order, the net is the part billed now. A title: the last invoice names the first ones.
+_PART_BILLED = re.compile(rf"\bavancement\b|(?:^|{_COLUMN_GAP})(?:facture d.acompte|situation de travaux)\b")
+# Added to the total to pay, never to the net: no VAT on them.
+_OUTSIDE_THE_NET = re.compile(r"\b(?:taxe de sejour|timbres?|immatriculation|carte grise|plaidoirie|debours|consignes?)\b")
 
 
 # Printed on every page of a company, and never part of the sums.
@@ -284,16 +290,19 @@ def _name_the_total(rows: list[Row]) -> list[Row]:
     net. Otherwise it stays unexplained, which silences the totals check.
     """
     nets = {row.amount for row in rows if row.kind == "net"}
+    first_net = next((i for i, row in enumerate(rows) if row.kind == "net"), 0)
     largest_vat = max(nets, default=float("inf")) * MAX_VAT_RATE / 100 + TOLERANCE
 
-    def name(row: Row) -> str:
+    def name(i: int, row: Row) -> str:
+        if row.kind == "total" and i < first_net and row.amount < min(nets) / 2:
+            return "other"              # above the net: the hours of the table
         if row.kind == "total":
             return "net" if row.amount in nets else "gross"
         if row.kind == "included":
             return "gross" if row.amount > largest_vat else "other"
         return row.kind
 
-    return [row._replace(kind=name(row)) for row in rows]
+    return [row._replace(kind=name(i, row)) for i, row in enumerate(rows)]
 
 
 def _totals_block(rows: list[Row]) -> list[Row]:
@@ -305,9 +314,22 @@ def _totals_block(rows: list[Row]) -> list[Row]:
     return rows[min(net, gross, vat):max(net, gross, vat) + 1]
 
 
+def _rounding(rows: list[Row]) -> float:
+    """How far a printed total may be from the exact one: a cent, 5 in francs, 1 euro without cents."""
+    if not any(re.search(_MONEY, row.text) for row in rows if row.kind in ("net", "vat", "gross")):
+        return 1.0
+    return SWISS_ROUNDING if any("chf" in row.text for row in rows) else TOLERANCE
+
+
+def _taxed_net(rows: list[Row], net: float, vat: float, gross: float) -> bool:
+    """True for "Sous-total 12,00", "TVA 20 % 2,00", "Total TTC 12,00": the VAT is in the first."""
+    rate = _vat_rate(rows)
+    return bool(rate) and _same(net, gross) and _same(gross * rate / (100 + rate), vat)
+
+
 def _check_totals(rows: list[Row], net: float, vat: float, gross: float) -> Flag | None:
-    swiss = any("chf" in row.text for row in rows)
-    if _same(net + vat, gross, SWISS_ROUNDING if swiss else TOLERANCE):
+    outside = sum(row.amount for row in rows if row.kind in ("line", "other") and _OUTSIDE_THE_NET.search(row.text))
+    if any(_same(total, gross, _rounding(rows)) for total in (net + vat, net + vat + outside)) or _taxed_net(rows, net, vat, gross):
         return None
     return Flag(
         # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
@@ -355,11 +377,13 @@ def _vat_rate(rows: list[Row]) -> float | None:
     return rates.pop() if len(rates) == 1 and others <= rates else None
 
 
-def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
+def _check_rate(rows: list[Row], net: float, vat: float, gross: float) -> Flag | None:
     rate = _vat_rate(rows)
-    if rate is None or not vat or any(_NOT_TAXED.search(row.text) for row in rows):
+    if rate is None or not vat or _taxed_net(rows, net, vat, gross) or any(_NOT_TAXED.search(row.text) for row in rows):
         return None
-    slack = TOLERANCE + ROUNDING_PER_ROW * sum(row.kind == "line" for row in rows)
+    first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
+    slack = _rounding(rows) + ROUNDING_PER_ROW * sum(
+        row.kind == "line" or row.kind == "other" and i < first_net for i, row in enumerate(rows))
     # An amount of the page may be the part of the net that is taxed.
     bases = {net} | {_amount(m) for row in rows for m in _ANY_MONEY.findall(row.text)}
     if any(_same(base * rate / 100, vat, slack) for base in bases):
@@ -373,19 +397,62 @@ def _check_rate(rows: list[Row], net: float, vat: float) -> Flag | None:
         details={"net": net, "rate": rate, "vat": vat, "expected": expected})
 
 
+def _printed_twice(amounts: list[float], slack: float) -> float:
+    """What the lines give twice: a work then its parts, or the days then their sum.
+
+    Example:
+        >>> _printed_twice([600.0, 250.0, 350.0, 80.0], 0.02), _printed_twice([400.0, 400.0], 0.02)
+        (600.0, 0)
+    """
+    twice = 0
+    for i, amount in enumerate(amounts):
+        for near in (amounts[i + 1:i + 1 + MAX_LINES_COMBINED], amounts[max(0, i - MAX_LINES_COMBINED):i][::-1]):
+            if any(_same(sum(near[:count]), amount, slack) for count in range(2, len(near) + 1)):
+                twice += amount
+                break
+    return twice
+
+
+def _explained_after_the_net(rows: list[Row], total: float, net: float, gross: float, slack: float) -> bool:
+    """True when what is printed under the net leads from the lines to a total.
+
+    A shop prints its lines with VAT: 60,00 of articles, shipping 5,90, voucher 10,00, total 55,90.
+    """
+    amounts = {_amount(money) for row in rows if row.kind == "other" and not _NOTICE.search(row.text)
+               for money in _ANY_MONEY.findall(row.text)}
+
+    def leads_to(start: float, target: float) -> bool:
+        sums = {start}
+        for amount in sorted(amounts)[:MAX_CHARGES_COMBINED]:
+            sums |= {known + sign * amount for known in sums for sign in (1, -1)}
+        return any(_same(known, target, slack) for known in sums)
+
+    # The lines may lead to the total when the net does too: the net alone may be the figure that was changed.
+    # With several VAT amounts, which ones to add is unknown.
+    vats = {row.amount for row in rows if row.kind == "vat"}
+    net_is_right = len(vats) > 1 or any(leads_to(net + vat, gross) for vat in vats)
+    return leads_to(total, net) or net_is_right and leads_to(total, gross)
+
+
 def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | None:
     first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
     lines = [i for i, row in enumerate(rows) if row.kind == "line"]
     if not lines or lines[-1] > first_net:
         return None
-    if any(row.kind not in ("line", "") or row.kind and _NOT_ADDED.search(row.text) for row in rows[:first_net]):
+    if any(row.kind not in ("line", "") or row.kind and row.amount and _NOT_ADDED.search(row.text) for row in rows[:first_net]):
         return None
-    if any(row.rates and _is_charge(row) for row in rows):      # "Remise 10 %"
+    if any(row.rates and _is_charge(row) or _PART_BILLED.search(row.text) for row in rows):      # "Remise 10 %"
         return None
-    total = round(sum(rows[i].amount for i in lines), 2)
+    amounts = [rows[i].amount for i in lines]
+    total = round(sum(amounts), 2)
     slack = TOLERANCE + ROUNDING_PER_ROW * len(lines)
     # Prices to the public are printed with VAT: their sum is the total to pay.
     if _same(total, net, slack) or gross is None or _same(total, gross, slack):
+        return None
+    if _same(total, 2 * net, slack) or _same(total - _printed_twice(amounts, slack), net, slack):
+        return None
+    outside = sum(rows[i].amount for i in lines if _OUTSIDE_THE_NET.search(rows[i].text))
+    if _same(total - outside, net, slack) or _explained_after_the_net(rows[first_net:], total, net, gross, slack):
         return None
     return Flag(
         severity="critical", code="ARITH_VISIBLE_LINES_MISMATCH",
@@ -409,7 +476,7 @@ def check_rows(rows: list[str]) -> Flag | None:
     if not (charged or vat is None or gross is None
             or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates) and not _is_nothing(row)
                    for row in _totals_block(read))):
-        flag = _check_totals(read, net, vat, gross) or _check_rate(read, net, vat)
+        flag = _check_totals(read, net, vat, gross) or _check_rate(read, net, vat, gross)
         if flag:
             return flag
     return _check_lines(read, net, gross)

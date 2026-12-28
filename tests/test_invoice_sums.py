@@ -7,7 +7,7 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.invoice_sums import check_rows, read_row
+from src.modules.invoice_sums import _printed_twice, check_rows, read_row
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 TOTALS, RATE, LINES = (f"ARITH_VISIBLE_{name}_MISMATCH" for name in ("TOTALS", "VAT_RATE", "LINES"))
@@ -257,6 +257,97 @@ def test_rate_of_a_line_we_cannot_read_counts(book):
     assert _code(items=[*items, book], **sums) is None
     sums = {"net": "Total HT   2 000,00", "vat": "TVA 20 %   200,00", "gross": "Total TTC   2 200,00"}
     assert _code(items=[*items, book.removesuffix("   5.5 %")], **sums) is None
+
+
+def _sums(*rows):
+    flag = check_rows(["Désignation   Qté   P.U.   Montant", *rows])
+    return flag and flag.code
+
+
+# Honest invoices whose lines are not the net: (rows, the rows of a forger, what is found then).
+@pytest.mark.parametrize("honest, forged, code", [
+    # A shop: lines with VAT, then what is added under the net
+    (["Lampe   2   30,00   60,00", "Total HT   54,92", "TVA 20 %   10,98", "Frais de port   5,90", "Total TTC   65,90"],
+     {1: "Total HT   94,92"}, LINES),
+    (["Lampe   2   30,00   60,00", "Total HT   46,58", "TVA 20 %   9,32", "Frais de port   5,90", "Bon d'achat   -10,00", "Total TTC   55,90"],
+     {0: "Lampe   2   50,00   100,00"}, LINES),
+    (["Livre   1   10,55   10,55", "Lampe   2   30,00   60,00", "Total HT   64,92", "TVA 5,5 %   0,55", "TVA 20 %   10,98", "Frais de port   5,90",
+      "Total TTC   76,45"], {1: "Lampe   3   30,00   90,00"}, LINES),
+    # Added to the total, never to the net
+    (["Nuitée   2   110,00   220,00", "Taxe de séjour   2   1,65   3,30", "Total HT   200,00", "TVA 10 %   20,00", "Total TTC   223,30"],
+     {4: "Total TTC   323,30"}, TOTALS),
+    (["Vidange   2   50,00   100,00", "Timbre fiscal   1   25,00   25,00", "Total HT   100,00", "TVA 20 %   20,00", "Total TTC   145,00"],
+     {0: "Vidange   2   80,00   160,00"}, LINES),
+    (["Honoraires   2   250,00   500,00", "Débours   75,00", "Total HT   500,00", "TVA 20 %   100,00", "Total TTC   675,00"], {}, None),
+    (["Honoraires   2   250,00   500,00", "Sommes avancées pour vous", "Greffe   1   75,00   75,00", "Total HT   500,00", "TVA 20 %   100,00",
+      "Total débours   75,00", "Total TTC   675,00"], {0: "Honoraires   3   250,00   750,00"}, LINES),
+    # Printed, not added
+    (["Peinture   2   250,00   500,00", "Nettoyage (facultatif)   1   80,00   80,00", "Total HT   500,00", "TVA 20 %   100,00", "Total TTC   600,00"],
+     {4: "Total TTC   900,00"}, TOTALS),
+    (["Révision   1   90,00   90,00", "Lavage offert   1   15,00   15,00", "Total HT   90,00", "TVA 20 %   18,00", "Total TTC   108,00"],
+     {4: "Total TTC   208,00"}, TOTALS),
+    (["Peinture   2   250,00   500,00", "PSE 1 vernis   1   80,00   80,00", "Total HT   500,00", "TVA 20 %   100,00", "Total TTC   600,00"], {}, None),
+    (["Peinture   2   250,00   500,00", "Vernis, en supplément   1   80,00   80,00", "Total HT   500,00", "TVA 20 %   100,00", "Total TTC   600,00"],
+     {}, None),
+    # A work and its parts, another without; two days, then their sum
+    (["Cloison   10   60,00   600,00", "Fourniture   10   25,00   250,00", "Pose   10   35,00   350,00", "Porte   1   200,00   200,00",
+      "Total HT   800,00", "TVA 10 %   80,00", "Total TTC   880,00"], {3: "Porte   1   500,00   500,00"}, LINES),
+    (["3 novembre   1   400,00   400,00", "4 novembre   1   400,00   400,00", "Prestation   2   400,00   800,00", "Trajet   1   50,00   50,00",
+      "Total HT   850,00", "TVA 20 %   170,00", "Total TTC   1 020,00"], {2: "Prestation   3   400,00   1 200,00"}, LINES),
+    (["Cloison   10   60,00   600,00", "Fourniture et pose   10   60,00   600,00", "Total HT   600,00", "TVA 10 %   60,00", "Total TTC   660,00"],
+     {0: "Cloison   10   90,00   900,00"}, LINES),
+    # The whole order, and the part billed now
+    (["Situation de travaux", "Charpente   2   500,00   1 000,00", "Total HT   300,00", "TVA 20 %   60,00", "Total TTC   360,00"],
+     {4: "Total TTC   960,00"}, TOTALS),
+    (["Désignation   Qté   P.U.   Montant   Avancement", "Charpente   2   500,00   1 000,00   30 %", "Total HT   300,00", "TVA 20 %   60,00",
+      "Total TTC   360,00"], {4: "Total TTC   960,00"}, TOTALS),
+    (["Facture d'acompte", "Cuisine   1   5 000,00   5 000,00", "Total HT   1 500,00", "TVA 20 %   300,00", "Total TTC   1 800,00"],
+     {4: "Total TTC   2 900,00"}, TOTALS),
+    # A till: the VAT is in the first total
+    (["Pain   2   6,00   12,00", "Sous-total   12,00", "TVA 20 %   2,00", "Total TTC   12,00"], {3: "Total TTC   42,00"}, TOTALS),
+    (["Pain   2   6,00   12,00", "Sous-total   12,00", "TVA 20 %   2,00", "Total TTC   12,00"], {2: "TVA 20 %   5,00"}, TOTALS),
+    # The hours of the table
+    (["Cours   2   50,00   100,00", "Total   2,00", "Total HT   100,00", "TVA 20 %   20,00", "Net à payer   120,00"], {}, None),
+    (["Total HT   1 000,00", "TVA 20 %   200,00", "Total   1 200,00"], {2: "Total   200,00"}, TOTALS),
+    (["Total   1 200,00", "Total HT   1 000,00", "TVA 20 %   200,00"], {0: "Total   700,00"}, TOTALS),
+    # Rounded line by line, the lines under the totals
+    (["Total HT   70,21", "TVA 20 %   14,07", "Total TTC   84,28", *(f"Acte {letter}   1   10,03   10,03" for letter in "abcdefg")],
+     {1: "TVA 20 %   24,07", 2: "Total TTC   94,28"}, RATE),
+    # Rounded: to the euro, to 5 centimes, line by line
+    (["Total HT   13 039 €", "TVA 20 %   2 608 €", "Total TTC   15 647 €"], {2: "Total TTC   18 647 €"}, TOTALS),
+    (["Total HT   1 012 €", "TVA 5,5 %   56 €", "Total TTC   1 067 €"], {1: "TVA 5,5 %   76 €"}, TOTALS),
+    (["Total HT   1'695.40 CHF", "TVA 8,1 %   137.35 CHF", "Total TTC   1'832.75 CHF"],
+     {1: "TVA 8,1 %   237.35 CHF", 2: "Total TTC   1'932.75 CHF"}, RATE),
+    ([f"Acte {letter}   10,03" for letter in "abcdefg"] + ["Total HT   70,21", "TVA 20 %   14,07", "Total TTC   84,28"],
+     {8: "TVA 20 %   24,07", 9: "Total TTC   94,28"}, RATE),
+])
+def test_honest_layouts_and_their_forgery(honest, forged, code):
+    assert _sums(*honest) is None
+    assert _sums(*(forged.get(i, row) for i, row in enumerate(honest))) == code
+
+
+@pytest.mark.parametrize("row", ["Déplacement offert   1   0,00   0,00"])
+def test_a_free_line_does_not_hide_a_forgery(row):
+    assert _code(items=[*ITEMS, row]) is None
+    assert _code(items=[*ITEMS, row], **BIG) == LINES
+
+
+@pytest.mark.parametrize("row", [
+    "Pénalité de retard : 2 000,00 € par an", "Indemnité forfaitaire : 2 000,00 €", "Acompte déduit, voir facture d'acompte FA-12"])
+def test_a_notice_under_the_totals_does_not_hide_a_forgery(row):
+    assert _code(after=[row]) is None
+    assert _code(after=[row], **BIG) == LINES
+
+
+def test_two_equal_lines_are_two_lines():
+    assert _printed_twice([400.0, 400.0], 0.02) == 0
+
+
+def test_a_tax_we_cannot_name_does_not_explain_the_net():
+    """Lines + tax + shipping make the total, whatever the subtotal says."""
+    rows = ["Lamp   2   $300.00   $600.00", "Subtotal   $600.00", "Sales tax   $48.00", "Shipping   $12.00", "Total   $660.00"]
+    assert _sums(*rows) is None
+    assert _sums(rows[0], "Subtotal   $900.00", *rows[2:]) == LINES
 
 
 def test_support_is_not_shipping():
