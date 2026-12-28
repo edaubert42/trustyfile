@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+from datetime import date
 
 from src.site.assets import STYLESHEET
 from src.site.chrome import HEAD_TAGS, THEME_SCRIPT, footer_html, header_html
@@ -38,6 +39,22 @@ def format_date(lang: str, iso_date: str) -> str:
     year, month, day = (int(part) for part in iso_date.split("-"))
     day_text = "1er" if lang == "fr" and day == 1 else str(day)
     return f"{day_text} {_MONTHS[lang][month - 1]} {year}"
+
+
+_SHORT_MONTHS = {
+    "fr": ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+    "en": ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sept", "Oct", "Nov", "Dec"],
+}
+
+
+def short_date(lang: str, day: date) -> str:
+    """Day and month only, for a list of recent things.
+
+    Example:
+        >>> short_date("fr", date(2026, 12, 28)), short_date("en", date(2026, 9, 1))
+        ('28 déc.', '1 Sept')
+    """
+    return f'{"1er" if lang == "fr" and day.day == 1 else day.day} {_SHORT_MONTHS[lang][day.month - 1]}'
 
 
 def updated_line(lang: str, iso_date: str) -> str:

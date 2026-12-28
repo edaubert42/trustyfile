@@ -2,13 +2,15 @@
 The history of an account: the reports of its analyses, encrypted, for 1 day by default.
 
 What is kept is the JSON report (src/report.py): file name, date, verdict, score,
-findings. Never the PDF nor its preview. Only the analyses made on the website while
+findings; and a small image of the first page (src/preview.py: render_thumbnail), to
+recognise the document. Never the PDF nor its full-size preview. Only the analyses made on the website while
 signed in: the API already hands the report to its caller. Pages: src/web/account.py.
 
-Storage: two tables in the SQLite file of the accounts (TRUSTYFILE_API_DB):
+Storage: three tables in the SQLite file of the accounts (TRUSTYFILE_API_DB):
 - ``kept_results``: a random id, the account, the time and the report, encrypted.
+- ``kept_thumbnails``: the image of a result, encrypted too; it leaves with its result.
 - ``history_delays``: how many days an account keeps its results. No row: DEFAULT_DAYS.
-Both reference ``accounts(id) ON DELETE CASCADE``: deleting the account deletes them.
+All are deleted with the account (``ON DELETE CASCADE``).
 
 Encryption: the report quotes the document (dates, amounts, IBAN). ``Fernet``, from
 `cryptography`, encrypts it and refuses to decrypt a text that was changed. Its key is
@@ -68,20 +70,31 @@ CREATE TABLE IF NOT EXISTS kept_results (
     report     BLOB NOT NULL
 );
 CREATE INDEX IF NOT EXISTS kept_results_by_account ON kept_results (account_id, created_at);
+CREATE TABLE IF NOT EXISTS kept_thumbnails (
+    result_id TEXT PRIMARY KEY REFERENCES kept_results(id) ON DELETE CASCADE,
+    image     BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS history_delays (
     account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
     days       INTEGER NOT NULL
 );
 """
+_SELECT = ("SELECT id, created_at, report, image FROM kept_results"
+           " LEFT JOIN kept_thumbnails ON result_id = id")
 
 
 @dataclass(frozen=True)
 class KeptResult:
-    """One result of the history. `text` is the JSON report, as the results page offers it for download."""
+    """One result of the history.
+
+    `text` is the JSON report, as the results page offers it for download. `thumbnail` is a small
+    WebP of the first page; None when it could not be drawn, or for a result kept without one.
+    """
 
     id: str
     created_at: datetime
     text: str
+    thumbnail: bytes | None = None
 
     @property
     def report(self) -> dict[str, Any]:
@@ -136,8 +149,9 @@ class HistoryStore:
 
     # --- the results ------------------------------------------------------
 
-    def keep(self, account: Account, text: str, now: datetime | None = None) -> str | None:
-        """Encrypt and keep one report.
+    def keep(self, account: Account, text: str, now: datetime | None = None,
+             thumbnail: bytes | None = None) -> str | None:
+        """Encrypt and keep one report, and the small image of its document.
 
         Returns:
             Its id, 128 random bits; None when the account keeps nothing (nothing is written).
@@ -155,14 +169,17 @@ class HistoryStore:
                 "INSERT INTO kept_results (id, account_id, created_at, report) VALUES (?, ?, ?, ?)",
                 (result_id, account.id, to_text(now), self._fernet.encrypt(text.encode())),
             )
+            if thumbnail:
+                conn.execute("INSERT INTO kept_thumbnails (result_id, image) VALUES (?, ?)",
+                             (result_id, self._fernet.encrypt(thumbnail)))
         return result_id
 
     def results(self, account: Account, now: datetime | None = None) -> list[KeptResult]:
         """The results of this account, the latest first."""
         with _transaction(self.path, now or utc_now()) as conn:
             rows = conn.execute(
-                "SELECT id, created_at, report FROM kept_results WHERE account_id = ?"
-                " ORDER BY created_at DESC, rowid DESC", (account.id,),
+                f"{_SELECT} WHERE account_id = ?"
+                " ORDER BY created_at DESC, kept_results.rowid DESC", (account.id,),
             ).fetchall()
         return [result for row in rows if (result := self._decrypt(row))]
 
@@ -170,7 +187,7 @@ class HistoryStore:
         """One result of this account; None when it is gone, never existed or belongs to someone else."""
         with _transaction(self.path, now or utc_now()) as conn:
             row = conn.execute(
-                "SELECT id, created_at, report FROM kept_results WHERE id = ? AND account_id = ?",
+                f"{_SELECT} WHERE id = ? AND account_id = ?",
                 (result_id, account.id),
             ).fetchone()
         return self._decrypt(row) if row else None
@@ -188,17 +205,18 @@ class HistoryStore:
         with _transaction(self.path, utc_now()) as conn:
             conn.execute("DELETE FROM kept_results WHERE account_id = ?", (account.id,))
 
-    def _decrypt(self, row: tuple[str, str, bytes]) -> KeptResult | None:
+    def _decrypt(self, row: tuple[str, str, bytes, bytes | None]) -> KeptResult | None:
         """The result a row holds; None if this key does not open it (the key was changed).
 
         The row stays: it leaves with its delay, or the old key put back opens it again.
         """
         try:
             text = self._fernet.decrypt(row[2]).decode()
+            thumbnail = self._fernet.decrypt(row[3]) if row[3] else None
         except InvalidToken:
             logger.error("A kept result cannot be decrypted: was %s changed?", HISTORY_KEY_ENV)
             return None
-        return KeptResult(row[0], from_text(row[1]), text)
+        return KeptResult(row[0], from_text(row[1]), text, thumbnail)
 
 
 def purge(path: str, now: datetime | None = None) -> None:

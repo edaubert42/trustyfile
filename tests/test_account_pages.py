@@ -27,6 +27,7 @@ SITE = "https://testserver"
 EMAIL = "camille@exemple.fr"
 FROM_US = {"sec-fetch-site": "same-origin"}
 PAGES = [("fr", "/compte"), ("en", "/en/account")]
+SETTINGS = {"fr": "/compte/reglages", "en": "/en/account/settings"}
 
 
 class Outbox(list):
@@ -96,7 +97,7 @@ def test_ask_open_press_sign_out(outbox, lang, path):
 
     pressed = press(client, link)
     assert (pressed.status_code, pressed.headers["location"]) == (303, path)
-    mine = client.get(path)
+    mine = client.get(SETTINGS[lang])
     assert EMAIL in mine.text and 'name="email"' not in mine.text
 
     out = client.post(account.PATHS[lang]["sign_out"], headers=FROM_US)
@@ -145,19 +146,19 @@ def test_signing_out_everywhere(outbox, lang, path):
         signed_in(outbox), signed_in(outbox), signed_in(outbox, "voisin@exemple.fr"))
     everywhere = account.PATHS[lang]["sign_out_all"]
     assert browser().post(everywhere, headers=FROM_US).status_code == 303, "signed out: nothing to close"
-    assert f'action="{everywhere}"' in client.get(path).text
+    assert f'action="{everywhere}"' in client.get(SETTINGS[lang]).text
 
     out = client.post(everywhere, headers=FROM_US)
     assert (out.status_code, out.headers["location"]) == (303, path)
     for gone in (client, other_device):
         assert 'name="email"' in gone.get(path).text
-    assert "voisin@exemple.fr" in neighbour.get(path).text
+    assert "voisin@exemple.fr" in neighbour.get(SETTINGS[lang]).text
 
 
 def test_deleting_signed_out_deletes_nothing(outbox):
     client = signed_in(outbox)
     assert browser().post("/compte/suppression", headers=FROM_US).status_code == 303
-    assert EMAIL in client.get("/compte").text
+    assert EMAIL in client.get("/compte/reglages").text
 
 
 # --- The API key ----------------------------------------------------------------
@@ -171,7 +172,7 @@ def key_in(page: str) -> str | None:
 
 @pytest.mark.parametrize(("lang", "path"), PAGES)
 def test_the_key_is_shown_once_then_replaced_then_revoked(outbox, lang, path):
-    client, copy, paths = signed_in(outbox), account.views.COPY[lang], account.PATHS[lang]
+    client, copy, paths, path = signed_in(outbox), account.views.COPY[lang], account.PATHS[lang], SETTINGS[lang]
     store = AccountStore.from_env()
     assert copy["key_create"] in client.get(path).text
 
@@ -215,7 +216,7 @@ def test_the_browser_that_asked_is_signed_in_without_a_button(outbox, lang, path
     opened = client.get(link)
     assert (opened.status_code, opened.headers["location"]) == (303, path)
     assert opened.headers["referrer-policy"] == "no-referrer"
-    assert EMAIL in client.get(path).text
+    assert EMAIL in client.get(SETTINGS[lang]).text
     assert AccountStore.from_env().session_account(old) is None
 
     again = client.get(link)
@@ -397,7 +398,7 @@ def test_a_form_from_another_site_is_refused(outbox, headers):
         assert response.status_code == 403, action
         assert "set-cookie" not in response.headers
     assert len(outbox) == sent
-    assert EMAIL in client.get("/compte").text, "still signed in, still there"
+    assert EMAIL in client.get("/compte/reglages").text, "still signed in, still there"
 
 
 def test_an_older_browser_sends_only_its_origin(client, outbox):
@@ -415,8 +416,8 @@ def test_nothing_happens_by_opening_the_address_of_a_button(outbox):
     for path in ("/compte/deconnexion", "/compte/suppression", "/compte/cle", "/compte/cle/revocation",
                  "/compte/deconnexion/partout"):
         opened = client.get(path)
-        assert (opened.status_code, opened.headers["location"]) == (303, "/compte")
-    assert EMAIL in client.get("/compte").text
+        assert (opened.status_code, opened.headers["location"]) == (303, "/compte/reglages")
+    assert EMAIL in client.get("/compte/reglages").text
     assert AccountStore.from_env().key_account(secret)
 
 
@@ -464,6 +465,39 @@ def test_without_the_database_or_the_key_sign_in_is_hidden(outbox, monkeypatch, 
 ])
 def test_the_header_links_the_account(client, path, href):
     assert f'class="tf-chip tf-account-link" href="{href}"' in client.get(path).text
+
+
+# --- The name in the header -------------------------------------------------------
+
+
+def test_the_header_gets_the_name_and_loses_it_with_the_session(outbox):
+    client, other_device = signed_in(outbox, "camille.martin@exemple.fr"), signed_in(outbox, "camille.martin@exemple.fr")
+    cookie = client.get("/compte/reglages").headers["set-cookie"]
+    name, _, attributes = cookie.partition("=")
+    assert (name, attributes.split(";")[0]) == ("__Host-name", "camille.martin")
+    kept = {part.strip().lower() for part in attributes.split(";")[1:]}
+    assert {"secure", "samesite=lax", "path=/", "max-age=604800"} <= kept
+    assert "httponly" not in kept, "the header of the generated pages is filled by a script"
+
+    # The upload page follows the session too: closed from another device, the name goes.
+    assert other_device.get("/").headers["set-cookie"].startswith("__Host-name=camille.martin;")
+    client.post("/compte/deconnexion/partout", headers=FROM_US)
+    assert account.NAME_COOKIE not in client.cookies
+    other_device.get("/")
+    assert account.NAME_COOKIE not in other_device.cookies
+    assert "set-cookie" not in browser().get("/").headers, "nothing for a visitor"
+
+
+def test_a_name_cannot_break_the_cookie(outbox):
+    client = signed_in(outbox, "zoé'=&%@exemple.fr")
+    client.get("/compte/reglages")
+    assert client.cookies[account.NAME_COOKIE] == "zo%C3%A9%27%3D%26%25"
+
+
+@pytest.mark.parametrize("path", ["/compte/reglages", "/en/account/settings"])
+def test_the_settings_need_a_session(client, path):
+    opened = client.get(path)
+    assert (opened.status_code, opened.headers["location"]) == (303, path.rsplit("/", 1)[0])
 
 
 def test_link_checkers_find_the_account_page(client):

@@ -19,7 +19,7 @@ How a document travels through it:
 Several files at once land on `/b/<token>`, one row each. Nothing is written
 to disk; the store (`src/web/store.py`) forgets an entry after 15 minutes
 unread, and after one hour in any case. For a person signed in, the JSON report
-(never the PDF) also goes, encrypted, in their history (`src/history.py`).
+and a small image of page 1 (never the PDF) also go, encrypted, in their history (`src/history.py`).
 
 Run locally:
     uvicorn src.web.app:app --port 8000
@@ -77,6 +77,7 @@ from src.web.documents import (
     original_png,
     page_png,
     summary_for,
+    thumbnail,
     to_document,
 )
 from src.web.key_facts import key_facts
@@ -94,7 +95,7 @@ from src.web.store import TTLStore
 from src.web.viewmodel import module_checks
 from src.web.views import actions, details, findings, limit, pricing, properties, verdict
 from src.web.views import batch as batch_views
-from src.web.views.account import kept_note_html
+from src.web.views.account_results import kept_note_html
 from src.web.views.links import GUIDES, TOOLS
 
 logger = logging.getLogger(__name__)
@@ -226,8 +227,7 @@ def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
         declarable_types=DECLARABLE_TYPES,
         kept_note=None if kept_days is None else Markup(kept_note_html(lang, kept_days)),
     )
-    if kept_days is not None:  # this copy is about one person
-        page.headers["Cache-Control"] = "private, no-store"
+    account.show_name(request, page)
     return page
 
 
@@ -424,9 +424,11 @@ def _confirm(day: DayCount, usage_id: int | str, pages: int) -> None:
         logger.exception("Upload not counted")
 
 
-def _keep_in_history(day: DayCount, name: str, item: BatchItem, lang: str) -> None:
+def _keep_in_history(day: DayCount, name: str, data: bytes, item: BatchItem, lang: str) -> None:
     """
-    Keep the report of an analysis for the person signed in; for a visitor, nothing.
+    Keep the report of an analysis, and a small image, for the person signed in; for a visitor, nothing.
+
+    No image of an identity document: even that small, it could show a face.
 
     The same JSON as the download of the results page. A failure must not cost them
     the page they are waiting for.
@@ -435,10 +437,12 @@ def _keep_in_history(day: DayCount, name: str, item: BatchItem, lang: str) -> No
     if not isinstance(who, Account):
         return
     try:
-        if history := HistoryStore.from_env():
+        history = HistoryStore.from_env()
+        if history and history.days(who):
             report = build_report(item.result, filename=name, analysed_at=item.analysed_at,
                                   lang=lang, summary=item.summary)
-            history.keep(who, report_json(report))
+            image = None if item.result.document_type == "identity" else thumbnail(data)
+            history.keep(who, report_json(report), thumbnail=image)
     except Exception as exc:
         # The kind of error only: its message could quote the report.
         logger.error("Result not kept in the history: %s", type(exc).__name__)
@@ -488,7 +492,7 @@ def _analyse_single(
         day[0].release(usage_id)  # no results page: the file does not count
         raise
     _confirm(day, usage_id, item.pages)
-    _keep_in_history(day, name, item, lang)
+    _keep_in_history(day, name, data, item, lang)
     return "redirect", store.put(document, size=len(data))
 
 
@@ -508,7 +512,7 @@ def _analyse_batch(
             item, usage_id = _analyse_free(day, name, data, lang, document_type)
             if item.ok:
                 _confirm(day, usage_id, item.pages)
-                _keep_in_history(day, name, item, lang)
+                _keep_in_history(day, name, data, item, lang)
         batch.files.append(BatchFile(name=name, data=data if item.ok else b"", item=item, summary_lang=lang))
     over_limit = [f.item.problem == FREE_LIMIT for f in batch.files]
     if all(over_limit):

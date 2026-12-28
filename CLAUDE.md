@@ -134,7 +134,7 @@ trustyfile/
 │   │                         # SQLite file; sign_in_enabled: needs BREVO_API_KEY too;
 │   │                         # 3 analyses a day per account, website and API key together;
 │   │                         # the account's API key (one at most, account_keys)
-│   ├── history.py            # The results an account keeps (JSON report, never the PDF), encrypted with
+│   ├── history.py            # The results an account keeps (JSON report + 160 px image of page 1, never the PDF), encrypted with
 │   │                         # TRUSTYFILE_HISTORY_KEY (unset = nothing is kept); 1 day by default
 │   ├── database.py           # The write transaction the three above share
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
@@ -149,7 +149,8 @@ trustyfile/
 │   │   │                     # live 2D-Doc scanner (POST /scan, the code
 │   │   │                     # it read) or photo upload; mounts the JSON API
 │   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
-│   │   │                     # button first in another browser, its results, its API key, sign out, delete); current_account(request)
+│   │   │                     # button first in another browser, its results), /compte/reglages (API key, delay,
+│   │   │                     # sign out, delete); current_account(request); show_name: the cookie the header reads
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
 │   │   ├── rendering.py      # Language, <head>, template and error card of a page,
 │   │   │                     # shared by app.py and account.py
@@ -180,6 +181,7 @@ trustyfile/
 │   │                         # actions, errors, links, common, twod_doc
 │   │                         # (the card of a 2D-Doc; twod_summary picks what it shows first),
 │   │                         # history, pricing, limit (free PDFs of the day used), account
+│   │                         # (sign-in, settings), account_results (grid, one result)
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
 │   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN)
 │   │   ├── content.py        # Constants, data classes, per-language CHROME

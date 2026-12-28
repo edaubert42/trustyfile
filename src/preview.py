@@ -294,6 +294,22 @@ def _draw_number_badge(page, rect, number: int, color: str) -> None:
                      color=BADGE_TEXT_COLOR)
 
 
+# The small image an account keeps of a document (src/history.py): recognisable, not readable.
+# At this zoom an A4 page is 160 px wide and its body text 3 px high. A small page (a ticket)
+# is not enlarged to 160 px: its text would become readable.
+THUMBNAIL_ZOOM = 160 / 595
+THUMBNAIL_BOX = (160, 240)
+
+
+def render_thumbnail(pdf_path: str) -> bytes:
+    """The first page as a small WebP, 1 to 5 KB, without the highlights of `render_pdf_page`."""
+    import fitz
+    with fitz.open(pdf_path) as doc:
+        page = doc[0]
+        zoom = min(THUMBNAIL_ZOOM, THUMBNAIL_BOX[0] / page.rect.width, THUMBNAIL_BOX[1] / page.rect.height)
+        return page.get_pixmap(matrix=fitz.Matrix(zoom, zoom)).pil_tobytes(format="WEBP", quality=60)
+
+
 def render_pdf_page(pdf_path: str, page_num: int = 0, zoom: float = 1.5,
                     boxes: list[BBox] | None = None,
                     numbered: list[tuple[BBox, int]] | None = None,

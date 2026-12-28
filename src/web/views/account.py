@@ -1,7 +1,7 @@
-"""The account pages: sign in, "look in your mailbox", the link, "My account", a kept result.
+"""The account pages: sign in, "look in your mailbox", the link, the settings; their copy and addresses.
 
 Drawn with the cards and buttons of the pricing page (static/pricing.css) and
-static/account.css. Routes: src/web/account.py. Like the pricing page, the copy
+static/account.css. The results: views/account_results.py. Routes: src/web/account.py. Like the pricing page, the copy
 lives here as data per language.
 """
 
@@ -11,16 +11,15 @@ from datetime import timedelta
 
 from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, Account, AccountKey
 from src.site.chrome import ACCOUNT_PATHS, LEGAL_PATHS
-from src.evidence import GENUINE_CODES
-from src.history import DEFAULT_DAYS, DELAYS, KeptResult
-from src.i18n import translator
+from src.history import DEFAULT_DAYS, DELAYS
 from src.site.page import format_date
-from src.web.views.common import SEVERITY_COLORS, esc
+from src.web.views.common import esc
 from src.web.views.limit import wait_text
 
 PATHS = {
     "fr": {
         "account": ACCOUNT_PATHS["fr"],
+        "settings": "/compte/reglages",
         "link": "/compte/lien",
         "sign_out": "/compte/deconnexion",
         "delete": "/compte/suppression",
@@ -32,6 +31,7 @@ PATHS = {
     },
     "en": {
         "account": ACCOUNT_PATHS["en"],
+        "settings": "/en/account/settings",
         "link": "/en/account/link",
         "sign_out": "/en/account/sign-out",
         "delete": "/en/account/delete",
@@ -55,8 +55,8 @@ RESULT_PATHS = {
         "delete_result": "/en/account/results/{id}/delete",
     },
 }
-# Where the results are on "My account".
-_RESULTS_ANCHOR = "tf-results"
+# Where the delay is in the settings.
+KEEP_ANCHOR = "tf-keep"
 
 _MINUTES = LINK_TTL // timedelta(minutes=1)
 
@@ -81,8 +81,8 @@ COPY = {
         "placeholder": "vous@exemple.fr",
         "ask": "Recevoir mon lien",
         "bad_email": "Cette adresse n'est pas complète. Exemple : vous@exemple.fr",
-        "kept": f"Nous gardons votre adresse et, {delay_text('fr', DEFAULT_DAYS)} sauf autre choix, vos résultats. "
-                "Jamais vos PDF.",
+        "kept": f"Nous gardons votre adresse et, {delay_text('fr', DEFAULT_DAYS)} sauf autre choix, vos résultats, "
+                "avec une petite image floue de la première page. Jamais vos PDF.",
         "privacy": "Confidentialité",
         "sent_title": "Regardez votre boîte mail.",
         "sent_lead": "Nous envoyons un lien à <strong>{email}</strong>. Ouvrez-le pour vous connecter.",
@@ -95,26 +95,34 @@ COPY = {
         "sign_in": "Se connecter",
         "link_help": "Vous n'avez rien demandé ? Fermez cette page, il ne se passera rien.",
         "account_title": "Mon compte",
+        "space_title": "Mon espace",
+        "tab_results": "Mes résultats",
+        "tab_settings": "Réglages",
         "since": "Compte créé le {date}",
         "sign_out": "Se déconnecter",
         "sign_out_all": "Se déconnecter partout",
-        "results_title": "Résultats",
-        "results_text": "Le rapport des PDF analysés sur le site quand vous êtes connecté, chiffré. Jamais le PDF.",
-        "results_none": "Aucun résultat gardé pour l'instant.",
+        "results_kept": "{count}, gardé{s} {delay}",
+        "results_none": "Aucun résultat pour l'instant.",
+        "results_none_text": "Analysez un PDF en étant connecté : son résultat reste ici {delay}.",
+        "results_off": "Vos résultats ne sont pas gardés.",
+        "analyse": "Analyser un PDF",
+        "keep_title": "Durée de conservation",
+        "keep_text": "Le rapport des PDF analysés sur le site quand vous êtes connecté, avec une petite image floue "
+                     "de la première page. Chiffrés. Jamais le PDF.",
         "keep_label": "Garder mes résultats",
         "keep_nothing": "Ne rien garder",
         "keep_save": "Enregistrer",
         "keep_warning": "Un délai plus court efface aussi, tout de suite, les résultats déjà gardés qui le dépassent.",
         "clear": "Tout supprimer…",
-        "clear_warning": "Tous les résultats ci-dessus sont effacés tout de suite. C'est définitif.",
+        "clear_warning": "Tous les résultats de cette page sont effacés tout de suite. C'est définitif.",
         "clear_confirm": "Oui, supprimer tous les résultats",
-        "no_score": "Pas de score",
+        "no_score": "Sans score",
         "findings_title": "Ce qui a été relevé",
         "findings_none": "Aucun point relevé.",
         "download": "Télécharger le rapport (JSON)",
         "delete_result": "Supprimer ce résultat",
-        "back": "Retour à mon compte",
-        "note_kept": "Résultat gardé {delay} dans votre compte.",
+        "back": "Retour à mes résultats",
+        "note_kept": "Résultat et petite image de la page 1 gardés {delay} dans votre compte.",
         "note_nothing": "Résultat non gardé dans votre compte.",
         "note_change": "Changer",
         "key_title": "Clé API",
@@ -142,8 +150,8 @@ COPY = {
         "placeholder": "you@example.com",
         "ask": "Send me the link",
         "bad_email": "This address is not complete. Example: you@example.com",
-        "kept": f"We keep your address and, for {delay_text('en', DEFAULT_DAYS)} unless you choose otherwise, your results. "
-                "Never your PDFs.",
+        "kept": f"We keep your address and, for {delay_text('en', DEFAULT_DAYS)} unless you choose otherwise, your results, "
+                "with a small blurred image of the first page. Never your PDFs.",
         "privacy": "Privacy",
         "sent_title": "Look in your mailbox.",
         "sent_lead": "We are sending a link to <strong>{email}</strong>. Open it to sign in.",
@@ -156,26 +164,34 @@ COPY = {
         "sign_in": "Sign in",
         "link_help": "You did not ask for this? Close this page, nothing will happen.",
         "account_title": "My account",
+        "space_title": "My account",
+        "tab_results": "My results",
+        "tab_settings": "Settings",
         "since": "Account created on {date}",
         "sign_out": "Sign out",
         "sign_out_all": "Sign out everywhere",
-        "results_title": "Results",
-        "results_text": "The report of the PDFs analysed on the website while signed in, encrypted. Never the PDF.",
-        "results_none": "No result kept for now.",
+        "results_kept": "{count}, kept for {delay}",
+        "results_none": "No result for now.",
+        "results_none_text": "Analyse a PDF while signed in: its result stays here for {delay}.",
+        "results_off": "Your results are not kept.",
+        "analyse": "Analyse a PDF",
+        "keep_title": "How long results are kept",
+        "keep_text": "The report of the PDFs analysed on the website while signed in, with a small blurred image "
+                     "of the first page. Encrypted. Never the PDF.",
         "keep_label": "Keep my results",
         "keep_nothing": "Keep nothing",
         "keep_save": "Save",
         "keep_warning": "A shorter time also erases, at once, the results already kept for longer than that.",
         "clear": "Delete all…",
-        "clear_warning": "All the results above are erased at once. This is final.",
+        "clear_warning": "All the results of this page are erased at once. This is final.",
         "clear_confirm": "Yes, delete all results",
         "no_score": "No score",
         "findings_title": "What was found",
         "findings_none": "Nothing was found.",
         "download": "Download the report (JSON)",
         "delete_result": "Delete this result",
-        "back": "Back to my account",
-        "note_kept": "Result kept for {delay} in your account.",
+        "back": "Back to my results",
+        "note_kept": "Result and a small image of page 1 kept for {delay} in your account.",
         "note_nothing": "Result not kept in your account.",
         "note_change": "Change",
         "key_title": "API key",
@@ -248,14 +264,14 @@ _MAILBOX = ('<div class="tf-ac-icon"><svg viewBox="0 0 24 24" width="26" height=
             '<path d="M3.5 7l8.5 6 8.5-6"/></svg></div>')
 
 
-def _page(title: str, *cards: str, lead: str = "", above: str = "") -> str:
+def page_html(title: str, *cards: str, lead: str = "", above: str = "") -> str:
     """The narrow column every account page is: a heading, then its cards."""
     lead = f'\n<p class="tf-pr-lead">{lead}</p>' if lead else ""
     return (f'<div class="tf-pricing tf-account">\n<div class="tf-pr-hero">\n{above}<h1>{title}</h1>{lead}\n</div>\n'
             + "\n".join(cards) + "\n</div>")
 
 
-def _eyebrow(text: str) -> str:
+def eyebrow_html(text: str) -> str:
     return f'<p class="tf-pr-eyebrow">{text}</p>\n'
 
 
@@ -266,20 +282,20 @@ def sign_in_html(lang: str, *, refused: str | None = None) -> str:
     if refused is not None:
         error = f'<p class="tf-ac-error" id="tf-email-error" role="alert">{copy["bad_email"]}</p>\n'
         invalid = ' aria-invalid="true" aria-describedby="tf-email-error"'
-    return _page(copy["title"], f"""<div class="tf-pr-card tf-ac-card">
+    return page_html(copy["title"], f"""<div class="tf-pr-card tf-ac-card">
 <form method="post" action="{PATHS[lang]["account"]}">
 <label class="tf-ac-label" for="tf-email">{copy["email"]}</label>
 <input class="tf-ac-input" id="tf-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="{copy["placeholder"]}" value="{esc(refused)}"{invalid}>
 {error}<button class="tf-pr-btn tf-ac-main">{copy["ask"]}</button>
 </form>
 <p class="tf-ac-help">{copy["kept"]} <a href="{LEGAL_PATHS[lang]["privacy"]}">{copy["privacy"]}</a></p>
-</div>""", lead=copy["lead"], above=_eyebrow(copy["eyebrow"]))
+</div>""", lead=copy["lead"], above=eyebrow_html(copy["eyebrow"]))
 
 
 def sent_html(lang: str, email: str) -> str:
     """What to do once the link is on its way. Says nothing of whether the account exists."""
     copy = COPY[lang]
-    return _page(copy["sent_title"], f"""<div class="tf-pr-card tf-ac-card">
+    return page_html(copy["sent_title"], f"""<div class="tf-pr-card tf-ac-card">
 <h2>{copy["sent_once"]}</h2>
 <p class="tf-ac-help">{copy["sent_help"].format(url=PATHS[lang]["account"])}</p>
 </div>""", lead=copy["sent_lead"].format(email=esc(email)), above=_MAILBOX)
@@ -289,13 +305,13 @@ def link_html(lang: str, email: str, token: str) -> str:
     """The page the link opens in a browser that did not ask for it. Only its button
     uses the link up: some mail services open every link by themselves."""
     copy = COPY[lang]
-    return _page(copy["link_title"], f"""<div class="tf-pr-card tf-ac-card">
+    return page_html(copy["link_title"], f"""<div class="tf-pr-card tf-ac-card">
 <form method="post" action="{PATHS[lang]["link"]}">
 <input type="hidden" name="token" value="{esc(token)}">
 <button class="tf-pr-btn tf-ac-main">{copy["sign_in"]}</button>
 </form>
 <p class="tf-ac-help">{copy["link_help"]}</p>
-</div>""", lead=copy["link_lead"].format(email=esc(email)), above=_eyebrow(copy["link_eyebrow"]))
+</div>""", lead=copy["link_lead"].format(email=esc(email)), above=eyebrow_html(copy["link_eyebrow"]))
 
 
 def _key_card(lang: str, key: AccountKey | None, secret: str | None) -> str:
@@ -327,129 +343,54 @@ def _key_card(lang: str, key: AccountKey | None, secret: str | None) -> str:
 </div>"""
 
 
-def result_path(lang: str, name: str, result_id: str) -> str:
-    """The address `name` of RESULT_PATHS for one result.
+def space_html(lang: str, tab: str, *blocks: str) -> str:
+    """The page of someone signed in: a heading, the two tabs, then what is under the one open.
 
-    Example:
-        >>> result_path("fr", "result", "x1")
-        '/compte/resultats/x1'
+    `tab`: "account" (the results) or "settings", as in PATHS.
     """
-    return RESULT_PATHS[lang][name].format(id=result_id)
-
-
-# The colour of a score, by the band of the report (the classes of the plan cards, and one more).
-_SCORE_CLASS = {"SUSPICIOUS": "tf-ac-bad", "REVIEW": "tf-pr-warn", "GENUINE": "tf-pr-ok"}
-
-
-def _score_html(lang: str, report: dict) -> str:
-    """The score of a report as a coloured label. No number when nothing could be verified."""
-    score = COPY[lang]["no_score"] if report["trust_score"] is None else f'{report["trust_score"]}&nbsp;/&nbsp;100'
-    return f'<span class="tf-pr-pill {_SCORE_CLASS.get(report["band"], "tf-pr-na")}">{score}</span>'
-
-
-def _result_row(lang: str, result: KeptResult) -> str:
-    """One line of the list: the file, its verdict, the day and the score. It opens the result."""
-    report = result.report
-    date = format_date(lang, result.created_at.date().isoformat())
-    return f"""<li><a href="{result_path(lang, "result", result.id)}">
-<span class="tf-ac-who"><span class="tf-ac-file">{esc(report["file"]["name"])}</span>
-<span class="tf-ac-verdict"><span lang="{esc(report["language"])}">{esc(report["summary"]["verdict"])}</span> · {date}</span></span>
-{_score_html(lang, report)}</a></li>"""
-
-
-def _results_card(lang: str, days: int, results: list[KeptResult]) -> str:
-    """The history: how long results are kept, then the results, then a way to delete them all."""
     copy, paths = COPY[lang], PATHS[lang]
+    tabs = "\n".join(
+        f'<a href="{paths[name]}" aria-current="{"page" if name == tab else "false"}">{copy[label]}</a>'
+        for name, label in (("account", "tab_results"), ("settings", "tab_settings")))
+    return (f'<div class="tf-pricing tf-account tf-ac-space">\n<h1>{copy["space_title"]}</h1>\n'
+            f'<nav class="tf-ac-tabs" aria-label="{copy["space_title"]}">\n{tabs}\n</nav>\n'
+            + "\n".join(blocks) + "\n</div>")
+
+
+def _keep_card(lang: str, days: int) -> str:
+    """How long the results are kept."""
+    copy = COPY[lang]
     options = "".join(
         f'<option value="{delay}"{" selected" if delay == days else ""}>'
         f'{delay_text(lang, delay) if delay else copy["keep_nothing"]}</option>' for delay in DELAYS)
-    if results:
-        rows = "\n".join(_result_row(lang, result) for result in results)
-        body = f"""<ul class="tf-ac-results">
-{rows}
-</ul>
-<details><summary>{copy["clear"]}</summary>
-<form class="tf-ac-confirm" method="post" action="{paths["clear"]}">
-<p class="tf-ac-help">{copy["clear_warning"]}</p>
-<button class="tf-ac-danger">{copy["clear_confirm"]}</button>
-</form>
-</details>"""
-    else:
-        body = f'<p class="tf-ac-help">{copy["results_none"]}</p>'
-    return f"""<div class="tf-pr-card tf-ac-card" id="{_RESULTS_ANCHOR}">
-<h2>{copy["results_title"]}</h2>
-<p class="tf-ac-help">{copy["results_text"]}</p>
-<form class="tf-ac-delay" method="post" action="{paths["keep_days"]}">
+    return f"""<div class="tf-pr-card tf-ac-card" id="{KEEP_ANCHOR}">
+<h2>{copy["keep_title"]}</h2>
+<p class="tf-ac-help">{copy["keep_text"]}</p>
+<form class="tf-ac-delay" method="post" action="{PATHS[lang]["keep_days"]}">
 <label class="tf-ac-label" for="tf-days">{copy["keep_label"]}</label>
 <div class="tf-ac-choices"><div class="tf-select tf-ac-pick"><select id="tf-days" name="days">{options}</select></div>
 <button class="tf-pr-btn2 tf-ac-out">{copy["keep_save"]}</button></div>
 </form>
 <p class="tf-ac-help">{copy["keep_warning"]}</p>
-{body}
 </div>"""
 
 
-def _findings_html(lang: str, report: dict) -> str:
-    """Every sentence of the report, the most severe first, each once. A finding in favour of the document is green."""
-    flags = [flag for module in report["modules"] for flag in module["flags"]]
-    severities = list(SEVERITY_COLORS)  # critical first
-    sentences: dict[str, str] = {}  # sentence -> colour; a dict keeps the order and drops the repeats
-    for flag in sorted(flags, key=lambda flag: severities.index(flag["severity"])):
-        color = "var(--ok)" if flag["code"] in GENUINE_CODES else SEVERITY_COLORS[flag["severity"]]
-        sentences.setdefault(flag["sentence"], color)
-    if not sentences:
-        return f'<p class="tf-ac-help">{COPY[lang]["findings_none"]}</p>'
-    items = "\n".join(f'<li><i style="background:{color}" aria-hidden="true"></i><span>{esc(sentence)}</span></li>'
-                      for sentence, color in sentences.items())
-    return f'<ul class="tf-ac-findings" lang="{esc(report["language"])}">\n{items}\n</ul>'
+def settings_html(lang: str, account: Account, key: AccountKey | None, secret: str | None = None,
+                  days: int | None = None) -> str:
+    """The settings: the address, sign out, the delay, the API key (`secret`: see `_key_card`), delete.
 
-
-def result_html(lang: str, result: KeptResult) -> str:
-    """One kept result: the verdict, the score, what was found; download it, delete it.
-
-    The report stays in the language of the analysis: its sentences carry their own `lang`.
-    """
-    copy, report = COPY[lang], result.report
-    date = format_date(lang, result.created_at.date().isoformat())
-    kind = report["document_type"]
-    # "unknown" is the classifier's word for "not recognised": nothing to show.
-    kind = f' · {esc(translator(lang)(f"doctype_{kind}"))}' if kind != "unknown" else ""
-    verdict = f'<span lang="{esc(report["language"])}">{esc(report["summary"]["verdict"])}</span>'
-    return _page(verdict, f"""<div class="tf-pr-card tf-ac-card">
-<div class="tf-ac-row"><h2>{copy["findings_title"]}</h2>{_score_html(lang, report)}</div>
-{_findings_html(lang, report)}
-</div>""", f"""<div class="tf-pr-card tf-ac-card">
-<a class="tf-pr-btn tf-ac-main" href="{result_path(lang, "report", result.id)}" download>{copy["download"]}</a>
-<div class="tf-ac-choices">
-<form method="post" action="{result_path(lang, "delete_result", result.id)}"><button class="tf-ac-danger">{copy["delete_result"]}</button></form>
-<a class="tf-pr-btn2" href="{PATHS[lang]["account"]}#{_RESULTS_ANCHOR}">{copy["back"]}</a>
-</div>
-</div>""", lead=f'<strong>{esc(report["file"]["name"])}</strong>', above=_eyebrow(f"{date}{kind}"))
-
-
-def kept_note_html(lang: str, days: int) -> str:
-    """Next to the upload form, for a signed-in person: how long the result will be kept, and where to change it."""
-    copy = COPY[lang]
-    note = copy["note_kept"].format(delay=delay_text(lang, days)) if days else copy["note_nothing"]
-    return (f'<p class="tf-upload-note tf-kept-note">{note} '
-            f'<a href="{PATHS[lang]["account"]}#{_RESULTS_ANCHOR}">{copy["note_change"]}</a></p>')
-
-
-def account_html(lang: str, account: Account, key: AccountKey | None, secret: str | None = None,
-                 history: tuple[int, list[KeptResult]] | None = None) -> str:
-    """ "My account": the address, sign out, the results, the API key (`secret`: see `_key_card`), delete.
-
-    `history`: the delay in days and the results kept; None when the site keeps none (no encryption key).
+    `days`: how long the results are kept; None when the site keeps none (no encryption key).
     """
     copy, paths = COPY[lang], PATHS[lang]
     since = copy["since"].format(date=format_date(lang, account.created_at.date().isoformat()))
-    return _page(copy["account_title"], f"""<div class="tf-pr-card tf-ac-card">
+    return space_html(lang, "settings", f"""<div class="tf-ac-settings">
+<div class="tf-pr-card tf-ac-card">
 <div class="tf-ac-row">
 <div class="tf-ac-who"><p class="tf-ac-email">{esc(account.email)}</p><p class="tf-ac-since">{since}</p></div>
 <form method="post" action="{paths["sign_out"]}"><button class="tf-pr-btn2 tf-ac-out">{copy["sign_out"]}</button></form>
 </div>
 <form class="tf-ac-everywhere" method="post" action="{paths["sign_out_all"]}"><button class="tf-pr-btn2 tf-ac-out">{copy["sign_out_all"]}</button></form>
-</div>""", *([_results_card(lang, *history)] if history else []), _key_card(lang, key, secret), f"""<div class="tf-pr-card tf-ac-card tf-ac-delete">
+</div>""", *([] if days is None else [_keep_card(lang, days)]), _key_card(lang, key, secret), f"""<div class="tf-pr-card tf-ac-card tf-ac-delete">
 <h2>{copy["delete_title"]}</h2>
 <p class="tf-ac-help">{copy["delete_text"]}</p>
 <details><summary>{copy["delete"]}</summary>
@@ -458,12 +399,13 @@ def account_html(lang: str, account: Account, key: AccountKey | None, secret: st
 <button class="tf-ac-danger">{copy["delete_confirm"]}</button>
 </form>
 </details>
+</div>
 </div>""")
 
 
 def notice_html(lang: str, notice: str, wait: timedelta = timedelta()) -> str:
     """One of NOTICES: what happened, what to do, a button back to the sign-in form."""
     title, text, button = NOTICES[lang][notice]
-    return _page(title, f"""<div class="tf-pr-card tf-ac-card">
+    return page_html(title, f"""<div class="tf-pr-card tf-ac-card">
 <a class="tf-pr-btn tf-ac-main" href="{PATHS[lang]["account"]}">{button}</a>
 </div>""", lead=text.format(wait=wait_text(wait)))
