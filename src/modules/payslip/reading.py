@@ -7,7 +7,8 @@ import re
 
 from src.modules.page_rows import PERCENT_RE, line_amounts, line_percents, normalize
 from src.modules.payslip.labels import (
-    ADJUSTMENT_WORDS, MEAL_VOUCHER_RE, PAS_LABELS, TAXABLE_NET_LABELS, YEAR_TO_DATE_WORDS,
+    ADJUSTMENT_WORDS, BEFORE_TAX_LABELS, MEAL_VOUCHER_RE, PAS_LABELS, RATE_LABEL, SHORT_CONTRACT, SHORT_CONTRACT_CUT,
+    TAXABLE_NET_LABELS, YEAR_TO_DATE_WORDS,
 )
 
 # Printed amounts are rounded to the cent; the PAS is rounded once more from
@@ -27,7 +28,7 @@ _FILLER_WORDS = frozenset({
 # "le 28.03" is matched first, whole, to be left alone: it is a day and a month.
 _POINT_NUMBER = re.compile(
     r"(?P<day>\b(?:le|au|du|virement)\b\s*:?\s*(?:0[1-9]|[12]\d|3[01])\.(?:0[1-9]|1[0-2])(?![.,]?\d))"
-    r"|(?<![\d.,])(?P<units>\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)\.(?P<decimals>\d{2}|\d{4})(?![.,]?\d)",
+    r"|(?<![\d.,])(?P<units>\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,4}|\d+)\.(?P<decimals>\d{2}|\d{4})(?![.,]?\d)",
     re.IGNORECASE,
 )
 # Hours, days and rates may have a point on any payslip: only these tell how it counts.
@@ -35,6 +36,11 @@ _LARGE = 1000
 
 # A rate without its "%": four decimals, which no amount has.
 _TABLE_RATE = re.compile(r"(?<![\d.,])(\d{1,2},\d{4})(?![.,]?\d)")
+
+
+# A number that may be a rate, and nothing to multiply next to it.
+_BARE_RATE = re.compile(r"(?<![\d.,])\d{1,2},\d{2,4}(?!\s*[-+%\d])")
+_MAX_LABEL = 200                # characters: a hostile row is slow to search
 
 
 def with_decimal_comma(lines: list[str]) -> list[str]:
@@ -138,6 +144,55 @@ def month_taxable_net(lines: list[str]) -> float | None:
     return single_value(label_remainders(lines, TAXABLE_NET_LABELS, exclude=YEAR_TO_DATE_WORDS))
 
 
+# "-85,40", "- 85,40", "85,40-"; not the dash of "avant impôt sur le revenu -   1 870,00"
+_BELOW_ZERO = re.compile(r"[-−–] ?\d|,\d\d ?[-−–]")
+
+
+def net_before_tax(lines: list[str]) -> float | None:
+    """The net before tax. None when unclear, or below zero after a long sick leave: no check holds then.
+
+    Example:
+        >>> net_before_tax(["Net à payer avant impôt   1 870,00"])
+        1870.0
+        >>> net_before_tax(["Net à payer avant impôt   -85,40"]) is None
+        True
+    """
+    rows = label_remainders(lines, BEFORE_TAX_LABELS)
+    return None if any(_BELOW_ZERO.search(row) for row in rows) else single_value(rows)
+
+
+def tax_has_a_sign(lines: list[str]) -> bool:
+    """Whether "+" or "-" is printed on the tax or its base: the tax may be given back this month."""
+    return any(re.search("[-+−–]", row)
+               for row in label_remainders(lines, PAS_LABELS + TAXABLE_NET_LABELS, exclude=YEAR_TO_DATE_WORDS))
+
+
+def _is_due(base: float, rate: float, amount: float, short_contract: bool) -> bool:
+    """The tax is base x rate, or the rate of the reduced base on a short contract.
+
+    Example:
+        >>> _is_due(1930.0, 3.5, 41.37, True)       # (1 930,00 - 748,00) x 3,5 %
+        True
+    """
+    least, most = ((base - cut) * rate / 100 for cut in reversed(SHORT_CONTRACT_CUT))
+    return (abs(base * rate / 100 - amount) <= TOLERANCE
+            or short_contract and least - TOLERANCE <= amount <= most + TOLERANCE)
+
+
+def _is_rate_box(row: str) -> bool:
+    """True for a rate in its own box, without "%": the tax is on another row.
+
+    Example:
+        >>> _is_rate_box("taux de prelevement a la source   5,00   montant net social   2 199,74")
+        True
+        >>> _is_rate_box("taux de prelevement a la source   5,00   100,00")
+        False
+    """
+    rate = _BARE_RATE.search(row)
+    label = re.split(r"\d", row[:rate.start()])[-1] if rate else ""
+    return RATE_LABEL.search(label[-_MAX_LABEL:]) is not None
+
+
 def _names_only_a_rate(remainder: str) -> bool:
     """True for "Taux de prélèvement à la source : 7,00 %", printed apart from the tax itself.
 
@@ -154,7 +209,7 @@ def _names_only_a_rate(remainder: str) -> bool:
     return not line_amounts(own_box) and bool(line_percents(own_box))
 
 
-def _read_table_row(row: str) -> dict | None:
+def _read_table_row(row: str, short_contract: bool = False) -> dict | None:
     """The tax of a table row "base | rate | tax" that prints no "%", else None.
 
     Four decimals make a rate. What stands before it is the base, and "rate | tax"
@@ -188,7 +243,7 @@ def _read_table_row(row: str) -> dict | None:
         base, rate, amount = amounts
     else:
         return None
-    consistent = abs(base * rate / 100 - amount) <= TOLERANCE
+    consistent = _is_due(base, rate, amount, short_contract and bool(rate_box))
     if base <= amount or not rate_box and not consistent:
         return None
     return {"base": base, "rate": rate, "amount": amount, "consistent": consistent}
@@ -216,16 +271,18 @@ def read_pas_line(lines: list[str]) -> dict | None:
         {'base': 2612.35, 'rate': 7.0, 'amount': 182.86, 'consistent': True}
     """
     # "Cumul prélèvement à la source" is the year so far, never this month's tax.
-    pas_rows = [row for row in label_remainders(lines, PAS_LABELS, exclude=YEAR_TO_DATE_WORDS)
+    pas_rows = [row for row in label_remainders([line for line in lines if not _is_rate_box(normalize(line))],
+                                                PAS_LABELS, exclude=YEAR_TO_DATE_WORDS)
                 if not _names_only_a_rate(row)]
     if len(pas_rows) != 1 or not only_filler_words(pas_rows[0], frozenset({"pas"})):
         return None
     line = pas_rows[0]
     amounts = [abs(a) for a in line_amounts(line)]
     rates = line_percents(line)
+    short_contract = any(SHORT_CONTRACT.search(normalize(row)) for row in lines)
 
     if not rates and (len(amounts) > 1 or _TABLE_RATE.search(line)):
-        return _read_table_row(line)
+        return _read_table_row(line, short_contract)
     if len(amounts) == 1 and not rates:
         return {"amount": amounts[0]}
     if len(amounts) not in (1, 2) or len(rates) != 1:
@@ -248,5 +305,5 @@ def read_pas_line(lines: list[str]) -> dict | None:
         return None  # no printed base on this line (or a reduced one): cannot check
 
     rate = rates[0]
-    consistent = abs(base * rate / 100 - amount) <= TOLERANCE
+    consistent = _is_due(base, rate, amount, short_contract)
     return {"base": base, "rate": rate, "amount": amount, "consistent": consistent}

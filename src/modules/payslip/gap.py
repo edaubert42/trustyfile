@@ -9,8 +9,8 @@ import re
 
 from src.modules.page_rows import line_amounts, normalize
 from src.modules.payslip.labels import (
-    ADDITION_WORDS, ADJUSTMENT_WORDS, BEFORE_TAX_LABELS, BOTH_TOTALS_LABELS, CONTRIBUTION_DETAILS, CONTRIBUTION_LABELS,
-    EMPLOYER_TRANSPORT_TAX, GROSS_LABELS, MEAL_VOUCHER_RE, NET_PAID_LABELS, TAXABLE_NET_LABELS, YEAR_TO_DATE_WORDS,
+    ADDITION_WORDS, ADJUSTMENT_WORDS, BEFORE_TAX_LABELS, BOTH_TOTALS_LABELS, CHILDMINDER_WORDS, CONTRIBUTION_DETAILS,
+    CONTRIBUTION_LABELS, EMPLOYER_TRANSPORT_TAX, GROSS_LABELS, MEAL_VOUCHER_RE, NET_PAID_LABELS, TAXABLE_NET_LABELS, YEAR_TO_DATE_WORDS,
 )
 from src.modules.payslip.reading import label_remainders, only_filler_words, single_value
 
@@ -81,7 +81,7 @@ def explained_gaps(lines: list[str]) -> set[int] | None:
     if any(not cents[i] and re.search(r"\d", rows[i]) for i in below):
         return None
 
-    words = ADDITION_WORDS + ADJUSTMENT_WORDS + CONTRIBUTION_DETAILS
+    words = ADDITION_WORDS + ADJUSTMENT_WORDS + CONTRIBUTION_DETAILS + CHILDMINDER_WORDS
     named = [i for i, row in enumerate(rows) if cents[i] and (
         i in below or MEAL_VOUCHER_RE.search(row)
         or any(word in EMPLOYER_TRANSPORT_TAX.sub("", row) for word in words))]
@@ -89,7 +89,10 @@ def explained_gaps(lines: list[str]) -> set[int] | None:
     if len(named) > MAX_PARTS or _how_many(under_total) > MAX_SUMS:
         return None
     # A contribution has a base and a rate: a single amount is an allowance or a deduction, whatever its name.
-    single = [cents[i] for i in range(max(totals, default=0)) if len(cents[i]) == 1 and i not in below
+    # Above the gross pay, it is a part of it: "Heures supplémentaires   200,00" explains no higher net.
+    first_total = min(totals, default=0)
+    gross = next((i for i, row in enumerate(rows[:first_total]) if any(label in row for label in GROSS_LABELS)), 0)
+    single = [cents[i] for i in range(gross, max(totals, default=0)) if len(cents[i]) == 1 and i not in below
               and not any(label in rows[i] for label in OTHER_FIGURES)]
     apart = [*under_total, *single]
     if _how_many(apart) > MAX_SUMS:
