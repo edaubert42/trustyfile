@@ -56,6 +56,10 @@ def test_words_that_are_not_a_number(words):
     ("Arrêtée la présente facture à la somme de cent vingt euros\nMontant en centimes\n150,00", None),
     ("Arrêtée la présente facture à la somme de cent vingt euros TTC 150,00", None),
     ("Arrêtée la présente facture à la somme de cent vingt euros TTC : 1 500,00 EUR", None),
+    ("Arrêtée la présente facture à la somme de cent vingt euros TTC 150 €", None),
+    ("Arrêtée la présente facture à la somme de cent vingt euros TTC et payable à réception. 150,00", None),
+    ("Arrêtée la présente facture à la somme de cent vingt euros TTC, 30 jours. 150,00", None),
+    ("Arrêtée la présente facture à la somme de cent vingt euros HT et payable à réception. 150,00", None),
 ])
 def test_words_that_disagree(text, figures):
     flag, = check_amount_in_words(text)
@@ -90,6 +94,7 @@ def test_words_that_disagree(text, figures):
     "Arrêtée la présente facture à cent vingt euros TTC et 50 cts. 120,50",               # after "TTC"
     "Arrêtée la présente facture à cent vingt euros TTC\net cinquante centimes. 120,50",
     "Arrêtée la présente facture à cent vingt euros hors taxes et cinquante centimes. 120,50",
+    "Arrêtée la présente facture à cent vingt euros TTC et cinquante cts 120,50",
     "Arrêtée la présente facture à cent vingt euros,\n50 cts. 120,50",
     "Arrêtée la présente facture à cent vingt euros\net cinquante centimes. 120,50",
     "Arrêtée la présente facture à cent vingt euros\net 50cts. 120,50",

@@ -66,8 +66,11 @@ _MORE_ON_THE_LINE = re.compile(rf" ?,? ?(?:et\b|\d|{_WORD}\b)")
 _CENTS_NEXT_LINE = re.compile(rf"\s*,?\s*(?:et\s+)?(?:[\do]{{1,2}}|{NUMBER_WORDS})\s*c(?:en)?ts?\b")
 _AMOUNT_NEXT_LINE = re.compile(r"\s*\d[\d .]*[.,]\d{2}\b")
 _ANY_FIGURES = re.compile(_FIGURES)
-# "cent euros TTC et 56 cts". Not "cent euros TTC 150,00": there the figures are the whole amount
-_TAX = re.compile(r"^\s*(?:ttc|ht|toutes taxes comprises|hors taxes?)\b(?!\D{0,12}\d[\d .']*[.,]\d{2}\b)")
+# "cent euros TTC et 56 cts": the tax words are skipped only when cents follow them.
+# "cent euros TTC 150 €" or "TTC et payable à réception" say nothing about cents.
+_TAX_BEFORE_CENTS = re.compile(
+    r"^\s*(?:ttc|ht|toutes taxes comprises|hors taxes?)\b"
+    rf"(?=\s*,?\s*(?:et\s+)?(?:[\do]{{1,2}}|{NUMBER_WORDS})\s*c(?:en)?t(?:ime)?s?\b)")
 
 
 def _normalize(text: str) -> str:
@@ -141,7 +144,7 @@ def _may_go_on(after: str) -> bool:
         >>> _may_go_on("\\net payable sous 30 jours"), _may_go_on("\\n150,00")
         (False, False)
     """
-    after = _TAX.sub("", after)
+    after = _TAX_BEFORE_CENTS.sub("", after)
     if _MORE_ON_THE_LINE.match(after) or _CENTS_NEXT_LINE.match(after):
         return True
     if _AMOUNT_NEXT_LINE.match(after):
