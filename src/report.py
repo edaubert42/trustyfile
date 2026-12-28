@@ -218,7 +218,12 @@ def report_filename(result: AnalysisResult) -> str:
     The prefix ties the file to the document without exposing the full hash in
     a file name; two reports of the same document get the same name.
     """
-    prefix = result.file_hash[:12]
+    return filename_for_hash(result.file_hash)
+
+
+def filename_for_hash(file_hash: str) -> str:
+    """The name of `report_filename`, for a report kept without its AnalysisResult (src/history.py)."""
+    prefix = file_hash[:12]
     return f"trustyfile-{prefix}.json" if prefix else "trustyfile-report.json"
 
 

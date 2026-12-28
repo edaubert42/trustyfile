@@ -18,7 +18,8 @@ How a document travels through it:
 
 Several files at once land on `/b/<token>`, one row each. Nothing is written
 to disk; the store (`src/web/store.py`) forgets an entry after 15 minutes
-unread, and after one hour in any case.
+unread, and after one hour in any case. For a person signed in, the JSON report
+(never the PDF) also goes, encrypted, in their history (`src/history.py`).
 
 Run locally:
     uvicorn src.web.app:app --port 8000
@@ -33,7 +34,7 @@ import re
 import sqlite3
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -49,6 +50,8 @@ from src.api_keys import DB_ENV, FreeUse, next_free_day
 from src.batch import FREE_LIMIT, TOO_COMPLEX, BatchItem
 from src.document_type import DECLARABLE_TYPES
 from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_feedback
+from src.history import HistoryStore
+from src.history import purge as purge_history
 from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, translator
 from src.intake import MAX_BYTES, NOT_A_PDF, TOO_MANY_PAGES, looks_like_photo
 from src.preview import first_flagged_page
@@ -91,6 +94,7 @@ from src.web.store import TTLStore
 from src.web.viewmodel import module_checks
 from src.web.views import actions, details, findings, limit, pricing, properties, verdict
 from src.web.views import batch as batch_views
+from src.web.views.account import kept_note_html
 from src.web.views.links import GUIDES, TOOLS
 
 logger = logging.getLogger(__name__)
@@ -131,23 +135,32 @@ PUBLIC_FILES = {
 
 @asynccontextmanager
 async def _lifespan(_: FastAPI):
-    """Get the analysis processes ready while the site starts, and keep the accounts' count to the day."""
+    """Get the analysis processes ready while the site starts, and keep nothing of the accounts past its time."""
     limited.warm_up()
     # On the database alone: rows may be left from before sign-in was switched off.
-    purge = asyncio.create_task(_forget_past_days()) if os.environ.get(DB_ENV, "").strip() else None
+    purge = asyncio.create_task(_clean_up_every_hour()) if os.environ.get(DB_ENV, "").strip() else None
     yield
     if purge:
         purge.cancel()
 
 
-async def _forget_past_days() -> None:
-    """Delete the accounts' analyses of the days before: now, then at each midnight UTC."""
+async def _clean_up_every_hour() -> None:
+    """Delete what the accounts keep past its time: now, then at each full hour, midnight UTC included."""
     while True:
         try:
-            await run_in_threadpool(AccountStore.from_env().purge)
+            await run_in_threadpool(_clean_up)
         except Exception:  # an unreadable database must not end the task
-            logger.exception("Could not delete the analyses of the days before")
-        await asyncio.sleep((next_free_day() - datetime.now(timezone.utc)).total_seconds())
+            logger.exception("Could not clean the accounts up")
+        now = datetime.now(timezone.utc)
+        next_hour = now.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        await asyncio.sleep((next_hour - now).total_seconds())
+
+
+def _clean_up() -> None:
+    """The links, sessions and accounts out of date, the analyses of the days before, the expired results."""
+    accounts = AccountStore.from_env()
+    accounts.purge()
+    purge_history(accounts.path)
 
 
 app = FastAPI(title="trustyfile", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
@@ -197,7 +210,8 @@ LANDING_PATHS = {"fr": "/?lang=fr", "en": "/en"}
 
 def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
     lang = resolve_lang(request, path_lang)
-    return render_page(
+    kept_days = account.history_days(request)
+    page = render_page(
         "landing.html",
         lang,
         head=_landing_head(lang),
@@ -210,7 +224,11 @@ def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
         demo_available=DEMO_PDF.exists(),
         max_bytes=MAX_BYTES,
         declarable_types=DECLARABLE_TYPES,
+        kept_note=None if kept_days is None else Markup(kept_note_html(lang, kept_days)),
     )
+    if kept_days is not None:  # this copy is about one person
+        page.headers["Cache-Control"] = "private, no-store"
+    return page
 
 
 # HEAD as well as GET: link checkers and uptime monitors ask for the headers
@@ -406,6 +424,26 @@ def _confirm(day: DayCount, usage_id: int | str, pages: int) -> None:
         logger.exception("Upload not counted")
 
 
+def _keep_in_history(day: DayCount, name: str, item: BatchItem, lang: str) -> None:
+    """
+    Keep the report of an analysis for the person signed in; for a visitor, nothing.
+
+    The same JSON as the download of the results page. A failure must not cost them
+    the page they are waiting for.
+    """
+    who = day[1]
+    if not isinstance(who, Account):
+        return
+    try:
+        if history := HistoryStore.from_env():
+            report = build_report(item.result, filename=name, analysed_at=item.analysed_at,
+                                  lang=lang, summary=item.summary)
+            history.keep(who, report_json(report))
+    except Exception as exc:
+        # The kind of error only: its message could quote the report.
+        logger.error("Result not kept in the history: %s", type(exc).__name__)
+
+
 def _analyse_single(
     day: DayCount, name: str, data: bytes, size: int, lang: str, document_type: str | None,
 ) -> tuple[str, object]:
@@ -450,6 +488,7 @@ def _analyse_single(
         day[0].release(usage_id)  # no results page: the file does not count
         raise
     _confirm(day, usage_id, item.pages)
+    _keep_in_history(day, name, item, lang)
     return "redirect", store.put(document, size=len(data))
 
 
@@ -469,6 +508,7 @@ def _analyse_batch(
             item, usage_id = _analyse_free(day, name, data, lang, document_type)
             if item.ok:
                 _confirm(day, usage_id, item.pages)
+                _keep_in_history(day, name, item, lang)
         batch.files.append(BatchFile(name=name, data=data if item.ok else b"", item=item, summary_lang=lang))
     over_limit = [f.item.problem == FREE_LIMIT for f in batch.files]
     if all(over_limit):

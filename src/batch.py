@@ -129,7 +129,8 @@ def analyse_document(
                 scanner = functools.partial(scanner, identity=True)
             twod_doc, twod_doc_signatures = run_2d_doc_scan(tmp_path, result, scanner)
     except Exception:
-        logger.exception("batch: analysis of %r failed", name)
+        # Without the file name: it may name a person.
+        logger.exception("batch: an analysis failed (%d bytes)", len(data))
         return BatchItem(name=name, size_bytes=len(data), pages=pages, problem=FAILED)
 
     return BatchItem(

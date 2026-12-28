@@ -12,7 +12,7 @@ FR = Guide(
     audience="method",
     counterpart="how-trustyfile-works",
     published="2026-11-11",
-    modified="2026-12-24",
+    modified="2026-12-28",
     title="Comment fonctionne trustyfile : méthode et limites",
     description=(
         "Ce que trustyfile vérifie dans un PDF, comment les indices "
@@ -146,7 +146,10 @@ FR = Guide(
             paragraphs=[
                 "Le fichier est analysé puis supprimé. La page de résultats est "
                 "gardée en mémoire seulement, et disparaît après quinze minutes "
-                "sans consultation, une heure au plus. Seuls l'empreinte du "
+                "sans consultation, une heure au plus. Si vous êtes connecté à un "
+                "compte, son rapport (jamais le PDF) y est aussi gardé, chiffré, "
+                "pendant 1 jour ou le temps que vous choisissez : rien, 7 ou "
+                "30 jours. Seuls l'empreinte du "
                 "fichier et les identifiants d'entreprise (SIRET, TVA) peuvent "
                 "être envoyés à des services externes (VirusTotal, INSEE, VIES) "
                 "pour les vérifier.",
@@ -171,7 +174,9 @@ FR = Guide(
         (
             "trustyfile conserve-t-il mes documents ?",
             "Non. Le fichier est analysé puis supprimé ; le résultat reste en "
-            "mémoire quinze minutes sans consultation, une heure au plus.",
+            "mémoire quinze minutes sans consultation, une heure au plus. Avec "
+            "un compte, le rapport est aussi gardé, chiffré, pendant 1 jour ou "
+            "le temps que vous choisissez.",
         ),
         (
             "Peut-on utiliser trustyfile par API ?",
@@ -191,7 +196,7 @@ EN = Guide(
     audience="method",
     counterpart="comment-fonctionne-trustyfile",
     published="2026-11-11",
-    modified="2026-12-24",
+    modified="2026-12-28",
     title="How trustyfile works: method and limits",
     description=(
         "What trustyfile checks in a PDF, how the evidence becomes a trust "
@@ -317,7 +322,10 @@ EN = Guide(
             paragraphs=[
                 "The file is analysed, then deleted. The results page is kept "
                 "in memory only, and disappears after fifteen minutes without "
-                "being viewed, one hour at most. Only the file's hash and the "
+                "being viewed, one hour at most. If you are signed in to an "
+                "account, its report (never the PDF) is also kept there, "
+                "encrypted, for 1 day or the time you choose: nothing, 7 or "
+                "30 days. Only the file's hash and the "
                 "company identifiers (SIRET, VAT) may be sent to outside "
                 "services (VirusTotal, INSEE, VIES) to check them.",
                 f"The analysis is free: {FREE_PER_DAY} PDF a day with no sign-up, "
@@ -341,7 +349,9 @@ EN = Guide(
         (
             "Does trustyfile keep my documents?",
             "No. The file is analysed, then deleted; the result stays in "
-            "memory for fifteen minutes without being viewed, one hour at most.",
+            "memory for fifteen minutes without being viewed, one hour at most. "
+            "With an account, the report is also kept, encrypted, for 1 day or "
+            "the time you choose.",
         ),
         (
             "Can trustyfile be used through an API?",

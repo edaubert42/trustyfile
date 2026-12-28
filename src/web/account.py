@@ -1,6 +1,6 @@
 """
-The routes of the accounts: ask for a link, open it, "My account", its API key,
-sign out, delete the account. French and English.
+The routes of the accounts: ask for a link, open it, "My account", its results, its API
+key, sign out, delete the account. French and English.
 
     POST /compte              the address typed: the link leaves by e-mail
     GET  /compte/lien?token=  the link, in the browser that asked for it: the session
@@ -10,10 +10,16 @@ sign out, delete the account. French and English.
     GET  /compte              the account, or the sign-in form
     POST /compte/cle          a new API key, in this answer and never again; it replaces the old one
     POST /compte/cle/revocation
-    POST /compte/deconnexion, POST /compte/suppression
+    POST /compte/deconnexion, POST /compte/deconnexion/partout, POST /compte/suppression
+    POST /compte/conservation            how many days the results are kept
+    GET  /compte/resultats/<id>          one result; /rapport.json downloads it
+    POST /compte/resultats/<id>/suppression, POST /compte/resultats/suppression (all)
 
-Mounted by src/web/app.py. Storage: src/accounts.py; HTML: src/web/views/account.py;
-the e-mail: src/web/mail.py. No address, link, session or key is ever logged.
+A result is looked for among those of the account of the session, never from its id
+alone: someone else's answers 404, exactly like one that does not exist.
+
+Mounted by src/web/app.py. Storage: src/accounts.py, src/history.py; HTML: src/web/views/account.py;
+the e-mail: src/web/mail.py. No address, link, session, key or result is ever logged.
 """
 
 from __future__ import annotations
@@ -31,12 +37,14 @@ from starlette.concurrency import run_in_threadpool
 
 from src.accounts import LINK_TTL, SESSION_TTL, Account, AccountStore, clean_email, sign_in_enabled
 from src.api_keys import hash_key
+from src.history import DELAYS, HistoryStore, KeptResult
+from src.report import filename_for_hash
 from src.site.content import SITE
 from src.web.api import SlidingWindowLimiter, client_key
 from src.web.mail import send_sign_in_link
 from src.web.rendering import app_head, not_found_page, render_page, url_with
 from src.web.views import account as views
-from src.web.views.account import PATHS
+from src.web.views.account import PATHS, RESULT_PATHS
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +76,24 @@ def current_account(request: Request) -> Account | None:
     """Whose session the request carries; None when signed out, or when sign-in is off."""
     session = request.cookies.get(SESSION_COOKIE)
     return AccountStore.from_env().session_account(session) if session and sign_in_enabled() else None
+
+
+def history_days(request: Request) -> int | None:
+    """
+    How many days the result of an upload will be kept for the person signed in.
+
+    Returns:
+        0 when they chose to keep nothing; None when there is nothing to say: signed
+        out, no encryption key, or a database that does not answer (the upload page
+        has to open all the same).
+    """
+    try:
+        account = current_account(request)
+        history = HistoryStore.from_env() if account else None
+        return history.days(account) if history else None
+    except sqlite3.Error:
+        logger.exception("The accounts database failed")
+        return None
 
 
 # --- What every route goes through --------------------------------------------
@@ -114,7 +140,9 @@ def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Call
             except sqlite3.Error:
                 logger.exception("The accounts database failed")
                 response = _notice(lang, "unavailable", 503, analytics=not secret)
-        response.headers["Cache-Control"] = "no-store"
+        response.headers["Cache-Control"] = "private, no-store"
+        # On top of the tag in the pages: a downloaded report has no tag.
+        response.headers["X-Robots-Tag"] = "noindex"
         if secret:
             response.headers["Referrer-Policy"] = "no-referrer"
         return response
@@ -122,10 +150,11 @@ def _route(handler: Callable[[Request, str, Form], Response], lang: str) -> Call
     return route
 
 
-def _add(method: str, key: str, handler: Callable[[Request, str, Form], Response]) -> None:
+def _add(method: str, key: str, handler: Callable[[Request, str, Form], Response],
+         paths_by_lang: dict[str, dict[str, str]] = PATHS) -> None:
     # HEAD as well as GET: "My account" is on every page, and link checkers ask for the headers only.
     methods = ["GET", "HEAD"] if method == "GET" else [method]
-    for lang, paths in PATHS.items():
+    for lang, paths in paths_by_lang.items():
         router.add_api_route(paths[key], _route(handler, lang), methods=methods, include_in_schema=False)
 
 
@@ -151,7 +180,18 @@ def _show_account(request: Request, lang: str, _: Form) -> Response:
     account = current_account(request)
     if account is None:
         return _page(lang, views.sign_in_html(lang))
-    return _page(lang, views.account_html(lang, account, AccountStore.from_env().key(account)))
+    return _account_page(lang, account)
+
+
+def _account_page(lang: str, account: Account, secret: str | None = None) -> Response:
+    """ "My account". `secret`: the API key just created, shown this once.
+
+    No analytics next to a key or to results: no other script runs on these pages.
+    """
+    store = HistoryStore.from_env()
+    history = (store.days(account), store.results(account)) if store else None
+    body = views.account_html(lang, account, AccountStore.from_env().key(account), secret, history)
+    return _page(lang, body, analytics=not (secret or history))
 
 
 def _ask_for_link(request: Request, lang: str, form: Form) -> Response:
@@ -217,6 +257,18 @@ def _to_account(request: Request, lang: str, _: Form) -> Response:
 def _sign_out(request: Request, lang: str, _: Form) -> Response:
     if session := request.cookies.get(SESSION_COOKIE):
         AccountStore.from_env().sign_out(session)
+    return _signed_out(lang)
+
+
+def _sign_out_everywhere(request: Request, lang: str, _: Form) -> Response:
+    """Close the session of every device of the account, this one included."""
+    if account := current_account(request):
+        AccountStore.from_env().sign_out_everywhere(account)
+    return _signed_out(lang)
+
+
+def _signed_out(lang: str) -> Response:
+    """Back to the sign-in form, without the cookie."""
     response = RedirectResponse(PATHS[lang]["account"], status_code=303)
     response.delete_cookie(SESSION_COOKIE, **_COOKIE)
     return response
@@ -226,15 +278,12 @@ def _create_key(request: Request, lang: str, _: Form) -> Response:
     """
     A new API key, in place of the old one.
 
-    Shown in this very answer: a redirect would have to keep the key somewhere. No
-    analytics on this page: no other script runs next to the key.
+    Shown in this very answer: a redirect would have to keep the key somewhere.
     """
     account = current_account(request)
     if account is None:
         return _to_account(request, lang, _)
-    store = AccountStore.from_env()
-    secret = store.create_key(account)
-    return _page(lang, views.account_html(lang, account, store.key(account), secret), analytics=False)
+    return _account_page(lang, account, AccountStore.from_env().create_key(account))
 
 
 def _revoke_key(request: Request, lang: str, _: Form) -> Response:
@@ -242,6 +291,68 @@ def _revoke_key(request: Request, lang: str, _: Form) -> Response:
     if account := current_account(request):
         AccountStore.from_env().revoke_key(account)
     return _to_account(request, lang, _)
+
+
+# --- The results kept (src/history.py) ----------------------------------------
+
+
+def _own_history(request: Request) -> tuple[HistoryStore, Account] | None:
+    """The history and the account of the session; None signed out, or when the site keeps nothing."""
+    account = current_account(request)
+    history = HistoryStore.from_env() if account else None
+    return (history, account) if history else None
+
+
+def _own_result(request: Request) -> KeptResult | None:
+    """The result the address names, looked for among those of the signed-in account only."""
+    own = _own_history(request)
+    return own[0].result(own[1], request.path_params["id"]) if own else None
+
+
+def _no_result(lang: str) -> Response:
+    """The one answer for a result that is gone, that never existed, that is someone else's, or signed out."""
+    return _notice(lang, "no_result", 404, analytics=False)
+
+
+def _show_result(request: Request, lang: str, _: Form) -> Response:
+    result = _own_result(request)
+    if result is None:
+        return _no_result(lang)
+    return _page(lang, views.result_html(lang, result), analytics=False,
+                 lang_urls={code: views.result_path(code, "result", result.id) for code in RESULT_PATHS})
+
+
+def _download_result(request: Request, lang: str, _: Form) -> Response:
+    """The JSON report, as it was the day of the analysis."""
+    result = _own_result(request)
+    if result is None:
+        return _no_result(lang)
+    filename = filename_for_hash(result.report["file"]["sha256"])
+    return Response(result.text, media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+def _delete_result(request: Request, lang: str, _: Form) -> Response:
+    own = _own_history(request)
+    if own is None or not own[0].delete(own[1], request.path_params["id"]):
+        return _no_result(lang)
+    return _to_account(request, lang, _)
+
+
+def _delete_results(request: Request, lang: str, _: Form) -> Response:
+    """Every result of the account; signed out, nothing happens."""
+    if own := _own_history(request):
+        own[0].delete_all(own[1])
+    return _to_account(request, lang, _)
+
+
+def _set_days(request: Request, lang: str, form: Form) -> Response:
+    """The delay chosen in the list. Any other value does not come from our page: nothing changes."""
+    own = _own_history(request)
+    days = {str(delay): delay for delay in DELAYS}.get(form.get("days", ""))
+    if own and days is not None:
+        own[0].set_days(own[1], days)
+    return _to_account(request, lang, form)
 
 
 def _delete_account(request: Request, lang: str, _: Form) -> Response:
@@ -263,7 +374,18 @@ _add("POST", "sign_out", _sign_out)
 _add("POST", "delete", _delete_account)
 _add("POST", "key", _create_key)
 _add("POST", "revoke_key", _revoke_key)
+_add("POST", "sign_out_all", _sign_out_everywhere)
+_add("POST", "keep_days", _set_days)
+_add("POST", "clear", _delete_results)
 _add("GET", "sign_out", _to_account)
 _add("GET", "delete", _to_account)
 _add("GET", "key", _to_account)
 _add("GET", "revoke_key", _to_account)
+_add("GET", "sign_out_all", _to_account)
+_add("GET", "keep_days", _to_account)
+# Before "result": its address has the shape of a result's.
+_add("GET", "clear", _to_account)
+_add("GET", "result", _show_result, RESULT_PATHS)
+_add("GET", "report", _download_result, RESULT_PATHS)
+_add("POST", "delete_result", _delete_result, RESULT_PATHS)
+_add("GET", "delete_result", _to_account, RESULT_PATHS)

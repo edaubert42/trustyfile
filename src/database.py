@@ -1,6 +1,7 @@
 """
 What the stores of the TRUSTYFILE_API_DB file share: the write transaction
-and the way a time is written. Used by src/api_keys.py and src/accounts.py.
+and the way a time is written. Used by src/api_keys.py, src/accounts.py and
+src/history.py.
 """
 
 from __future__ import annotations

@@ -112,7 +112,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "What trustyfile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.",
         "inLanguage": "en",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-24",
+        "dateModified": "2026-12-28",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-trustyfile-works"
@@ -179,7 +179,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does trustyfile keep my documents?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most."
+                                "text": "No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report is also kept, encrypted, for 1 day or the time you choose."
                         }
                 },
                 {
@@ -217,7 +217,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How trustyfile analyses a document</h1>
-    <p class="updated"><time datetime="2026-12-24">Updated 24 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-28">Updated 28 December 2026</time></p>
     <p class="intro">trustyfile is a free tool that looks for the technical traces of forgery in a PDF. It does not read the document the way a person does: it examines how the file was made, then weighs the evidence it finds. This page describes the method, and above all its limits.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -265,14 +265,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Replace checking with the issuer: SVAIR for a French tax notice, the URSSAF security code for a vigilance certificate, a call to the supplier for a change of bank details.</li>
     </ul>
     <h2 id="what-happens-to-your-documents">What happens to your documents</h2>
-    <p>The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, VIES) to check them.</p>
+    <p>The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. If you are signed in to an account, its report (never the PDF) is also kept there, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, VIES) to check them.</p>
     <p>The analysis is free: 1 PDF a day with no sign-up, 3 with a free account. It is also available <a href="/api/docs">from Claude and through the API</a>: POST /api/v1/analyze returns the same JSON report as the results page.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>Is trustyfile reliable?</dt>
         <dd>trustyfile finds the technical traces of editing and explains each one. It certifies nothing: a high score means few signs of manipulation, a low score deserves a manual check, and a document with no usable signal is marked unverifiable. A valid 2D-Doc signature is the only result that proves the data it covers is genuine.</dd>
         <dt>Does trustyfile keep my documents?</dt>
-        <dd>No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most.</dd>
+        <dd>No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report is also kept, encrypted, for 1 day or the time you choose.</dd>
         <dt>Can trustyfile be used through an API?</dt>
         <dd>Yes, with an API key: create it in “My account”. It gives 3 PDFs a day, website and API together. For more, write to contact@trustyfile.com. POST /api/v1/analyze takes a PDF and returns the analysis report as JSON, the same as the results-page download. The documentation is at trustyfile.com/api/docs.</dd>
     </dl>
