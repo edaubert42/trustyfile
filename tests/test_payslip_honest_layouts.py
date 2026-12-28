@@ -109,6 +109,14 @@ def test_a_part_of_the_gross_pay_does_not_explain_a_higher_net(net, code):
     assert _codes(*rows) == [code]
 
 
+@pytest.mark.parametrize("net", ["3 560,00", "2 436,00"])
+@pytest.mark.parametrize("extra", [[], ["Entretien   92,00"]])
+def test_an_amount_of_the_page_does_not_explain_a_net_above_the_gross(net, extra):
+    """2 000,00 - 440,00 = 1 560,00. The gross pay, or the contributions twice, is what was added."""
+    assert _codes("Salaire brut   2 000,00", "Total des cotisations salariales   440,00", *extra, f"{NET}   {net}",
+                  f"{PAS}   0,00", f"{PAID}   {net}") == ["PAYSLIP_NET_EXCEEDS_GROSS"]
+
+
 def test_a_long_row_of_thousands_is_read_fast():
     start = time.process_time()
     line_amounts(" 000" * 10000)
