@@ -21,9 +21,9 @@ from "debit" to "credit" without touching a digit is a mismatch too.
 
 What a finding proves: the statement does not add up. Our own misreading of an
 unusual layout could look the same, so the whole statement is skipped, never
-guessed, when anything is unclear: two accounts, subtotals or a carried-over
-balance, an amount row without a date, an amount not under one header. The
-flags are soft: they ask for a check.
+guessed, when anything is unclear: two accounts, subtotals, a balance between
+the operations, an amount row without a date, an amount not under one header.
+The flags are soft: they ask for a check.
 
 Measured on 2026-12-21: the local corpus holds no French statement with this
 layout, and its 4 honest US statements are all skipped (no debit / credit
@@ -50,6 +50,14 @@ MAX_PAGES = 20              # same cap as the upload limit
 _OPENING = re.compile(r"\b(?:ancien solde|solde (?:precedent|initial|anterieur|de depart)|(?:opening|beginning|previous) balance)\b")
 _CLOSING = re.compile(r"\b(?:nouveau solde|solde (?:final|de cloture)|(?:closing|ending|new) balance)\b")
 _TOTAL = re.compile(r"^tota(?:l|ux)\b")
+# Any other word names a part of the operations: "Total des frais", "Total carte", "Total des virements"
+_TOTAL_WORDS = frozenset(("total totaux general generaux de du des d la le les l et a au en sur mouvement mouvements operation operations "
+                          "ecriture ecritures montant montants mensuel mensuels mois periode compte releve eur euro euros "
+                          "debit debits credit credits debiteur debiteurs debitrices crediteur crediteurs creditrices "
+                          "debiter prelever payer regler transactions activity for the this period "
+                          "janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre").split())
+# The balance the statement starts from, printed as a dated row: "01/10 Report", "01/10 Solde au 01/10"
+_CARRIED_OVER = frozenset({"report", "a nouveau", "report a nouveau", "a nouveau au", "solde a nouveau", "solde reporte", "solde", "solde au"})
 _DATED = re.compile(r"^\d{1,2}[/.\- ]\d{1,2}\b")
 _SHOP = re.compile(r"\bnew balance\b")       # a dated row: the balance, or shoes?
 _DASHES = ("-", "–", "—", "−")
@@ -161,9 +169,13 @@ def _read(rows: list[list[tuple]]) -> dict | None:
             continue
         text = " ".join(cell for cell, *_ in cells)
         amounts = _column_amounts(cells, header)
+        words = re.findall(r"[a-z]+", text)
         if _DATED.match(text) and _SHOP.search(text):
             raise _Unclear("a balance, or a purchase")
-        if _OPENING.search(text):
+        carried_over = " ".join(words) in _CARRIED_OVER and bool(amounts)
+        if carried_over and any(sums.values()):
+            raise _Unclear("a balance between the operations")
+        if carried_over or _OPENING.search(text):
             if opening is not None:
                 raise _Unclear("two accounts")
             opening, opening_side = _balance(cells, header)
@@ -178,12 +190,17 @@ def _read(rows: list[list[tuple]]) -> dict | None:
                 raise _Unclear("operations after the total")
             for side, amount in amounts.items():
                 sums[side] += amount
-        elif _TOTAL.match(text) and totals is None:
+        elif _TOTAL.match(text) and totals is None and _TOTAL_WORDS.issuperset(words):
             totals = amounts
         else:
             raise _Unclear("an amount that is neither an operation nor the total")
     if not header or not totals or not any(sums.values()):
         return None
+    if len(totals) == 1 and abs(abs(*totals.values()) - abs(sums["debit"] - sums["credit"])) <= TOLERANCE:
+        totals = {}                              # one figure for both columns: the purchases less the refunds
+    elif totals.get("debit") == totals.get("credit") and any(
+            abs(abs(totals["debit"]) - abs(sums[side]) - abs(balance)) <= TOLERANCE for side in sums for balance in (opening, closing) if balance is not None):
+        totals = {}                              # a ledger: a balance is counted on each side, to make them equal
     return {"opening": opening, "opening_side": opening_side, "closing": closing, "sums": sums,
             # A side without a printed total has nothing to be compared with.
             "totals": {side: totals.get(side, sums[side]) for side in sums}}
