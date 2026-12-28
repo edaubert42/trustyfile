@@ -10,7 +10,8 @@ Storage: five tables in the SQLite file of the API keys (TRUSTYFILE_API_DB):
   never becomes an account.
 - ``sign_in_links``: the SHA-256 of the link's token, never the token, and the
   address it was sent to. 15 minutes, one use.
-- ``sessions``: the SHA-256 of the cookie, never the cookie. 30 days.
+- ``sessions``: the SHA-256 of the cookie, never the cookie. It ends after 7 days
+  without a visit, 30 days after the sign-in at most.
 - ``account_usage``: one row per analysis of the day, account and time, never the document.
   `reserve`, `confirm` and `release` as in KeyStore (src/api_keys.py).
 - ``account_keys``: the SHA-256 of the account's API key, never the key, and its first
@@ -21,7 +22,7 @@ The tokens are 256 random bits: a plain hash is enough, as for the API keys.
 
 Whatever belongs to an account references ``accounts(id) ON DELETE CASCADE``,
 so that deleting the account, by hand or after two years without a visit,
-leaves nothing behind.
+leaves nothing behind. The results it keeps are such rows too: src/history.py.
 
 Example:
     >>> store = AccountStore("/tmp/api.db")
@@ -53,6 +54,8 @@ from src.database import from_text, to_text, utc_now, write_transaction
 MAIL_KEY_ENV = "BREVO_API_KEY"
 
 LINK_TTL = timedelta(minutes=15)
+# A session ends at the first of the two: this long after the last visit, this long after the sign-in.
+SESSION_IDLE_TTL = timedelta(days=7)
 SESSION_TTL = timedelta(days=30)
 # Analyses a day with an account, website and API key together; without one, FREE_PER_DAY in src/api_keys.py.
 ACCOUNT_PER_DAY = 3
@@ -80,7 +83,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     session_hash TEXT PRIMARY KEY,
     account_id   INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     created_at   TEXT NOT NULL,
-    expires_at   TEXT NOT NULL
+    expires_at   TEXT NOT NULL  -- moved forward by each visit
 );
 CREATE INDEX IF NOT EXISTS sessions_by_account ON sessions (account_id);
 -- AUTOINCREMENT: the id of a deleted row never comes back, so a late `release` cannot hit another analysis.
@@ -157,7 +160,7 @@ class AccountStore:
     def purge(self, now: datetime | None = None) -> None:
         """Delete what has expired, the analyses of the days before included.
 
-        The site calls it at startup and at each midnight UTC (src/web/app.py):
+        The site calls it at startup and at every hour, midnight UTC included (src/web/app.py):
         nothing has to happen on an account for yesterday's rows to go.
         """
         now = now or utc_now()
@@ -206,34 +209,42 @@ class AccountStore:
             ).fetchone()
             conn.execute(
                 "INSERT INTO sessions (session_hash, account_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
-                (hash_key(session), account_id, to_text(now), to_text(now + SESSION_TTL)),
+                (hash_key(session), account_id, to_text(now), to_text(now + SESSION_IDLE_TTL)),
             )
         return session
 
     # --- the session ------------------------------------------------------
 
     def session_account(self, session: str, now: datetime | None = None) -> Account | None:
-        """Whose session this is, noted as a visit; None if it is not open."""
-        return self._visit("SELECT account_id FROM sessions WHERE session_hash = ?", session, now)
+        """Whose session this is, noted as a visit; None if it is not open.
 
-    def _visit(self, owner: str, token: str, now: datetime | None) -> Account | None:
-        """The account that `owner`, a query on the hash of `token`, finds; its last visit is now."""
+        The visit gives the session SESSION_IDLE_TTL more, never past SESSION_TTL after the sign-in.
+        """
         now = now or utc_now()
         with self._transaction(now) as conn:
             row = conn.execute(
-                f"UPDATE accounts SET last_seen_at = ? WHERE id = ({owner}) RETURNING id, email, created_at",
-                (to_text(now), hash_key(token)),
+                "SELECT account_id, created_at FROM sessions WHERE session_hash = ?", (hash_key(session),),
             ).fetchone()
-        return Account(row[0], row[1], from_text(row[2])) if row else None
+            if row is None:
+                return None
+            account_id, signed_in_at = row
+            ends_at = min(now + SESSION_IDLE_TTL, from_text(signed_in_at) + SESSION_TTL)
+            conn.execute("UPDATE sessions SET expires_at = ? WHERE session_hash = ?", (to_text(ends_at), hash_key(session)))
+            return _visit(conn, account_id, now)
 
     def sign_out(self, session: str) -> None:
         """Close this session; the account's other devices stay signed in."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM sessions WHERE session_hash = ?", (hash_key(session),))
 
+    def sign_out_everywhere(self, account: Account) -> None:
+        """Close every session of the account, on all its devices. Its API key goes on working."""
+        with self._transaction(utc_now()) as conn:
+            conn.execute("DELETE FROM sessions WHERE account_id = ?", (account.id,))
+
     def delete(self, account: Account) -> None:
-        """Delete the account, its sessions, its count of the day and its API key (cascade), and the links
-        sent to its address."""
+        """Delete the account, its sessions, its count of the day, its API key and its results
+        (cascade), and the links sent to its address."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM sign_in_links WHERE email = ?", (account.email,))
             conn.execute("DELETE FROM accounts WHERE id = ?", (account.id,))
@@ -273,7 +284,10 @@ class AccountStore:
 
         A visit, because somebody who only uses the key must not lose the account after UNUSED_TTL.
         """
-        return self._visit("SELECT account_id FROM account_keys WHERE key_hash = ?", secret, now)
+        now = now or utc_now()
+        with self._transaction(now) as conn:
+            row = conn.execute("SELECT account_id FROM account_keys WHERE key_hash = ?", (hash_key(secret),)).fetchone()
+            return _visit(conn, row[0], now) if row else None
 
     # --- the analyses of the day ------------------------------------------
 
@@ -310,6 +324,15 @@ class AccountStore:
         """The analysis did not happen: give it back."""
         with self._transaction(utc_now()) as conn:
             conn.execute("DELETE FROM account_usage WHERE id = ? AND NOT done", (usage_id,))
+
+
+def _visit(conn: sqlite3.Connection, account_id: int, now: datetime) -> Account:
+    """The account with this id; its last visit is now."""
+    row = conn.execute(
+        "UPDATE accounts SET last_seen_at = ? WHERE id = ? RETURNING id, email, created_at",
+        (to_text(now), account_id),
+    ).fetchone()
+    return Account(row[0], row[1], from_text(row[2]))
 
 
 def _quota(conn: sqlite3.Connection, account: Account, now: datetime) -> Quota:

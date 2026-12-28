@@ -9,7 +9,8 @@ Every statement about data must stay true to the code: documents in memory
 only (src/web/store.py), what may leave the server (src/modules/external.py,
 src/web/virustotal.py, the disclaimer_api string), the feedback columns
 (src/feedback.py), the API-key columns (src/api_keys.py), the accounts and
-their delays and their count of the day (src/accounts.py), the limits on the links sent (src/web/account.py).
+their delays and their count of the day (src/accounts.py), the results they keep (src/history.py),
+the limits on the links sent (src/web/account.py).
 The 2D-Doc Scan section is about the phone app, another repository: it links to that section.
 """
 
@@ -84,12 +85,12 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-25",
+            modified="2026-12-28",
             title="Confidentialité et données personnelles | trustyfile",
             description=(
-                "Ce que trustyfile fait de vos documents et de vos données : "
-                "analyse en mémoire, rien sur disque, mesure d'audience sans cookie, "
-                "vos droits."
+                "Ce que trustyfile fait de vos documents et données : PDF analysé "
+                "en mémoire et jamais gardé, résultats du compte chiffrés, audience "
+                "sans cookie, vos droits."
             ),
             heading="Confidentialité",
             sections=[
@@ -106,7 +107,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "Un document déposé est analysé en mémoire et n'est jamais "
                         "écrit sur disque. Il est effacé après 15 minutes sans "
                         "consultation de son résultat, et au plus tard une heure "
-                        "après l'envoi. Il ne sert à rien d'autre que l'analyse que "
+                        "après l'envoi. Son résultat suit la même règle, sauf si vous êtes "
+                        "connecté à un compte (voir « Les résultats de votre compte »). "
+                        "Le document ne sert à rien d'autre que l'analyse que "
                         "vous avez demandée.",
                         "Le scanner de 2D-Doc lit les images de votre caméra sur votre "
                         "appareil : elles ne sont jamais envoyées. Seul le contenu du code "
@@ -163,9 +166,28 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "<code>__Host-link</code> reconnaît votre navigateur pendant "
                         "15 minutes : le lien vous connecte alors sans autre étape. Une "
                         "fois connecté, un cookie nommé <code>__Host-session</code> "
-                        "garde votre session ouverte 30 jours au plus. Ils ne servent "
+                        "garde votre session ouverte : elle se ferme après 7 jours sans "
+                        "visite, et au bout de 30 jours au plus. Un bouton de « Mon "
+                        "compte » la ferme sur tous vos appareils. Ces cookies ne servent "
                         "qu'à cela : ils ne demandent donc pas de consentement. Nous ne "
                         "gardons qu'une empreinte du lien et de la session.",
+                    ],
+                ),
+                Section(
+                    heading="Les résultats de votre compte",
+                    paragraphs=[
+                        "Quand vous analysez un PDF sur le site en étant connecté, nous "
+                        "gardons son rapport pour que vous le retrouviez dans « Mon compte » : "
+                        "nom du fichier, date, verdict, score et points relevés, qui peuvent "
+                        "citer le document (dates, montants, IBAN). Jamais le PDF ni son image. "
+                        "Les analyses faites par l'API ou depuis Claude ne sont pas gardées.",
+                        "Un rapport est effacé après 1 jour. Dans « Mon compte », vous "
+                        "pouvez choisir 7 jours, 30 jours ou de ne rien garder : un délai plus "
+                        "court s'applique aussi aux rapports déjà gardés. Vous pouvez aussi en "
+                        "supprimer un, ou tous, tout de suite. Supprimer le compte les efface.",
+                        "Les rapports sont chiffrés dans la base de données, et la clé est "
+                        "gardée ailleurs. Aucun autre compte ne peut les lire. Ils ne servent à "
+                        "rien d'autre qu'à vous les montrer.",
                     ],
                 ),
                 Section(
@@ -261,12 +283,12 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
         ),
         LegalPage(
             key="privacy",
-            modified="2026-12-25",
+            modified="2026-12-28",
             title="Privacy Policy | trustyfile",
             description=(
-                "What trustyfile does with your documents and data: analysed in "
-                "memory, nothing written to disk, cookieless analytics, and your "
-                "rights."
+                "What trustyfile does with your documents and data: PDF analysed in "
+                "memory and never kept, account results encrypted, cookieless "
+                "analytics, your rights."
             ),
             heading="Privacy",
             sections=[
@@ -282,7 +304,9 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                     paragraphs=[
                         "An uploaded document is analysed in memory and never "
                         "written to disk. It is deleted after 15 minutes without its "
-                        "result being viewed, and at most one hour after upload. It "
+                        "result being viewed, and at most one hour after upload. Its "
+                        "result follows the same rule, unless you are signed in to an "
+                        "account (see “The results of your account”). The document "
                         "is used for nothing but the analysis you asked for.",
                         "The 2D-Doc scanner reads the images from your camera on your "
                         "device: they are never sent. Only the content of the code goes to "
@@ -337,9 +361,28 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "<code>__Host-link</code> recognises your browser for 15 minutes, "
                         "so that the link signs you in without another step. Once you are "
                         "signed in, a cookie named <code>__Host-session</code> keeps your "
-                        "session open for 30 days at most. They serve nothing else, so no "
+                        "session open: it ends after 7 days without a visit, and after 30 "
+                        "days at most. A button in “My account” ends it on all your "
+                        "devices. These cookies serve nothing else, so no "
                         "consent is asked. We keep only a fingerprint of the link and of "
                         "the session.",
+                    ],
+                ),
+                Section(
+                    heading="The results of your account",
+                    paragraphs=[
+                        "When you analyse a PDF on the website while signed in, we keep its "
+                        "report so that you find it again in “My account”: file name, date, "
+                        "verdict, score and findings, which may quote the document (dates, "
+                        "amounts, IBAN). Never the PDF nor its image. Analyses made through "
+                        "the API or from Claude are not kept.",
+                        "A report is erased after 1 day. In “My account”, you can choose 7 "
+                        "days, 30 days or to keep nothing: a shorter time also applies to the "
+                        "reports already kept. You can also delete one of them, or all, at "
+                        "once. Deleting the account erases them.",
+                        "The reports are encrypted in the database, and the key is kept "
+                        "elsewhere. No other account can read them. They are used for nothing "
+                        "but showing them to you.",
                     ],
                 ),
                 Section(

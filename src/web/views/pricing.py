@@ -106,7 +106,8 @@ COPY = {
              f"compte : {ACCOUNT_PER_DAY} PDF par jour pour vous seul, sur le site et avec la clé API du compte ensemble. "
              "Le compte est gratuit et sans mot de passe."),
             ("Mes documents sont-ils conservés ?",
-             "Non. Le document est analysé puis effacé ; seul le résultat reste affiché 15 minutes."),
+             "Non. Le document est analysé puis effacé ; seul le résultat reste affiché 15 minutes. Avec un compte, "
+             "le rapport est aussi gardé, chiffré, 1 jour ou le temps que vous choisissez : rien, 7 ou 30 jours."),
         ),
     },
     "en": {
@@ -134,7 +135,8 @@ COPY = {
              f"an account: {ACCOUNT_PER_DAY} PDFs a day for you alone, on the website and with the account's API key together. "
              "The account is free and has no password."),
             ("Are my documents kept?",
-             "No. The document is analysed then deleted; only the result stays on screen for 15 minutes."),
+             "No. The document is analysed then deleted; only the result stays on screen for 15 minutes. With an "
+             "account, the report is also kept, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days."),
         ),
     },
 }

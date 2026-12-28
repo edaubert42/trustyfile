@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy | trustyfile</title>
-    <meta name="description" content="What trustyfile does with your documents and data: analysed in memory, nothing written to disk, cookieless analytics, and your rights.">
+    <meta name="description" content="What trustyfile does with your documents and data: PDF analysed in memory and never kept, account results encrypted, cookieless analytics, your rights.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -21,7 +21,7 @@
     <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/confidentialite">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Privacy Policy | trustyfile">
-    <meta property="og:description" content="What trustyfile does with your documents and data: analysed in memory, nothing written to disk, cookieless analytics, and your rights.">
+    <meta property="og:description" content="What trustyfile does with your documents and data: PDF analysed in memory and never kept, account results encrypted, cookieless analytics, your rights.">
     <meta property="og:url" content="https://www.trustyfile.com/en/privacy">
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Privacy Policy | trustyfile">
-    <meta name="twitter:description" content="What trustyfile does with your documents and data: analysed in memory, nothing written to disk, cookieless analytics, and your rights.">
+    <meta name="twitter:description" content="What trustyfile does with your documents and data: PDF analysed in memory and never kept, account results encrypted, cookieless analytics, your rights.">
     <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
     <style>
 /* The fonts, the two themes, the page background, the header and the footer
@@ -129,11 +129,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Privacy</h1>
-    <p class="updated"><time datetime="2026-12-25">Updated 25 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-28">Updated 28 December 2026</time></p>
     <h2 id="controller">Controller</h2>
     <p>The site's publisher (see the legal notice). For any question or request: <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a></p>
     <h2 id="the-documents-you-analyse">The documents you analyse</h2>
-    <p>An uploaded document is analysed in memory and never written to disk. It is deleted after 15 minutes without its result being viewed, and at most one hour after upload. It is used for nothing but the analysis you asked for.</p>
+    <p>An uploaded document is analysed in memory and never written to disk. It is deleted after 15 minutes without its result being viewed, and at most one hour after upload. Its result follows the same rule, unless you are signed in to an account (see “The results of your account”). The document is used for nothing but the analysis you asked for.</p>
     <p>The 2D-Doc scanner reads the images from your camera on your device: they are never sent. Only the content of the code goes to the server, to check its signature. It follows the same rule as an uploaded document.</p>
     <p>During the analysis, only these may leave the server, to be checked:</p>
     <ul>
@@ -150,7 +150,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>If you create an account, we keep your e-mail address, the date it was created and the date of your last visit, until you delete the account in “My account”, or after 2 years without a visit. Using the account's API key counts as a visit. No password: you receive a link, valid for 15 minutes.</p>
     <p>To apply the limit of 3 PDFs a day, we keep the time of your analyses of the day, never the document nor its name. It is erased when the day ends, at midnight UTC.</p>
     <p>The e-mail is sent by Brevo, a French company, which receives your address and may record that the e-mail was opened and the link clicked. To limit the e-mails sent, your IP address is kept in memory, never on disk.</p>
-    <p>When you ask for a link, a cookie named <code>__Host-link</code> recognises your browser for 15 minutes, so that the link signs you in without another step. Once you are signed in, a cookie named <code>__Host-session</code> keeps your session open for 30 days at most. They serve nothing else, so no consent is asked. We keep only a fingerprint of the link and of the session.</p>
+    <p>When you ask for a link, a cookie named <code>__Host-link</code> recognises your browser for 15 minutes, so that the link signs you in without another step. Once you are signed in, a cookie named <code>__Host-session</code> keeps your session open: it ends after 7 days without a visit, and after 30 days at most. A button in “My account” ends it on all your devices. These cookies serve nothing else, so no consent is asked. We keep only a fingerprint of the link and of the session.</p>
+    <h2 id="the-results-of-your-account">The results of your account</h2>
+    <p>When you analyse a PDF on the website while signed in, we keep its report so that you find it again in “My account”: file name, date, verdict, score and findings, which may quote the document (dates, amounts, IBAN). Never the PDF nor its image. Analyses made through the API or from Claude are not kept.</p>
+    <p>A report is erased after 1 day. In “My account”, you can choose 7 days, 30 days or to keep nothing: a shorter time also applies to the reports already kept. You can also delete one of them, or all, at once. Deleting the account erases them.</p>
+    <p>The reports are encrypted in the database, and the key is kept elsewhere. No other account can read them. They are used for nothing but showing them to you.</p>
     <h2 id="api-keys">API keys</h2>
     <p>The API key you create in “My account” is not stored: only its first characters, a fingerprint and the date it was created, erased when you replace it, revoke it or delete the account. Its analyses are counted with those of the account.</p>
     <p>For an API key we create at your request, we keep the name and email address given when it was created, and the number of analyses run each month to apply the quota. The key itself is not stored either: only its first characters and a fingerprint.</p>

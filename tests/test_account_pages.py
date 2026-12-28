@@ -139,6 +139,21 @@ def test_deleting_the_account(outbox, tmp_path):
     assert EMAIL.encode() not in (tmp_path / "api.db").read_bytes()
 
 
+@pytest.mark.parametrize(("lang", "path"), PAGES)
+def test_signing_out_everywhere(outbox, lang, path):
+    client, other_device, neighbour = (
+        signed_in(outbox), signed_in(outbox), signed_in(outbox, "voisin@exemple.fr"))
+    everywhere = account.PATHS[lang]["sign_out_all"]
+    assert browser().post(everywhere, headers=FROM_US).status_code == 303, "signed out: nothing to close"
+    assert f'action="{everywhere}"' in client.get(path).text
+
+    out = client.post(everywhere, headers=FROM_US)
+    assert (out.status_code, out.headers["location"]) == (303, path)
+    for gone in (client, other_device):
+        assert 'name="email"' in gone.get(path).text
+    assert "voisin@exemple.fr" in neighbour.get(path).text
+
+
 def test_deleting_signed_out_deletes_nothing(outbox):
     client = signed_in(outbox)
     assert browser().post("/compte/suppression", headers=FROM_US).status_code == 303
@@ -163,7 +178,7 @@ def test_the_key_is_shown_once_then_replaced_then_revoked(outbox, lang, path):
     created = client.post(paths["key"], headers=FROM_US)
     first = key_in(created.text)
     assert created.status_code == 200 and copy["key_new"] in created.text
-    assert created.headers["cache-control"] == "no-store"
+    assert created.headers["cache-control"] == "private, no-store"
     assert "umami" not in created.text, "no other script next to the key"
     assert store.key_account(first).email == EMAIL
 
@@ -279,7 +294,7 @@ def test_the_link_page_keeps_its_address_to_itself(client, outbox):
     # `client` asked for `used` last: its cookie is the one of a link that no longer works.
     for page in (client.get(link), client.get(used), browser().get(used)):
         assert page.headers["referrer-policy"] == "no-referrer"
-        assert page.headers["cache-control"] == "no-store"
+        assert page.headers["cache-control"] == "private, no-store"
         assert "umami" not in page.text, "the analytics script would send the token"
         assert '<meta name="robots" content="noindex, nofollow">' in page.text
     assert "umami" in client.get("/compte").text
@@ -376,7 +391,8 @@ def test_a_form_from_another_site_is_refused(outbox, headers):
     path, token = link.split("?token=")
     for action, data in (("/compte", {"email": EMAIL}), (path, {"token": token}),
                          ("/compte/deconnexion", {}), ("/compte/suppression", {}),
-                         ("/compte/cle", {}), ("/compte/cle/revocation", {})):
+                         ("/compte/cle", {}), ("/compte/cle/revocation", {}),
+                         ("/compte/deconnexion/partout", {})):
         response = client.post(action, data=data, headers=headers)
         assert response.status_code == 403, action
         assert "set-cookie" not in response.headers
@@ -396,7 +412,8 @@ def test_a_form_too_long_for_ours_is_refused(client, outbox):
 def test_nothing_happens_by_opening_the_address_of_a_button(outbox):
     client = signed_in(outbox)
     secret = key_in(client.post("/compte/cle", headers=FROM_US).text)
-    for path in ("/compte/deconnexion", "/compte/suppression", "/compte/cle", "/compte/cle/revocation"):
+    for path in ("/compte/deconnexion", "/compte/suppression", "/compte/cle", "/compte/cle/revocation",
+                 "/compte/deconnexion/partout"):
         opened = client.get(path)
         assert (opened.status_code, opened.headers["location"]) == (303, "/compte")
     assert EMAIL in client.get("/compte").text

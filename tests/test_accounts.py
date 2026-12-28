@@ -12,7 +12,16 @@ from pathlib import Path
 
 import pytest
 
-from src.accounts import ACCOUNT_PER_DAY, LINK_TTL, SESSION_TTL, UNUSED_TTL, Account, AccountStore, clean_email
+from src.accounts import (
+    ACCOUNT_PER_DAY,
+    LINK_TTL,
+    SESSION_IDLE_TTL,
+    SESSION_TTL,
+    UNUSED_TTL,
+    Account,
+    AccountStore,
+    clean_email,
+)
 from src.api_keys import KEY_PREFIX, PENDING_TTL, KeyStore, hash_key
 
 NOW = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
@@ -86,8 +95,19 @@ def test_a_link_lasts_15_minutes(store):
     assert rows(store)["sign_in_links"] == 0, "the address leaves with the link"
 
 
-def test_a_session_lasts_30_days(store):
+def test_a_session_ends_after_7_days_without_a_visit(store):
     session = store.sign_in(store.create_link(EMAIL, NOW), NOW)
+    visit = NOW + SESSION_IDLE_TTL - SECOND
+    assert store.session_account(session, visit)
+    assert store.session_account(session, visit + SESSION_IDLE_TTL - SECOND), "counted from the last visit"
+    assert store.session_account(session, visit + 2 * SESSION_IDLE_TTL) is None
+    assert rows(store)["sessions"] == 0
+
+
+def test_a_session_lasts_30_days_at_most_even_with_a_visit_a_day(store):
+    session = store.sign_in(store.create_link(EMAIL, NOW), NOW)
+    for day in range(1, SESSION_TTL.days):
+        assert store.session_account(session, NOW + timedelta(days=day))
     assert store.session_account(session, NOW + SESSION_TTL - SECOND)
     assert store.session_account(session, NOW + SESSION_TTL) is None
 
@@ -103,6 +123,17 @@ def test_signing_out_closes_this_session_only(store):
     store.sign_out(phone)
     assert store.session_account(phone) is None
     assert store.session_account(computer)
+
+
+def test_signing_out_everywhere_closes_the_sessions_of_this_account_only(store):
+    phone, computer = (store.sign_in(store.create_link(EMAIL)) for _ in range(2))
+    neighbour = store.sign_in(store.create_link("voisin@exemple.fr"))
+    camille = store.session_account(phone)
+    key = store.create_key(camille)
+    store.sign_out_everywhere(camille)
+    assert store.session_account(phone) is None and store.session_account(computer) is None
+    assert store.session_account(neighbour)
+    assert store.key_account(key) == camille
 
 
 def test_deleting_the_account_leaves_nothing_of_it(store):
@@ -122,7 +153,7 @@ def test_deleting_the_account_leaves_nothing_of_it(store):
 
 def test_two_years_without_a_visit_delete_the_account(store):
     session = store.sign_in(store.create_link(EMAIL, NOW), NOW)
-    visit = NOW + timedelta(days=20)
+    visit = NOW + timedelta(days=6)
     assert store.session_account(session, visit)
     store.link_email("any call", visit + UNUSED_TTL - SECOND)
     assert rows(store)["accounts"] == 1, "counted from the last visit, not from the sign-in"

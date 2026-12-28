@@ -150,14 +150,18 @@ def test_too_many_pages_is_reported_with_the_count():
     assert item.pages == 21
 
 
-def test_failed_analysis_becomes_an_item_not_an_exception(monkeypatch):
+def test_failed_analysis_becomes_an_item_not_an_exception(monkeypatch, caplog):
+    caplog.set_level("ERROR")  # another test may have switched logging off
+
     def boom(self, path):
         raise RuntimeError("module exploded")
 
     monkeypatch.setattr(TrustyFileAnalyzer, "analyze", boom)
-    item = analyse_document("a.pdf", DEMO_BYTES, lang="fr", analyzer_factory=OFFLINE)
+    item = analyse_document("loyer-camille.pdf", DEMO_BYTES, lang="fr", analyzer_factory=OFFLINE)
     assert item.problem == FAILED
     assert item.result is None
+    assert "an analysis failed" in caplog.text
+    assert "loyer-camille" not in caplog.text, "a file name may name a person"
 
 
 def test_temp_file_is_gone_after_success_and_after_failure(monkeypatch, tmp_path):

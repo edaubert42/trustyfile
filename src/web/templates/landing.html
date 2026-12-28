@@ -42,6 +42,9 @@
                     <noscript><button type="submit" class="tf-dz-browse tf-noscript-submit">{{ t('browse_file') }}</button></noscript>
                 </form>
                 <p class="tf-upload-note">{{ t('disclaimer_upload') }}</p>
+{% if kept_note %}
+                {{ kept_note }}
+{% endif %}
             </div>
             <div class="tf-hero-art">
                 <div class="tf-blob" aria-hidden="true"></div>

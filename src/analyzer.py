@@ -388,5 +388,6 @@ class TrustyFileAnalyzer:
                                       for m in crashed_modules),
         )
 
-        logger.info(f"Analysis complete: score={result.trust_score}, risk={result.risk_level}")
+        # Not the result: it is for the person who asked, never for the logs.
+        logger.info("Analysis complete in %d ms", elapsed_ms)
         return result

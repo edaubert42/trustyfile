@@ -134,7 +134,9 @@ trustyfile/
 │   │                         # SQLite file; sign_in_enabled: needs BREVO_API_KEY too;
 │   │                         # 3 analyses a day per account, website and API key together;
 │   │                         # the account's API key (one at most, account_keys)
-│   ├── database.py           # The write transaction the two above share
+│   ├── history.py            # The results an account keeps (JSON report, never the PDF), encrypted with
+│   │                         # TRUSTYFILE_HISTORY_KEY (unset = nothing is kept); 1 day by default
+│   ├── database.py           # The write transaction the three above share
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Flag, ModuleResult, AnalysisResult
 │   ├── render_safety.py      # safe_zoom + page caps — every raster module
@@ -147,7 +149,7 @@ trustyfile/
 │   │   │                     # live 2D-Doc scanner (POST /scan, the code
 │   │   │                     # it read) or photo upload; mounts the JSON API
 │   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
-│   │   │                     # button first in another browser, its API key, sign out, delete); current_account(request)
+│   │   │                     # button first in another browser, its results, its API key, sign out, delete); current_account(request)
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
 │   │   ├── rendering.py      # Language, <head>, template and error card of a page,
 │   │   │                     # shared by app.py and account.py
@@ -521,7 +523,8 @@ pip install -r requirements-dev.txt
 docker build -t trustyfile . && docker run --rm -p 8080:8080 trustyfile
 
 # Run the site (pages + API). Optional keys are read from the environment:
-# IBAN_API_KEY, VIRUSTOTAL_API_KEY, BREVO_API_KEY (sign-in, with TRUSTYFILE_API_DB)
+# IBAN_API_KEY, VIRUSTOTAL_API_KEY, BREVO_API_KEY (sign-in, with TRUSTYFILE_API_DB),
+# TRUSTYFILE_HISTORY_KEY (history of results, a Fernet key)
 uvicorn src.web.app:app --port 8000
 
 # Run tests (-n auto: one process per CPU, as in CI; drop it to debug one test)
@@ -627,8 +630,9 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       limit is enforced: 1 PDF a day on the website and the API (`FREE_PER_DAY`), 3 with an
       account (`ACCOUNT_PER_DAY`), website and API key together
 - [x] Accounts: sign in with a link sent by e-mail, "My account", its API key (shown once,
-      replaced, revoked), delete (`src/accounts.py`, `src/web/account.py`).
-      The history of results comes next.
+      replaced, revoked), delete (`src/accounts.py`, `src/web/account.py`)
+- [x] History of results in "My account" (`src/history.py`): encrypted, read only through the
+      session's account, deleted after 1 day by default (nothing, 1, 7 or 30 days)
 
 ### Known gaps
 - The zero-FP corpus gates parametrize over `samples/`, which is gitignored.

@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Confidentialité et données personnelles | trustyfile</title>
-    <meta name="description" content="Ce que trustyfile fait de vos documents et de vos données : analyse en mémoire, rien sur disque, mesure d&#x27;audience sans cookie, vos droits.">
+    <meta name="description" content="Ce que trustyfile fait de vos documents et données : PDF analysé en mémoire et jamais gardé, résultats du compte chiffrés, audience sans cookie, vos droits.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -21,7 +21,7 @@
     <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/confidentialite">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Confidentialité et données personnelles | trustyfile">
-    <meta property="og:description" content="Ce que trustyfile fait de vos documents et de vos données : analyse en mémoire, rien sur disque, mesure d&#x27;audience sans cookie, vos droits.">
+    <meta property="og:description" content="Ce que trustyfile fait de vos documents et données : PDF analysé en mémoire et jamais gardé, résultats du compte chiffrés, audience sans cookie, vos droits.">
     <meta property="og:url" content="https://www.trustyfile.com/confidentialite">
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
     <meta property="og:locale" content="fr_FR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Confidentialité et données personnelles | trustyfile">
-    <meta name="twitter:description" content="Ce que trustyfile fait de vos documents et de vos données : analyse en mémoire, rien sur disque, mesure d&#x27;audience sans cookie, vos droits.">
+    <meta name="twitter:description" content="Ce que trustyfile fait de vos documents et données : PDF analysé en mémoire et jamais gardé, résultats du compte chiffrés, audience sans cookie, vos droits.">
     <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
     <style>
 /* The fonts, the two themes, the page background, the header and the footer
@@ -129,11 +129,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Confidentialité</h1>
-    <p class="updated"><time datetime="2026-12-25">Mis à jour le 25 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-28">Mis à jour le 28 décembre 2026</time></p>
     <h2 id="responsable">Responsable</h2>
     <p>L'éditeur du site (voir les mentions légales). Pour toute question ou demande : <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a></p>
     <h2 id="les-documents-que-vous-analysez">Les documents que vous analysez</h2>
-    <p>Un document déposé est analysé en mémoire et n'est jamais écrit sur disque. Il est effacé après 15 minutes sans consultation de son résultat, et au plus tard une heure après l'envoi. Il ne sert à rien d'autre que l'analyse que vous avez demandée.</p>
+    <p>Un document déposé est analysé en mémoire et n'est jamais écrit sur disque. Il est effacé après 15 minutes sans consultation de son résultat, et au plus tard une heure après l'envoi. Son résultat suit la même règle, sauf si vous êtes connecté à un compte (voir « Les résultats de votre compte »). Le document ne sert à rien d'autre que l'analyse que vous avez demandée.</p>
     <p>Le scanner de 2D-Doc lit les images de votre caméra sur votre appareil : elles ne sont jamais envoyées. Seul le contenu du code est envoyé au serveur, pour vérifier sa signature. Il suit la même règle qu'un document déposé.</p>
     <p>Pendant l'analyse, seuls ces éléments peuvent quitter le serveur, pour être vérifiés :</p>
     <ul>
@@ -150,7 +150,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Si vous créez un compte, nous gardons votre adresse e-mail, la date de création et celle de votre dernière visite, jusqu'à ce que vous supprimiez le compte dans « Mon compte », ou après 2 ans sans visite. Se servir de sa clé API vaut une visite. Pas de mot de passe : vous recevez un lien, valable 15 minutes.</p>
     <p>Pour appliquer la limite de 3 PDF par jour, nous gardons l'heure de vos analyses de la journée, jamais le document ni son nom. Elle est effacée à la fin de la journée, à minuit (UTC).</p>
     <p>L'e-mail est envoyé par Brevo, société française, qui reçoit votre adresse et peut noter l'ouverture de l'e-mail et le clic sur le lien. Pour limiter les envois, votre adresse IP est gardée en mémoire, jamais sur disque.</p>
-    <p>Quand vous demandez un lien, un cookie nommé <code>__Host-link</code> reconnaît votre navigateur pendant 15 minutes : le lien vous connecte alors sans autre étape. Une fois connecté, un cookie nommé <code>__Host-session</code> garde votre session ouverte 30 jours au plus. Ils ne servent qu'à cela : ils ne demandent donc pas de consentement. Nous ne gardons qu'une empreinte du lien et de la session.</p>
+    <p>Quand vous demandez un lien, un cookie nommé <code>__Host-link</code> reconnaît votre navigateur pendant 15 minutes : le lien vous connecte alors sans autre étape. Une fois connecté, un cookie nommé <code>__Host-session</code> garde votre session ouverte : elle se ferme après 7 jours sans visite, et au bout de 30 jours au plus. Un bouton de « Mon compte » la ferme sur tous vos appareils. Ces cookies ne servent qu'à cela : ils ne demandent donc pas de consentement. Nous ne gardons qu'une empreinte du lien et de la session.</p>
+    <h2 id="les-resultats-de-votre-compte">Les résultats de votre compte</h2>
+    <p>Quand vous analysez un PDF sur le site en étant connecté, nous gardons son rapport pour que vous le retrouviez dans « Mon compte » : nom du fichier, date, verdict, score et points relevés, qui peuvent citer le document (dates, montants, IBAN). Jamais le PDF ni son image. Les analyses faites par l'API ou depuis Claude ne sont pas gardées.</p>
+    <p>Un rapport est effacé après 1 jour. Dans « Mon compte », vous pouvez choisir 7 jours, 30 jours ou de ne rien garder : un délai plus court s'applique aussi aux rapports déjà gardés. Vous pouvez aussi en supprimer un, ou tous, tout de suite. Supprimer le compte les efface.</p>
+    <p>Les rapports sont chiffrés dans la base de données, et la clé est gardée ailleurs. Aucun autre compte ne peut les lire. Ils ne servent à rien d'autre qu'à vous les montrer.</p>
     <h2 id="cles-api">Clés API</h2>
     <p>La clé API créée dans « Mon compte » n'est pas conservée : seulement ses premiers caractères, une empreinte et sa date de création, effacés quand vous la remplacez, la révoquez ou supprimez le compte. Ses analyses sont comptées avec celles du compte.</p>
     <p>Pour une clé API que nous créons à votre demande, nous gardons le nom et l'adresse e-mail donnés à sa création, et le nombre d'analyses faites chaque mois pour appliquer le quota. La clé elle-même n'est pas conservée non plus : seulement ses premiers caractères et une empreinte.</p>

@@ -56,7 +56,7 @@ payslips and tax notices, and insurers checking claims.
   inside the production Docker image (Python 3.13), and again on Python 3.14.
 - **Privacy by design.** Uploads are analysed on a temporary file and never
   written to permanent storage. Results live in a bounded in-memory store for
-  15 minutes.
+  15 minutes. Signed in, the JSON report is also kept, encrypted, for 1 day by default.
 - **Shipped.** FastAPI with server-rendered Jinja pages, a JSON API, batch upload,
   and EN/FR. It runs on Railway behind Caddy, from the same Docker image CI tests.
 
@@ -164,9 +164,10 @@ uvicorn src.web.app:app --port 8000
 
 Open http://localhost:8000 in your browser. The site is one FastAPI
 application that renders its pages on the server (Jinja templates) and also
-serves the API. Three optional keys are read from the environment:
-`IBAN_API_KEY` (IBAN verification), `VIRUSTOTAL_API_KEY` (file-hash lookup) and
-`BREVO_API_KEY` (sign-in e-mails, see [Accounts](#accounts)).
+serves the API. Four optional keys are read from the environment:
+`IBAN_API_KEY` (IBAN verification), `VIRUSTOTAL_API_KEY` (file-hash lookup),
+`BREVO_API_KEY` (sign-in e-mails) and `TRUSTYFILE_HISTORY_KEY` (history of results), for
+the last two see [Accounts](#accounts).
 
 ## Scoring: the evidence ledger
 
@@ -263,6 +264,7 @@ trustyfile/
 │   ├── render_safety.py      # Render caps against hostile page geometry
 │   ├── feedback.py           # Thumbs up/down storage + owner CSV export
 │   ├── api_keys.py, accounts.py  # API keys and quotas; accounts, sign-in links, sessions
+│   ├── history.py            # Results an account keeps, encrypted, 1 day by default
 │   ├── database.py           # The write transaction these two share (one SQLite file)
 │   ├── evidence.py           # Evidence ledger — the scoring engine (log-odds)
 │   ├── scoring.py            # Builds the ledger from module flags
@@ -458,6 +460,22 @@ the database, so a restart forgets nothing. "My account" also gives an API key, 
 once, for the API and the MCP server: it takes from the same 3 PDFs. Creating another
 one replaces it; revoking it or deleting the account stops it at once. Without one: 1 a day, per internet
 address, in memory. A failed or refused analysis does not count.
+
+A session ends after 7 days without a visit, 30 days at most; "My account" can end them
+all at once.
+
+The analyses made on the website while signed in are listed in "My account"
+(`src/history.py`): the JSON report, never the PDF. They are deleted after 1 day, or the
+time the person chooses (nothing, 1, 7 or 30 days), checked every hour. The reports are
+encrypted with `TRUSTYFILE_HISTORY_KEY`, which must not be stored next to the database.
+Without this variable nothing is kept and the list is hidden. Create it once:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Changing or losing the key makes the reports already kept unreadable; they still leave
+the database when their time ends.
 
 Sign-in needs two variables: `TRUSTYFILE_API_DB` (above: the accounts live in the same
 file) and `BREVO_API_KEY`, the key of the service that sends the link. Without

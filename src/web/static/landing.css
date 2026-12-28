@@ -119,6 +119,9 @@ html:not(.tf-js) .tf-dz-scan { display: none; }
 .tf-js .tf-dz-input { display: none; }
 .tf-noscript-submit { margin-top: 12px; }
 .tf-upload-note { font-family: "Geist Mono", monospace; font-size: 12px; line-height: 1.6; color: var(--muted); margin: 12px 0 0; }
+/* How long the result is kept: only for a person signed in. */
+.tf-kept-note { margin-top: 4px; }
+.tf-kept-note a { color: var(--accent); }
 
 /* The illustrated report: a blob behind a card, the link to the real sample under it. */
 .tf-hero-art {
