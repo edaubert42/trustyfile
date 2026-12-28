@@ -94,7 +94,7 @@ def show_name(request: Request, response: Response) -> None:
     except sqlite3.Error:  # logged by the page itself; the name stays as it is
         return
     if account:
-        response.set_cookie(NAME_COOKIE, quote(account.name), max_age=int(SESSION_IDLE_TTL.total_seconds()),
+        response.set_cookie(NAME_COOKIE, quote(account.name, safe=""), max_age=int(SESSION_IDLE_TTL.total_seconds()),
                             **{**_COOKIE, "httponly": False})
     elif NAME_COOKIE in request.cookies:
         response.delete_cookie(NAME_COOKIE, **{**_COOKIE, "httponly": False})
@@ -221,11 +221,11 @@ def _show_settings(request: Request, lang: str, _: Form) -> Response:
 
 
 def _settings_page(lang: str, account: Account, secret: str | None = None) -> Response:
-    """The settings. `secret`: the API key just created, shown this once; no other script runs next to it."""
+    """The settings. `secret`: the API key just created, shown this once. No analytics next to a key and an address."""
     history = HistoryStore.from_env()
     body = views.settings_html(lang, account, AccountStore.from_env().key(account), secret,
                                history.days(account) if history else None)
-    return _page(lang, body, analytics=not secret,
+    return _page(lang, body, analytics=False,
                  lang_urls={code: paths["settings"] for code, paths in PATHS.items()})
 
 

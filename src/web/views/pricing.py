@@ -107,7 +107,7 @@ COPY = {
              "Le compte est gratuit et sans mot de passe."),
             ("Mes documents sont-ils conservés ?",
              "Non. Le document est analysé puis effacé ; seul le résultat reste affiché 15 minutes. Avec un compte, "
-             "le rapport et une petite image floue de la première page sont aussi gardés, "
+             "le rapport et une petite image de la première page sont aussi gardés, "
              "chiffrés, 1 jour ou le temps que vous choisissez : rien, 7 ou 30 jours."),
         ),
     },
@@ -137,7 +137,7 @@ COPY = {
              "The account is free and has no password."),
             ("Are my documents kept?",
              "No. The document is analysed then deleted; only the result stays on screen for 15 minutes. With an "
-             "account, the report and a small blurred image of the first page are also kept, "
+             "account, the report and a small image of the first page are also kept, "
              "encrypted, for 1 day or the time you choose: nothing, 7 or 30 days."),
         ),
     },

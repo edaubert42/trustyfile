@@ -489,9 +489,9 @@ def test_the_header_gets_the_name_and_loses_it_with_the_session(outbox):
 
 
 def test_a_name_cannot_break_the_cookie(outbox):
-    client = signed_in(outbox, "zoé'=&%@exemple.fr")
+    client = signed_in(outbox, "zoé/'=&%@exemple.fr")
     client.get("/compte/reglages")
-    assert client.cookies[account.NAME_COOKIE] == "zo%C3%A9%27%3D%26%25"
+    assert client.cookies[account.NAME_COOKIE] == "zo%C3%A9%2F%27%3D%26%25"
 
 
 @pytest.mark.parametrize("path", ["/compte/reglages", "/en/account/settings"])

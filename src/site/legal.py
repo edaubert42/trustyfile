@@ -184,7 +184,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "citer le document (dates, montants, IBAN). Avec lui, une petite image de la "
                         "première page, de 160 pixels de large au plus, pour reconnaître le document : le "
                         "texte courant n'y est pas lisible, un titre ou un montant écrit en gros peut "
-                        "l'être. Pas d'image d'un document reconnu comme pièce d'identité. Jamais le PDF. "
+                        "l'être. Pas d'image pour une page scannée, sans texte, ni pour un document reconnu "
+                        "comme pièce d'identité. Jamais le PDF. "
                         "Les analyses faites par l'API ou depuis Claude ne sont pas gardées.",
                         "Un rapport et son image sont effacés après 1 jour. Dans « Mon compte », vous "
                         "pouvez choisir 7 jours, 30 jours ou de ne rien garder : un délai plus "
@@ -383,8 +384,8 @@ LEGAL_PAGES: dict[str, list[LegalPage]] = {
                         "verdict, score and findings, which may quote the document (dates, "
                         "amounts, IBAN). With it, a small image of the first page, 160 pixels "
                         "wide at most, to recognise the document: its body text cannot be read, "
-                        "a title or an amount in large type may be. No image of a document recognised "
-                        "as an identity document. Never the PDF. Analyses made through "
+                        "a title or an amount in large type may be. No image for a scanned page, "
+                        "without text, nor for a document recognised as an identity document. Never the PDF. Analyses made through "
                         "the API or from Claude are not kept.",
                         "A report and its image are erased after 1 day. In “My account”, you can choose 7 "
                         "days, 30 days or to keep nothing: a shorter time also applies to the "

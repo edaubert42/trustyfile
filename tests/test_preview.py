@@ -321,8 +321,21 @@ def test_a_thumbnail_is_small_whatever_the_page(tmp_path, width, height, size):
     from src.preview import render_thumbnail
     path = tmp_path / "page.pdf"
     with fitz.open() as doc:
-        doc.new_page(width=width, height=height)
+        doc.new_page(width=width, height=height).insert_text((10, 30), "Total")
         doc.save(path)
     drawn = Image.open(io.BytesIO(render_thumbnail(str(path))))
     assert drawn.format == "WEBP"
     assert all(abs(got - wanted) <= 1 for got, wanted in zip(drawn.size, size)), drawn.size
+
+
+def test_a_scan_has_no_thumbnail(tmp_path):
+    """It may be an identity card: its photo must not be kept."""
+    import fitz
+
+    from src.preview import render_thumbnail
+    path = tmp_path / "scan.pdf"
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_image(page.rect, pixmap=fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 50, 70)))
+        doc.save(path)
+    assert render_thumbnail(str(path)) is None

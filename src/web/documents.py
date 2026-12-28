@@ -271,14 +271,22 @@ def page_png(document: StoredDocument, page_index: int) -> bytes:
     return document.pages[page_index]
 
 
-def _thumbnail(data: bytes) -> bytes:
+def _thumbnail(data: bytes) -> bytes | None:
     """Runs in a child process."""
     with temporary_pdf(data) as path:
         return render_thumbnail(path)
 
 
-def thumbnail(data: bytes) -> bytes | None:
-    """The small image an account keeps next to a report; None when the page cannot be drawn."""
+def thumbnail(data: bytes, result: AnalysisResult) -> bytes | None:
+    """
+    The small image an account keeps next to a report.
+
+    None when the page cannot be drawn, and for an identity document, whose photo shows a
+    face: the type picked or detected, or the identity checks ran (they do on what looks
+    like one, whatever type was picked). See also `render_thumbnail` for the scans.
+    """
+    if result.document_type == "identity" or any(module.module == "identity" for module in result.modules):
+        return None
     try:
         return limited.run(_thumbnail, limited.DISPLAY_LIMIT_S, data)
     except Exception as exc:  # the report is worth keeping without it; the message could quote the document
