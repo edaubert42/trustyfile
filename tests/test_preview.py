@@ -339,3 +339,42 @@ def test_a_scan_has_no_thumbnail(tmp_path):
         page.insert_image(page.rect, pixmap=fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 50, 70)))
         doc.save(path)
     assert render_thumbnail(str(path)) is None
+
+
+def _page_with_picture(path, box, rotation=0, hidden=False):
+    """A page with a black picture at `box` (None: the whole page) and one line of text."""
+    import fitz
+
+    black = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 50, 70))
+    black.set_rect(black.irect, (0, 0, 0))
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_image(page.rect if box is None else fitz.Rect(box), pixmap=black, keep_proportion=False)
+        # render_mode 3 writes text that is not drawn, as the OCR copy of a scan is.
+        page.insert_text((72, 800), "Scanned with an app", render_mode=3 if hidden else 0)
+        page.set_rotation(rotation)
+        doc.save(path)
+
+
+@pytest.mark.parametrize("hidden", [True, False], ids=["ocr-copy", "scanner-footer"])
+def test_a_scan_with_text_has_no_thumbnail(tmp_path, hidden):
+    from src.preview import render_thumbnail
+    path = tmp_path / "scan.pdf"
+    _page_with_picture(path, None, hidden=hidden)
+    assert render_thumbnail(str(path)) is None
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_a_picture_is_not_shown_on_a_thumbnail(tmp_path, rotation):
+    """It may be the face of an identity card that the identity checks did not recognise."""
+    import io
+
+    from PIL import Image
+
+    from src.preview import render_thumbnail
+    path = tmp_path / "card.pdf"
+    _page_with_picture(path, (60, 90, 300, 250), rotation=rotation)
+    drawn = Image.open(io.BytesIO(render_thumbnail(str(path)))).convert("L")
+    # The picture is black: a large dark area would be it, showing through.
+    assert sum(drawn.histogram()[:100]) < 40
+    assert sum(drawn.histogram()[200:235]) > 1000  # the grey box in its place
