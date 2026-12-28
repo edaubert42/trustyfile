@@ -58,6 +58,24 @@ def _how_many(rows: list[list[int]]) -> int:
     return math.prod(2 * len(amounts) + 1 for amounts in rows)
 
 
+def childminder_sums(lines: list[str]) -> set[int]:
+    """The sums, in cents, of a childminder's allowances: the last amount of each of their rows.
+
+    Only these may lift a net above the gross pay: added, never taken away, and
+    no other amount of the page. None of them when there are too many rows.
+
+    Example:
+        >>> sorted(childminder_sums(["Entretien   92,00", "Repas   20,00   3,70   74,00"]))
+        [0, 7400, 9200, 16600]
+    """
+    amounts = [line_amounts(row)[-1] for row in map(normalize, lines)
+               if line_amounts(row) and any(word in row for word in CHILDMINDER_WORDS)]
+    sums = {0}
+    for amount in amounts if len(amounts) <= MAX_PARTS else []:
+        sums |= {total + round(amount * 100) for total in sums}
+    return sums
+
+
 def explained_gaps(lines: list[str]) -> set[int] | None:
     """The gaps, in cents, that the payslip explains between gross - contributions and the net.
 
