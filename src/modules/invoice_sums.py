@@ -291,11 +291,14 @@ def _in_one_currency(rows: list[Row]) -> list[Row]:
 
     An invoice in dollars may print its VAT in pounds, or its total in euros too. Its
     currency is the one of the net, else of the total under it, which may name none.
+    "Total" alone, no higher than the net, is not that total: it adds up the VAT or the net.
     """
     codes = [{_SAME_CODE.get(code, code) for code in _CODE.findall(row.text)} for row in rows]
     first_net = next((i for i, row in enumerate(rows) if row.kind == "net"), 0)
     net = next((found for row, found in zip(rows, codes) if row.kind == "net" and found), set())
-    totals = [found for row, found in zip(rows[first_net:], codes[first_net:]) if row.kind in ("gross", "total")]
+    largest_net = max((row.amount for row in rows if row.kind == "net"), default=0.0)
+    totals = [found for row, found in zip(rows[first_net:], codes[first_net:])
+              if row.kind == "gross" or row.kind == "total" and row.amount > largest_net]
     main = net or next(iter(totals), set())
     several = len(set().union(*codes)) > 1
 
