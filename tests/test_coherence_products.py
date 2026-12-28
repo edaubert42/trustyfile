@@ -202,6 +202,53 @@ def test_a_box_beside_a_table_with_titles(right_aligned, row, found):
     assert _drawn([*ARTICLES[:2], row], right_aligned) == found                 # known by its titles only
 
 
+TOTALS = [("Base HT", "TVA", "Port"), ("2 097,00", "419,40", "83,00")]
+
+
+def _with_totals(items, totals, xs):
+    """The check on a drawn invoice: the lines, then a block of totals at the places xs."""
+    with fitz.open() as doc:
+        page = doc.new_page()
+        for i, (cells, at) in enumerate([(row, (30, 260, 310, 400)) for row in items] + [(row, xs) for row in totals]):
+            for x, cell in zip(at, cells):
+                page.insert_text((x, 80 + 14 * i), cell, fontsize=8)
+        flag = check_table_products(read_sheet(doc))
+    return flag and flag.details["found"]
+
+
+@pytest.mark.parametrize("lines", [1, 2, 3])
+@pytest.mark.parametrize("xs", [(30, 150, 280), (260, 310, 400), (330, 400, 470)])
+def test_a_row_of_totals_is_not_a_line_of_the_table(lines, xs):
+    items = ARTICLES[:lines + 1]
+    assert _with_totals(items, TOTALS, xs) is None
+    wrong = [*items[:-1], (*items[-1][:3], "987,65")]
+    assert _with_totals(wrong, TOTALS, xs) == f"{items[-1][1]} x {items[-1][2]} = 987,65"        # nor does it hide a wrong line
+
+
+@pytest.mark.parametrize("xs", [(30, 150, 280), (330, 400, 470)])
+def test_a_row_of_totals_without_titles_stands_in_other_columns(xs):
+    assert _with_totals(ARTICLES, TOTALS[1:], xs) is None
+
+
+def test_a_base_pay_above_the_titles_of_the_contributions():
+    rows = [("Elements de paie", "Nombre", "Taux", "Montant"), ("Salaire de base", "151,67", "17,30", "3 918,45"),
+            ("Cotisations", "Base", "Taux sal.", "Part salarie"), ("Retraite", "2 731,60", "6,90", "188,48"), ("Prevoyance", "2 731,60", "0,35", "9,56")]
+    assert _drawn(rows) == "151,67 x 17,30 = 3 918,45"
+
+
+@pytest.mark.parametrize("under", [("Finition mate", "Livraison atelier"), ("Garantie", "inclus", "inclus", "inclus")])
+def test_words_under_each_line_are_not_the_titles_of_another_table(under):
+    rows = [ARTICLES[0], ARTICLES[1], under, ARTICLES[2], under, ("Lampe", "5", "12,40", "98,70"), under]
+    assert _with_totals(rows, [], ()) == "5 x 12,40 = 98,70"
+    assert _with_totals([("Designation", "Nombre", "Taux", "Montant"), *rows[1:]], [], ()) == "5 x 12,40 = 98,70"      # known by the other lines
+
+
+def test_titles_repeated_on_the_next_page_are_the_same_table():
+    titles = "Designation   Nombre   Taux   Montant"
+    pages = ("\n".join([titles, *("   ".join(row) for row in ARTICLES[1:])]), f"{titles}\nPose   6   45,00   987,65")
+    assert check_table_products(Sheet(pages)).details["found"] == "6 x 45,00 = 987,65"
+
+
 def test_a_long_table_does_not_hide_the_columns_of_the_next_one():
     """Right-aligned amounts start at many different places, and are one column."""
     long = [f"{i}   1,37   {i * 1.37:.2f}".replace(".", ",") for i in range(2, 82)]
