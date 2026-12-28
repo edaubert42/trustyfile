@@ -16,12 +16,13 @@ from src.modules.revision_diff import visual_rows
 
 logger = logging.getLogger(__name__)
 
-# French-format money amount: "2 400,00", "2.400,00", "168,00", "-168,00".
+# French-format money amount: "2 400,00", "2.400,00", "2'400,00", "168,00", "-168,00".
 # Thousands groups need exactly three digits, so two amounts separated by
 # spaces ("2 612,35   112,33") are read as two values, not one.
 # A comma may follow: "base 2 612,35, taux 7,00 %".
+# Four groups at most: a hostile row " 000 000 000..." is slow to search without a bound.
 _AMOUNT_RE = re.compile(
-    r"(?<![\d.,])(-?)(\d{1,3}(?:[   .]\d{3})+|\d+),(\d{2})(?!,?\d)"
+    r"(?<![\d.,])(-?)(\d{1,3}(?:[   .'’]\d{3}){1,4}|\d+),(\d{2})(?!,?\d)"
 )
 
 # A percentage ("7,00 %", "4.3%"). Removed from a line before reading amounts,
@@ -52,7 +53,7 @@ def line_amounts(line: str) -> list[float]:
     amounts = []
     for match in _AMOUNT_RE.finditer(without_percent):
         sign, units, cents = match.groups()
-        digits = re.sub(r"[   .]", "", units)
+        digits = re.sub(r"[   .'’]", "", units)
         value = float(f"{digits}.{cents}")
         amounts.append(-value if sign else value)
     return amounts

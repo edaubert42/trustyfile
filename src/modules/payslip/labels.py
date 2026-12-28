@@ -14,6 +14,18 @@ PAS_LABELS = (
 # with "net à payer" ("Net à payer avant impôt sur le revenu").
 NET_PAID_LABELS = ("net paye", "net a payer")
 
+# The label of a rate, not of the tax: "Taux de prélèvement à la source   5,00".
+# "Taux neutre - prélèvement à la source   43,00" names the kind of rate, then prints the tax.
+RATE_LABEL = re.compile(r"\btaux (?:(?:[a-z]+ ){0,3}(?:du |de |d'|de l'))?(?:impot|prelevement)\b.*a la source|a la source\W*\btaux\W*$")
+
+# On a contract of two months at most, half a minimum wage is taken off the base before
+# the neutral rate, and the full base may be the only one printed.
+# shortcut: 624 in 2019, 766 since June 2026: raise the end when half the net minimum wage nears 900.
+SHORT_CONTRACT = re.compile(
+    r"\b(?:c\.?d\.?d\.?u?|duree determ\w*|contrats? (?:courts?|d'usage|d'engagement|de (?:mission|remplacement))|fin de mission|"
+    r"missions? (?:du|n)|ctt|travail temporaire|interim\w*|saisonni\w*|vacataires?|tesa)\b")
+SHORT_CONTRACT_CUT = (600, 900)
+
 # The PAS base is, by law, the taxable net ("net imposable" / "net fiscal").
 TAXABLE_NET_LABELS = ("net imposable", "net fiscal")
 
@@ -57,6 +69,9 @@ ADDITION_WORDS = CORRECTION_WORDS + (
     "panier", "non soumis", "interessement", "participation", "ijss", "subrogation",
     "activite partielle", "teletravail", "mobilite", "forfaitaire", "forfait velo",
 )
+
+# Of a childminder: a day or a meal has its own price, and no word of the list above.
+CHILDMINDER_WORDS = ("entretien", "repas", "gouter", "kilometr")
 
 # With one of these the net may be higher than what is left after tax: an advance
 # handed over, a loan, a refund, a bonus paid apart.

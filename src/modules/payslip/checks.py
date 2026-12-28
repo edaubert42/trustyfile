@@ -11,7 +11,8 @@ from src.modules.payslip.labels import (
     TRANSFER_WORDS, YEAR_TO_DATE_WORDS,
 )
 from src.modules.payslip.reading import (
-    TOLERANCE, has_adjustment, label_remainders, month_taxable_net, only_filler_words, single_value,
+    TOLERANCE, has_adjustment, label_remainders, month_taxable_net, net_before_tax, only_filler_words, single_value,
+    tax_has_a_sign,
 )
 
 _DATE = r"(\d{2})/(\d{2})/(\d{4})"
@@ -55,7 +56,7 @@ def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag |
             word in GROSS_BONUS.sub("", EMPLOYER_TRANSPORT_TAX.sub("", full_text_norm)) for word in RAISES_NET):
         return None
 
-    before_tax = single_value(label_remainders(lines, BEFORE_TAX_LABELS))
+    before_tax = net_before_tax(lines)
     net_paid = single_value(label_remainders(lines, NET_PAID_LABELS, exclude=("avant",)))
     if before_tax is None or net_paid is None:
         return None
@@ -65,6 +66,11 @@ def check_net(lines: list[str], full_text_norm: str, pas: dict | None) -> Flag |
         return None
     if _paid_back_after_tax(lines, net_paid - expected):
         return None
+    if abs(before_tax + pas["amount"] - net_paid) <= TOLERANCE and tax_has_a_sign(lines):
+        return None  # tax given back this month: it raises the net
+    taxable_net = month_taxable_net(lines)
+    if taxable_net and abs(taxable_net * pas["amount"] / 100 - (before_tax - net_paid)) <= TOLERANCE:
+        return None  # "Prélèvement à la source - taux personnalisé   5,00": the rate, and the tax is right
     return Flag(
         # Critical but SOFT, like ARITH_XML_INTERNAL_INCONSISTENT: a lone
         # "high" scored 92/GENUINE under the -4.0-nat prior, i.e. "no issue"
@@ -135,16 +141,17 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
 
     PAYSLIP_NET_EXCEEDS_GROSS: the net is above the gross. Skipped when the
     payslip mentions money paid on top of it (expenses, bonus, benefits...).
-    PAYSLIP_GROSS_CONTRIB_MISMATCH: gross - contributions is not the net, and no
-    amount of the payslip explains the gap (an allowance, vouchers, a CSG row...),
-    whichever amount named "brut" is the gross pay.
+    PAYSLIP_GROSS_CONTRIB_MISMATCH: gross - contributions is not the net.
+    Neither when an amount of the payslip explains the gap between gross - contributions
+    and the net (an allowance, vouchers, a CSG row...), whichever amount named "brut"
+    is the gross pay.
 
     Example:
         gross 3 200,00, contributions 704,00, net before tax 3 496,00
         -> Flag(critical, PAYSLIP_NET_EXCEEDS_GROSS)
     """
     paid_to_employee = EMPLOYER_TRANSPORT_TAX.sub("", full_text_norm)
-    before_tax = single_value(label_remainders(lines, BEFORE_TAX_LABELS))
+    before_tax = net_before_tax(lines)
     # "Salaire brut de base" leaves out the overtime: not the gross pay.
     gross = single_value(
         label_remainders(lines, GROSS_LABELS, exclude=YEAR_TO_DATE_WORDS + ("base", "horaire", "imposable")),
@@ -152,7 +159,19 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
     if before_tax is None or not gross:
         return None
     if any("-" in row for row in label_remainders(lines, BEFORE_TAX_LABELS)):
-        return None  # a net below zero, after a long sick leave: read without its sign
+        return None  # "avant impôt   -   85,40": the sign may have a column of its own
+
+    totals = contribution_totals(lines)
+    explained = explained_gaps(lines) if totals else None
+    # "Salaire brut" may be the one of the contract, and "BRUT" the gross pay of the month.
+    all_gross = {gross, *(amount for line in lines if re.search("brut|total des gains", row := normalize(line))
+                          and not any(word in row for word in YEAR_TO_DATE_WORDS) for amount in line_amounts(row))}
+    slack = round(TOLERANCE * 100)
+    if explained is not None and any(
+            round((before_tax - one + total) * 100) + cent in explained
+            for one in all_gross for total in totals for cent in range(-slack, slack + 1)):
+        return None
+
     if before_tax > gross * NET_OVER_GROSS and not any(word in paid_to_employee for word in ADDITION_WORDS):
         return Flag(
             severity="critical",  # same reasoning as PAYSLIP_NET_MISMATCH
@@ -161,16 +180,7 @@ def check_gross(lines: list[str], full_text_norm: str) -> Flag | None:
             details={"net_before_tax": before_tax, "gross": gross},
         )
 
-    totals = contribution_totals(lines)
-    explained = explained_gaps(lines) if totals else None
     if explained is None:
-        return None
-    # "Salaire brut" may be the one of the contract, and "BRUT" the gross pay of the month.
-    all_gross = {gross, *(amount for line in lines if re.search("brut|total des gains", row := normalize(line))
-                          and not any(word in row for word in YEAR_TO_DATE_WORDS) for amount in line_amounts(row))}
-    slack = round(TOLERANCE * 100)
-    if any(round((before_tax - one + total) * 100) + cent in explained
-           for one in all_gross for total in totals for cent in range(-slack, slack + 1)):
         return None
     contributions = totals[0]
     expected = round(gross - contributions, 2)
