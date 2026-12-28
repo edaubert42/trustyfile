@@ -9,6 +9,7 @@ another page or section).
 """
 
 import re
+from itertools import accumulate
 
 from src.models import Flag
 from src.modules.coherence.sheet import NEW_PAGE, Sheet, sums
@@ -27,7 +28,7 @@ _LINE = re.compile(rf"^((?:\d{{2}}/\d{{2}}/\d{{4}}|\d{{1,3}} {{2,}}[a-z]|[a-z(])
 _TOTAL = re.compile(r"^(?:montant )?total(?: (?:general|a payer|a regler|du|paye|debite|regle|verse|recu|"
                     r"cc|charges comprises|quittance|des prestations))?$|^net paye$")
 # What is left of a total when something is taken off
-_REST = re.compile(r"^(?:solde|somme a (?:vous rembourser|payer|regler)|reste a (?:payer|regler|votre charge)|net a payer)\b")
+_REST = re.compile(r"^(?:solde(?! de (?:conges|rtt|jours|repos))|somme a (?:vous rembourser|payer|regler)|reste a (?:payer|regler|votre charge)|net a payer)\b")
 _BASE = re.compile(r"\b(?:total|net|montant|impot|loyer|brut|facture)\b")
 # A number that is multiplied, or that no list adds up
 _NOT_AN_ITEM = re.compile(r"\b(?:quantites?|nombre|prix|tarif|taux|heures?|km|distance|volume|index|base|depenses?|capital|montant (?:emprunte|paye)|"
@@ -35,7 +36,8 @@ _NOT_AN_ITEM = re.compile(r"\b(?:quantites?|nombre|prix|tarif|taux|heures?|km|di
 # "Net social", "Net imposable", "Net payé": three readings of one pay, not a list
 _ANOTHER_NET = re.compile(r"\b(?:nets?|imposables?)\b")
 _TITLE = re.compile(r":$|^[^\d]*\bmontants?\b[^\d]*$")
-_ENDS_WITH_A_NUMBER = re.compile(r"\d(?: ?(?:€|eur|euros?|%))?$")
+# Or with an amount and a mark, that _LINE does not read: "600,00 € TTC", "80,00 (1)", "12,40 B". Not "bâtiment 3 B"
+_ENDS_WITH_A_NUMBER = re.compile(r"(?:\d(?: ?(?:€|eur|euros?|%))?|[.,]\d\d(?: ?(?:€|eur|euros?))?(?: *\*+| *\(\w{1,2}\)| +(?:ttc|ht|[a-z])))$")
 # The list goes on from or to another page. "suite" only as such a mark: "Suite à votre demande" is prose
 _CARRIED = re.compile(r"\b(?:report|a reporter|page precedente)\b|\(suite\)|(?:^|- |page \d )suite$|"
                       r"\bsuite (?:de la (?:liste|page)|du (?:detail|tableau|releve|decompte))\b")
@@ -70,6 +72,7 @@ def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:
     run: list[tuple[str, int, bool]] = []       # label, cents, printed with cents
     whole = False                               # the list is read from its first line
     waiting = cut = False                       # lines still without a total: at all, on a page before
+    apart: list[int] = []                       # the amounts above since the last total, cut from this list by a text
     for i, row in enumerate(rows):
         if row == NEW_PAGE:
             cut = waiting
@@ -78,6 +81,7 @@ def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:
         if not line and run and _TITLE.search(row):
             continue
         if not line or _NOT_AN_ITEM.search(line[1]):
+            apart += [cents for _, cents, _ in run] + ([_cents(line[2])] if line else [])
             run, whole = [], False
             continue
         label, value, with_cents = line[1], _cents(line[2]), "," in line[2]
@@ -93,9 +97,12 @@ def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:
         elif label == "net paye":               # without a deduction, what was taken off is not printed
             whole = whole and any(cents < 0 for _, cents, _ in run) and not any(_ANOTHER_NET.search(line) for line, *_ in run)
         whole = whole and (bool(rest) or not cut)
+        amounts, margin = [cents for _, cents, _ in run], 2 if with_cents else 50 * len(run)
+        if any(abs(sum(amounts) + above - value) <= margin for above in accumulate(reversed(apart))):
+            whole = False                       # "Consultation 200,00", five lines on it, then the other fees
         if whole and 2 <= len(run) <= MAX_LINES and all(same == with_cents for *_, same in run):
-            lists.append((line[2].strip(), abs(value), [cents for _, cents, _ in run], 2 if with_cents else 50 * len(run)))
-        run, whole, waiting, cut = [], False, False, False
+            lists.append((line[2].strip(), abs(value), amounts, margin))
+        run, whole, waiting, cut, apart = [], False, False, False, []
     return lists[:MAX_LISTS]
 
 

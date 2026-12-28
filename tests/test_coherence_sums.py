@@ -28,6 +28,18 @@ def _found(check, *pages: list[str]) -> str | None:
     ("Impôt sur le revenu net   2 214|Retenue à la source   - 3 100|Somme à vous rembourser   1 886", "1 886"),
     # "suite" in a sentence carries nothing over
     ("Suite à votre demande, voici le détail.|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    # a reference above is not the start of the list
+    ("Numéro de bail   4512|Votre quittance|du mois|d'octobre|2026 :|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Salaire brut   2 140,00|Solde de congés payés   610,00|Indemnité de rupture   480,00|Total   4 230,00", "4 230,00"),
+    # above the list: one amount alone, or an address
+    ("Dépôt de garantie   1 300,00|Objet : quittance|Voici votre reçu.|Merci de votre confiance.|Le bailleur,|soussigné.|"
+     "Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    # a list, then another that is not the rest of it
+    ("Loyer   650,00|Charges   85,00|Votre reçu|du mois|de novembre|est joint.|Parking   40,00|Cave   20,00|Total   1 060,00", "1 060,00"),
+    ("Consultation   200,00|Lecture,|échanges,|rédaction,|envoi.|Acte   120,00|Lecture,|échanges,|rédaction,|envoi.|"
+     "Envoi   300,00|Copies   150,00|Total   770,00|Votre reçu|du mois|de novembre|est joint.|Audience   400,00|Courrier   50,00|Total   770,00", "770,00"),
+    ("Appartement 12 B|Quittance|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Bâtiment 3 (B)|Quittance|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
     ("Logement :|Loyer   650,00|Charges   50,00|Services :|Parking   40,00|Internet   20,00|Total   1 760,00", "1 760,00"),
 ])
 def test_a_list_that_does_not_make_its_total(text, found):
@@ -47,6 +59,19 @@ def test_a_list_that_does_not_make_its_total(text, found):
     "Mars   120,00|Avril   120,00|Mai   120,00|Total annuel   1 440,00",                         # the next months only
     "Abonnement   12,00|Consommation   40,00|Total   67,00|Report du mois dernier   15,00",      # another number fills the gap
     "Page 2|Suite de la liste|Loyer   650,00|Charges   85,00|Total   935,00",
+    # lines with a mark after the amount, then lines without
+    "Loyer   600,00 € TTC|Charges   80,00 € TTC|Parking   50,00 €|Assurance   20,00 €|Total   750,00 €",
+    "Loyer   600,00 (1)|Charges   80,00 (1)|Parking   50,00|Assurance   20,00|Total   750,00|(1) révisable",
+    "Pain   1,20 *|Lait   0,95 *|Sucre   2,10|Riz   3,05|Total   7,30",
+    "Pain   1,20 A|Lait   0,95 A|Sucre   2,10|Riz   3,05|Total   7,30",
+    # one list in two parts: titles again, or a long description
+    "Eau froide   30,00|Eau chaude   70,00|Charges communes|Libellé   Montant|Entretien   40,00|Ascenseur   25,00|Total   165,00",
+    "Consultation   200,00|Analyse des pièces,|recherches,|préparation,|envoi.|Acte   300,00|Lecture,|échanges,|rédaction,|envoi.|"
+    "Audience   400,00|Courrier   50,00|Total   950,00",
+    "Aide au logement   200,00|Allocation de base   300,00|Ces montants|tiennent compte|de votre situation|connue à ce jour.|"
+    "Prime d'activité   120,00|Complément   80,00|Total   700,00",
+    "Consultation   200,00|Acte   300,00|Analyse des pièces,|recherches,|préparation,|envoi.|Audience   400,00|Courrier   50,00|Total   950,00",
+    "Salaire brut   2 140,00|Acompte déjà versé   - 310,00|Solde de congés payés   610,00|Indemnité de rupture   480,00|Total   2 920,00",
     "Autre dépense 300,00|Loyer   650,00|Charges   85,00|Total   1 035,00",                       # read from its middle
     "Loyer   1   650,00|Charges   85,00|Total   1 735,00",                                       # 1 650,00, or one rent?
     # two titled sections, one grand total
