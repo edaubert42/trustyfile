@@ -350,6 +350,15 @@ def test_a_tax_we_cannot_name_does_not_explain_the_net():
     assert _sums(rows[0], "Subtotal   $900.00", *rows[2:]) == LINES
 
 
+def test_two_vat_rates_do_not_hide_a_net_changed_alone():
+    """A VAT summary table gives the lines a way to the total: the net must have one too."""
+    rows = ["Livre   1   10,00   10,00", "Lampe   2   30,00   60,00", "Total HT   70,00", "TVA 5,5 %   0,55",
+            "TVA 20 %   12,00", "Total TTC   82,55", "Taux   Base HT   Montant TVA", "5,5 %   10,00   0,55",
+            "20 %   60,00   12,00"]
+    assert _sums(*rows) is None
+    assert _sums(*rows[:2], "Total HT   90,00", *rows[3:]) == LINES
+
+
 def test_support_is_not_shipping():
     """Whole words only: "support" holds "port"."""
     assert _code("Support technique inclus   0,00", gross="Total TTC :   4 200,00 EUR") == TOTALS
