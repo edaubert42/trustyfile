@@ -50,11 +50,14 @@ MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers t
 _CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
 _MONEY = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)[.,]\d{2}(?![\d.,]*\d)"
 _WHOLE = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)(?![.,]?\d)"
+_CODE = re.compile(rf"(?<![a-z]){_CURRENCY}(?![a-z])")
+_SAME_CODE = {"€": "eur", "euro": "eur", "euros": "eur", "$": "usd", "£": "gbp"}
 # An amount has cents, or a currency next to it: "15,00", "15 €", "€15".
 _SUM = rf"(?:{_MONEY}|{_WHOLE}(?=\s?{_CURRENCY}(?![a-z]))|(?<=[€$£]){_WHOLE}|(?<=[€$£] ){_WHOLE})"
 _ANY_MONEY = re.compile(rf"(?<![\d.,]){_SUM}(?!\s*%)")
-# The amount that ends a row, with nothing glued before it: not "-120,00".
-_LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:(?<![a-z]){_CURRENCY} ?)?(?P<amount>{_SUM})\s*{_CURRENCY}?$")
+# The amount that ends a row, with nothing glued before it: not "-120,00". Its currency
+# may stand in the column before.
+_LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:(?<![a-z]){_CURRENCY} *)?(?P<amount>{_SUM})\s*{_CURRENCY}?$")
 # A cell that ends with a number, and the numbers that may be an amount: "50",
 # "2 000", "-200". Not a phone number ("01 23 45 67 89") nor a date.
 _LAST_NUMBER = re.compile(
@@ -83,7 +86,7 @@ _NUMBER_CELL = re.compile(
 _GROSS_WORDS = TAX_INCLUDED_WORDS | {"grand"}
 _NEUTRAL_WORDS = frozenset({
     "total", "montant", "amount", "net", "general", "toutes", "de", "la", "du", "a", "au", "taux",
-    "at", "of", "en", "facture", "invoice", "eur", "euro", "euros",
+    "at", "of", "en", "facture", "invoice", "eur", "euro", "euros", "chf", "gbp", "usd",
 })
 _LABEL_WORDS = NET_WORDS | _GROSS_WORDS | DUE_WORDS | VAT_WORDS | _NEUTRAL_WORDS
 
@@ -253,7 +256,7 @@ def read_row(row: str) -> Row:
     amount = _amount(last["amount"])
     if line_amounts := _line_amounts(bare.split(_COLUMN_GAP)):
         return Row("line" if len(line_amounts) == 1 else "other", min(line_amounts), rates, text)
-    label = _PERCENT.sub(" ", bare[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
+    label = _PERCENT.sub("", bare[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
     kind = _label_kind(label) if len(money) == 1 else "other"
     return Row(kind, amount, rates, text)
 
@@ -281,6 +284,27 @@ def _is_nothing(row: Row) -> bool:
 
 def _same(a: float, b: float, slack: float = TOLERANCE) -> bool:
     return abs(a - b) <= slack + 1e-6
+
+
+def _in_one_currency(rows: list[Row]) -> list[Row]:
+    """Set aside the totals printed in another currency than the invoice: they are never added.
+
+    An invoice in dollars may print its VAT in pounds, or its total in euros too. Its
+    currency is the one of the net, else of the total under it, which may name none.
+    """
+    codes = [{_SAME_CODE.get(code, code) for code in _CODE.findall(row.text)} for row in rows]
+    first_net = next((i for i, row in enumerate(rows) if row.kind == "net"), 0)
+    net = next((found for row, found in zip(rows, codes) if row.kind == "net" and found), set())
+    totals = [found for row, found in zip(rows[first_net:], codes[first_net:]) if row.kind in ("gross", "total")]
+    main = net or next(iter(totals), set())
+    several = len(set().union(*codes)) > 1
+
+    def is_apart(row: Row, found: set[str]) -> bool:
+        if row.kind in ("gross", "total") and set() in totals:      # "Total 1 081,00", then "Total CHF 1 100,00"
+            return bool(found - main)
+        return several and row.kind in ("net", "vat", "gross", "total", "included") and bool(found - main)
+
+    return [row._replace(kind="other") if is_apart(row, found) else row for row, found in zip(rows, codes)]
 
 
 def _name_the_total(rows: list[Row]) -> list[Row]:
@@ -470,7 +494,7 @@ def check_rows(rows: list[str]) -> Flag | None:
         -> Flag(critical, ARITH_VISIBLE_TOTALS_MISMATCH, details={"net": 1000.0,
                 "vat": 200.0, "gross": 4200.0, "expected": 1200.0})
     """
-    read = _name_the_total([read_row(row) for row in rows])
+    read = _name_the_total(_in_one_currency([read_row(row) for row in rows]))
     net, vat, gross = (_only(read, kind) for kind in ("net", "vat", "gross"))
     if net is None:
         return None

@@ -359,6 +359,51 @@ def test_two_vat_rates_do_not_hide_a_net_changed_alone():
     assert _sums(*rows[:2], "Total HT   90,00", *rows[3:]) == LINES
 
 
+@pytest.mark.parametrize("net, vat, gross", [
+    ("Total HT CHF   1 000,00", "TVA 8,1 %   81,00", "Total TTC CHF   {} 081,00"),
+    ("Total HT (CHF)   1 000,00", "TVA 8,1 % (CHF)   81,00", "Total TTC (CHF)   {} 081,00"),
+    ("Total HT   CHF   1'000.00", "TVA 8,1 %   CHF   81.00", "Total TTC   CHF   {}'081.00"),          # in its own column
+    ("Subtotal   1,000.00", "TOTAL VAT 8.1%   81.00", "TOTAL GBP   {},081.00"),
+    ("Subtotal USD   1,000.00", "VAT 8.1% USD   81.00", "Total USD   {},081.00"),
+    ("Total HT EUR   1 000,00", "TVA 8,1 % EUR   81,00", "Total TTC EUR   {} 081,00"),
+])
+@pytest.mark.parametrize("others", [
+    (),
+    ("Total EUR   1 120,00", "Total USD   1 310,00"),                 # the same total, in the money of the customer
+    ("SARL au capital de 10 000 €", "Indemnité forfaitaire pour frais de recouvrement : 40 €"),
+])
+def test_currency_in_the_label(net, vat, gross, others):
+    others = [row for row in others if not row.startswith("Total EUR") or "EUR" not in net]
+    others = [row for row in others if not row.startswith("Total USD") or "USD" not in net]
+    assert _sums(net, vat, gross.format(1), *others) is None
+    assert _sums(net, vat, gross.format(9), *others) == TOTALS
+
+
+@pytest.mark.parametrize("rows", [
+    # An invoice in dollars has to give its VAT in pounds: 1 000 + 158 is no sum
+    ["Subtotal USD   1,000.00", "VAT 20% GBP   158.00", "Total USD   1,200.00"],
+    ["Subtotal   $1,000.00", "VAT 20%   £158.00", "Total   $1,200.00"],
+    ["All amounts in USD unless stated", "Subtotal   1,000.00", "VAT 20% (GBP)   158.00", "Total   1,200.00"],
+    ["Subtotal   1,000.00", "VAT 20% (GBP)   158.00", "Total USD   1,200.00"],
+    ["Total HT CHF   1'000.00", "TVA 8,1 % CHF   81.00", "Total EUR   1 120.00"],
+])
+def test_two_currencies_are_never_added(rows):
+    assert _sums(*rows) is None
+
+
+@pytest.mark.parametrize("rows", [
+    ["Total HT   1 000,00", "TVA 8,1 %   81,00", "Total TTC   1 981,00", "Total CHF   1 100,00"],
+    ["Subtotal   1,000.00", "VAT 20%   200.00", "Total   9,200.00", "Total USD   1,310.00"],
+    ["Total USD/EUR   1,200.00", "Subtotal   1,000.00", "VAT EUR   200.00", "Total EUR   4,200.00"],
+    ["Total   2,00", "Total HT   100,00", "TVA 20 %   20,00", "Total TTC CHF   920,00"],              # 2 hours
+    ["Total TTC CHF   9 081,00", "Total HT   1 000,00", "TVA 8,1 %   81,00"],
+    ["Subtotal USD   1,000.00", "VAT 20%   200.00", "Total   9,200.00", "Total EUR   1 120,00"],
+    ["Total HT EUR   1 000,00", "TVA 20 %   200,00 €", "Total TTC   9 200,00 €", "Total USD   1 310,00"],      # EUR is €
+])
+def test_a_second_total_does_not_hide_a_forged_one(rows):
+    assert _sums(*rows) == TOTALS
+
+
 def test_support_is_not_shipping():
     """Whole words only: "support" holds "port"."""
     assert _code("Support technique inclus   0,00", gross="Total TTC :   4 200,00 EUR") == TOTALS
