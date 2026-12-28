@@ -391,6 +391,13 @@ def test_two_currencies_are_never_added(rows):
     assert _sums(*rows) is None
 
 
+@pytest.mark.parametrize("currency", ["€", "EUR", "CHF"])
+@pytest.mark.parametrize("recap", ["200,00", "1 000,00"])          # the VAT, or the net, added up again
+def test_a_recap_total_does_not_set_the_total_aside(recap, currency):
+    assert _sums("Total HT   1 000,00", "TVA 20 %   200,00", f"Total   {recap}",
+                 f"Total TTC   1 200,00 {currency}") is None
+
+
 @pytest.mark.parametrize("rows", [
     ["Total HT   1 000,00", "TVA 8,1 %   81,00", "Total TTC   1 981,00", "Total CHF   1 100,00"],
     ["Subtotal   1,000.00", "VAT 20%   200.00", "Total   9,200.00", "Total USD   1,310.00"],
