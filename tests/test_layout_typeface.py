@@ -219,7 +219,7 @@ def test_turned_text_is_not_counted(tmp_path):
     assert _page(tmp_path, **_replaced("Camille Renaudin", "Nadia Benali"), change=turn) == ["Nadia Benali"]
 
 
-@pytest.mark.parametrize("kind", ["font", "copy"])
+@pytest.mark.parametrize("kind", ["font", "added"])
 def test_never_accuses_with_another_trace(kind):
     """The same added text is seen by two rules: it counts once."""
     font = Flag("medium", "LAYOUT_VALUE_APART", "", {"kind": kind, "found": "Nadia Benali", "page": 0})
