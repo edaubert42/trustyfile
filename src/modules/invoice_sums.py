@@ -81,6 +81,8 @@ _VAT_COLUMN = re.compile(rf"(?:taux |% )?(?:de )?{_VAT}(?: rate| ?%| ?\(%\))?")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
 _ONLY_A_CURRENCY = re.compile(rf"[( ]*{_CURRENCY}[ )]*")
 _WITHOUT = re.compile(r"ohne|hors|excl\.?|exkl\.?")
+# "zzgl. MwSt." (plus VAT) is the VAT, but "Summe zzgl. MwSt." may be the sum before it.
+_ON_TOP = re.compile(r"\b(?:zzgl|zuzuglich)\b\.?")
 _OTHER_COUNTRY = re.compile(rf"\b(?:{'|'.join(sorted(SAME_WORDS.keys() - {'zu', 'te', 'in', 'totale'}))})\b")
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
@@ -148,7 +150,12 @@ def _label_kind(label: str) -> str:
         ('other', 'other')
         >>> _label_kind("ttc (tva incluse)"), _label_kind("tva incluse")        # the second may be the VAT
         ('gross', 'included')
+        >>> _label_kind("zzgl. mwst."), _label_kind("summe zzgl. mwst.")       # the second may be the net
+        ('vat', 'other')
     """
+    label = label.strip()
+    if on_top := _ON_TOP.match(label):
+        return "vat" if _label_kind(label[on_top.end():]) == "vat" else "other"
     label = label.replace("h.t", "ht").replace("t.t.c", "ttc").replace("t.v.a", "tva").replace("base impon", "impon")
     listed = [SAME_WORDS.get(word, word) for word in re.findall(r"[^\W_]+", label)]
     words = set(listed)
@@ -270,6 +277,8 @@ def read_row(row: str) -> Row:
         label = " ".join([*cells, label])
     elif cells and _WITHOUT.fullmatch(cells[-1]):               # "Rechnungssumme   ohne   USt" is not a VAT
         label = " ".join([*cells[-2:], label])
+    elif _ON_TOP.search(" ".join([*cells, label])):             # "Summe   zzgl. MwSt." is not a VAT either
+        label = " ".join([*cells, label])
     kind = _label_kind(label) if len(money) == 1 else "other"
     return Row(kind, amount, rates, text)
 
