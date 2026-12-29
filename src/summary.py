@@ -2489,7 +2489,8 @@ def _build_bullets(
     severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     mentioned_codes: set[str] = set()
     # What a proof of authenticity outweighs is not scored: no bullet either.
-    from src.scoring import outweighed_codes
+    from src.scoring import MODIFICATION_PROOF_CODES, PROVENANCE_BREAK_CODES, outweighed_codes
+    proof_codes = MODIFICATION_PROOF_CODES | PROVENANCE_BREAK_CODES
     outweighed = outweighed_codes([f for flags in grouped.values() for f in flags])
 
     for theme in theme_order:
@@ -2505,8 +2506,12 @@ def _build_bullets(
         for flag in sorted_flags:
             # Two changed values are two flags of one code: both are shown.
             if not (flag.severity == "critical" and _names_change(flag)):
-                if shown >= 2 and flag.severity != "low":
-                    continue  # Max 2 bullets per theme, and what holds the verdict
+                # Max 2 bullets per theme, plus what holds the verdict. Proofs
+                # of modification say the same thing: one of them is enough.
+                needed = flag.code in holding and not (
+                    flag.code in proof_codes and mentioned_codes & set(holding))
+                if shown >= 2 and not needed:
+                    continue
                 if flag.code in mentioned_codes:
                     continue
             # Skip low-severity flags — not worth a bullet
@@ -2630,6 +2635,8 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
 
     Returns:
         Up to `limit` flags, most severe first. Empty when nothing qualifies.
+        A finding that holds the verdict takes the place of a more severe one
+        that does not, when the limit would leave it out.
 
     Example:
         [critical OVERLAY, high VAT, high SIRET, high IBAN, medium REVISION, low IBAN]
@@ -2650,6 +2657,14 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
         if band == "UNVERIFIABLE" and flag.code in SCAN_RESTATING_CODES:
             continue
         reasons.append(flag)
-        if len(reasons) == limit:
-            break
-    return reasons
+
+    # A place is kept for each code that holds the verdict (its first finding),
+    # the others fill what is left; the order by severity does not change.
+    first_holding: dict[str, int] = {}
+    for index, flag in enumerate(reasons):
+        if flag.code in holding:
+            first_holding.setdefault(flag.code, index)
+    kept = list(first_holding.values())[:limit]
+    others = [index for index in range(len(reasons)) if index not in kept]
+    kept += others[:limit - len(kept)]
+    return [reasons[index] for index in sorted(kept)]

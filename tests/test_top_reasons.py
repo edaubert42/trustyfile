@@ -55,6 +55,18 @@ def test_the_report_names_it_beside_two_worse_findings_of_its_theme():
     assert any("imprimante virtuelle" in bullet for bullet in generate_rich_summary(result, "fr").bullets)
 
 
+def test_four_worse_findings_do_not_push_out_what_holds_the_verdict():
+    flags = [_flag("high", "A"), _flag("high", "B"), _flag("medium", "C"), _flag("medium", "D"), _flag("low", "H")]
+    assert [f.code for f in top_reasons(flags, holding={"H"})] == ["A", "B", "C", "H"]
+
+
+def test_the_report_names_a_medium_finding_that_holds_the_verdict_behind_two_others():
+    result = _analysed(_flag("medium", "META_IMAGE_CONVERSION"), _flag("medium", "META_NO_METADATA"),
+                       _flag("medium", "META_VIRTUAL_PRINTER"))
+    assert result.holding_codes == {"META_VIRTUAL_PRINTER"}
+    assert any("imprimante virtuelle" in bullet for bullet in generate_rich_summary(result, "fr").bullets)
+
+
 def test_a_low_finding_that_holds_nothing_stays_in_the_details():
     green = _analysed(_flag("low", "META_VIRTUAL_PRINTER"), document_type="cv")
     assert (green.band, green.holding_codes) == ("GENUINE", set())
