@@ -699,6 +699,13 @@ class TestCheckReferenceConsistency:
         text = f"{title}\nFacture n° 2026-0411 : 120,00\n{'-' * 60}\nFacture n° 2026-0412 : 80,00"
         assert [f.severity for f in check_reference_consistency(text)] == [severity]
 
+    @pytest.mark.parametrize("count, severity", [(2, "high"), (4, "high"), (5, "low"), (12, "low")])
+    def test_a_statement_cites_the_invoice_of_each_direct_debit(self, count, severity):
+        """Five numbers or more: a list. Fewer: a number may have been changed and forgotten elsewhere."""
+        text = "\n".join(f"Operation {i}\nFacture n°48210937{i:03d}\n{i},90" for i in range(1, count + 1))
+        flag, = check_reference_consistency(text)
+        assert (len(flag.details["unique_references"]), flag.severity) == (count, severity)
+
     def test_invoice_vs_customer_reference_not_flagged(self):
         """Verified audit FP: invoice number != customer PO is NORMAL.
 
