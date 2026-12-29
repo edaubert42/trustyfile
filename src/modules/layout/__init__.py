@@ -3,17 +3,18 @@ Layout module: a value written apart from the rest of its page.
 
 A program lays a whole page out in one go. What is typed or changed afterwards
 does not follow: the new IBAN is written last, the black of the total is not
-quite the same, one amount has a letter spacing of its own.
+quite the same, one amount has a letter spacing of its own, one name a font the
+file does not hold.
 
 A finding is not proof of a forgery: it caps the band at REVIEW
 (scoring.CONTRADICTION_CODES), never lower.
 """
 
 from src.models import ModuleResult
-from src.modules.layout import drawing_order, ink
+from src.modules.layout import drawing_order, ink, typeface
 from src.modules.run_checks import run_checks
 
-_CHECKS = (*drawing_order.CHECKS, *ink.CHECKS)
+_CHECKS = (*drawing_order.CHECKS, *ink.CHECKS, *typeface.CHECKS)
 
 
 def analyze_layout(pdf_data) -> ModuleResult:
