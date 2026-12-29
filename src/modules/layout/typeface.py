@@ -13,8 +13,9 @@ is numbered after all the rest: a program that starts a new font at the end of i
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
+from functools import cache
 from itertools import repeat, takewhile
 
 import fitz  # PyMuPDF
@@ -31,6 +32,7 @@ MAX_USES = 12               # texts in such a family, or at the end of the page:
 MAX_CHARACTERS = 50_000     # of one page
 MAX_OBJECTS = 5_000         # read to know where the fonts of a page end in the file
 MIN_LENGTH = 3              # letters and digits: not a bullet, nor a currency
+MAX_LENGTH = 60             # characters: a name, a date, a product. Longer, and it is a note
 SAME_SIZE = 0.15            # points
 SAME_LINE = 1.2             # points between two baselines
 SAME_EDGE = 1.6             # points between two left, or two right, edges
@@ -106,24 +108,26 @@ def _texts(page: fitz.Page, spans: list[dict], copies: Iterable[int] = repeat(0)
     return texts
 
 
+def _field_fonts(page: fitz.Page) -> set[int]:
+    """The fonts that draw the value of a form field: once the form is flattened, they are honestly apart."""
+    fonts = page.get_fonts(full=True)
+    fields = {form for form in {font[-1] for font in fonts} - {0} if b"/Tx BMC" in (page.parent.xref_stream(form) or b"")}
+    return {font[0] for font in fonts if font[-1] in fields}
+
+
 def _named_only(page: fitz.Page) -> set[str]:
     """The standard fonts of a page the file only names, without any description.
-
-    The value of a form field, once the form is flattened, is honestly in such a font.
 
     Example:
         Roboto in the file, "Helvetica" just named -> {"Helvetica"}
     """
-    doc, fields = page.parent, {}           # number of an object -> whether it draws a form field
-    named, described = set(), set()
-    for xref, _ext, kind, name, _ref, _encoding, user in page.get_fonts(full=True):
-        only_named = kind in ("Type1", "TrueType") and font_family(name) in STANDARD and doc.xref_get_key(xref, "FontDescriptor")[0] == "null"
-        if only_named and user:
-            if user not in fields:
-                fields[user] = b"/Tx BMC" in (doc.xref_stream(user) or b"")
-            only_named = not fields[user]
-        (named if only_named else described).add(extract_base_font_name(name)[0])
-    return named - described
+    names = {xref: (kind, name) for xref, _ext, kind, name, *_ in page.get_fonts(full=True)}
+    named = {xref for xref, (kind, name) in names.items() if kind in ("Type1", "TrueType") and font_family(name) in STANDARD
+             and page.parent.xref_get_key(xref, "FontDescriptor")[0] == "null"}
+    if named:
+        named -= _field_fonts(page)
+    described = {extract_base_font_name(name)[0] for xref, (_kind, name) in names.items() if xref not in named}
+    return {extract_base_font_name(names[xref][1])[0] for xref in named} - described
 
 
 def _same_role(text: _Text, other: _Text) -> bool:
@@ -150,7 +154,8 @@ def _same_role(text: _Text, other: _Text) -> bool:
 
 def _may_be_retyped(text: _Text, others: list[_Text]) -> bool:
     """True for a text of some length, not a label nor a stamp, with one of `others` in the same role."""
-    return (len(re.findall(r"[^\W_]", text.text)) >= MIN_LENGTH and not text.text.endswith(":") and not SAID.search(text.text) and not _STAMP.search(text.text)
+    return (len(text.text) <= MAX_LENGTH and len(re.findall(r"[^\W_]", text.text)) >= MIN_LENGTH and not text.text.endswith(":")
+            and not SAID.search(text.text) and not _STAMP.search(text.text)
             and any(_same_role(text, other) for other in others))
 
 
@@ -209,7 +214,14 @@ def _drawn_once(spans: list[dict]) -> list[dict]:
                      and [char[:3] for char in before["chars"]] == [char[:3] for char in span["chars"]])]
 
 
-def _last_object(doc: fitz.Document, fonts: set[int]) -> int:
+def _references(doc: fitz.Document) -> Callable[[int], set[int]]:
+    """Reads the objects named by an object, each once: a hostile one can name 200 000 of them."""
+    length = doc.xref_length()
+    return cache(lambda number: {found for found in map(int, set(_REFERENCE.findall(doc.xref_object(number, compressed=True))))
+                                 if 0 < found < length})
+
+
+def _last_object(references: Callable[[int], set[int]], fonts: set[int]) -> int:
     """The highest number among these fonts and what they need: description, widths, file.
 
     Example:
@@ -217,11 +229,22 @@ def _last_object(doc: fitz.Document, fonts: set[int]) -> int:
     """
     seen, todo = set(fonts), list(fonts)
     while todo and len(seen) < MAX_OBJECTS:
-        for number in map(int, _REFERENCE.findall(doc.xref_object(todo.pop(), compressed=True))):
-            if number not in seen and 0 < number < doc.xref_length():
-                seen.add(number)
-                todo.append(number)
+        new = references(todo.pop()) - seen
+        seen |= new
+        todo += new
     return max(seen)
+
+
+def _inside_the_page(text: _Text, before: list[_Text]) -> bool:
+    """True unless it is on the first or the last line, or outside. A line with a number is a row: the total may be the last one.
+
+    Example:
+        ", le 3 mars 2026" after the last words of the page -> False
+        "4 447,20" after "Total à payer", at the end of the page -> True
+    """
+    bases = [other.base for other in before]
+    return min(bases) + SAME_LINE < text.base < max(bases) - SAME_LINE or any(
+        abs(other.base - text.base) < SAME_LINE and (_CELL.fullmatch(text.text) or _CELL.fullmatch(other.text)) for other in before)
 
 
 def check_added_font(doc: fitz.Document) -> Flag | None:
@@ -229,8 +252,8 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
 
     A server that fills in a template does the same. It often writes after a label on the same
     line, or writes a lot, and one that adds a title, a date or a number writes on the first or the
-    last line of the page, or outside: none of these count. A value put under its label by a server is reported all the same, so
-    this asks for a check and weighs nothing either.
+    last line of the page, or outside: none of these count. A value put under its label by a server
+    is reported all the same, so this asks for a check and weighs nothing either.
 
     Not seen: a text written before the end of the page, or in a font object of the page; a file
     whose objects were numbered again afterwards.
@@ -238,6 +261,7 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
     Example:
         a table in Calibri, and the name of one product in Arial or in another Calibri, written last
     """
+    references = _references(doc)
     for page in upright_pages(doc):
         operations = text_operations(doc, page)
         if not operations or not _parts([operation.font for operation in operations])[-1]:
@@ -251,11 +275,11 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
             if len(last) > MAX_USES:
                 break
             before = [text for text in texts if part[text.copy] < end and re.search(r"\w", text.text)]
-            if not before or min(text.copy for text in last) < _last_object(doc, {text.copy for text in before}):
+            if not before or min(text.copy for text in last) < _last_object(references, {text.copy for text in before}):
                 continue
-            top, bottom = min(text.base for text in before), max(text.base for text in before)
+            fields = _field_fonts(page)
             for text in last:
-                if (top + SAME_LINE < text.base < bottom - SAME_LINE and _may_be_retyped(text, before)
+                if (text.copy not in fields and _inside_the_page(text, before) and _may_be_retyped(text, before)
                         and not any(_cuts_a_word(text, other) for other in before)):
                     return replace(finding(CODE, "added", text.text, page.number), severity="medium")
     return None
