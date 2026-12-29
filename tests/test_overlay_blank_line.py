@@ -28,6 +28,9 @@ def _written_over(tmp_path, under, over):
      "           Villeneuve-sur-Orb                14    03    2026"),
     ("____/____/20____", "14 / 03 / 2026"),
     ("____ / ____ / ______", "14 / 03 / 2026"),
+    ("__/__/20__", "14/03/2026"),
+    ("le __ / __ / 20__", "   14   03   2026"),
+    ("../../20..", "14/03/2026"),
 ])
 def test_a_filled_blank_is_not_a_conflict(tmp_path, under, over):
     assert not _written_over(tmp_path, under, over)
