@@ -516,7 +516,6 @@ def _after_the_net(rows: list[Row]) -> list[float] | None:
     printed = {_amount(money) for row in rows for money in _ANY_MONEY.findall(row.text)}
     found: dict[tuple[float, str], None] = {}
     for i, row in enumerate(rows):
-        charge = row.kind == "vat" or bool(_CHARGE.search(row.text))
         if row.kind in ("net", "gross") or row.kind == "line" and i < first_net:
             continue
         if row.kind == "other" and not row.text or not row.kind and row.rates and row in block:
@@ -530,7 +529,7 @@ def _after_the_net(rows: list[Row]) -> list[float] | None:
         if row.rates and row.kind != "vat" and _is_charge(row) and not any(
                 _same(base * rate / 100, amount) for rate in row.rates for base in printed for amount in amounts):
             return None
-        found |= dict.fromkeys((amount, row.text if charge else "") for amount in amounts if amount)
+        found |= dict.fromkeys((amount, row.text) for amount in amounts if amount)
         if len(found) > MAX_AMOUNTS_COMBINED:
             return None
     return [amount for amount, _text in found]

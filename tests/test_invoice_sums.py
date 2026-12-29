@@ -114,6 +114,7 @@ def test_what_is_printed_beside_does_not_explain_any_gap(beside):
     # Two rows that print the same amount
     (["TVA 20 %   200,00", "Éco-participation   5,00", "Consigne   5,00"], "1 210,00"),
     (["TVA 20 %   200,00", "Frais de port   200,00"], "1 400,00"),
+    (["TVA 20 %   200,00", "Emballage   5,00", "Assurance   5,00"], "1 210,00"),       # words we do not know
     (["TVA 10 %   66,67", "TVA 20 %   66,67"], "1 133,34"),
     # No amount for the percentage, on a word we do not know
     (["Réduction 10 %", "TVA 20 %   180,00"], "1 080,00"),

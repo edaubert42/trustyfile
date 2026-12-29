@@ -11,8 +11,8 @@ Factur-X / ZUGFeRD / XRechnung XML:
 Both are SOFT in v1 (deterministic, but withheld from HARD until the multi-total
 mapping is corpus-proven — see the design spec, docs/superpowers/specs/
 2026-07-09-arithmetic-consistency-design.md). The printed sums (HT + VAT = TTC)
-are checked by invoice_sums.py, which skips the invoice as soon as a charge or an
-unexplained amount shows up. The visible net can still be the goods total before
+are checked by invoice_sums.py, which stays silent when a charge or an unexplained
+amount may explain the gap. The visible net can still be the goods total before
 a charge or a deposit: sums that the XML states too are never a finding. Never
 raises: any failure skips that check and lowers confidence.
 """
