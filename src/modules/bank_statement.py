@@ -20,18 +20,17 @@ Amounts are placed in a column by their position on the page: an amount moved
 from "debit" to "credit" without touching a digit is a mismatch too.
 
 What a finding proves: the statement does not add up. Our own misreading of an
-unusual layout could look the same, so the whole statement is skipped, never
-guessed, when anything is unclear: two accounts, subtotals, a balance between
-the operations, an amount row without a date, an amount not under one header.
-The flags are soft: they ask for a check.
+unusual layout could look the same, so a statement is skipped, never guessed,
+when anything is unclear: two accounts in one table, subtotals, a balance on the
+way that disagrees, an amount row without a date, amounts of one column that do
+not end at the same place. The flags are soft: they ask for a check.
 
-Measured on 2026-12-21: the local corpus holds no French statement with this
-layout, and its 4 honest US statements are all skipped (no debit / credit
-columns). The guards above, not a measurement, are what limits false alarms.
+A file often holds several statements, one per month: each is read on its own.
 """
 
 import logging
 import re
+from collections.abc import Iterator
 from decimal import Decimal
 
 import fitz
@@ -45,6 +44,7 @@ from src.modules.revision_diff import visual_rows
 logger = logging.getLogger(__name__)
 
 TOLERANCE = Decimal("0.02")
+ALIGNED = 8.0                # points between the right edges of one column of amounts, a mark after one included
 MAX_PAGES = 20              # same cap as the upload limit
 
 _OPENING = re.compile(r"\b(?:ancien solde|solde (?:precedent|initial|anterieur|de depart)|(?:opening|beginning|previous) balance)\b")
@@ -56,15 +56,20 @@ _TOTAL_WORDS = frozenset(("total totaux general generaux de du des d la le les l
                           "debit debits credit credits debiteur debiteurs debitrices crediteur crediteurs creditrices "
                           "debiter prelever payer regler transactions activity for the this period "
                           "janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre").split())
-# The balance the statement starts from, printed as a dated row: "01/10 Report", "01/10 Solde au 01/10"
+# A balance printed as an operation: "01/10 Report", "01/10 Solde au 01/10"
 _CARRIED_OVER = frozenset({"report", "a nouveau", "report a nouveau", "a nouveau au", "solde a nouveau", "solde reporte", "solde", "solde au"})
 _DATED = re.compile(r"^\d{1,2}[/.\- ]\d{1,2}\b")
+_SOLDE = re.compile(r"^[\d/.\- ]*solde (?:(?:crediteur|debiteur) (?:au\b|en\b|de votre compte|[\d+-])|en (?:votre|notre)\b|en euros?|(?:de votre compte )?au \d)")
+_DATE = re.compile(r"\b\d{1,2}([./ -])\d{2}(?:\1\d{2,4})+\b")           # or a phone number
+_FIGURE = re.compile(r"^\W*(?:eur )?\d[\d ]*\W*$|\d[.,]\d{2}(?!\d)|##")    # "####": a column too narrow in a spreadsheet
+_DATE_CELL = re.compile(r"\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?")
+_INFORMATION = re.compile(r"\b(?:interets (?:acquis|courus)|pour information)\b")       # money that did not move
 _SHOP = re.compile(r"\bnew balance\b")       # a dated row: the balance, or shoes?
 _DASHES = ("-", "–", "—", "−")
 
 _AMOUNT = re.compile(r"([-+]?)\s?(\d{1,3}(?:[ .]\d{3})+|\d+),(\d{2})|([-+]?)\s?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})")
 _SIDE = re.compile(r"^(debit|credit)s?(?: \(?(?:€|eur|euros?)\)?)?$")      # "Débits (EUR)" -> debit
-_CURRENCY = re.compile(r"\s*(?:€|eur|euros?)$")
+_CURRENCY = re.compile(r"\s*(?:€|eur|euros?|\*)$")          # "12,50*": an operation without commission
 
 
 class _Unclear(Exception):
@@ -102,52 +107,144 @@ def _amount(text: str) -> Decimal | None:
 
 
 def _header(cells: list[tuple]) -> dict[str, tuple[float, float]] | None:
-    """The columns of a header row holding "debit" and "credit", else None."""
-    columns = {_SIDE.sub(r"\1", text): (x0, x1) for text, x0, x1 in cells}
-    return columns if {"debit", "credit"} <= columns.keys() else None
+    """The titles of a header row holding "debit" and "credit", from left to right, else None."""
+    titles = [_SIDE.sub(r"\1", text) for text, *_ in cells]
+    if titles.count("debit") != 1 or titles.count("credit") != 1:      # twice: the movements, then the balances
+        return None
+    return {title: (x0, x1) for title, (_text, x0, x1) in zip(titles, cells)}
 
 
-def _column_amounts(cells: list[tuple], header: dict) -> dict[str, Decimal]:
-    """The debit and credit amounts of a row, by the column they stand under.
+def _column(header: dict, right: float) -> str | None:
+    """The column where a cell ends: the last title that starts before this place."""
+    return max((name for name, (left, _right) in header.items() if left <= right),
+               key=lambda name: header[name][0], default=None)
 
-    An amount under another column (a running balance) is left out. One that
-    is under no header, or under two, raises _Unclear: attributed to the
-    nearest column, it would make an honest statement look wrong. So does a
-    figure we cannot read ("750,00 *") in the debit or credit column.
+
+def _is_dated(cells: list[tuple], header: dict) -> bool:
+    """True for the row of an operation: it starts with its date, or has one in a cell of its own.
+
+    "02.10" is a date in a column of dates, an amount elsewhere.
     """
-    found: dict[str, Decimal] = {}
+    return bool(_DATED.match(" ".join(text for text, *_ in cells))) or any(
+        _DATE_CELL.fullmatch(text) and ("/" in text or (_column(header, x1) or "date").startswith(("date", "valeur")))
+        for text, _x0, x1 in cells)
+
+
+def _kind(cells: list[tuple], header: dict) -> str | None:
+    """What a row with an amount is: "balance", "total", "operation" or "other". None without an amount.
+
+    Example:
+        "31/10/2026 Solde créditeur 2 400,00" -> "balance", "Total carte 50,00" -> "other"
+    """
+    if all(_amount(text) is None for text, *_ in cells):
+        return None
+    text = " ".join(text for text, *_ in cells)
+    words, dated = re.findall(r"[a-z]+", text), _is_dated(cells, header)
+    if dated and _SHOP.search(text) and not text.startswith("new balance"):
+        return "other"                           # the balance, or a purchase?
+    if any(name.search(text) for name in (_OPENING, _CLOSING, _SOLDE)) or " ".join(words) in _CARRIED_OVER:
+        return "balance"
+    if _INFORMATION.search(text):
+        return "other"
+    first = bool(_TOTAL.match(text))
+    if words[:1] in (["total"], ["totaux"]) and _TOTAL_WORDS.issuperset(words) and (first or len(words) > 1):
+        return "total"                           # "02/10 Total 45,00": a shop
+    if first:
+        return "other"
+    return "operation" if dated and words[:1] != ["solde"] else "other"
+
+
+def _unreadable(text: str, dated: bool) -> bool:
+    """True for a figure that is no amount. A sentence at the foot of the page may hold one, not end with it."""
+    text = _DATE.sub("", text)
+    return bool(_FIGURE.search(text)) and (
+        dated or len(re.findall(r"\b[a-z]{2,}\b", text)) < 4 or bool(re.search(r"\d[.,]\d{2}$", text)))
+
+
+def _column_amounts(cells: list[tuple], header: dict) -> dict[str, tuple[Decimal, float, bool]]:
+    """The debit and credit amounts of a row: (amount, right edge, is it under its title).
+
+    Amounts are aligned on their right, often past a short title: an amount
+    belongs to the last title that starts before its right edge, and _aligned
+    checks the column. An amount of another column (a running balance) is left
+    out. Raises _Unclear for two amounts in one column, for an operation in both
+    or in none, and for a figure we cannot read ("750,00 (1)").
+    """
+    found: dict[str, tuple[Decimal, float, bool]] = {}
+    dated, elsewhere = _is_dated(cells, header), False
+    in_table = dated or any(_amount(text) is not None for text, *_ in cells)       # not a page number
     columns = [{name for name, (left, right) in header.items() if x0 <= right and x1 >= left}
                for _text, x0, x1 in cells]
-    for i, (text, *_) in enumerate(cells):
-        amount = _amount(text)
-        above = list(columns[i])
+    for i, (text, _x0, x1) in enumerate(cells):
+        amount, column = _amount(text), _column(header, x1)
         if text in _DASHES:
             # Alone in its column, "-" means nothing there. Next to an amount, a minus?
             for j in (i - 1, i + 1):
                 if (0 <= j < len(cells) and _amount(cells[j][0]) is not None
-                        and (not above or columns[i] & columns[j])):
+                        and (not columns[i] or columns[i] & columns[j])):
                     raise _Unclear("a dash that may be a minus sign")
         if amount is None:
-            if {"debit", "credit"} & set(above) and re.search(r"\d", text):
+            if {"debit", "credit"} & {*columns[i], column if in_table else None} and _unreadable(text, dated):
                 raise _Unclear("a figure that is not an amount")
-            continue
-        if len(above) != 1 or above[0] in found:
-            raise _Unclear("an amount that is not under one column")
-        if above[0] in ("debit", "credit"):
-            found[above[0]] = amount            # signed: a reversal is "-50,00"
+        elif column in ("debit", "credit"):
+            if column in found:
+                raise _Unclear("two amounts in one column")
+            found[column] = amount, x1, columns[i] == {column}     # signed: a reversal is "-50,00"
+        elif not columns[i] and not _DATE_CELL.fullmatch(text):
+            elsewhere = True
+    if _kind(cells, header) == "operation":
+        both = len(found) == 2 and all(amount for amount, *_ in found.values())
+        if elsewhere and not found or both and not all(under for *_, under in found.values()):
+            raise _Unclear("an operation in both columns, or in none")
     return found
 
 
-def _balance(cells: list[tuple], header: dict) -> tuple[Decimal, str]:
+def _aligned(found: dict[str, tuple[Decimal, float, bool]], edges: dict[str, tuple]) -> dict[str, Decimal]:
+    """The amounts of a row, once compared with the rows above.
+
+    One that is not under its title may be of a column without a title: all the
+    amounts of its column must then end at the same place. `edges` keeps, for each
+    column, the first and the last place, and whether all were under the title.
+    """
+    for side, (_amount, right, under_title) in found.items():
+        first, last, all_under = edges.get(side, (right, right, True))
+        edges[side] = first, last, all_under = min(first, right), max(last, right), all_under and under_title
+        if last - first > ALIGNED and not all_under:
+            raise _Unclear("an amount that is not under one column")
+    return {side: amount for side, (amount, *_) in found.items()}
+
+
+def _balance(cells: list[tuple], columns: dict[str, Decimal]) -> tuple[Decimal, str]:
     """A balance and its column. Negative in the debit one or if printed "-"."""
-    columns = _column_amounts(cells, header)
     if len(columns) != 1:
         raise _Unclear("a balance without one amount")
     (side, amount), = columns.items()
     words = " ".join(text for text, *_ in cells)
-    if "debiteur" in words and side == "credit" and amount >= 0:
-        raise _Unclear("a debit balance in the credit column")
+    if "debiteur" in words and side == "credit" and amount >= 0 or "crediteur" in words and side == "debit":
+        raise _Unclear("a balance that is not in its column")
     return (-abs(amount) if side == "debit" else amount), side
+
+
+def _statements(rows: list[list[tuple]]) -> Iterator[list[list[tuple]]]:
+    """The statements of a file, one per account or per month.
+
+    Another one starts at the titles that follow a total and a closing balance:
+    at once, or when a balance comes next. Else these titles are the same ones,
+    printed again on the next page.
+    """
+    start, titles, header, seen = 0, None, {}, []
+    for i, cells in enumerate(rows):
+        if found := _header(cells):
+            header, titles = found, i
+        elif header and (kind := _kind(cells, header)):
+            ended = {"total", "balance"} <= set(seen)
+            if titles is not None and ended and (kind == "balance" or set(seen[-2:]) == {"total", "balance"}):
+                yield rows[start:titles]
+                start, seen = titles, []
+            elif kind == "operation" or seen:    # the opening balance does not count
+                seen.append(kind)
+            titles = None
+    yield rows[start:]
 
 
 def _read(rows: list[list[tuple]]) -> dict | None:
@@ -158,50 +255,65 @@ def _read(rows: list[list[tuple]]) -> dict | None:
     Raises:
         _Unclear: The statement cannot be read for sure.
     """
-    header, opening, opening_side, closing, totals = None, None, None, None, None
+    header, edges, opening, first_label, named, totals = None, {}, None, None, False, None
     sums = {"debit": Decimal(0), "credit": Decimal(0)}
+    balances: list[tuple[tuple, dict]] = []      # each balance after an operation, the sums when it is printed
     for cells in rows:
         found = _header(cells)
         if found:
-            header = found                       # repeated on each page
+            if totals and any(found[side] != header[side] for side in sums):
+                break                            # another table
+            header, edges = found, {}            # repeated on each page
             continue
         if not header:
             continue
-        text = " ".join(cell for cell, *_ in cells)
-        amounts = _column_amounts(cells, header)
-        words = re.findall(r"[a-z]+", text)
-        if _DATED.match(text) and _SHOP.search(text):
-            raise _Unclear("a balance, or a purchase")
-        carried_over = " ".join(words) in _CARRIED_OVER and bool(amounts)
-        if carried_over and any(sums.values()):
-            raise _Unclear("a balance between the operations")
-        if carried_over or _OPENING.search(text):
-            if opening is not None:
-                raise _Unclear("two accounts")
-            opening, opening_side = _balance(cells, header)
-        elif _CLOSING.search(text):
-            if closing is not None:
-                raise _Unclear("two accounts")
-            closing, _side = _balance(cells, header)
-        elif not amounts:
+        amounts = _aligned(_column_amounts(cells, header), edges)
+        if not amounts:
             continue
-        elif _DATED.match(text):
-            if totals or closing is not None:
-                raise _Unclear("operations after the total")
+        kind = _kind(cells, header)
+        if kind == "balance":
+            label = " ".join(text for text, *_ in cells if _amount(text) is None)
+            opens = bool(_OPENING.search(label))
+            if totals and (opens or label == first_label or "report" in label):
+                break                            # the next account, open on the same day, or the total carried over
+            if opens or not any(sums.values()):
+                if opening is not None:
+                    raise _Unclear("two accounts")
+                opening, first_label, named = _balance(cells, amounts), label, opens
+                continue
+            if _is_dated(cells, header) and re.findall(r"[a-z]+", label) == ["solde"]:
+                raise _Unclear("a balance, or the payment of what was left")
+            balances.append((_balance(cells, amounts), dict(sums)))
+            if totals:
+                break                            # what follows is another table: the fees, the cards
+        elif kind == "operation" and not totals:
             for side, amount in amounts.items():
                 sums[side] += amount
-        elif _TOTAL.match(text) and totals is None and _TOTAL_WORDS.issuperset(words):
+        elif kind == "total" and not totals:
             totals = amounts
         else:
             raise _Unclear("an amount that is neither an operation nor the total")
     if not header or not totals or not any(sums.values()):
         return None
+
+    def leads(before: tuple, moves: dict, after: tuple) -> bool:
+        return abs(before[0] + moves["credit"] - abs(moves["debit"]) - after[0]) <= TOLERANCE
+
+    for balance, before in balances[:-1]:        # carried over to the next page, or at the end of a month
+        if opening is None or not leads(opening, before, balance):
+            raise _Unclear("a balance between the operations")
+    if balances and balances[-1][1] != sums:
+        raise _Unclear("operations after the closing balance")
+    closing = balances[-1][0] if balances else None
+    if opening and closing and not named and leads(closing, sums, opening):
+        opening, closing = closing, opening      # printed from the last day to the first
     if len(totals) == 1 and abs(abs(*totals.values()) - abs(sums["debit"] - sums["credit"])) <= TOLERANCE:
         totals = {}                              # one figure for both columns: the purchases less the refunds
     elif totals.get("debit") == totals.get("credit") and any(
-            abs(abs(totals["debit"]) - abs(sums[side]) - abs(balance)) <= TOLERANCE for side in sums for balance in (opening, closing) if balance is not None):
+            abs(abs(totals["debit"]) - abs(sums[side]) - abs(balance[0])) <= TOLERANCE for side in sums for balance in (opening, closing) if balance):
         totals = {}                              # a ledger: a balance is counted on each side, to make them equal
-    return {"opening": opening, "opening_side": opening_side, "closing": closing, "sums": sums,
+    amount, side = opening or (None, None)
+    return {"opening": amount, "opening_side": side, "closing": closing and closing[0], "sums": sums,
             # A side without a printed total has nothing to be compared with.
             "totals": {side: totals.get(side, sums[side]) for side in sums}}
 
@@ -231,6 +343,39 @@ def _total_without_opening(statement: dict) -> Decimal | None:
     return None
 
 
+def _check(statement: dict, before: dict[str, Decimal]) -> Flag | None:
+    """The first sum of a statement that is wrong. `before`: the totals of the statement above it in the file."""
+    # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
+    totals, opening = statement["totals"], statement["opening"]
+    if opening and (total := _total_without_opening(statement)) is not None:
+        totals[statement["opening_side"]] = total
+    for side, operations in statement["sums"].items():
+        if before[side] and abs(abs(totals[side]) - abs(operations) - abs(before[side])) <= TOLERANCE:
+            totals[side] = operations            # a total since the first page
+        # Some banks print every debit with a "-", the total not always.
+        gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]
+        if abs(gap) > TOLERANCE:
+            return Flag(
+                severity="critical", code="ARITH_BANK_TOTALS_MISMATCH",
+                message=(f"The {side} operations add up to {operations:.2f}, "
+                         f"the printed total is {totals[side]:.2f}"),
+                details={"side": side, "operations": float(operations), "printed": float(totals[side])})
+    if opening is None or statement["closing"] is None:
+        return None
+    before_debits = opening + totals["credit"]
+    expected = before_debits - abs(totals["debit"])
+    # A negative debit total is that "-" convention, or more reversals than
+    # debits: both readings are accepted.
+    if any(abs(value - statement["closing"]) <= TOLERANCE
+           for value in (expected, before_debits - totals["debit"])):
+        return None
+    return Flag(
+        severity="critical", code="ARITH_BANK_BALANCE_MISMATCH",
+        message=(f"Opening balance and operations lead to {expected:.2f}, "
+                 f"the closing balance printed is {statement['closing']:.2f}"),
+        details={"expected": float(expected), "printed": float(statement["closing"])})
+
+
 def check_bank_statement(file_path: str) -> list[Flag]:
     """Flag a bank statement whose amounts do not add up.
 
@@ -250,40 +395,19 @@ def check_bank_statement(file_path: str) -> list[Flag]:
         with fitz.open(file_path) as doc:
             rows = [_cells(row) for page in doc.pages(0, min(len(doc), MAX_PAGES))
                     for row in visual_rows(page.get_text("words"))]
-        statement = _read(rows)
-    except _Unclear as reason:
-        logger.debug("bank statement skipped: %s", reason)
-        return []
+        before = {"debit": Decimal(0), "credit": Decimal(0)}
+        for part in _statements(rows):
+            try:
+                statement = _read(part)
+            except _Unclear as reason:
+                logger.debug("bank statement skipped: %s", reason)
+                continue
+            if statement is None:
+                continue
+            printed = dict(statement["totals"])
+            if flag := _check(statement, before):
+                return [flag]
+            before = printed
     except Exception as exc:
         logger.warning("bank statement: could not read %s: %s", file_path, exc)
-        return []
-    if statement is None:
-        return []
-
-    # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
-    totals, opening = statement["totals"], statement["opening"]
-    if opening and (total := _total_without_opening(statement)) is not None:
-        totals[statement["opening_side"]] = total
-    for side, operations in statement["sums"].items():
-        # Some banks print every debit with a "-", the total not always.
-        gap = abs(operations) - abs(totals[side]) if side == "debit" else operations - totals[side]
-        if abs(gap) > TOLERANCE:
-            return [Flag(
-                severity="critical", code="ARITH_BANK_TOTALS_MISMATCH",
-                message=(f"The {side} operations add up to {operations:.2f}, "
-                         f"the printed total is {totals[side]:.2f}"),
-                details={"side": side, "operations": float(operations), "printed": float(totals[side])})]
-    if opening is None or statement["closing"] is None:
-        return []
-    before_debits = opening + totals["credit"]
-    expected = before_debits - abs(totals["debit"])
-    # A negative debit total is that "-" convention, or more reversals than
-    # debits: both readings are accepted.
-    if any(abs(value - statement["closing"]) <= TOLERANCE
-           for value in (expected, before_debits - totals["debit"])):
-        return []
-    return [Flag(
-        severity="critical", code="ARITH_BANK_BALANCE_MISMATCH",
-        message=(f"Opening balance and operations lead to {expected:.2f}, "
-                 f"the closing balance printed is {statement['closing']:.2f}"),
-        details={"expected": float(expected), "printed": float(statement["closing"])})]
+    return []
