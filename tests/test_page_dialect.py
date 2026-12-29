@@ -213,9 +213,17 @@ def test_a_text_added_by_a_server_is_not_a_page_written_again(tmp_path):
         assert bool(check_page_dialect(_with_contents(base, tmp_path / "x.pdf", streams), ADOBE)) == seen, streams
 
 
+@pytest.mark.parametrize("text", [b"BT ET\n", TEXT * 5], ids=["short", "long"])
+def test_a_stamp_on_a_very_short_or_very_long_page(tmp_path, text):
+    base = _compressed_by(tmp_path / "own.pdf", OWN[PRINT], OWN[PRINT])
+    stamped = _with_contents(base, tmp_path / "stamped.pdf", [OWN[PRINT](text), zlib.compress(TEXT)])
+    assert page_compressed_apart(stamped, PRINT) is None
+
+
 def test_an_odd_object_does_not_silence_the_check(tmp_path):
     edited = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[ADOBE])
-    damaged = _with_contents(edited, tmp_path / "damaged.pdf", [b"\x78\x9c" + b"\xff" * 300, zlib.compress(TEXT)])
+    own = OWN[ADOBE](TEXT)
+    damaged = _with_contents(edited, tmp_path / "damaged.pdf", [own, b"\x78\x9c" + b"\xff" * 300, zlib.compress(TEXT), own])
     assert check_page_dialect(damaged, ADOBE)
     with fitz.open(edited) as doc:                      # a font written inside the page
         doc.xref_set_key(doc.page_xref(0), "Resources/Font/F2", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>")
