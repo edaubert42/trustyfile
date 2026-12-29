@@ -23,6 +23,7 @@ from src.modules.metadata import (
     HIGHLY_SUSPICIOUS_PRODUCERS,
     AI_LLM_PRODUCERS,
 )
+from src.scoring import proven_modification_codes
 
 
 # =============================================================================
@@ -396,6 +397,15 @@ class TestCheckMissingMetadata:
         flags = check_missing_metadata({"producer": "Pdftools SDK",
                                         "modDate": "D:20261112110018Z"})
         assert [(f.code, f.severity) for f in flags] == [("META_NO_CREATION_DATE", "high")]
+
+    def test_template_without_a_date_filled_by_itext_is_medium(self):
+        """iText adds its ModDate and drops nothing: the template had no CreationDate → no proof."""
+        flags = check_missing_metadata({"producer": "PrintServer 4.1; modified using iText 5.5.10",
+                                        "modDate": "D:20261112110018Z"})
+        assert [(f.code, f.severity) for f in flags] == [("META_NO_CREATION_DATE", "medium")]
+        assert flags[0].message == "Document has no creation date"
+        assert "rebuilt by another tool" not in flags[0].details["explanation"]
+        assert proven_modification_codes(flags, "invoice") == []
 
     def test_library_writing_no_dates_is_low(self):
         """Mustang Factur-X writes no date at all → low, never a proof."""
