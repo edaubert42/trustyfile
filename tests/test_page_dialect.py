@@ -1,4 +1,5 @@
 """A page that is not written the way the software named by the file writes."""
+import random
 import time
 import zlib
 
@@ -235,6 +236,26 @@ def test_a_large_blank_picture_says_nothing(tmp_path):
     """Read in part, it does not give the same bytes: that is not another program."""
     blank = bytes(2_000_000)
     assert check_page_dialect(_compressed_by(tmp_path / "blank.pdf", zlib.compress, zlib.compress, font_file=blank), PRINT) == []
+
+
+@pytest.mark.parametrize("ink", [0.0005, 0.001, 0.003, 0.005, 0.01, 0.02, 0.05, 0.3])
+@pytest.mark.parametrize("editor", [zlib.compress, _with_more_memory], ids=["level 6", "more memory"])
+def test_a_large_white_picture_with_some_text_says_nothing(tmp_path, editor, ink):
+    """A scan, more or less written on, in a file compressed again as a whole: its picture is not by the first program."""
+    draw = random.Random(1)
+    scan = bytearray(b"\xff" * 3_000_000)
+    for _ in range(int(len(scan) * ink)):
+        scan[draw.randrange(len(scan))] = draw.randrange(256)
+    path = _compressed_by(tmp_path / "scan.pdf", editor, editor, font_file=bytes(scan))
+    assert page_compressed_apart(path, PRINT) is None
+
+
+def test_a_very_long_page_is_still_recognised(tmp_path):
+    """Read in part too, but varied enough: written again by zlib or not, it can be told."""
+    edited = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[PRINT], text=TEXT * 5)
+    assert page_compressed_apart(edited, PRINT) == {"kind": "recompressed", "declared": "Microsoft Print to PDF", "page": 0}
+    long_font = _compressed_by(tmp_path / "font.pdf", zlib.compress, OWN[PRINT], font_file=TEXT * 5)
+    assert page_compressed_apart(long_font, PRINT) is not None
 
 
 def test_a_page_added_from_another_file(tmp_path):
