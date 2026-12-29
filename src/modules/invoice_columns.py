@@ -28,13 +28,14 @@ from src.models import Flag
 from src.modules.identity import _is_digital_native_page
 from src.modules.invoice_sums import (
     _ANY_MONEY, _CHARGE, _CODE, _NOT_TAXED, _NOTICE, _OUTSIDE_THE_NET, _PERCENT, _SAME_CODE,
-    MAX_CHARGES_COMBINED, MAX_VAT_RATE, _amount, _label_kind, _readings,
+    MAX_CHARGES_COMBINED, MAX_VAT_RATE, _MONEY, _amount, _label_kind, _readings,
 )
 from src.modules.page_rows import Cell, line_percents, normalize, page_cells, row_text
 
 logger = logging.getLogger(__name__)
 
 SLACK = 0.05                # the three figures are rounded one by one, francs to 5 centimes
+WHOLE_SLACK = 1.0           # printed without cents, as in invoice_sums
 SLACK_PER_ROW = 0.01        # a total adds up the roundings of its rows
 MAX_SLACK = 0.01            # of the total, however many articles there are
 TITLE_ROWS = 3              # "Montant" / "TVA" / "(EUR)", one above the other
@@ -50,13 +51,17 @@ _NEGATIVE = re.compile(r"[-–−(]\s?[€$£]?\s?\d|\d\s?[-–−)]$")
 
 
 class Sums(NamedTuple):
-    """One row below the titles. `others`: its amounts in other columns; `counts`: its other numbers."""
+    """One row below the titles. `others`: its amounts in other columns; `counts`: its other numbers.
+
+    `rounding`: how far the printed total may be from the exact one.
+    """
     net: float
     vat: float
     gross: float
     others: list[float]
     counts: list[float]
     text: str
+    rounding: float
 
 
 class Printed(NamedTuple):
@@ -152,12 +157,14 @@ def _read_sums(row: list[Cell], titles: list[Cell], kinds: list[str]) -> Sums | 
     """
     found: dict[str, list[float]] = {"net": [], "vat": [], "gross": []}
     others, counts = [], []
+    cents = False
     for cell in row:
         amount = _signed_amount(cell.text)
         column = _column_of(cell, titles)
         kind = kinds[column] if column is not None else ""
         if amount is not None and kind in found:
             found[kind].append(amount)
+            cents = cents or bool(re.search(_MONEY, cell.text))
         elif amount is not None:
             others.append(amount)
         else:
@@ -167,7 +174,8 @@ def _read_sums(row: list[Cell], titles: list[Cell], kinds: list[str]) -> Sums | 
     codes = chain.from_iterable(_CODE.findall(cell.text) for cell in (*titles, *row))
     if len({_SAME_CODE.get(code, code) for code in codes}) > 1:
         return None                     # two currencies: not one sum
-    return Sums(found["net"][0], sum(found["vat"]), found["gross"][0], others, counts, row_text(row))
+    return Sums(found["net"][0], sum(found["vat"]), found["gross"][0], others, counts, row_text(row),
+                SLACK if cents else WHOLE_SLACK)
 
 
 def _reached(start: float, target: float, amounts: list[float], slack: float) -> bool:
@@ -181,7 +189,7 @@ def _reached(start: float, target: float, amounts: list[float], slack: float) ->
 
 def _slack(sums: Sums, rows: int) -> float:
     """How far the total may be from the sum: prices rounded one by one, then multiplied, give a cent per article."""
-    return SLACK + SLACK_PER_ROW * rows + min(SLACK_PER_ROW * max(sums.counts, default=0), MAX_SLACK * abs(sums.gross))
+    return sums.rounding + SLACK_PER_ROW * rows + min(SLACK_PER_ROW * max(sums.counts, default=0), MAX_SLACK * abs(sums.gross))
 
 
 def _adds_up(sums: Sums, slack: float) -> bool:
