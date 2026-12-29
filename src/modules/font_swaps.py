@@ -24,7 +24,7 @@ import logging
 import re
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
-from itertools import chain, repeat, takewhile
+from itertools import repeat, takewhile
 from typing import Collection, Iterator
 
 import fitz  # PyMuPDF
@@ -37,7 +37,7 @@ from src.modules.digit_shapes import (
 )
 from src.modules.font_names import extract_base_font_name, font_family
 from src.modules.iban import iban_spans
-from src.modules.text_operators import INVISIBLE, page_fonts, text_operations
+from src.modules.text_operators import INVISIBLE, character_codes, copy_of_each_character, page_fonts, text_operations
 
 logger = logging.getLogger(__name__)
 
@@ -167,19 +167,6 @@ class ToUnicodeTables:
         return self._known[xref, codes]
 
 
-def _codes(doc: "fitz.Document", font: int, text: bytes) -> list[int]:
-    """Cut the bytes of a string into character codes.
-
-    One byte per character, two for a composite font (/Type0) with the usual
-    Identity encoding. Another encoding is not read: [].
-    """
-    if doc.xref_get_key(font, "Subtype")[1] != "/Type0":
-        return list(text)
-    if not doc.xref_get_key(font, "Encoding")[1].startswith("/Identity"):
-        return []
-    return [int.from_bytes(text[i:i + 2], "big") for i in range(0, len(text) - 1, 2)]
-
-
 def _retyped_values(doc: "fitz.Document", font: int, texts: list[bytes],
                     tables: ToUnicodeTables, page_text: str) -> list[str]:
     """The amounts or accounts these strings write, [] when they write anything else.
@@ -191,7 +178,7 @@ def _retyped_values(doc: "fitz.Document", font: int, texts: list[bytes],
     Example:
         "9 450,00 EUR" -> ["9 450,00 EUR"]; "Merci de votre visite" -> []
     """
-    strings = [_codes(doc, font, text) for text in texts]
+    strings = [character_codes(doc, font, text) for text in texts]
     used = frozenset(code for string in strings for code in string)
     if len(used) > MAX_AMOUNT_CODES:
         return []
@@ -219,35 +206,6 @@ def _retyped_values(doc: "fitz.Document", font: int, texts: list[bytes],
 _QUARTER_TURNS = {(1, 0): 0, (0, 1): 1, (-1, 0): 2, (0, -1): 3}
 
 
-def _copy_of_each_character(page: "fitz.Page", spans: list[dict]) -> Iterator[int | None]:
-    """The font (object number) that draws each character of `spans`, in order.
-
-    MuPDF only gives the font's name. When a page embeds two copies of one font,
-    the same drawing number can be a 1 in one and a 9 in the other: the text
-    operators, read in the same order, tell which copy each character comes from.
-
-    Form fields and annotations are drawn after the page: None for them.
-
-    shortcut: None for the whole page when the two readings disagree (an encoding
-    we do not read, a hidden layer): two copies are then taken for one.
-    """
-    doc = page.parent
-    names = Counter(extract_base_font_name(name)[0] for name, _kind in page_fonts(doc, page).values())
-    if max(names.values(), default=0) < 2:
-        return repeat(None)
-    drawn = [(operation, _codes(doc, operation.font, operation.text))
-             for operation in text_operations(doc, page)]
-    fonts = [operation.font for operation, codes in drawn for _ in codes]
-    traced = [span["font"] for span in spans for _ in span["chars"]]
-    annotated = page.first_annot or page.first_widget
-    if (all(codes or not operation.text for operation, codes in drawn)
-            and (len(fonts) == len(traced) or annotated and len(fonts) < len(traced))
-            and len(set(zip(fonts, traced))) == len(set(fonts))):       # one name per copy
-        return chain(fonts, repeat(None))
-    logger.info("font_swaps: copies of one font not told apart on page %d", page.number + 1)
-    return repeat(None)
-
-
 def check_digit_collision(page: "fitz.Page") -> list[dict]:
     """Drawings declared as a digit another drawing already stands for.
 
@@ -261,7 +219,9 @@ def check_digit_collision(page: "fitz.Page") -> list[dict]:
     # A negative number is no drawing: the "i" of a ligature "fi".
     for span in spans:
         span["chars"] = [char for char in span["chars"] if char[1] >= 0]
-    copies = _copy_of_each_character(page, spans)
+    names = Counter(extract_base_font_name(name)[0] for name, _kind in page_fonts(page.parent, page).values())
+    twice = max(names.values(), default=0) > 1
+    copies = copy_of_each_character(page, spans, text_operations(page.parent, page)) if twice else repeat(None)
     for span in spans:
         chars = list(zip(span["chars"], copies))
         # GlyphLessFont is the empty font of a scan's OCR text.

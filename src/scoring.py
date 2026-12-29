@@ -320,6 +320,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
 # also seen by STRUCT_PAGE_TWO_WRITERS, and twice the same trace would accuse.
 WEIGHTLESS_KINDS: frozenset[tuple[str, str]] = frozenset({
     ("LAYOUT_VALUE_APART", "font"),
+    ("LAYOUT_VALUE_APART", "copy"),
 })
 
 # The 2D-Doc fields (details["di"]) that an honest page may write in a way
