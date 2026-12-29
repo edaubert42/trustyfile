@@ -913,6 +913,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "The file's information was updated after creation, but its pages look "
         "exactly like the original."
         if f.details and f.details.get('visible_content_changed') is False
+        else "The file was saved again by iText, a tool used by servers. "
+        "It added nothing to the pages."
+        if f.details and f.details.get('itext_delivery')
         else f"The document was modified "
         f"{int(f.details['time_difference_hours'] // 24)} day(s) after creation."
         if f.details and f.details.get('time_difference_hours', 0) >= 24
@@ -1783,6 +1786,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "Les informations du fichier ont été mises à jour après sa création, "
         "mais ses pages sont identiques à l'original."
         if f.details and f.details.get('visible_content_changed') is False
+        else "Le fichier a été réenregistré par iText, un outil de serveur. "
+        "Il n'a rien ajouté aux pages."
+        if f.details and f.details.get('itext_delivery')
         else f"Le document a été modifié "
         f"{int(f.details['time_difference_hours'] // 24)} jour(s) après sa création."
         if f.details and f.details.get('time_difference_hours', 0) >= 24

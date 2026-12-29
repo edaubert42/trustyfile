@@ -229,7 +229,9 @@ def doubtful_properties(view: DocumentView, ignored: set[str] = frozenset()) -> 
     meta = view.metadata
     doubtful: dict[str, tuple[str, dict]] = {}
     gap = seconds_between(meta.mod_date, meta.creation_date)
-    if gap is not None and gap > 86400:
+    # A low finding is a later date the analysis explained: the pages did not change.
+    explained = any(f.code == "META_DOCUMENT_MODIFIED" and f.severity == "low" for f in view.all_flags)
+    if gap is not None and gap > 86400 and not explained:
         days = int(gap // 86400)
         if to_naive_utc(meta.mod_date) < to_naive_utc(meta.creation_date):
             reason = ("prop_reason_before_creation", {})

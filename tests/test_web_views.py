@@ -66,6 +66,13 @@ def test_doubtful_properties_name_the_rows_and_why(demo):
         assert translate(reason, "fr") != reason and translate(reason, "en") != reason
 
 
+def test_a_later_date_the_analysis_explained_raises_no_doubt(demo):
+    _, view = demo
+    explained = [Flag(severity="low" if f.code == "META_DOCUMENT_MODIFIED" else f.severity, code=f.code, message=f.message)
+                 for f in view.all_flags]
+    assert "label_modification_date" not in doubtful_properties(DocumentView(**{**view.__dict__, "all_flags": explained}))
+
+
 def test_module_checks_rank_the_worst_first_and_skip_bookkeeping():
     result = AnalysisResult(file_hash="h", trust_score=50, risk_level="MEDIUM", modules=[
         ModuleResult("analysis", flags=[Flag("high", "X", "x")]),
