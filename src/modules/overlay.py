@@ -459,7 +459,8 @@ def _signal_conflicting_text(spans: list[dict], page_angle: float,
 
 
 # The blanks of a line to fill in: "Fait à ________, le ____/____/20____"
-_BLANKS_RE = re.compile(r"[_.…]{3,}(?: ?/ ?(?:20)?[_.…]{2,})*")
+# Two characters make a blank only in a date ("__/__/20__"), three anywhere.
+_BLANKS_RE = re.compile(r"[_.…]{2,}(?: ?/ ?(?:20)?[_.…]{2,})+|[_.…]{3,}")
 
 
 def _glyph_boxes(span: dict) -> list:
