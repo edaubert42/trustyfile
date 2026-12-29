@@ -458,12 +458,22 @@ def _signal_conflicting_text(spans: list[dict], page_angle: float,
     return hits
 
 
+# The blanks of a line to fill in: "Fait à ________, le ____/____/20____"
+_BLANKS_RE = re.compile(r"[_.…]{3,}(?: ?/ ?(?:20)?[_.…]{2,})*")
+
+
 def _glyph_boxes(span: dict) -> list:
-    """The non-empty box of every visible character of a span (spaces dropped)."""
+    """The non-empty box of every visible character of a span.
+
+    Spaces are dropped, and so are the blanks of a form ("____", "__/__/20__"):
+    what is written on them replaces nothing. The words and numbers of the line stay.
+    """
+    chars = list(span.get("chars", ()))
+    blanks = {i for run in _BLANKS_RE.finditer(span_text(span)) for i in range(*run.span())}
     boxes = []
-    for char in span.get("chars", ()):
+    for i, char in enumerate(chars):
         x0, y0, x1, y1 = char[3]
-        if char[0] != 32 and x1 > x0 and y1 > y0:
+        if char[0] != 32 and i not in blanks and x1 > x0 and y1 > y0:
             boxes.append(fitz.Rect(x0, y0, x1, y1))
     return boxes
 
@@ -480,6 +490,8 @@ def _glyph_overlap(a: dict, b: dict) -> float:
         labels "Série : Type Mine :" and values "SUZ AB123CD" written as two
         text runs whose boxes cover the same grid      -> 0.0
     """
+    if any(_BLANKS_RE.fullmatch(span_text(span).strip()) for span in (a, b)):
+        return 0.0                         # nothing but a blank under the text
     glyphs_a, glyphs_b = _glyph_boxes(a), _glyph_boxes(b)
     small, big = sorted((glyphs_a, glyphs_b), key=len)
     if not small:
