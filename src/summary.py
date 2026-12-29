@@ -7,6 +7,8 @@ two-part summary: a short verdict + a multi-sentence explanation.
 All template-based — no LLM, free, instant, works offline.
 """
 
+from collections.abc import Collection
+
 from src import kind_sentences
 from src.kind_sentences import kind_sentence
 from src.models import AnalysisResult, AnalysisSummary, ModuleResult, Flag
@@ -2446,10 +2448,16 @@ def _names_change(flag: Flag) -> bool:
     return "new_value" in details or "replacement" in details
 
 
+def _is_minor(flag: Flag, holding: Collection[str]) -> bool:
+    """True for a low finding, unless it holds the verdict: the reader must see why it is not green."""
+    return flag.severity == "low" and flag.code not in holding
+
+
 def _build_bullets(
     grouped: dict[str, list[Flag]],
     module_results: list[ModuleResult],
     lang: str = "en",
+    holding: Collection[str] = (),
 ) -> list[str]:
     """
     Build a concise list of issues found.
@@ -2461,6 +2469,7 @@ def _build_bullets(
     Args:
         grouped: Flags grouped by theme.
         module_results: All module results (unused, kept for API compat).
+        holding: Codes that hold the verdict (AnalysisResult.holding_codes).
 
     Returns:
         List of sentences, each one becoming a bullet point in the UI.
@@ -2496,12 +2505,12 @@ def _build_bullets(
         for flag in sorted_flags:
             # Two changed values are two flags of one code: both are shown.
             if not (flag.severity == "critical" and _names_change(flag)):
-                if shown >= 2:
-                    break  # Max 2 bullets per theme
+                if shown >= 2 and flag.severity != "low":
+                    continue  # Max 2 bullets per theme, and what holds the verdict
                 if flag.code in mentioned_codes:
                     continue
             # Skip low-severity flags — not worth a bullet
-            if flag.severity == "low":
+            if _is_minor(flag, holding):
                 continue
             # Skip GENUINE-direction flags — positive evidence is presented in
             # the positive-signals section, never as a finding bullet.
@@ -2555,7 +2564,7 @@ def generate_rich_summary(result: AnalysisResult, lang: str = "en") -> AnalysisS
     # UNVERIFIABLE verdict via explicit code check — see COVERAGE_VERDICT.
     # A doc that ALSO failed extraction (pipeline crash) is a read failure,
     # not a scan, so EXTRACTION_FAILED takes precedence over the scan wording.
-    bullets = _build_bullets(grouped, result.modules, lang)
+    bullets = _build_bullets(grouped, result.modules, lang, result.holding_codes)
 
     if (result.risk_level == "UNVERIFIABLE"
             and any(f.code == "COVERAGE_NO_TEXT_LAYER" for f in all_flags)
@@ -2597,7 +2606,7 @@ SCAN_RESTATING_CODES = frozenset({
 
 
 def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
-                band: str | None = None) -> list[Flag]:
+                band: str | None = None, holding: Collection[str] = ()) -> list[Flag]:
     """
     Pick the few findings worth showing next to the verdict.
 
@@ -2607,7 +2616,8 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
     highlighted region on the preview.
 
     Two kinds of flag are never a "reason":
-      - low severity: informational, not worth the reader's first look;
+      - low severity: informational, not worth the reader's first look,
+        unless the finding holds the verdict (`holding`);
       - genuine-direction codes (e.g. a valid 2D-Doc signature): they argue
         FOR the document, so listing them as a problem would mislead.
 
@@ -2615,6 +2625,8 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
         flags: Flags sorted most severe first (what collect_all_flags returns).
             The order is kept, so the result is the most severe findings.
         limit: Maximum number of reasons to return.
+        band: The verdict, when it is known.
+        holding: Codes that hold the verdict (AnalysisResult.holding_codes).
 
     Returns:
         Up to `limit` flags, most severe first. Empty when nothing qualifies.
@@ -2631,7 +2643,7 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
     outweighed = outweighed_codes(flags)
     reasons: list[Flag] = []
     for flag in flags:
-        if flag.severity == "low":
+        if _is_minor(flag, holding):
             continue
         if flag.code in GENUINE_CODES or flag.code in outweighed:
             continue

@@ -1,9 +1,9 @@
 """top_reasons: which findings the results page shows next to the verdict."""
 
 from src.evidence import GENUINE_CODES
-from src.models import Flag
-from src.scoring import ISSUER_SIGNED_CODES
-from src.summary import MAX_TOP_REASONS, top_reasons
+from src.models import Flag, ModuleResult
+from src.scoring import ISSUER_SIGNED_CODES, UNVERIFIED_ORIGIN_CODES, collect_all_flags, create_analysis_result
+from src.summary import MAX_TOP_REASONS, generate_rich_summary, top_reasons
 
 
 def _flag(severity: str, code: str) -> Flag:
@@ -25,6 +25,41 @@ def test_keeps_the_most_severe_and_stops_at_the_limit():
 def test_low_severity_is_never_a_reason():
     flags = [_flag("medium", "A"), _flag("low", "B")]
     assert [f.code for f in top_reasons(flags)] == ["A"]
+
+
+def _analysed(*flags: Flag, document_type: str = "invoice", **options):
+    modules = [ModuleResult(module="metadata", flags=list(flags), score=90, confidence=1.0)]
+    return create_analysis_result(file_hash="h", module_results=modules, document_type=document_type, analysis_time_ms=1,
+                                  **options)
+
+
+def test_what_holds_the_verdict_is_a_reason_whatever_its_severity():
+    """An orange verdict came with no reason at all (#398)."""
+    for code in sorted(UNVERIFIED_ORIGIN_CODES):
+        result = _analysed(_flag("low", code), _flag("low", "META_NO_AUTHOR"))
+        assert result.band == "REVIEW"
+        reasons = top_reasons(collect_all_flags(result.modules), band=result.band, holding=result.holding_codes)
+        assert [f.code for f in reasons] == [code]
+        assert len(generate_rich_summary(result, "fr").bullets) == 1        # the JSON report
+
+
+def test_a_crashed_detector_is_a_reason():
+    result = _analysed(_flag("low", "MODULE_ERROR"), hard_detector_blinded=True)
+    assert (result.band, result.holding_codes) == ("REVIEW", {"MODULE_ERROR"})
+
+
+def test_the_report_names_it_beside_two_worse_findings_of_its_theme():
+    result = _analysed(_flag("medium", "META_IMAGE_CONVERSION"), _flag("medium", "META_NO_METADATA"),
+                       _flag("low", "META_VIRTUAL_PRINTER"))
+    assert result.holding_codes == {"META_VIRTUAL_PRINTER"}
+    assert any("imprimante virtuelle" in bullet for bullet in generate_rich_summary(result, "fr").bullets)
+
+
+def test_a_low_finding_that_holds_nothing_stays_in_the_details():
+    green = _analysed(_flag("low", "META_VIRTUAL_PRINTER"), document_type="cv")
+    assert (green.band, green.holding_codes) == ("GENUINE", set())
+    red = _analysed(_flag("high", "META_ONLINE_CONVERTER"), _flag("low", "META_VIRTUAL_PRINTER"))
+    assert (red.band, red.holding_codes) == ("SUSPICIOUS", {"META_ONLINE_CONVERTER"})
 
 
 def test_genuine_direction_codes_are_never_a_reason():

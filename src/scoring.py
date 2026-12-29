@@ -677,6 +677,8 @@ def create_analysis_result(
                              modification_level=level or "not_original")
     forced_codes = {code: "REVIEW" for code in unverified}
     forced_codes.update({code: "SUSPICIOUS" for code in proven})
+    if hard_detector_blinded:
+        forced_codes.setdefault("MODULE_ERROR", "REVIEW")       # a crashed detector clears nobody
 
     return AnalysisResult(
         file_hash=file_hash,
