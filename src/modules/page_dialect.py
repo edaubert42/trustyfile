@@ -21,7 +21,7 @@ made-up name, 2 were written again by PDFium. None is accused wrongly.
 A second trace, for the software that does not compress like the others: Adobe,
 macOS, "Microsoft Print to PDF". An editor that changes one text writes that page
 again with zlib, as nearly all of them do, and leaves the fonts, the pictures and
-the other pages as they were. On 1614 such files of the web, 11 have it: pages that
+the other pages as they were. On 1614 such files of the web, 10 have it: pages that
 a prepress or publishing tool wrote again. It asks for a check and weighs nothing
 (scoring.WEIGHTLESS_KINDS). A file whose streams were all compressed again says
 nothing.
@@ -114,7 +114,7 @@ _ZLIB = b"\x78\x9c"           # how zlib starts a stream, at its usual level
 _COMPRESSION: tuple[tuple[re.Pattern[str], str, tuple[bytes, ...]], ...] = (
     (re.compile(r"(?:adobe pdf library|^acrobat distiller)(?!.*modified using)", re.I), "Adobe", (b"\x48\x89", b"\x68\xde")),
     (re.compile(r"quartz pdfcontext(?!.*(?:appendmode|modified using))", re.I), "macOS", (b"\x78\x01",)),
-    (re.compile(r"^microsoft: print to pdf(?!.*modified using)", re.I),"Microsoft Print to PDF", (_ZLIB,)),
+    (re.compile(r"^microsoft: print to pdf(?!.*modified using)", re.I), "Microsoft Print to PDF", (_ZLIB,)),
 )
 _REFERENCE = re.compile(r"(\d{1,10}) \d+ R\b")
 
@@ -143,7 +143,7 @@ def _compressed_by(raw: bytes, own: tuple[bytes, ...]) -> str:
         again = packer.compress(plain) + packer.flush()
         if raw.startswith(again[:COMPARED]):
             return "other"
-    return "own" if len(plain) < MAX_PLAIN else ""
+    return "own" if len(plain) < MAX_PLAIN or len(again) >= COMPARED else ""        # else read in part, and too even
 
 
 def _streams_of(doc: fitz.Document, page: fitz.Page) -> Iterator[int]:
@@ -182,8 +182,9 @@ def page_compressed_apart(pdf_path: str, producer: str | None) -> dict[str, str 
 
         for page in doc.pages(0, min(doc.page_count, MAX_PAGES)):
             contents = [writer(xref) for xref in page.get_contents()]
-            if "own" in contents:
-                contents = contents[contents.index("own"):-contents[::-1].index("own") or None]
+            kept = [i for i, who in enumerate(contents) if who != "other"]
+            if kept:                                # what another program added before or after them is a stamp
+                contents = contents[kept[0]:kept[-1]]
             if "other" in contents and any(writer(xref) == "own" for xref in _streams_of(doc, page)):
                 return {"kind": "recompressed", "declared": declared, "page": page.number}
     return None
