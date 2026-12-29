@@ -68,6 +68,7 @@ class Days(NamedTuple):
         oldest: The same as first, but the oldest date of the page when it says it was printed again.
         said: A label says it is the day of the document, and of no other.
         slip: It is the end of the period of a pay slip.
+        reprinted: The page says it was printed again, or is a copy.
     """
     first: date
     last: date
@@ -75,6 +76,7 @@ class Days(NamedTuple):
     oldest: date
     said: bool
     slip: bool
+    reprinted: bool
 
 
 class Written(NamedTuple):
@@ -174,4 +176,6 @@ def document_days(sheet: Sheet) -> Days | None:
     if not days or days is alone and (max(others) - min(others)).days > _ONE_DOCUMENT:
         return None
     of_another = days is issued and named == issued and (len(set(named)) > 1 or _SPEAKS_OF_ANOTHER.search(flat))
-    return Days(min(days), max(days), max(every + others), min(others if _REPRINT.search(flat) else days), days is not alone and not of_another, slip)
+    reprinted = bool(_REPRINT.search(flat))
+    return Days(min(days), max(days), max(every + others), min(others if reprinted else days),
+                days is not alone and not of_another, slip, reprinted)

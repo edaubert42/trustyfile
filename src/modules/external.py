@@ -18,11 +18,18 @@ import logging
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import date
 from typing import Optional
+
+import fitz
+
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
+from src.modules.coherence.document_day import dates, document_days
+from src.modules.coherence.sheet import Sheet, read_sheet
 from src.modules.content import extract_siret, extract_french_vat, extract_siren, validate_siren_checksum
 from src.modules.iban import extract_iban
+from src.modules.page_rows import normalize
 
 logger = logging.getLogger(__name__)
 
@@ -170,6 +177,55 @@ def _company_status(company: dict, establishment: dict) -> str:
     return "active" if state == "A" else "closed"
 
 
+def _closing_date(company: dict, establishment: dict) -> str | None:
+    """The day the company closed, "2023-12-31". The one of the establishment when the registry gives no other."""
+    closed = str(company.get("date_fermeture") or establishment.get("date_fermeture") or "")
+    try:
+        return date.fromisoformat(closed).isoformat()
+    except ValueError:
+        return None
+
+
+def _document_day(pdf_data: PDFData) -> date | None:
+    """The latest day the document may have been made. When it does not say it clearly, the latest date it prints.
+
+    A document printed again keeps its first day: the other one is that of the copy.
+    """
+    try:
+        with fitz.open(pdf_data.file_path) as doc:
+            sheet = read_sheet(doc)
+    except Exception:
+        sheet = Sheet(tuple(normalize(text) for text in pdf_data.text_by_page))
+    if days := document_days(sheet):
+        return days.first if days.reprinted else days.last
+    return max((day for row in sheet.rows for day, _, _ in dates(row)), default=None)
+
+
+def _closed_company_flags(pdf_data: PDFData, company: CompanyInfo, label: str, number: str, **details) -> list[Flag]:
+    """The finding on a company that was closed before the month of the document.
+
+    Not to the day: the last pay slip or invoice of a company covers the month it closed in.
+    A date nobody can read, in the registry or on the page, does not clear the document.
+    """
+    if company.status != "closed":
+        return []
+    made = _document_day(pdf_data)
+    if made and company.closure_date and made.isoformat()[:7] <= company.closure_date[:7]:
+        return []
+    return [Flag(
+        severity="high",
+        code="EXTERNAL_COMPANY_CLOSED",
+        message=f"Company with {label} {number} is closed/inactive",
+        details={
+            label.lower(): number,
+            "company_name": company.name,
+            "status": company.status,
+            "closure_date": company.closure_date,
+            **details,
+        }
+    )]
+
+
 def verify_siret_annuaire(siret: str) -> tuple[CompanyInfo | None, str | None]:
     """
     Verify a SIRET number against the Annuaire des Entreprises API.
@@ -257,6 +313,7 @@ def verify_siret_annuaire(siret: str) -> tuple[CompanyInfo | None, str | None]:
                 status=_company_status(company, matching_etablissement),
                 legal_form=company.get("nature_juridique"),
                 creation_date=company.get("date_creation"),
+                closure_date=_closing_date(company, matching_etablissement),
             )
             return info, None
 
@@ -318,6 +375,7 @@ def verify_siren_annuaire(siren: str) -> tuple[CompanyInfo | None, str | None]:
                 status=_company_status(company, siege),
                 legal_form=company.get("nature_juridique"),
                 creation_date=company.get("date_creation"),
+                closure_date=_closing_date(company, siege),
             )
             return info, None
 
@@ -666,18 +724,7 @@ def analyze_external(
                 verifications_successful += 1
                 verified_companies.append(company_info)
 
-                # Check if company is closed
-                if company_info.status == "closed":
-                    all_flags.append(Flag(
-                        severity="high",
-                        code="EXTERNAL_COMPANY_CLOSED",
-                        message=f"Company with SIRET {siret} is closed/inactive",
-                        details={
-                            "siret": siret,
-                            "company_name": company_info.name,
-                            "status": company_info.status,
-                        }
-                    ))
+                all_flags += _closed_company_flags(pdf_data, company_info, "SIRET", siret)
 
                 # Check if company name matches (if provided)
                 if extracted_company_name and company_info.name:
@@ -729,18 +776,7 @@ def analyze_external(
                 verifications_successful += 1
                 verified_companies.append(company_info)
 
-                # Check if company is closed
-                if company_info.status == "closed":
-                    all_flags.append(Flag(
-                        severity="high",
-                        code="EXTERNAL_COMPANY_CLOSED",
-                        message=f"Company with SIREN {siren} is closed/inactive",
-                        details={
-                            "siren": siren,
-                            "company_name": company_info.name,
-                            "status": company_info.status,
-                        }
-                    ))
+                all_flags += _closed_company_flags(pdf_data, company_info, "SIREN", siren)
 
         # Also verify potential SIRENs (XXX XXX XXX patterns with valid Luhn checksum)
         # These are 9-digit patterns that passed checksum but don't have explicit labels
@@ -762,18 +798,8 @@ def analyze_external(
                 verified_companies.append(company_info)
                 logger.info(f"Found valid SIREN via pattern matching: {potential_siren} ({company_info.name})")
 
-                if company_info.status == "closed":
-                    all_flags.append(Flag(
-                        severity="high",
-                        code="EXTERNAL_COMPANY_CLOSED",
-                        message=f"Company with SIREN {potential_siren} is closed/inactive",
-                        details={
-                            "siren": potential_siren,
-                            "company_name": company_info.name,
-                            "status": company_info.status,
-                            "detection_method": "pattern_matching",
-                        }
-                    ))
+                all_flags += _closed_company_flags(
+                    pdf_data, company_info, "SIREN", potential_siren, detection_method="pattern_matching")
 
     # Verify VAT numbers via VIES
     if verify_vat:
