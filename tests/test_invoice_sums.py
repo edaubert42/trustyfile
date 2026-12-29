@@ -96,6 +96,57 @@ def test_charge_of_zero_explains_nothing(place):
     assert _code(**{place: row, "gross": "Total TTC :   4 200,00 EUR"}) == TOTALS
 
 
+@pytest.mark.parametrize("beside", [
+    ["Frais de port   15,00 EUR"], ["Frais de port   15"], ["Frais de port   12,5 €"], ["Éco-participation   2,00 EUR"],
+    ["Acompte versé   -300,00", "Net à payer   900,00"], ["Remise 10 %   100,00"], ["TVA 5,5 %   11,00"],
+])
+def test_what_is_printed_beside_does_not_explain_any_gap(beside):
+    assert _code(after=beside, gross="Total TTC :   4 200,00 EUR") == TOTALS
+
+
+@pytest.mark.parametrize("rows, gross", [
+    # Charged or taken off for good, in the words of a legal notice
+    (["Escompte pour paiement anticipé   -100,00", "TVA 20 %   180,00"], "1 080,00"),
+    (["Escompte 10 % (paiement comptant)   -100,00", "TVA 20 %   180,00"], "1 080,00"),
+    (["TVA 20 %   200,00", "Pénalités de retard   40,00"], "1 240,00"),
+    # Written as a line of the table, under the net
+    (["TVA 20 %   200,00", "Frais de port   1   10,00   10,00"], "1 210,00"),
+    # Two rows that print the same amount
+    (["TVA 20 %   200,00", "Éco-participation   5,00", "Consigne   5,00"], "1 210,00"),
+    (["TVA 20 %   200,00", "Frais de port   200,00"], "1 400,00"),
+    (["TVA 10 %   66,67", "TVA 20 %   66,67"], "1 133,34"),
+    # No amount for the percentage, on a word we do not know
+    (["Réduction 10 %", "TVA 20 %   180,00"], "1 080,00"),
+    (["Acompte de 50,00 € réglé par virement " + "le jour de la commande " * 13, "TVA 20 %   200,00"], "1 150,00"),
+    (["TVA 20 %   200,00", "Acompte   300,00"], "900,00"),
+    (["TVA 5,5 %   5,52", "TVA 20 %   180,00"], "1 185,49"),            # rounded one by one
+    (["TVA 20 %   100,00", "TVA 10 %   50,00", "Total TVA   150,00"], "1 150,00"),
+])
+def test_honest_rows_between_the_net_and_the_total(rows, gross):
+    assert _sums("Total HT   1 000,00", *rows, f"Total TTC   {gross}") is None
+
+
+def test_the_vat_that_is_quoted_is_the_sum_of_the_rates():
+    rows = ["Total HT   1 000,00", "TVA 10 %   50,00", "TVA 20 %   100,00", "Total TTC   9 150,00"]
+    assert check_rows(rows).details == {"net": 1000.0, "vat": 150.0, "gross": 9150.0, "expected": 1150.0}
+    assert check_rows([*rows[:3], "Total TVA   150,00", rows[3]]).details["vat"] == 150.0
+
+
+def test_thousands_of_charges_are_read_fast():
+    rows = [f"Frais {i} % {i}   {i},07" for i in range(1, 4000)]
+    start = time.perf_counter()
+    assert _sums("Total HT   1 000,00", *rows, "TVA 20 %   200,00", "Total TTC   9 200,00") is None
+    assert time.perf_counter() - start < 5
+
+
+@pytest.mark.parametrize("beside", [
+    ["Remise 10 %"], ["Total remise (- 9 %)   910,00"],                       # what is taken off is not printed
+    [f"Débours {n}   {n}0,00" for n in range(1, 9)],                          # so many sums that one always fits
+])
+def test_an_amount_that_may_be_missing_keeps_the_check_silent(beside):
+    assert _code(between=beside, gross="Total TTC :   4 200,00 EUR") is None
+
+
 BIG = {"net": "Total HT   3 000,00", "vat": "TVA 20 %   600,00", "gross": "Total TTC   3 600,00"}
 
 
@@ -268,7 +319,7 @@ def _sums(*rows):
 @pytest.mark.parametrize("honest, forged, code", [
     # A shop: lines with VAT, then what is added under the net
     (["Lampe   2   30,00   60,00", "Total HT   54,92", "TVA 20 %   10,98", "Frais de port   5,90", "Total TTC   65,90"],
-     {1: "Total HT   94,92"}, LINES),
+     {1: "Total HT   94,92"}, TOTALS),
     (["Lampe   2   30,00   60,00", "Total HT   46,58", "TVA 20 %   9,32", "Frais de port   5,90", "Bon d'achat   -10,00", "Total TTC   55,90"],
      {0: "Lampe   2   50,00   100,00"}, LINES),
     (["Livre   1   10,55   10,55", "Lampe   2   30,00   60,00", "Total HT   64,92", "TVA 5,5 %   0,55", "TVA 20 %   10,98", "Frais de port   5,90",
@@ -356,7 +407,7 @@ def test_two_vat_rates_do_not_hide_a_net_changed_alone():
             "TVA 20 %   12,00", "Total TTC   82,55", "Taux   Base HT   Montant TVA", "5,5 %   10,00   0,55",
             "20 %   60,00   12,00"]
     assert _sums(*rows) is None
-    assert _sums(*rows[:2], "Total HT   90,00", *rows[3:]) == LINES
+    assert _sums(*rows[:2], "Total HT   90,00", *rows[3:]) == TOTALS
 
 
 @pytest.mark.parametrize("net, vat, gross", [
@@ -414,7 +465,7 @@ def test_a_second_total_does_not_hide_a_forged_one(rows):
 def test_support_is_not_shipping():
     """Whole words only: "support" holds "port"."""
     assert _code("Support technique inclus   0,00", gross="Total TTC :   4 200,00 EUR") == TOTALS
-    assert _code("Port   10,00", gross="Total TTC :   4 200,00 EUR") is None
+    assert _code("Port   10,00", gross="Total TTC :   1 210,00 EUR") is None
 
 
 def _pdf(tmp_path, gross=GROSS, scan=False):
