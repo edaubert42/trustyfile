@@ -138,12 +138,20 @@ def _compressed_by(raw: bytes, own: tuple[bytes, ...]) -> str:
         return ""
     if start not in own:
         return "other"
+    whole, known = len(plain) < MAX_PLAIN, True
     for memory in (8, 9):
         packer = zlib.compressobj(memLevel=memory)
-        again = packer.compress(plain) + packer.flush()
+        again = packer.compress(plain)
+        if whole:
+            again += packer.flush()
+        elif len(again) < COMPARED:
+            # Read in part, and too even (a white scan): zlib has not finished its first
+            # block, whose bytes depend on what follows. Flushing it would give others.
+            known = False
+            continue
         if raw.startswith(again[:COMPARED]):
             return "other"
-    return "own" if len(plain) < MAX_PLAIN or len(again) >= COMPARED else ""        # else read in part, and too even
+    return "own" if known else ""
 
 
 def _streams_of(doc: fitz.Document, page: fitz.Page) -> Iterator[int]:
