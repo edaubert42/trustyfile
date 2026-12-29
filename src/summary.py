@@ -2635,8 +2635,8 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
 
     Returns:
         Up to `limit` flags, most severe first. Empty when nothing qualifies.
-        A finding that holds the verdict takes the place of a more severe one
-        that does not, when the limit would leave it out.
+        When the limit would leave out every finding that holds the verdict,
+        the most severe of them takes the last place.
 
     Example:
         [critical OVERLAY, high VAT, high SIRET, high IBAN, medium REVISION, low IBAN]
@@ -2658,13 +2658,10 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
             continue
         reasons.append(flag)
 
-    # A place is kept for each code that holds the verdict (its first finding),
-    # the others fill what is left; the order by severity does not change.
-    first_holding: dict[str, int] = {}
-    for index, flag in enumerate(reasons):
-        if flag.code in holding:
-            first_holding.setdefault(flag.code, index)
-    kept = list(first_holding.values())[:limit]
-    others = [index for index in range(len(reasons)) if index not in kept]
-    kept += others[:limit - len(kept)]
-    return [reasons[index] for index in sorted(kept)]
+    shown = reasons[:limit]
+    if any(flag.code in holding for flag in shown):
+        return shown
+    # None of them explains the verdict: the last place goes to the most severe
+    # finding that does. One place only, so the worst findings stay on the page.
+    first_holding = [flag for flag in reasons[limit:] if flag.code in holding][:1]
+    return shown[:limit - len(first_holding)] + first_holding
