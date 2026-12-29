@@ -33,6 +33,7 @@ from src.models import Flag, ModuleResult
 # DRY: the e-invoice-attachment recogniser proven in the structure module, and
 # the local mod-97 IBAN validator proven in the content module.
 from src.modules.content import french_issuer
+from src.modules.invoice_columns import check_invoice_columns
 from src.modules.invoice_sums import check_invoice_sums
 from src.modules.pdf_objects import attachment_info
 from src.modules.structure import is_einvoice_attachment
@@ -639,7 +640,8 @@ def analyze_arithmetic(pdf_data) -> ModuleResult:
         # The sums printed on the page. One wrong figure breaks several checks:
         # when the total already contradicts the XML, one finding says it.
         if fi is None and fc is None:
-            sums = [flag for flag in check_invoice_sums(pdf_data.file_path, pdf_data.page_count)
+            pages = (pdf_data.file_path, pdf_data.page_count)
+            sums = [flag for flag in check_invoice_sums(*pages) or check_invoice_columns(*pages)
                     if not _xml_says_the_same(flag, totals)]
             checked_anything = checked_anything or bool(sums)
             flags.extend(sums)
