@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import fitz
 import pytest
+from stdnum import iban
 
 from src.analyzer import TrustyFileAnalyzer
 from src.modules.coherence import analyze_coherence
@@ -15,6 +16,15 @@ from src.modules.coherence.bank_details import rib_key
 
 BNP = "FR76 3000 4004 1200 0102 6354 851"          # 30004 is BNP Paribas
 SOGE = "FR76 3000 3015 2700 0204 1773 694"         # 30003 is Société Générale
+
+
+def _account(bank: str) -> str:
+    """The IBAN of an invented account at this bank, its key and control digits right."""
+    account = f"{bank}0002000102635485{rib_key(bank, '00020', '00102635485'):02d}"
+    return iban.format("FR" + iban.calc_check_digits("FR00" + account) + account)
+
+
+OTHER = _account("14707")       # a regional bank
 
 
 def _found(tmp_path, *lines: str) -> list[tuple[str, str]]:
@@ -85,6 +95,28 @@ TITLES = "Code banque|Code guichet|N° de compte|Clé RIB"
     ((TITLES, _rib(BNP, "17"), f"IBAN {BNP}"), ["rib_key"]),
     ((f"IBAN {BNP}", "BIC AGRIFRPP842"), ["bic_bank"]),
     ((f"IBAN {BNP}", "BIC : DERIDEFFXXX"), ["bic_country"]),
+    # the bank of the IBAN is not in our list, the BIC is: every code of that bank is known
+    ((f"IBAN {OTHER}", "BIC BNPAFRPPXXX"), ["bic_bank"]),
+    ((f"IBAN {OTHER}", "BIC BNPAFRPPXXX", f"IBAN {OTHER}"), ["bic_bank"]),
+    ((f"IBAN {OTHER}", "BIC CCBPFRPPXXX"), []),
+    ((f"IBAN {OTHER}", "BIC CMCIFR2A"), []),                         # a BIC shared by many banks
+    ((f"IBAN {_account('11498')}", "BIC BNPAFRPPXXX"), []),          # the other codes of a bank
+    ((f"IBAN {_account('41329')}", "BIC BNPAFRPPXXX"), []),
+    ((f"IBAN {_account('10011')}", "BIC PSSTFRPPXXX"), []),
+    ((f"IBAN {_account('18873')}", "BIC PSSTFRPPXXX"), []),
+    # the BIC may be the one of another account
+    ((f"IBAN {OTHER}", "BIC CCBPFRPPXXX", "BIC BNPAFRPP"), []),
+    ((f"IBAN {OTHER}", "Votre compte FR76 3000 4*** **** ****", "BIC BNPAFRPP"), []),
+    ((f"IBAN {OTHER}", "Compte ********1234", "BIC BNPAFRPP"), []),
+    ((f"IBAN {OTHER}", "Votre banque : BIC BNPAFRPP"), []),
+    ((f"IBAN {OTHER}", "Mandat SEPA, débiteur : BIC BNPAFRPP"), []),
+    ((f"IBAN {OTHER}", "Montant prélevé sur le compte BIC BNPAFRPP"), []),
+    ((f"À régler à notre factor, IBAN {OTHER}", "BIC BNPAFRPP"), []),
+    ((f"IBAN {OTHER}", "IBAN DE89 3704 0044 0532 0130 00", "BIC BNPAFRPP"), []),
+    # both banks are known: a reference or the same account, masked, is not a second one
+    ((f"IBAN {BNP}", "Contrat FR2024000123456789", "BIC SOGEFRPP"), ["bic_bank"]),
+    ((f"IBAN {BNP}", "Compte FR76 3000 4*** ****", "BIC SOGEFRPP"), ["bic_bank"]),
+    ((f"IBAN {BNP}", "Débit FR76 3000 3*** ****", "BIC SOGEFRPP"), []),
     ((f"IBAN {BNP.replace('0', 'O')}",), ["iban_letters"]),
     # the IBAN of a bank with a code of its own for each region says nothing here
     (("IBAN FR14 2004 1010 0505 0001 3M02 606", "BIC PSSTFRPPPAR"), []),

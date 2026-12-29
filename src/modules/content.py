@@ -18,6 +18,7 @@ How it works:
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 import datefinder
@@ -25,7 +26,7 @@ from src.dates import to_naive_utc
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData
 from src.modules.amount_words import check_amount_in_words
-from src.modules.iban import extract_iban, validate_iban_checksum, visible_ibans, without_ibans
+from src.modules.iban import extract_iban, iban_spans, may_be_an_account, validate_iban_checksum, visible_ibans, without_ibans
 from src.modules.parties import is_the_buyers
 
 
@@ -2239,6 +2240,26 @@ def check_legal_mentions(text: str) -> list[Flag]:
     return flags
 
 
+def _after_its_label(iban: str, context: str) -> bool:
+    """True for "IBAN (compte courant) : FR76 ...", not for "Réf. FR26 ... IBAN : ..."."""
+    return bool(re.search(rf"iban\D{{0,40}}{iban[:2]}\s?{iban[2:4]}", context, re.I))
+
+
+def _wrong_ibans(text: str) -> Iterator[tuple[str, str]]:
+    """Each IBAN whose control digits are wrong, with the text around it. One may come twice.
+
+    The second reading is for those extract_iban misses: a letter in the
+    account, the groups of a RIB, a label a few words before.
+    """
+    for iban, is_valid, context in extract_iban(text):
+        if not is_valid and "iban" in context.lower():
+            yield iban, context
+    for start, end in iban_spans(text):
+        iban, context = re.sub(r"[\s.-]", "", text[start:end]).upper(), text[max(0, start - 50):end]
+        if _after_its_label(iban, context) and not validate_iban_checksum(iban):
+            yield iban, context
+
+
 def check_iban_validity(text: str) -> list[Flag]:
     """
     Validate explicitly-labeled IBANs with the local mod-97 checksum.
@@ -2246,14 +2267,14 @@ def check_iban_validity(text: str) -> list[Flag]:
     Runs by DEFAULT (fully local, no network) — previously this check only
     existed behind the opt-in external module and a vestigial API-key gate.
 
-    Only matches whose context contains the word "IBAN" are considered:
+    Only matches with the word "IBAN" next to them are considered:
     the unlabeled pattern also matches reference numbers (corpus-verified:
     Flipkart's "Order ID: OD3041...") which are not IBANs at all.
 
-    Severity is LOW by design: demo/template invoices carry placeholder
-    IBANs that fail the checksum (2 of 16 legit corpus docs), and real
-    payment-redirection fraud uses a VALID account — mod-97 mainly catches
-    typos and sloppy fabrication, so it is recorded, not alarming.
+    Templates and forms carry the IBAN of an example, or a masked one, and a
+    reference before the label can look like one: those stay LOW. Any other
+    wrong one is MEDIUM and asks for a check (scoring.CONTRADICTION_CODES):
+    nobody can be paid on it.
 
     Args:
         text: Full document text
@@ -2263,14 +2284,12 @@ def check_iban_validity(text: str) -> list[Flag]:
     """
     flags = []
     seen: set[str] = set()
-    for iban, is_valid, context in extract_iban(text):
-        if is_valid or iban in seen:
+    for iban, context in _wrong_ibans(text):
+        if iban in seen:
             continue
-        if "iban" not in context.lower():
-            continue  # unlabeled match — could be a reference number
         seen.add(iban)
         flags.append(Flag(
-            severity="low",
+            severity="medium" if _after_its_label(iban, context) and may_be_an_account(iban) else "low",
             code="CONTENT_INVALID_IBAN",
             message=f"IBAN fails checksum validation: {iban}",
             details={"iban": iban, "context": context,

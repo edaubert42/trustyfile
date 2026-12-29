@@ -13,6 +13,7 @@ Most functions are pure (string → result), so no PDF files needed.
 
 import pytest
 from datetime import datetime, timedelta
+from src.models import ModuleResult
 from src.modules.content import (
     # Date parsing
     parse_french_date,
@@ -778,19 +779,51 @@ class TestCheckReferenceConsistency:
 class TestCheckIbanValidity:
     """Labeled-IBAN checksum validation runs by default (no network)."""
 
-    def test_labeled_invalid_iban_flagged_low(self):
-        """A string explicitly labeled IBAN that fails mod-97 → LOW flag.
-
-        Low, not higher: our own legit corpus has demo/placeholder IBANs
-        (mustang docs) that fail the checksum — a 2/16 legit trip rate.
-        Real payment-redirection fraud uses a VALID account anyway; the
-        checksum mainly catches typos and sloppy fabrication.
-        """
+    @pytest.mark.parametrize("number, severity", [
+        ("FR77 3000 4004 1200 0102 6354 851", "medium"),
+        ("FR76 3000 4004 1200 0102 6345 851", "medium"),        # two digits swapped
+        ("NL92 ABNA 0417 1643 00", "medium"),
+        ("FR15 2004 1010 0505 0001 3M02 606", "medium"),
+        ("FR77 30004 00412 00010263548 51", "medium"),          # the groups of a RIB
+        ("FR76 1234 5678 9012 3456 7890 100", "low"),           # the examples of templates and forms
+        ("CH11 2222 5555 6666 7777 8", "low"),
+        ("FR76 3000 4004 1200 0102 5678 851", "low"),
+        ("FR76 3000 4004 1200 0102 4321 851", "low"),
+        ("DE12 1000 0000 0020 0000 01", "low"),
+        ("FR76 3000 4004 12XX XXXX XXXX X51", "low"),           # masked
+        ("FR76 3000 4OO4 1200 0102 6354 851", "low"),           # letters O: COHERENCE_BANK_DETAILS says it
+    ])
+    def test_a_wrong_iban_asks_for_a_check_unless_it_is_an_example(self, number, severity):
         from src.modules.content import check_iban_validity
-        flags = check_iban_validity("Virement\nIBAN : FR76 1234 5678 9012 3456 7890 100\n")
-        assert len(flags) == 1
-        assert flags[0].code == "CONTENT_INVALID_IBAN"
-        assert flags[0].severity == "low"
+        flag, = check_iban_validity(f"Virement\nIBAN : {number}\n")
+        assert (flag.code, flag.severity) == ("CONTENT_INVALID_IBAN", severity)
+
+    @pytest.mark.parametrize("number, band", [
+        ("FR76 3000 4004 1200 0102 6354 851", "GENUINE"),
+        ("FR77 3000 4004 1200 0102 6354 851", "REVIEW"),
+        ("FR76 1234 5678 9012 3456 7890 100", "GENUINE"),
+    ])
+    def test_the_verdict(self, number, band):
+        from src.modules.content import check_iban_validity
+        from src.scoring import create_analysis_result
+        module = ModuleResult(module="content", flags=check_iban_validity(f"IBAN : {number}"), score=90, confidence=1.0)
+        result = create_analysis_result(file_hash="h", module_results=[module], document_type="invoice", analysis_time_ms=1)
+        assert result.band == band
+
+    def test_a_label_a_few_words_before(self):
+        from src.modules.content import check_iban_validity
+        flag, = check_iban_validity("IBAN (compte courant) : FR15 2004 1010 0505 0001 3M02 606")
+        assert flag.severity == "medium"
+
+    def test_a_vat_number_and_a_siret_are_no_iban(self):
+        from src.modules.content import check_iban_validity
+        flags = check_iban_validity("IBAN\nFR44732829320\n55208131766522")
+        assert [flag.severity for flag in flags] in ([], ["low"])
+
+    def test_a_reference_before_the_label_is_no_iban(self):
+        from src.modules.content import check_iban_validity
+        flag, = check_iban_validity("Réf. FR77 3000 4004 1200 0102 6354 851\nIBAN : à venir")
+        assert flag.severity == "low"
 
     def test_unlabeled_iban_lookalike_not_flagged(self):
         """Corpus-verified trap: Flipkart's 'Order ID: OD304175096047380001'
