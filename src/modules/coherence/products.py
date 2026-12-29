@@ -261,7 +261,7 @@ def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Num
     by_index = {row.index: row for row in rows}
     titles = [at for at, title in enumerate(texts) if all(name.search(title) for name in _TITLES)]
     for at in titles[:MAX_TITLES]:
-        wrong, right, last, table = [], [], at, None
+        wrong, right, last, table, counts = [], [], at, None, False
         for index in range(at + 1, len(texts)):
             if index - last > NEAR or _END_OF_TABLE.match(texts[index]) or texts[index] == NEW_PAGE:
                 break
@@ -277,11 +277,14 @@ def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Num
                 break
             count, price, result = numbers
             if not count.decimals and not price.decimals and result.value % 1:
-                continue                        # two whole numbers never give cents: two counts and a fee
+                counts = True                   # two whole numbers never give cents: two counts and a fee
+                continue
             if _gives(*numbers):
                 right.append(numbers)
             elif not _explained(row, *numbers, 1, texts, known=False):
                 wrong.append(numbers)
+        if counts:                              # nor is another row of two whole numbers a product there
+            wrong = [numbers for numbers in wrong if numbers[0].decimals or numbers[1].decimals]
         columns = _columns(right)
         wrong = [numbers for numbers in wrong if _in_the_columns(numbers, columns)]
         if len(wrong) == 1:
