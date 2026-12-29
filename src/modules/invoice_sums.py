@@ -25,20 +25,20 @@ arithmetic.py drops a finding whose sums are all in the XML.
 
 Figures side by side under their titles are read by invoice_columns.py.
 
-shortcut: French and English labels, one label and its amount per visual row.
-Extend when documents laid out otherwise are analysed. A German net ("Nettobetrag")
-is left unknown on purpose: read without the German words for shipping, deposit...
-(_CHARGE), honest invoices would be accused.
+shortcut: one label and its amount per visual row. Extend when documents laid out
+otherwise are analysed. The labels of other countries (SAME_WORDS) only serve the
+first two checks: we do not know their words for an option, a pack, a part billed.
 """
 
 import logging
 import re
+from collections import Counter
 from typing import NamedTuple
 
 from src.models import Flag
 from src.modules.identity import _is_digital_native_page
 from src.modules.page_rows import line_percents, normalize, visual_lines
-from src.modules.total_labels import DISCOUNT_WORDS, DUE_WORDS, NET_WORDS, TAX_INCLUDED_WORDS, VAT_WORDS
+from src.modules.total_labels import DISCOUNT_WORDS, DUE_WORDS, NET_WORDS, SAME_WORDS, TAX_INCLUDED_WORDS, VAT_WORDS
 
 logger = logging.getLogger(__name__)
 
@@ -51,11 +51,11 @@ MAX_AMOUNTS_COMBINED = 7    # see _after_the_net
 MAX_VAT_RATE = 30           # the highest in Europe is 27: "100 %" on a line is something else
 MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers too big for a float
 
-_CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf)"
+_CURRENCY = r"(?:€|\$|£|eur|euros?|usd|gbp|chf|(?<![a-z.])fr\.)"
 _MONEY = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)[.,]\d{2}(?![\d.,]*\d)"
 _WHOLE = r"(?:\d{1,3}(?:[ .,']\d{3})+|\d+)(?![.,]?\d)"
 _CODE = re.compile(rf"(?<![a-z]){_CURRENCY}(?![a-z])")
-_SAME_CODE = {"€": "eur", "euro": "eur", "euros": "eur", "$": "usd", "£": "gbp"}
+_SAME_CODE = {"€": "eur", "euro": "eur", "euros": "eur", "$": "usd", "£": "gbp", "fr.": "chf"}
 # An amount has cents, or a currency next to it: "15,00", "15 €", "€15".
 _SUM = rf"(?:{_MONEY}|{_WHOLE}(?=\s?{_CURRENCY}(?![a-z]))|(?<=[€$£]){_WHOLE}|(?<=[€$£] ){_WHOLE})"
 _ANY_MONEY = re.compile(rf"(?<![\d.,]){_SUM}(?!\s*%)")
@@ -65,7 +65,7 @@ _LAST_AMOUNT = re.compile(rf"(?<![\d.,'-])(?:(?<![a-z]){_CURRENCY} *)?(?P<amount
 # A cell that ends with a number, and the numbers that may be an amount: "50",
 # "2 000", "-200". Not a phone number ("01 23 45 67 89") nor a date.
 _LAST_NUMBER = re.compile(
-    rf"(?:^|[\s:€$£])[-–−+(]?\s?(?P<number>\d[\d .,']*)[-–−)]?(?:\s?(?:{_CURRENCY}|h\.?t\.?|ttc|net))*$")
+    rf"(?:^|[\s:€$£])[-–−+(]?\s?(?P<number>\d[\d .,']*)[-–−—)]{{0,2}}(?:\s?(?:{_CURRENCY}|h\.?t\.?|ttc|net))*$")
 _WHOLE_AMOUNT = re.compile(r"[1-9]\d{0,2}(?:[ .,']\d{3})+|[1-9]\d*")
 _MAYBE_AMOUNT = re.compile(rf"(?:{_WHOLE_AMOUNT.pattern})(?:[.,]\d)?")
 _YEAR = re.compile(r"[a-z]+ (?:19|20)\d\d$")             # "octobre 2026", in one cell
@@ -79,6 +79,9 @@ _VAT = rf"(?:{'|'.join(sorted(VAT_WORDS))})"
 # The title of the column that holds the VAT rate of each line.
 _VAT_COLUMN = re.compile(rf"(?:taux |% )?(?:de )?{_VAT}(?: rate| ?%| ?\(%\))?")
 _COLUMN_GAP = "   "         # what visual_lines puts between two columns
+_ONLY_A_CURRENCY = re.compile(rf"[( ]*{_CURRENCY}[ )]*")
+_WITHOUT = re.compile(r"ohne|hors|excl\.?|exkl\.?")
+_OTHER_COUNTRY = re.compile(rf"\b(?:{'|'.join(sorted(SAME_WORDS.keys() - {'zu', 'te', 'in', 'totale'}))})\b")
 
 # A cell of the table: "3", "1,5 h", "0,1234", "200,00 eur".
 _NUMBER_CELL = re.compile(
@@ -146,7 +149,8 @@ def _label_kind(label: str) -> str:
         >>> _label_kind("ttc (tva incluse)"), _label_kind("tva incluse")        # the second may be the VAT
         ('gross', 'included')
     """
-    listed = re.findall(r"[^\W_]+", label.replace("h.t", "ht").replace("t.t.c", "ttc").replace("t.v.a", "tva"))
+    label = label.replace("h.t", "ht").replace("t.t.c", "ttc").replace("t.v.a", "tva").replace("base impon", "impon")
+    listed = [SAME_WORDS.get(word, word) for word in re.findall(r"[^\W_]+", label)]
     words = set(listed)
     if not words or not words <= _LABEL_WORDS:
         return "other"
@@ -260,7 +264,12 @@ def read_row(row: str) -> Row:
     amount = _amount(last["amount"])
     if line_amounts := _line_amounts(bare.split(_COLUMN_GAP)):
         return Row("line" if len(line_amounts) == 1 else "other", min(line_amounts), rates, text)
-    label = _PERCENT.sub("", bare[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)[-1]
+    cells = _PERCENT.sub("", bare[:last.start()]).rstrip(" :.=()@-").split(_COLUMN_GAP)
+    label = cells.pop()
+    if cells and _ONLY_A_CURRENCY.fullmatch(label):             # "Total   TTC   (Euros)", not "Solde   TTC   (Euros)"
+        label = " ".join([*cells, label])
+    elif cells and _WITHOUT.fullmatch(cells[-1]):               # "Rechnungssumme   ohne   USt" is not a VAT
+        label = " ".join([*cells[-2:], label])
     kind = _label_kind(label) if len(money) == 1 else "other"
     return Row(kind, amount, rates, text)
 
@@ -325,8 +334,9 @@ def _name_the_total(rows: list[Row]) -> list[Row]:
     largest_vat = max(nets, default=float("inf")) * MAX_VAT_RATE / 100 + TOLERANCE
 
     def name(i: int, row: Row) -> str:
-        if row.kind == "total" and i < first_net and row.amount < min(nets) / 2:
-            return "other"              # above the net: the hours of the table
+        # Above the net: the hours of the table, or the "Summe" of a section
+        if row.kind == "total" and i < first_net and row.amount < min(nets) / (1 if _OTHER_COUNTRY.search(row.text) else 2):
+            return "other"
         if row.kind == "total":
             return "net" if row.amount in nets else "gross"
         if row.kind == "included":
@@ -349,7 +359,7 @@ def _rounding(rows: list[Row]) -> float:
     """How far a printed total may be from the exact one: a cent, 5 in francs, 1 euro without cents."""
     if not any(re.search(_MONEY, row.text) for row in rows if row.kind in ("net", "vat", "gross")):
         return 1.0
-    return SWISS_ROUNDING if any("chf" in row.text for row in rows) else TOLERANCE
+    return SWISS_ROUNDING if any(_SAME_CODE.get(code, code) == "chf" for row in rows for code in _CODE.findall(row.text)) else TOLERANCE
 
 
 def _taxed_net(rows: list[Row], net: float, vat: float, gross: float) -> bool:
@@ -503,18 +513,19 @@ def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | Non
 def _after_the_net(rows: list[Row]) -> list[float] | None:
     """What may lead from the net to the total: the VAT, and all that is neither a total nor a line above them.
 
-    An amount is there twice when two rows charge it. None when one may be missing, or
+    An amount is there as many times as rows print it. None when one may be missing, or
     when there are so many that some always fit. A percentage gives an amount: "Remise 10 %"
     alone does not print it, and "Total remise (- 9 %) 66,35" is what is left, not what is taken off.
 
     Example:
         "TVA 20 %   200,00", "Acompte versé   300,00", "Frais de port   12,5 €" -> [200.0, 300.0, 12.5]
     """
-    rows = list(dict.fromkeys(rows))                            # a page may repeat the rows of another
+    block = Counter(_totals_block(rows))
+    # A page may repeat the rows of another, but two same rows of one block are two deposits.
+    rows = [*dict.fromkeys(rows), *(block - Counter(set(block))).elements()]
     first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
-    block = _totals_block(rows)
     printed = {_amount(money) for row in rows for money in _ANY_MONEY.findall(row.text)}
-    found: dict[tuple[float, str], None] = {}
+    found: list[float] = []
     for i, row in enumerate(rows):
         if row.kind in ("net", "gross") or row.kind == "line" and i < first_net:
             continue
@@ -529,10 +540,10 @@ def _after_the_net(rows: list[Row]) -> list[float] | None:
         if row.rates and row.kind != "vat" and _is_charge(row) and not any(
                 _same(base * rate / 100, amount) for rate in row.rates for base in printed for amount in amounts):
             return None
-        found |= dict.fromkeys((amount, row.text) for amount in amounts if amount)
+        found += filter(None, amounts)
         if len(found) > MAX_AMOUNTS_COMBINED:
             return None
-    return [amount for amount, _text in found]
+    return found
 
 
 def _check_totals_beside(rows: list[Row], net: float, gross: float) -> Flag | None:
@@ -563,17 +574,22 @@ def check_rows(rows: list[str]) -> Flag | None:
     net, vat, gross = (_only(read, kind) for kind in ("net", "vat", "gross"))
     if net is None:
         return None
+    foreign = any(row.kind in ("net", "vat", "gross") and _OTHER_COUNTRY.search(row.text) for row in read)
     charged = any(row.kind in ("other", "number") and _is_charge(row) for row in read)
     several_rates = len({row.rates for row in read if row.kind == "vat" and row.rates}) > 1
     if not (charged or several_rates or vat is None or gross is None
             or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates) and not _is_nothing(row)
                    for row in _totals_block(read))):
-        flag = _check_totals(read, net, vat, gross) or _check_rate(read, net, vat, gross)
-        if flag:
+        flag = _check_totals(read, net, vat, gross)
+        if flag and foreign:            # a charge above the net, in words we do not know, and maybe taxed
+            others = [amount for amount in _after_the_net(read) or [] if amount != vat]
+            if _leads_to(net + vat, gross, others, _rounding(read)):
+                return None
+        if flag := flag or _check_rate(read, net, vat, gross):
             return flag
     elif gross is not None and (flag := _check_totals_beside(read, net, gross)):
         return flag
-    return _check_lines(read, net, gross)
+    return None if foreign else _check_lines(read, net, gross)      # see the shortcut at the top
 
 
 def check_invoice_sums(file_path: str, page_count: int) -> list[Flag]:

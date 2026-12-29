@@ -25,7 +25,7 @@ NET_LABELS = (
 # --- Single words, for a label read word by word ------------------------------
 
 # "sous" is half of "sous-total", "hors" of "hors taxes": they name a net only in
-# a label whose other words are all known. No German here: see invoice_sums.py.
+# a label whose other words are all known. Other languages: see SAME_WORDS.
 NET_WORDS = frozenset({"ht", "hors", "excl", "excluding", "subtotal", "sous"})
 VAT_NAMES = frozenset({"tva", "vat", "mwst", "ust"})
 VAT_WORDS = VAT_NAMES | {
@@ -41,3 +41,19 @@ DISCOUNT_WORDS = frozenset({
     "remise", "remises", "rabais", "ristourne", "ristournes", "escompte", "escomptes",
     "discount", "discounts",
 })
+
+# --- Words of other countries, for invoice_sums.py ----------------------------
+
+# Each one with the word above that means the same: Belgium (in French), Germany,
+# Spain, Italy, the Netherlands. No accents.
+SAME_WORDS = {
+    "htva": "ht", "tvac": "ttc",
+    "summe": "total", "gesamt": "total", "gesamtsumme": "total", "gesamtbetrag": "total", "endbetrag": "total",
+    "endsumme": "total", "rechnungssumme": "total", "rechnungsbetrag": "total", "rechnungsendbetrag": "total",
+    "betrag": "montant", "ohne": "hors", "exkl": "hors", "netto": "ht", "nettobetrag": "ht", "nettosumme": "ht",
+    "gesamtnetto": "ht", "zwischensumme": "subtotal", "bruttobetrag": "ttc", "bruttosumme": "ttc",
+    "gesamtbrutto": "ttc", "steuerbetrag": "tva", "zu": "a", "in": "en", "zahlender": "payer", "zahlbetrag": "payer",
+    "iva": "tva", "imponible": "ht", "imponibile": "ht", "totale": "total", "importe": "montant",
+    "importo": "montant", "factura": "facture", "fattura": "facture", "pagar": "payer", "da": "a", "pagare": "payer",
+    "btw": "tva", "subtotaal": "subtotal", "totaal": "total", "bedrag": "montant", "betalen": "payer", "te": "a",
+}

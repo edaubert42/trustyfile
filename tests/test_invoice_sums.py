@@ -7,7 +7,7 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.invoice_sums import _printed_twice, check_rows, read_row
+from src.modules.invoice_sums import _label_kind, _printed_twice, check_rows, read_row
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 TOTALS, RATE, LINES = (f"ARITH_VISIBLE_{name}_MISMATCH" for name in ("TOTALS", "VAT_RATE", "LINES"))
@@ -115,6 +115,7 @@ def test_what_is_printed_beside_does_not_explain_any_gap(beside):
     (["TVA 20 %   200,00", "Éco-participation   5,00", "Consigne   5,00"], "1 210,00"),
     (["TVA 20 %   200,00", "Frais de port   200,00"], "1 400,00"),
     (["TVA 20 %   200,00", "Emballage   5,00", "Assurance   5,00"], "1 210,00"),       # words we do not know
+    (["TVA 20 %   200,00", "Acompte   -300,00", "Acompte   -300,00"], "600,00"),
     (["TVA 10 %   66,67", "TVA 20 %   66,67"], "1 133,34"),
     # No amount for the percentage, on a word we do not know
     (["Réduction 10 %", "TVA 20 %   180,00"], "1 080,00"),
@@ -125,6 +126,11 @@ def test_what_is_printed_beside_does_not_explain_any_gap(beside):
 ])
 def test_honest_rows_between_the_net_and_the_total(rows, gross):
     assert _sums("Total HT   1 000,00", *rows, f"Total TTC   {gross}") is None
+
+
+def test_a_copy_of_the_page_does_not_count_twice():
+    page = ["Total HT   1 000,00", "TVA 20 %   200,00", "Frais de port   10,00", "Total TTC   1 220,00"]
+    assert check_rows(page).code == check_rows(page * 2).code == TOTALS
 
 
 def test_the_vat_that_is_quoted_is_the_sum_of_the_rates():
@@ -467,6 +473,72 @@ def test_support_is_not_shipping():
     """Whole words only: "support" holds "port"."""
     assert _code("Support technique inclus   0,00", gross="Total TTC :   4 200,00 EUR") == TOTALS
     assert _code("Port   10,00", gross="Total TTC :   1 210,00 EUR") is None
+
+
+@pytest.mark.parametrize("net, vat, gross", [
+    ("Total HTVA   1 000,00 €", "TVA 21 %   210,00 €", "Total TVAC   {} 210,00 €"),                             # Belgium
+    ("Total HT   Fr. 1'000.00", "TVA 8,1 %   Fr. 81.00", "Total TTC   Fr. {}'081.00"),                        # Switzerland
+    ("Nettobetrag   300,00 €", "MwSt. 19 %   57,00 €", "Gesamtbetrag   {}57,00 €"),                      # Germany
+    ("Summe netto: 300,00 €", "USt. gesamt: 57,00 €", "Summe inkl. USt: {}57,00 €"),
+    ("Rechnungssumme   ohne   USt.   300,00", "Steuerbetrag in EUR   57,00", "Bruttosumme   {}57,00"),
+    ("Base imponible   1.000,00 €", "IVA 21 %   210,00 €", "Total factura   {}.210,00 €"),                    # Spain
+    ("Imponibile   € 1.000,00", "IVA 22 %   € 220,00", "Totale fattura   € {}.220,00"),                      # Italy
+    ("Subtotaal   1.000,00 €", "BTW 21 %   210,00 €", "Totaal incl. btw   {}.210,00 €"),                      # the Netherlands
+    ("TOTAL   HT   (Euros)   1 000,00", "TVA 20 %   200,00", "TOTAL   TTC   (Euros)   {} 200,00"),            # one word per column
+])
+def test_labels_of_other_countries(net, vat, gross):
+    honest, forged = (3, 6) if "57,00" in vat else (1, 9)
+    assert _sums(net, vat, gross.format(honest)) is None
+    assert _sums(net, vat, gross.format(forged)) == TOTALS
+
+
+@pytest.mark.parametrize("rows", [
+    ["Nettobetrag   300,00", "Versandkosten   4,50", "MwSt. 19 %   57,00", "Gesamtbetrag   361,50"],
+    ["Nettobetrag   300,00", "MwSt. 19 %   57,00", "Gesamtbetrag   357,00", "abzgl. 2 % Skonto   7,14", "Zahlbetrag   349,86"],
+    ["Gesamtbetrag der Rabatte   0,00", "Gesamtbetrag netto   300,00", "MwSt. 19 %   57,00", "Gesamtbetrag   357,00"],
+    ["Base imponible   4.000,00", "IVA 21 %   840,00", "IRPF -15 %   -600,00", "Total factura   4.240,00"],
+    # Two charges of the same amount, and one above the net
+    ["Nettobetrag   300,00", "MwSt. 19 %   57,00", "Versand   5,00", "Nachnahme   5,00", "Gesamtbetrag   367,00"],
+    ["Versandkosten   4,50", "Nettobetrag   300,00", "MwSt. 19 %   57,00", "Gesamtbetrag   361,50"],
+    ["Total netto   300.00", "MWST 8.1 %   24.30", "Verpackung   9.--", "Total inkl. MWST   333.30"],
+    ["Total netto   Fr. 300.00", "MWST 8.1 %   Fr. 24.30", "Total   Fr. 324.35"],                       # rounded up to 5 centimes
+    # The sum of a section, on a page whose total has a name we do not know
+    ["Summe   200,00", "Nettobetrag   300,00", "MwSt. 19 %   57,00", "Gesamtforderung   357,00"],
+    ["Total HT   1 000,00", "TVA 20 %   200,00", "Solde   TTC   (EUR)   700,00"],
+])
+def test_honest_invoices_of_other_countries(rows):
+    assert _sums(*rows) is None
+
+
+def test_a_total_changed_into_the_net_is_not_explained_by_the_vat():
+    assert _sums("Nettobetrag   300,00", "MwSt. 19 %   57,00", "Bruttobetrag   300,00") == TOTALS
+
+
+@pytest.mark.parametrize("kind, labels", {
+    "net": "nettosumme, gesamtnetto, betrag netto, zwischensumme, betrag exkl. mwst, importe imponible, importo imponibile",
+    "total": "gesamtsumme, endbetrag, endsumme, rechnungsbetrag, rechnungsendbetrag",
+    "gross": "bruttobetrag, gesamtbrutto",
+    "vat": "bedrag btw",
+    "due": "zu zahlender betrag, zahlbetrag, importe total a pagar, totale da pagare, te betalen",
+}.items())
+def test_words_of_other_countries(kind, labels):
+    assert {label: _label_kind(label) for label in labels.split(", ")} == dict.fromkeys(labels.split(", "), kind)
+
+
+@pytest.mark.parametrize("net, gross", [("Nettobetrag", "Gesamtbetrag"), ("Netto", "Brutto")])
+def test_the_lines_of_other_countries_are_not_added(net, gross):
+    """An option, a part of the line above, a set: we do not know these words."""
+    for line in ("Eventualposition Tapete   1   80,00   80,00", "davon Anfahrt   1   20,00   20,00"):
+        assert _sums("Regal   2   150,00   300,00", line, f"{net}   300,00", "MwSt. 19 %   57,00", f"{gross}   357,00") is None
+
+
+@pytest.mark.parametrize("rows, code", [
+    (["Voir www.exemple.fr.   Total HT   1 000,00", "TVA 20 %   200,00 €", "Total TTC   9 200,00 €"], TOTALS),    # not francs
+    (["Chaise   2   100,00   200,00", "Table   1   300,00   300,00", "Total HT   900,00", "TVA totale   180,00",
+      "Total TTC   1 080,00"], LINES),
+])
+def test_french_invoices_read_as_before(rows, code):
+    assert _sums(*rows) == code
 
 
 def _pdf(tmp_path, gross=GROSS, scan=False):
