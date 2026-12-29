@@ -34,6 +34,8 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                 "« {found} » n'est pas tout à fait du même noir que sa ligne : c'est invisible à l'œil, un autre logiciel a pu l'écrire."),
         "setting": ("\"{found}\" is the only text of the page written this way in the file: another program may have added it.",
                     "« {found} » est le seul texte de la page écrit de cette façon dans le fichier : un autre logiciel a pu l'ajouter."),
+        "font": ("\"{found}\" is not in the font of the texts around it, and the file says nothing of its own: it may have been retyped.",
+                 "« {found} » n'est pas dans la police des textes voisins, et le fichier ne dit rien de la sienne : il a pu être retapé."),
     },
     "READINGS_DIFFER": {
         "seen": ("The page shows {found}, a value that is nowhere in its text: it was drawn separately.",

@@ -82,7 +82,7 @@ flowchart LR
 | structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page, certified signature claimed but absent, a date, a font or a software later than the last save |
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
-| layout | A value written apart from the rest of its page: out of turn, in several pieces, in almost the same black, with a setting of its own |
+| layout | A value written apart from the rest of its page: out of turn, in several pieces, in almost the same black, with a setting of its own, in a font the file does not hold |
 | readings | The page read as an image, against its text: a total or an IBAN that is seen and not written; another value kept in a hidden layer |
 | coherence | Numbers that contradict each other: check digits of a VAT number (EU, UK, Switzerland), a SEPA creditor, a French tax or doctor's number, a payment reference; RIB, IBAN and BIC of different accounts; a list that does not make its total, a balance column that breaks, a multiplication with a wrong result (quantity × price, base × rate, or written out); something that did not exist on the day of the document (a VAT rate, a line of a pay slip, a name); a date that the calendar contradicts (31 September, a wrong weekday, a number of days) |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string; a page that is not written the way the named software writes |
@@ -306,7 +306,7 @@ trustyfile/
 │   │   ├── outlined_total.py # grand total drawn as shapes, no text
 │   │   ├── annotation_values.py  # value typed over another one in a text box
 │   │   ├── invisible.py      # invisible / hidden text mismatch
-│   │   ├── layout/           # a value written apart: drawing_order.py, ink.py (chunks.py: the texts, in drawing order)
+│   │   ├── layout/           # a value written apart: drawing_order.py, ink.py, typeface.py (chunks.py: the texts, in drawing order)
 │   │   ├── readings/         # the page as seen, against the file: seen_value.py (OCR), kept_value.py
 │   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
 │   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)

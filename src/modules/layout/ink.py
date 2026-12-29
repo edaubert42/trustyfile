@@ -13,15 +13,13 @@ import fitz  # PyMuPDF
 
 from src.models import Flag
 from src.modules.acrobat_edit import tokenize
-from src.modules.layout.chunks import MAX_CHUNKS, VALUE, from_a_web_page, upright_pages
+from src.modules.layout.chunks import MAX_CHUNKS, SAID, VALUE, from_a_web_page, upright_pages
 from src.modules.text_operators import string_bytes
 from src.modules.run_checks import finding
 
 CODE = "LAYOUT_VALUE_APART"
 
 _VALUE = re.compile(rf"{VALUE.pattern}|\b\d{{1,2}}[/.]\d{{1,2}}[/.]\d{{4}}\b")
-# Added after the document was made, and it says so
-_SAID = re.compile(r"\b(?:signe|signé|signature|recu|reçu|pay[eé]e?s?\b|acquitt[eé]e?s?\b|tampon|signed|received|paid)", re.I)
 MIN_TEXTS = 12                  # with the usual ink, before another one means anything
 MAX_INKS = 20                   # a page with more is a colourful one
 ALMOST = 0.17                   # on a scale from 0 (black) to 1
@@ -48,7 +46,7 @@ def _is_a_value(text: str) -> bool:
         >>> _is_a_value("Atelier Vasseur, SARL au capital de 8 000,00 EUR, RCS Lyon")
         False
     """
-    return len(text) <= MAX_LENGTH and bool(_VALUE.search(text)) and len(_VALUE.sub("", text)) <= MAX_WORDS and not _SAID.search(text)
+    return len(text) <= MAX_LENGTH and bool(_VALUE.search(text)) and len(_VALUE.sub("", text)) <= MAX_WORDS and not SAID.search(text)
 
 
 def _spans(page: fitz.Page) -> list[dict]:

@@ -315,6 +315,13 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "VISUAL_GENERATOR_LEFTOVER",            # "null", "######", "«Adresse_2»" printed on the page
 })
 
+# Among them, the kinds (details["kind"]) that honest programs leave as well. They
+# ask for a check and weigh nothing: a name printed by a server on a template is
+# also seen by STRUCT_PAGE_TWO_WRITERS, and twice the same trace would accuse.
+WEIGHTLESS_KINDS: frozenset[tuple[str, str]] = frozenset({
+    ("LAYOUT_VALUE_APART", "font"),
+})
+
 # The 2D-Doc fields (details["di"]) that an honest page may write in a way
 # twod_doc does not recognise: not found, they stay a hint in the ledger. Any
 # other field, a new one included, asks for a check on its own.
@@ -653,7 +660,7 @@ def create_analysis_result(
             scored_flags.append(f)
             if f.code in NON_EVIDENCE_CODES:
                 continue
-            if f.code in outweighed:
+            if f.code in outweighed or (f.code, (f.details or {}).get("kind")) in WEIGHTLESS_KINDS:
                 continue    # shown to the reader, not scored
             ev = flag_to_evidence(f, r.module)
             ev = apply_doc_type_suppression(ev, document_type)

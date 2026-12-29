@@ -9,6 +9,9 @@ import fitz  # PyMuPDF
 IBAN = r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b"
 VALUE = re.compile(rf"{IBAN}|(?<![\d.,])(?:\d{{1,3}}(?:[ .,\u00a0\u202f]\d{{3}})*|\d{{4,}})[.,]\d{{2}}(?![\d%])")
 
+# Added after the document was made, and it says so
+SAID = re.compile(r"\b(?:signe|signé|signature|recu|reçu|pay[eé]e?s?\b|acquitt[eé]e?s?\b|tampon|signed|received|paid)", re.I)
+
 _WEB_ENGINES = re.compile(r"weasyprint|skia|chrome|prince|qt \d|pdfreactor|flying saucer|openhtmltopdf", re.I)
 
 MAX_PAGES = 5
