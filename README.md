@@ -295,6 +295,7 @@ trustyfile/
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
 │   │   ├── itext_delivery.py # a later date set by the server that delivers the file
+│   │   ├── word_dates.py     # the dates of a Word document, copied by Aspose.Words
 │   │   ├── clipped_text.py   # texts of a page that a clip hides entirely (twod_doc/letter_template.py)
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
 │   │   ├── later_dates/      # what is later in the file than its last recorded save: dates written in it, its fonts and colour profiles (parts.py), the software it names (software.py: release dates)

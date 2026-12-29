@@ -56,6 +56,7 @@ from src.modules.page_writers import check_page_writers
 from src.modules.pdf_objects import attachment_info, find_eof_positions
 from src.modules.signature_claim import check_signature_claim
 from src.modules.signature_removed import check_removed_signature
+from src.modules.word_dates import explain_word_dates
 
 logger = logging.getLogger(__name__)
 
@@ -2602,8 +2603,10 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
     # Check creation vs modification time gap
     # A legitimate document is generated once — any modification is suspicious
     late = check_dates(pdf_data.metadata.creation_date, pdf_data.metadata.mod_date)
-    all_flags.extend(explain_delivery(_metadata_only_modification(late, pdf_data.file_path),
-                                      pdf_data.file_path, pdf_data.metadata.producer))
+    late = explain_delivery(_metadata_only_modification(late, pdf_data.file_path),
+                            pdf_data.file_path, pdf_data.metadata.producer)
+    all_flags.extend(explain_word_dates(late, pdf_data.file_path, pdf_data.metadata.producer,
+                                        pdf_data.metadata.creator))
 
     # Check if the XMP reveals a hidden editor: by its toolkit string, else by
     # the editor's name in pdf:Producer / xmp:CreatorTool (one flag at most)
