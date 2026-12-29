@@ -393,7 +393,6 @@ were specified below but never built — see Analysis Modules.
 - Read EXIF metadata (creation date, software, device)
 - Flag EXIF date inconsistencies with document date
 - Detect resolution mismatches (logo 72dpi vs document 300dpi)
-- Detect heavy JPEG compression artifacts (sign of re-saves)
 - Detect if image is placed over text (covering content)
 - Check for screenshots (screen resolution, typical dimensions)
 - **Paste detection**: Detect copy-paste artifacts (rectangular regions with different noise/compression)

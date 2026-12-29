@@ -6,9 +6,8 @@ This module analyzes images embedded in the PDF.
 What we check:
 1. EXIF metadata - Creation date, software, device info
 2. Resolution mismatches - Logo at 72dpi vs document at 300dpi
-3. Compression artifacts - Heavy JPEG compression suggests re-saves
-4. Screenshot detection - Screen-sized dimensions, typical aspect ratios
-5. Image placement - Images placed over text (covering content)
+3. Screenshot detection - Screen-sized dimensions, typical aspect ratios
+4. Image placement - Images placed over text (covering content)
 
 Why images matter for fraud detection:
 - Logos might be copy-pasted from other sources
@@ -51,7 +50,6 @@ class ImageInfo:
         colorspace: Color space (RGB, CMYK, Gray, etc.)
         bpc: Bits per component (8, 16, etc.)
         filter: Compression filter (DCTDecode=JPEG, FlateDecode=PNG/ZIP, etc.)
-        size_bytes: Approximate size in bytes
         dpi_x: Horizontal resolution (if determinable)
         dpi_y: Vertical resolution (if determinable)
         strip_group: Set when the image is one band of a page cut into strips
@@ -64,7 +62,6 @@ class ImageInfo:
     colorspace: str = "Unknown"
     bpc: int = 8
     filter: str = "Unknown"
-    size_bytes: int = 0
     dpi_x: float = 0
     dpi_y: float = 0
     strip_group: str | None = None
@@ -76,7 +73,7 @@ class ImageInfo:
 
 # A print driver can cut one scanned page into many horizontal bands
 # (investigation doc 2: 138 bands). Each band then looked like an image of its
-# own: "too many images", and one "heavy compression" flag per blank band.
+# own: "too many images".
 STRIP_MIN_COUNT = 5            # bands needed to call it a cut-up page
 STRIP_MIN_HEIGHT_FRAC = 0.3    # share of the page height the bands must cover
 STRIP_MAX_GAP = 2.0            # points allowed between two consecutive bands
@@ -148,13 +145,6 @@ def extract_images_from_pdf(pdf_path: str) -> list[ImageInfo]:
                 colorspace = img_data[5]
                 img_filter = img_data[8] if len(img_data) > 8 else "Unknown"
 
-                # Try to get image size
-                try:
-                    base_image = doc.extract_image(xref)
-                    size_bytes = len(base_image.get("image", b""))
-                except Exception:
-                    size_bytes = 0
-
                 # Try to calculate DPI from image placement
                 # This is complex and depends on the transformation matrix
                 # For now, we'll estimate based on page size
@@ -170,7 +160,6 @@ def extract_images_from_pdf(pdf_path: str) -> list[ImageInfo]:
                     colorspace=colorspace,
                     bpc=bpc,
                     filter=img_filter,
-                    size_bytes=size_bytes,
                     dpi_x=dpi_x,
                     dpi_y=dpi_y,
                     strip_group=f"page {page_num}" if xref in banded else None,
@@ -443,7 +432,7 @@ def check_resolution_consistency(images: list[ImageInfo]) -> list[Flag]:
 
 
 def _merge_strips(images: list[ImageInfo]) -> list[ImageInfo]:
-    """Replace the bands of each cut-up page by one image (pixels and bytes summed).
+    """Replace the bands of each cut-up page by one image (their heights summed).
 
     Example:
         138 bands of 1654x40 px on page 0 -> one 1654x5520 px image on page 0
@@ -461,63 +450,9 @@ def _merge_strips(images: list[ImageInfo]) -> list[ImageInfo]:
             xref=first.xref, page=first.page, width=first.width,
             height=sum(b.height for b in bands), colorspace=first.colorspace,
             bpc=first.bpc, filter=first.filter,
-            size_bytes=sum(b.size_bytes for b in bands),
             dpi_x=first.dpi_x, dpi_y=first.dpi_y, strip_group=first.strip_group,
         ))
     return merged
-
-
-def check_heavy_compression(images: list[ImageInfo]) -> list[Flag]:
-    """
-    Check for heavily compressed JPEG images.
-
-    Heavy compression (small file size relative to dimensions) suggests
-    the image has been re-saved multiple times, losing quality.
-
-    Args:
-        images: List of images found in document
-
-    Returns:
-        At most one flag, for the most compressed image: a letterhead repeated on
-        every page is one image, not one finding per page.
-    """
-    heavy: list[tuple[float, ImageInfo]] = []
-
-    # The bands of a cut-up page are judged as the one image they form: a blank
-    # margin band alone compresses to almost nothing, which says nothing.
-    images = _merge_strips(images)
-
-    for img in images:
-        # Only check JPEG images
-        if "DCT" not in img.filter.upper() and "JPEG" not in img.filter.upper():
-            continue
-
-        if img.size_bytes == 0 or img.width == 0 or img.height == 0:
-            continue
-
-        # Calculate compression ratio
-        # Uncompressed RGB = width * height * 3 bytes
-        uncompressed_size = img.width * img.height * 3
-        compression_ratio = uncompressed_size / img.size_bytes if img.size_bytes > 0 else 0
-
-        # Very high compression ratio (>80:1) suggests heavy compression / multiple re-saves
-        if compression_ratio > 80:
-            heavy.append((compression_ratio, img))
-
-    if not heavy:
-        return []
-    compression_ratio, img = max(heavy, key=lambda found: found[0])
-    return [Flag(
-        severity="medium",
-        code="IMAGES_HEAVY_COMPRESSION",
-        message=f"Image is heavily compressed ({compression_ratio:.0f}:1 ratio) - possible re-save",
-        details={
-            "dimensions": f"{img.width}x{img.height}",
-            "file_size": img.size_bytes,
-            "compression_ratio": round(compression_ratio),
-            "page": img.page,
-        }
-    )]
 
 
 def check_image_count(images: list[ImageInfo], page_count: int) -> list[Flag]:
@@ -954,7 +889,6 @@ def analyze_images(pdf_data: PDFData) -> ModuleResult:
     # Run checks
     all_flags.extend(check_screenshot_dimensions(images))
     all_flags.extend(check_resolution_consistency(images))
-    all_flags.extend(check_heavy_compression(images))
     all_flags.extend(check_image_count(images, pdf_data.page_count))
     all_flags.extend(check_no_images(images, text_length))
     all_flags.extend(check_image_only_pdf(images, text_length, pdf_data.page_count))

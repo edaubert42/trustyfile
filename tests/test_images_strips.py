@@ -1,8 +1,7 @@
 """A scanned page cut into bands by a print driver is one image, not 138.
 
 Investigation doc 2: a steel test certificate printed through a driver that
-sliced the scan into 138 horizontal bands got "too many images" and one
-"heavy compression" flag per blank band.
+sliced the scan into 138 horizontal bands got "too many images".
 """
 import io
 
@@ -37,9 +36,7 @@ def test_page_cut_into_bands_is_one_image(tmp_path):
                           stream=_jpeg(1654, 40, text))
     doc.save(path)
     doc.close()
-    codes = _codes(path)
-    assert "IMAGES_EXCESSIVE_COUNT" not in codes
-    assert codes.count("IMAGES_HEAVY_COMPRESSION") <= 1
+    assert "IMAGES_EXCESSIVE_COUNT" not in _codes(path)
 
 
 def test_scattered_images_are_still_counted(tmp_path):

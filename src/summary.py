@@ -251,7 +251,6 @@ FLAG_THEME_MAP: dict[str, str] = {
     # images: screenshots, image-only PDFs, compression issues
     "IMAGES_SCREENSHOT_DETECTED": "images",
     "IMAGES_RESOLUTION_MISMATCH": "images",
-    "IMAGES_HEAVY_COMPRESSION": "images",
     "IMAGES_EXCESSIVE_COUNT": "images",
     "IMAGES_NO_IMAGES": "images",
     "IMAGES_IMAGE_ONLY_PDF": "images",
@@ -1159,9 +1158,6 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "Images in the document have inconsistent resolutions, "
         "which may indicate images from different sources."
     ),
-    "IMAGES_HEAVY_COMPRESSION": lambda f: (
-        "An image is heavily compressed, which can indicate multiple re-saves."
-    ),
     "IMAGES_IMAGE_ONLY_PDF": lambda f: (
         "The document is images only, with no text: a scan, a photo or a screenshot."
     ),
@@ -2044,9 +2040,6 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "IMAGES_RESOLUTION_MISMATCH": lambda f: (
         "Les images du document ont des résolutions incohérentes, "
         "ce qui peut indiquer des images provenant de sources différentes."
-    ),
-    "IMAGES_HEAVY_COMPRESSION": lambda f: (
-        "Une image est fortement compressée, ce qui peut indiquer de multiples re-sauvegardes."
     ),
     "IMAGES_IMAGE_ONLY_PDF": lambda f: (
         "Le document n'est fait que d'images, sans texte : scan, photo ou capture d'écran."
