@@ -256,6 +256,7 @@ def _read(rows: list[list[tuple]]) -> dict | None:
         _Unclear: The statement cannot be read for sure.
     """
     header, edges, opening, first_label, named, totals = None, {}, None, None, False, None
+    above = None                                 # "Nouveau solde" printed above the operations
     sums = {"debit": Decimal(0), "credit": Decimal(0)}
     balances: list[tuple[tuple, dict]] = []      # each balance after an operation, the sums when it is printed
     for cells in rows:
@@ -274,8 +275,13 @@ def _read(rows: list[list[tuple]]) -> dict | None:
         if kind == "balance":
             label = " ".join(text for text, *_ in cells if _amount(text) is None)
             opens = bool(_OPENING.search(label))
-            if totals and (opens or label == first_label or "report" in label):
+            if totals and (opens and opening is not None or label == first_label or "report" in label):
                 break                            # the next account, open on the same day, or the total carried over
+            if _CLOSING.search(label) and not opens and not any(sums.values()):
+                if above is not None:
+                    raise _Unclear("two accounts")
+                above = _balance(cells, amounts)  # newest operations first, or both balances above them
+                continue
             if opens or not any(sums.values()):
                 if opening is not None:
                     raise _Unclear("two accounts")
@@ -295,6 +301,13 @@ def _read(rows: list[list[tuple]]) -> dict | None:
             raise _Unclear("an amount that is neither an operation nor the total")
     if not header or not totals or not any(sums.values()):
         return None
+    if above is not None:
+        if not balances:
+            balances.append((above, dict(sums)))
+        elif opening is None:
+            opening = above                      # another balance closes: the one above was the opening
+        else:
+            raise _Unclear("two closing balances")
 
     def leads(before: tuple, moves: dict, after: tuple) -> bool:
         return abs(before[0] + moves["credit"] - abs(moves["debit"]) - after[0]) <= TOLERANCE

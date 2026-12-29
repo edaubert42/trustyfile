@@ -484,6 +484,21 @@ def test_forged_layouts(tmp_path, pages):
     assert len(_drawn(tmp_path, *pages)) == 1
 
 
+OLD_BALANCE = (("Ancien solde", 100), ("1 500,00", CREDIT))
+
+
+@pytest.mark.parametrize("layout", [
+    lambda new: [TITLES, new, SALARY, RENT, OLD_BALANCE, SUM],       # newest first
+    lambda new: [TITLES, new, SALARY, RENT, SUM, OLD_BALANCE],
+    lambda new: [TITLES, new, OLD_BALANCE, RENT, SALARY, SUM],       # both balances above the operations
+    lambda new: [TITLES, OLD_BALANCE, new, RENT, SALARY, SUM],
+])
+def test_new_balance_above_the_operations(tmp_path, layout):
+    for amount, codes in (("2 400,00", []), ("9 313,60", ["ARITH_BANK_BALANCE_MISMATCH"])):
+        new = (("Nouveau solde", 100), (amount, CREDIT))
+        assert _drawn(tmp_path, layout(new)) == codes
+
+
 def test_a_long_sentence_is_read_fast():
     start = process_time()
     assert _unreadable("ab " * 5000 + "12,50", dated=False)
