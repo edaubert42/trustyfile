@@ -478,9 +478,10 @@ def check_heavy_compression(images: list[ImageInfo]) -> list[Flag]:
         images: List of images found in document
 
     Returns:
-        List of flags for compression issues
+        At most one flag, for the most compressed image: a letterhead repeated on
+        every page is one image, not one finding per page.
     """
-    flags = []
+    heavy: list[tuple[float, ImageInfo]] = []
 
     # The bands of a cut-up page are judged as the one image they form: a blank
     # margin band alone compresses to almost nothing, which says nothing.
@@ -501,19 +502,22 @@ def check_heavy_compression(images: list[ImageInfo]) -> list[Flag]:
 
         # Very high compression ratio (>80:1) suggests heavy compression / multiple re-saves
         if compression_ratio > 80:
-            flags.append(Flag(
-                severity="medium",
-                code="IMAGES_HEAVY_COMPRESSION",
-                message=f"Image is heavily compressed ({compression_ratio:.0f}:1 ratio) - possible re-save",
-                details={
-                    "dimensions": f"{img.width}x{img.height}",
-                    "file_size": img.size_bytes,
-                    "compression_ratio": round(compression_ratio),
-                    "page": img.page,
-                }
-            ))
+            heavy.append((compression_ratio, img))
 
-    return flags
+    if not heavy:
+        return []
+    compression_ratio, img = max(heavy, key=lambda found: found[0])
+    return [Flag(
+        severity="medium",
+        code="IMAGES_HEAVY_COMPRESSION",
+        message=f"Image is heavily compressed ({compression_ratio:.0f}:1 ratio) - possible re-save",
+        details={
+            "dimensions": f"{img.width}x{img.height}",
+            "file_size": img.size_bytes,
+            "compression_ratio": round(compression_ratio),
+            "page": img.page,
+        }
+    )]
 
 
 def check_image_count(images: list[ImageInfo], page_count: int) -> list[Flag]:

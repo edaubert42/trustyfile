@@ -195,6 +195,15 @@ class TestCheckHeavyCompression:
         assert len(flags) == 1
         assert flags[0].code == "IMAGES_HEAVY_COMPRESSION"
 
+    def test_a_letterhead_on_every_page_counts_once(self):
+        """Two small pictures on six pages: one finding, for the most compressed one, not twelve."""
+        images = [make_image(width=1000, height=1000, filter="DCTDecode", size_bytes=size, page=page)
+                  for page in range(6) for size in (30000, 20000)]
+        [flag] = check_heavy_compression(images)
+        assert flag.severity == "medium"
+        assert flag.details["compression_ratio"] == 150
+        assert flag.details["page"] == 0
+
     def test_normal_compression_not_flagged(self):
         """
         1000x1000 RGB = 3,000,000 bytes.
