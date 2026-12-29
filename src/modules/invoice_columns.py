@@ -28,7 +28,7 @@ from src.models import Flag
 from src.modules.identity import _is_digital_native_page
 from src.modules.invoice_sums import (
     _ANY_MONEY, _CHARGE, _CODE, _NOT_TAXED, _NOTICE, _OUTSIDE_THE_NET, _PERCENT, _SAME_CODE,
-    MAX_CHARGES_COMBINED, MAX_VAT_RATE, _MONEY, _amount, _label_kind, _readings,
+    MAX_CHARGES_COMBINED, MAX_ROW_LENGTH, MAX_VAT_RATE, _MONEY, _amount, _label_kind, _readings,
 )
 from src.modules.page_rows import Cell, line_percents, normalize, page_cells, row_text
 
@@ -189,6 +189,8 @@ def _reached(start: float, target: float, amounts: list[float], slack: float) ->
 
 def _slack(sums: Sums, rows: int) -> float:
     """How far the total may be from the sum: prices rounded one by one, then multiplied, give a cent per article."""
+    if sums.rounding == WHOLE_SLACK:
+        return max(WHOLE_SLACK, min(WHOLE_SLACK * rows, MAX_SLACK * abs(sums.gross)))
     return sums.rounding + SLACK_PER_ROW * rows + min(SLACK_PER_ROW * max(sums.counts, default=0), MAX_SLACK * abs(sums.gross))
 
 
@@ -265,7 +267,8 @@ def check_columns(pages: list[list[list[Cell]]]) -> Flag | None:
         -> Flag(critical, ARITH_VISIBLE_TOTALS_MISMATCH, details={"net": 1000.0,
                 "vat": 200.0, "gross": 4200.0, "expected": 1200.0})
     """
-    pages = [[[cell._replace(text=normalize(cell.text)) for cell in row] for row in rows] for rows in pages]
+    # Cut: a longer text is slow to read, and its numbers too big for a float
+    pages = [[[cell._replace(text=normalize(cell.text)[:MAX_ROW_LENGTH]) for cell in row] for row in rows] for rows in pages]
     tables = [table for rows in pages if any(_title_kind(cell) == "vat" for row in rows for cell in row)
               for table in _tables(rows)]
     if not any(tables):
