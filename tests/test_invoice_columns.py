@@ -81,6 +81,16 @@ def test_several_rows():
     assert _code(titles, "100,00 | 20,00 | 77,00", "50,00 | 10,00 | 12,00") is None          # none right: misread
 
 
+def test_rows_rounded_to_the_euro():
+    titles, rows = "Total HT | TVA | Total TTC", ["102 € | 20 € | 123 €"] * 3
+    assert _code(titles, *rows, "306 € | 60 € | 369 €") is None
+    assert _code(titles, *rows, "306 € | 60 € | 400 €") == TOTALS
+
+
+def test_an_endless_number_does_not_hide_the_total():
+    assert _code("Total HT | TVA | Total TTC", "100,00 | 20,00 | 170,00 | " + "1" * 20_000) == TOTALS
+
+
 def _pdf(tmp_path, gross, scan=False):
     doc = fitz.open()
     page = doc.new_page()
