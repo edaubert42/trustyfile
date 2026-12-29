@@ -486,11 +486,15 @@ def check_missing_metadata(metadata_dict: dict) -> list[Flag]:
     #     write dates: Mustang Factur-X (8 legit invoices), a Chrome-printed
     #     notice. 9 legit vs 0 suspicious: anti-correlated, like
     #     META_NO_PRODUCER (see scoring.NON_EVIDENCE_CODES).
+    #   - ModDate written by iText ("modified using iText") -> MEDIUM. It keeps the
+    #     properties of the template it fills, which had no date, and drops none.
+    #     Not low: a forger may have used it on a file without a date.
     names_tool = metadata_dict.get("producer") or metadata_dict.get("creator")
     if names_tool and not metadata_dict.get("creationDate"):
-        rewritten = bool(metadata_dict.get("modDate"))
+        by_itext = "modified using iText" in names_tool
+        rewritten = bool(metadata_dict.get("modDate")) and not by_itext
         flags.append(Flag(
-            severity="high" if rewritten else "low",
+            severity="high" if rewritten else "medium" if by_itext else "low",
             code="META_NO_CREATION_DATE",
             message=("Document has a modification date but its creation date "
                      "was removed" if rewritten else
@@ -498,9 +502,11 @@ def check_missing_metadata(metadata_dict: dict) -> list[Flag]:
             details={
                 "producer": metadata_dict.get("producer"),
                 "mod_date": metadata_dict.get("modDate") or None,
-                "explanation": "PDF software records when the file was created. "
-                               "A file that keeps a modification date but lost "
-                               "its creation date was rebuilt by another tool.",
+                "explanation": "PDF software records when the file was created. " + (
+                    "iText keeps the properties of the file it completes: "
+                    "that one had no creation date." if by_itext else
+                    "A file that keeps a modification date but lost "
+                    "its creation date was rebuilt by another tool."),
             }
         ))
 
