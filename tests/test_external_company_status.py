@@ -70,6 +70,8 @@ def _closed_flags(text: str, closed: str | None = CLOSED):
     ("Facture du 15/10/2026\nContrat signé le 03/05/2020", True),
     ("Facture du 15/10/2026\nSelon devis du 03/05/2020", True),
     ("Facture du 15/10/2026\nIntervention du 02/02/2021\nUne copie est conservée", True),
+    # A reminder: the only labelled date is that of the invoice it speaks of
+    ("RAPPEL\n15/10/2026\nFacture du 15/10/2020", True),
 ])
 def test_the_company_was_open_that_day(number, printed, flagged):
     assert bool(_closed_flags(f"ACME SAS - {number}\n{printed}")) is flagged
