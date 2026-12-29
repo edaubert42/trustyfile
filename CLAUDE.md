@@ -263,7 +263,7 @@ trustyfile/
 │   │   │   └── sheet.py      # What these checks read: the visual rows of each page
 │   │   ├── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # Producer structural fingerprints (also calls page_dialect)
-│   │   ├── page_dialect.py   # The page is not written the way the software named by the file writes
+│   │   ├── page_dialect.py   # The page is not written, or not compressed, the way the software named by the file does
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
 │   │   │                     # invoice_sums, invoice_columns)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)

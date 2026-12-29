@@ -1,10 +1,14 @@
 """A page that is not written the way the software named by the file writes."""
+import time
+import zlib
+
 import fitz
 import pytest
 
-from src.models import Flag
-from src.modules.page_dialect import CODE, check_page_dialect, other_page_writer
-from src.scoring import edited_unknown_codes, proven_modification_codes
+from src.kind_sentences import kind_sentence
+from src.models import Flag, ModuleResult
+from src.modules.page_dialect import CODE, CODE_APART, check_page_dialect, other_page_writer, page_compressed_apart
+from src.scoring import CONTRADICTION_CODES, create_analysis_result, edited_unknown_codes, proven_modification_codes
 
 WORD = "Microsoft® Word 2021"
 CHROME = "Skia/PDF m156"
@@ -120,4 +124,190 @@ def test_an_endless_number_does_not_slow_the_search(pdf):
     import time
     start = time.perf_counter()
     other_page_writer(pdf([b"1" * 1_500_000 + b"\n" + b"q " * 200_000]), WORD)
+    assert time.perf_counter() - start < 5
+
+
+# --- A page compressed by another program than the rest of its file -------------
+
+ADOBE, MACOS, PRINT = "Adobe PDF Library 17.0", "macOS Version 15.1 (Build 24B83) Quartz PDFContext", "Microsoft: Print To PDF"
+FONT_FILE = bytes(range(256)) * 8
+# Long and varied: the settings of zlib give the same bytes on a short text
+TEXT = b"BT /F1 12 Tf\n" + b"".join(b"%d Td (%d) Tj\n" % (i * 7919 % 10007, i * i % 9973) for i in range(9000)) + b"ET\n"
+# How each one starts a stream, on the same data
+OWN = {
+    ADOBE: lambda data: b"\x48\x89" + zlib.compress(data, 6)[2:],
+    "Acrobat Distiller 11.0": lambda data: b"\x68\xde" + zlib.compress(data, 9)[2:],
+    MACOS: lambda data: zlib.compress(data, 1),
+    PRINT: lambda data: b"\x78\x9c" + zlib.compress(data, 1)[2:],
+}
+
+
+def _compressed_by(path, page_by, font_by, text=TEXT, second_page_by=None, font_on=(0,), font_file=FONT_FILE) -> str:
+    """A page whose text and whose font file are compressed as asked, and maybe a second page."""
+    doc = fitz.open()
+    for _ in range(1 + bool(second_page_by)):
+        doc.new_page()
+    font, descriptor, file = (doc.get_new_xref() for _ in range(3))
+    doc.update_object(font, f"<</Type/Font/Subtype/TrueType/BaseFont/Exemple/FontDescriptor {descriptor} 0 R>>")
+    doc.update_object(descriptor, f"<</Type/FontDescriptor/FontName/Exemple/FontFile2 {file} 0 R>>")
+    for number in font_on:
+        doc.xref_set_key(doc.page_xref(number), "Resources", f"<</Font<</F1 {font} 0 R>>>>")
+    streams = [(file, font_by(font_file))]
+    for number, writer in zip(range(doc.page_count), (page_by, second_page_by)):
+        streams.append((doc.get_new_xref(), writer(text)))
+        doc.xref_set_key(doc.page_xref(number), "Contents", f"{streams[-1][0]} 0 R")
+    for xref, raw in streams:
+        doc.update_object(xref, "<<>>")
+        doc.update_stream(xref, raw, compress=False)
+        doc.xref_set_key(xref, "Filter", "/FlateDecode")
+    doc.save(path)
+    return str(path)
+
+
+def _with_more_memory(data: bytes) -> bytes:
+    packer = zlib.compressobj(6, memLevel=9)
+    return packer.compress(data) + packer.flush()
+
+
+@pytest.mark.parametrize("producer", OWN)
+@pytest.mark.parametrize("editor", [zlib.compress, lambda data: zlib.compress(data, 9), lambda data: zlib.compress(data, 4), _with_more_memory],
+                         ids=["level 6", "level 9", "level 4", "more memory"])
+def test_a_page_compressed_apart_from_its_fonts(tmp_path, producer, editor):
+    own = OWN[producer]
+    apart = _compressed_by(tmp_path / "edited.pdf", editor, own)
+    [flag] = check_page_dialect(apart, producer)
+    assert (flag.code, flag.severity, flag.details["kind"], flag.details["page"]) == (CODE_APART, "medium", "recompressed", 0)
+    assert check_page_dialect(_compressed_by(tmp_path / "own.pdf", own, own), producer) == []
+    assert check_page_dialect(_compressed_by(tmp_path / "all.pdf", editor, editor), producer) == []       # the whole file again
+    assert check_page_dialect(apart, "PDFsharp 1.50") == []                                               # takes pages in from other files
+
+
+@pytest.mark.parametrize("producer, says_more", [
+    (MACOS, MACOS + ", AppendMode 1.1"),                            # macOS added its name to a page it did not draw
+    (ADOBE, ADOBE + "; modified using iText 5.5.13"),               # the file says itself that a server wrote in it
+])
+def test_a_producer_that_explains_the_trace(tmp_path, producer, says_more):
+    path = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[producer])
+    assert check_page_dialect(path, producer) and check_page_dialect(path, says_more) == []
+
+
+def _with_contents(source: str, path, streams: list[bytes]) -> str:
+    """The same file, the first page drawn by these compressed streams."""
+    with fitz.open(source) as doc:
+        xrefs = [doc.get_new_xref() for _ in streams]
+        for xref, raw in zip(xrefs, streams):
+            doc.update_object(xref, "<<>>")
+            doc.update_stream(xref, raw, compress=False)
+            doc.xref_set_key(xref, "Filter", "/FlateDecode")
+        doc.xref_set_key(doc.page_xref(0), "Contents", "[" + " ".join(f"{xref} 0 R" for xref in xrefs) + "]")
+        doc.save(path)
+    return str(path)
+
+
+def test_a_text_added_by_a_server_is_not_a_page_written_again(tmp_path):
+    base, own, edited = _compressed_by(tmp_path / "own.pdf", OWN[ADOBE], OWN[ADOBE]), OWN[ADOBE](TEXT), zlib.compress(TEXT)
+    for streams, seen in (([own, own, edited], False), ([edited, own], False), ([edited, own, edited], False),
+                          ([own, edited, own], True), ([edited, edited], True)):
+        assert bool(check_page_dialect(_with_contents(base, tmp_path / "x.pdf", streams), ADOBE)) == seen, streams
+
+
+def test_an_odd_object_does_not_silence_the_check(tmp_path):
+    edited = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[ADOBE])
+    damaged = _with_contents(edited, tmp_path / "damaged.pdf", [b"\x78\x9c" + b"\xff" * 300, zlib.compress(TEXT)])
+    assert check_page_dialect(damaged, ADOBE)
+    with fitz.open(edited) as doc:                      # a font written inside the page
+        doc.xref_set_key(doc.page_xref(0), "Resources/Font/F2", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>")
+        doc.save(tmp_path / "inside.pdf")
+    assert check_page_dialect(str(tmp_path / "inside.pdf"), ADOBE)
+
+
+def test_a_large_blank_picture_says_nothing(tmp_path):
+    """Read in part, it does not give the same bytes: that is not another program."""
+    blank = bytes(2_000_000)
+    assert check_page_dialect(_compressed_by(tmp_path / "blank.pdf", zlib.compress, zlib.compress, font_file=blank), PRINT) == []
+
+
+def test_a_page_added_from_another_file(tmp_path):
+    """It has nothing of the first program: two files put together, not an edit."""
+    assert check_page_dialect(_compressed_by(tmp_path / "two.pdf", OWN[ADOBE], OWN[ADOBE], second_page_by=zlib.compress), ADOBE) == []
+
+
+def test_the_page_that_was_edited_is_named(tmp_path):
+    own = OWN[ADOBE]
+    path = _compressed_by(tmp_path / "second.pdf", own, own, second_page_by=zlib.compress, font_on=(0, 1))
+    assert page_compressed_apart(path, ADOBE) == {"kind": "recompressed", "declared": "Adobe", "page": 1}
+
+
+@pytest.mark.parametrize("kind", ["Image", "Form"])
+def test_a_picture_or_a_form_tells_as_much_as_a_font(tmp_path, kind):
+    with fitz.open(_compressed_by(tmp_path / "text.pdf", zlib.compress, zlib.compress)) as doc:
+        xref = doc.get_new_xref()
+        doc.update_object(xref, "<<>>")
+        doc.update_stream(xref, OWN[ADOBE](FONT_FILE), compress=False)
+        for key, value in {"Type": "/XObject", "Filter": "/FlateDecode", "Subtype": f"/{kind}"}.items():
+            doc.xref_set_key(xref, key, value)
+        doc.xref_set_key(doc.page_xref(0), "Resources/XObject", f"<</X {xref} 0 R>>")
+        path = str(tmp_path / "drawn.pdf")
+        doc.save(path)
+    assert page_compressed_apart(path, ADOBE) == {"kind": "recompressed", "declared": "Adobe", "page": 0}
+
+
+def test_a_short_stream_says_nothing(tmp_path):
+    assert check_page_dialect(_compressed_by(tmp_path / "text.pdf", zlib.compress, OWN[ADOBE], text=b"BT ET\n"), ADOBE) == []
+    assert check_page_dialect(_compressed_by(tmp_path / "font.pdf", zlib.compress, OWN[PRINT], font_file=b"A" * 50), PRINT) == []
+
+
+def test_macos_keeps_the_pages_that_adobe_made(tmp_path):
+    assert check_page_dialect(_compressed_by(tmp_path / "saved.pdf", OWN[ADOBE], OWN[MACOS]), MACOS) == []
+
+
+def test_no_more_streams_are_read_than_the_limit(tmp_path, monkeypatch):
+    path = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[ADOBE])
+    assert check_page_dialect(path, ADOBE)
+    monkeypatch.setattr("src.modules.page_dialect.MAX_STREAMS", 1)
+    assert check_page_dialect(path, ADOBE) == []
+
+
+def test_a_font_compressed_by_a_third_program_says_nothing(tmp_path):
+    assert check_page_dialect(_compressed_by(tmp_path / "third.pdf", zlib.compress, OWN[MACOS]), ADOBE) == []
+
+
+def test_a_page_compressed_apart_asks_for_a_check_only():
+    """A server that stamps a page leaves the same trace: no weight, and never SUSPICIOUS."""
+    flag = Flag("medium", CODE_APART, "", {"kind": "recompressed", "declared": "Adobe", "page": 0})
+    result = create_analysis_result("h", [ModuleResult("provenance", [flag], 90, 1.0), ModuleResult("metadata", [], 100, 1.0)],
+                                    document_type="invoice")
+    assert proven_modification_codes([flag], "invoice") == [] and CODE_APART in CONTRADICTION_CODES
+    assert "Adobe" in kind_sentence(flag, "fr") and "Adobe" in kind_sentence(flag, "en")
+    assert result.band == "REVIEW"
+
+
+def test_thousands_of_streams_that_swell_are_read_fast(tmp_path):
+    doc = fitz.open()
+    bomb = b"\x78\x9c" + zlib.compress(b"A" * 1_000_000, 1)[2:]
+    for number in range(20):
+        doc.new_page()
+        xrefs = [doc.get_new_xref() for _ in range(100)]
+        for xref in xrefs:
+            doc.update_object(xref, "<<>>")
+            doc.update_stream(xref, bomb, compress=False)
+            doc.xref_set_key(xref, "Filter", "/FlateDecode")
+        doc.xref_set_key(doc.page_xref(number), "Contents", "[" + " ".join(f"{xref} 0 R" for xref in xrefs) + "]")
+    doc.save(tmp_path / "swell.pdf")
+    start = time.perf_counter()
+    assert check_page_dialect(str(tmp_path / "swell.pdf"), ADOBE) == []
+    assert time.perf_counter() - start < 15
+
+
+def test_objects_that_point_to_each_other_are_read_once(tmp_path):
+    path = _compressed_by(tmp_path / "loop.pdf", zlib.compress, zlib.compress)
+    with fitz.open(path) as doc:
+        font = doc[0].get_fonts()[0][0]
+        loop = [doc.get_new_xref() for _ in range(300)]
+        for xref in loop:
+            doc.update_object(xref, "[" + " ".join(f"{other} 0 R" for other in (*loop, font)) + "]")
+        doc.xref_set_key(font, "Widths", f"{loop[0]} 0 R")
+        doc.save(tmp_path / "looped.pdf")
+    start = time.perf_counter()
+    assert check_page_dialect(str(tmp_path / "looped.pdf"), ADOBE) == []
     assert time.perf_counter() - start < 5
