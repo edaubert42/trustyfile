@@ -60,6 +60,14 @@ def test_four_worse_findings_do_not_push_out_what_holds_the_verdict():
     assert [f.code for f in top_reasons(flags, holding={"H"})] == ["A", "B", "C", "H"]
 
 
+def test_several_findings_that_hold_the_verdict_do_not_push_out_the_worst_ones():
+    flags = [_flag("critical", "A"), _flag("high", "B"), _flag("medium", "C"), _flag("medium", "D"),
+             *(_flag("low", code) for code in "HIJK")]
+    assert [f.code for f in top_reasons(flags, holding=set("HIJK"))] == ["A", "B", "C", "H"]
+    # One of them is already among the four worst: nothing moves.
+    assert [f.code for f in top_reasons(flags, holding=set("BHIJK"))] == ["A", "B", "C", "D"]
+
+
 def test_the_report_names_a_medium_finding_that_holds_the_verdict_behind_two_others():
     result = _analysed(_flag("medium", "META_IMAGE_CONVERSION"), _flag("medium", "META_NO_METADATA"),
                        _flag("medium", "META_VIRTUAL_PRINTER"))
