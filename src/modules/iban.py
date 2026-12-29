@@ -7,6 +7,33 @@ e-invoice XML (arithmetic.py), the payment QR code (payment_qr.py).
 
 import re
 
+import stdnum.fr.tva
+import stdnum.iban
+
+# Masked, or typed by whoever made the template: "3000 4XXX", "1234 5678", "2222 5555 6666"
+_EXAMPLE = re.compile(r"XX|1234|5678|4321|([1-9])\1{3}")
+
+
+def may_be_an_account(iban: str) -> bool:
+    """True when an IBAN, its two control digits aside, may be the one of a real account.
+
+    False for the example of a template, a masked number, letters where the
+    country has digits (read badly), or a French VAT number and the SIRET after
+    it: together they have the length of an IBAN.
+
+    Examples:
+        >>> may_be_an_account("FR0230006000011234567890189"), may_be_an_account("CH1122225555666677778")
+        (False, False)
+        >>> may_be_an_account("FR0230004004120001026354851")
+        True
+    """
+    number = iban[4:]
+    if _EXAMPLE.search(number) or len(set(re.sub(r"\D", "", number))) <= 3:
+        return False
+    if iban.startswith("FR") and stdnum.fr.tva.is_valid(iban[:13]):
+        return False
+    return stdnum.iban.is_valid(iban[:2] + stdnum.iban.calc_check_digits(iban) + number, check_country=False)
+
 
 def validate_iban_checksum(iban: str) -> bool:
     """

@@ -306,7 +306,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
     "ARITH_XML_HIDDEN_IBAN",                # the same, and only the e-invoice XML says so
     "ARITH_XML_DOC_TYPE_MISMATCH",          # an invoice on the page, a credit note in its XML
     "CONTENT_INVALID_SIRET", "CONTENT_INVALID_SIREN", "CONTENT_INVALID_VAT",
-    "CONTENT_INVALID_NIR",
+    "CONTENT_INVALID_NIR", "CONTENT_INVALID_IBAN",
     "STRUCT_CLAIMED_SIG_MISSING",           # "signed electronically", no signature
     "TWOD_DOC_OTHER_DOCUMENT",              # a tax notice with the 2D-Doc of a bill
     "TWOD_DOC_FIELD_MISMATCH",              # a name, an IBAN, an amount that its 2D-Doc does not sign

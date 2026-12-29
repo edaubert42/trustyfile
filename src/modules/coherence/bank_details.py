@@ -20,6 +20,11 @@ _DIRECT_DEBIT = re.compile(r"\b(?:(?:sera|seront|est) preleve|preleve\w* (?:auto
 _OTHER_BANK = re.compile(r"\b(?:intermediaire|correspondant|intermediary|correspondent)\b")
 
 _FR_IBAN = re.compile(r"\bfr\d{2}(?: ?[0-9a-z]{4}){5} ?[0-9a-z]{3}\b")
+# A masked account, up to its bank: "fr76 3000 4*** ****"
+_MASKED = re.compile(r"\bfr\d{2} ?((?:\d ?){4}[\dx*•#])(?: ?\d){0,18} ?[x*•#]{2}")
+# Somebody else's account may be meant, even when its IBAN is not printed
+_ANOTHER_ACCOUNT = re.compile(rf"(?<![a-z])[x*•#]{{3}}|\bvotre (?:banque|compte|iban|rib)\b|\b(?:factor|affactur|subrog)"
+                              rf"|{_TWO_ACCOUNTS.pattern}|{_DIRECT_DEBIT.pattern}")
 _FR_BIC = re.compile(r"\b(?:bic|swift)\b[^a-z0-9]{0,5}(?:code )?(?:swift\W{0,3})?([a-z]{4}fr[a-z0-9]{2}(?:[a-z0-9]{3})?)\b")
 # Bank, branch, account and key, in that order, a few words apart at most
 _RIB = re.compile(r"(?<!\d)(\d{5})\D{1,40}?(\d{5})\D{1,40}?([0-9a-z]{11})\D{1,40}?(\d{2})(?!\d)")
@@ -27,12 +32,13 @@ _RIB_ROW = re.compile(r"(\d{5}) +(\d{5}) +([0-9a-z]{11}) +(\d{2})(?!\d)")
 _KEY = re.compile(r"\bcle\b")
 
 # National banks: the first digits of the account name the bank, so does the BIC.
-# Only banks with one code for the whole country: the regional ones (Crédit
-# Agricole, Caisse d'Epargne) have dozens.
-_BANKS: dict[str, str] = {
-    "30004": "bnpa", "30003": "soge", "30002": "crly", "20041": "psst",
-    "10278": "cmci", "40618": "bous", "10107": "bred",
+# Every code of each, from the registry of the schwifty library (2026-12). The
+# regional banks (Crédit Agricole, Caisse d'Epargne) have dozens.
+_CODES: dict[str, set[str]] = {
+    "bnpa": {"30004", "11498", "41329"}, "soge": {"30003"}, "crly": {"30002"},
+    "psst": {"20041", "10011", "18873"}, "bous": {"40618"}, "bred": {"10107"},
 }
+_BANKS: dict[str, str] = {code: bic for bic, codes in _CODES.items() for code in codes} | {"10278": "cmci"}
 _KNOWN_BICS = frozenset({*_BANKS.values(), "agri"})
 
 # The fifth and sixth letters of a BIC are its country: "COBADEFFXXX".
@@ -107,22 +113,32 @@ def check_rib_key(sheet: Sheet) -> Flag | None:
     return None
 
 
+def _is_of_another_bank(bank: str, bic: str, text: str) -> bool:
+    """True when this BIC cannot be the one of the bank whose code starts the account.
+
+    When only the BIC is known, the page must hold one account and nothing else.
+    """
+    if bank in _BANKS:
+        return bic in _KNOWN_BICS and _BANKS[bank] != bic
+    return bic in _CODES and not _ANOTHER_ACCOUNT.search(text) and text.count("iban") <= len(_FR_IBAN.findall(text))
+
+
 def check_bic(sheet: Sheet) -> Flag | None:
     """The BIC names the bank that holds the account, when it is printed next to it.
 
     Example:
         An IBAN at BNP Paribas (30004) with "BIC : AGRIFRPP" -> Flag(kind="bic_bank")
+        "BIC : BNPAFRPP" with an IBAN at a bank we do not know -> the same
     """
     text = sheet.flat
-    banks = {iban[4:9] for iban in _ibans(text)}
-    found = [match for match in _FR_BIC.finditer(text) if match[1][:4] in _KNOWN_BICS]
-    bics = {match[1] for match in found}
-    if len(banks) != 1 or len(bics) != 1 or _OTHER_BANK.search(text):
+    ibans, bics = _ibans(text), list(_FR_BIC.finditer(text))
+    banks = {iban[4:9] for iban in ibans} | {"".join(match[1].split()) for match in _MASKED.finditer(text)}
+    if not ibans or len(banks) != 1 or len({bic[1][:4] for bic in bics}) != 1 or _OTHER_BANK.search(text):
         return None                             # several accounts: which BIC is whose?
-    if not _next_to_each_other(list(_FR_IBAN.finditer(text)), found):
+    if not _next_to_each_other(list(_FR_IBAN.finditer(text)), bics):
         return None
-    bic = bics.pop()
-    if _BANKS.get(banks.pop(), bic[:4]) != bic[:4]:
+    bic = bics[0][1]
+    if _is_of_another_bank(banks.pop(), bic[:4], text):
         return finding(CODE, "bic_bank", bic.upper(), sheet.page_of(bic))
     return None
 
