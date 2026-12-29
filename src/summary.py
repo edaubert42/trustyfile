@@ -1007,7 +1007,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "EXTERNAL_COMPANY_CLOSED": lambda f: (
         f"The company \"{f.details.get('company_name', 'unknown')}\" is registered "
-        f"as closed/inactive."
+        f"as closed/inactive"
+        + (f" since {f.details['closure_date']}." if f.details.get("closure_date") else ".")
         if f.details else "The company is registered as closed/inactive."
     ),
     "EXTERNAL_COMPANY_NAME_MISMATCH": lambda f: (
@@ -1886,7 +1887,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "EXTERNAL_COMPANY_CLOSED": lambda f: (
         f"L'entreprise \"{f.details.get('company_name', 'inconnue')}\" est enregistrée "
-        f"comme fermée/inactive."
+        f"comme fermée/inactive"
+        + (f" depuis le {_date_fr(f.details['closure_date'])}." if f.details.get("closure_date") else ".")
         if f.details else "L'entreprise est enregistrée comme fermée/inactive."
     ),
     "EXTERNAL_COMPANY_NAME_MISMATCH": lambda f: (
