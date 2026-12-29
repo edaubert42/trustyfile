@@ -645,7 +645,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "had been retyped over the original."
     ),
     "FONTS_TOUNICODE_DIGIT_COLLISION": lambda f: (
-        f"The page shows a {f.details['hits'][0]['shown']}, but the file says it is a "
+        "The letter's template still holds an older version of the letter, which is "
+        "not visible. The values signed by its 2D-Doc match the page."
+        if f.details and f.details.get('letter_template')
+        else f"The page shows a {f.details['hits'][0]['shown']}, but the file says it is a "
         f"{f.details['hits'][0]['read']}: what you see is not what software reads."
         if f.details and f.details.get('hits')
         else "Some digits on the page are not the ones software reads in the file."
@@ -691,7 +694,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         else "An opaque box covers text that is still recoverable underneath it."
     ),
     "OVERLAY_CONFLICTING_TEXT": lambda f: (
-        "Two conflicting values overlap at the same position, "
+        "The letter's template still holds an older version of the letter, which is "
+        "not visible. The values signed by its 2D-Doc match the page."
+        if f.details and f.details.get('letter_template')
+        else "Two conflicting values overlap at the same position, "
         "suggesting the original value was retyped."
     ),
     "OVERLAY_REVISION_VALUE_CHANGED": lambda f: (
@@ -1511,7 +1517,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "caractères avaient été retapés par-dessus l'original."
     ),
     "FONTS_TOUNICODE_DIGIT_COLLISION": lambda f: (
-        f"La page montre un {f.details['hits'][0]['shown']}, mais le fichier déclare un "
+        "Le modèle du courrier contient encore une ancienne version, qui n'est pas "
+        "visible. Les valeurs signées par son 2D-Doc correspondent à la page."
+        if f.details and f.details.get('letter_template')
+        else f"La page montre un {f.details['hits'][0]['shown']}, mais le fichier déclare un "
         f"{f.details['hits'][0]['read']} : ce que vous voyez n'est pas ce que lisent les logiciels."
         if f.details and f.details.get('hits')
         else "Certains chiffres de la page ne sont pas ceux que les logiciels lisent dans le fichier."
@@ -1557,7 +1566,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         else "Un rectangle opaque recouvre du texte encore récupérable en dessous."
     ),
     "OVERLAY_CONFLICTING_TEXT": lambda f: (
-        "Deux valeurs contradictoires se superposent au même endroit, "
+        "Le modèle du courrier contient encore une ancienne version, qui n'est pas "
+        "visible. Les valeurs signées par son 2D-Doc correspondent à la page."
+        if f.details and f.details.get('letter_template')
+        else "Deux valeurs contradictoires se superposent au même endroit, "
         "suggérant que la valeur d'origine a été ressaisie."
     ),
     "OVERLAY_REVISION_VALUE_CHANGED": lambda f: (

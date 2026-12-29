@@ -1016,7 +1016,8 @@ def _analyze_page(page, page_angle: float, page_num: int, corroboration: dict) -
             severity="critical", code="OVERLAY_CONFLICTING_TEXT",
             message=(f"Two conflicting values overlap at the same position on "
                      f"page {page_num + 1}: \"{ta}\" and \"{tb}\"."),
-            details={"page": page_num, "values": [ta, tb], "bbox": tuple(union)},
+            details={"page": page_num, "values": [ta, tb], "bbox": tuple(union),
+                     "drawn": [hit["a"].get("seqno", 0), hit["b"].get("seqno", 0)]},
         ))
 
     # Signal 5 (Task 6): raster version of the cover-and-retype attack. Its own

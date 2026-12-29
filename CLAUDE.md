@@ -208,6 +208,7 @@ trustyfile/
 │   │   ├── font_names.py     # Shared helper: subset prefix, font family
 │   │   ├── text_operators.py # What each font of a page writes, in drawing order (font_swaps)
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
+│   │   ├── clipped_text.py   # Shared helper: texts of a page that a clip hides entirely (letter_template)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, acrobat_marks, editor_marks, form_fields,
 │   │   │                     # itext_delivery, signature_claim, signature_removed, later_dates, einvoice_traces,
 │   │   │                     # other_version, kept_text, page_writers)
@@ -284,6 +285,7 @@ trustyfile/
 │   │   │   ├── income.py     # The income a signed tax amount allows
 │   │   │   ├── compare.py    # The other fields against the visible text
 │   │   │   ├── flags.py      # The scoring flags
+│   │   │   ├── letter_template.py # An older letter hidden in the template of a signed one explains two findings
 │   │   │   └── analyze.py    # Entry points: analyze_twod_doc
 │   │   ├── twod_doc_values.py # A signed amount, number, BIC or date, as a page may print it (twod_doc)
 │   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner
