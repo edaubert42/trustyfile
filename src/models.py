@@ -132,6 +132,11 @@ class AnalysisResult:
     # (scoring.modification_level). Sets the score ceiling and the verdict.
     modification_level: str | None = None
 
+    @property
+    def holding_codes(self) -> set[str]:
+        """The codes that forced the verdict shown, whatever their severity: without them it would be better."""
+        return {code for code, band in self.forced_codes.items() if band == self.band}
+
 
 @dataclass
 class AnalysisSummary:
