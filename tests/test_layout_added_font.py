@@ -16,6 +16,7 @@ TABLE = [((left, 300 + 18 * i), text) for i, row in enumerate(
     [("Banc en hêtre", "1", "317,40"), ("Tabouret haut", "4", "86,20"), ("Miroir rond", "2", "43,60")])
     for left, text in zip((60, 330, 450), row)]
 HEAD, FOOT = ((60, 50), "Atelier Exemple"), ((60, 780), "Merci de votre confiance.")
+AFTER_HEAD, AFTER_FOOT = (64 + fitz.Font("tiro").text_length(text, 11) for _place, text in (HEAD, FOOT))
 PAGE = [HEAD, *ADDRESS, *TABLE, ((60, 500), "Le montant est payable sous trente jours."), FOOT]
 
 
@@ -91,13 +92,22 @@ def test_same_page_through_the_module(tmp_path):
     [((60, 513), "Comptabilisé")],
     [((60, 318), "42")],                                                    # too short to be a name
     [((60, 336), "Livraison :")],                                           # a label
+    [((60, 513), "Le délai de rétractation est de quatorze jours après la livraison.")],     # a note
     [((60, 37), "Facture n° 12")],                                          # a title or a number added
     [((60, 793), "Document n° 12")],
-    [((230, 780), ", le 3 mars 2026")],                                     # on the last line of the page
+    [((AFTER_FOOT, 780), ", à Brest")],                                     # on the last line of the page
+    [((AFTER_HEAD, 50), ", à Brest")],                                      # on the first
     [((330, 300 + 18 * i), f"{i} pièces") for i in range(typeface.MAX_USES + 1)],       # the program chose it
-], ids=["own line", "received", "agreed", "in the books", "two signs", "label", "head", "foot", "last line", "many"])
+], ids=["own line", "received", "agreed", "in the books", "two signs", "label", "note", "head", "foot", "last line", "first line", "many"])
 def test_honest_font_added_last(again):
     assert _page(_without("Tabouret haut"), again) == []
+
+
+def test_the_last_line_of_the_page_can_be_the_total():
+    """A line with a number is a row, not a footer."""
+    page = [HEAD, *ADDRESS, *TABLE]
+    assert _page([*page, ((60, 354), "Total à payer")], [((450, 354), "4 447,20")]) == ["4 447,20"]
+    assert _page([*page, ((450, 354), "447,20")], [((60, 354), "Total à régler")]) == ["Total à régler"]
 
 
 def test_name_after_the_label_of_a_template():
@@ -133,6 +143,20 @@ def test_form_field():
         page.add_widget(widget)
     assert _page(PAGE, change=field) == []
     assert _page(_without("86,20"), [((450, 318), "886,20")], change=field) == ["886,20"]
+
+
+def test_form_field_flattened():
+    """Its value becomes a text of the page, next to the others and in a font of its own."""
+    doc = fitz.open("pdf", _file(_without("86,20")))
+    widget = fitz.Widget()
+    widget.field_type, widget.field_name, widget.field_value = fitz.PDF_WIDGET_TYPE_TEXT, "prix", "86,20"
+    widget.rect, widget.text_fontsize = fitz.Rect(448, 306, 520, 322), 11
+    doc[0].add_widget(widget)
+    doc = fitz.open("pdf", doc.tobytes())
+    doc.bake()
+    doc = fitz.open("pdf", doc.tobytes())
+    assert "86,20" in doc[0].get_text() and not list(doc[0].widgets())
+    assert [check(doc) for check in typeface.CHECKS] == [None]
 
 
 def test_comment_typed_in_a_reader():
@@ -248,7 +272,7 @@ def test_last_object_of_fonts_that_point_to_each_other():
     fonts = [doc.get_new_xref() for _ in range(3)]
     for font, other in zip(fonts, (*fonts[1:], fonts[0])):
         doc.update_object(font, f"<</Type/Font/Next {other} 0 R/Missing 9999999999 0 R>>")
-    assert typeface._last_object(doc, {fonts[0]}) == fonts[2]
+    assert typeface._last_object(typeface._references(doc), {fonts[0]}) == fonts[2]
 
 
 def test_parts_of_a_page():
@@ -273,6 +297,20 @@ def test_hostile_page_is_read_fast():
     start = time.perf_counter()
     typeface.check_added_font(doc)
     assert time.perf_counter() - start < 5
+
+
+def test_long_object_is_read_once():
+    """An object that names 200 000 others, on a page of many parts."""
+    doc = fitz.open()
+    numbers = [doc.get_new_xref() for _ in range(2)]
+    doc.update_object(numbers[0], f"<</Type/Font/Next {numbers[1]} 0 R>>")
+    doc.update_object(numbers[1], "[" + f"{numbers[0]} 0 R " * 200_000 + "]")
+    references = typeface._references(doc)
+    assert typeface._last_object(references, {numbers[0]}) == numbers[1]
+    start = time.perf_counter()
+    for _ in range(100):
+        typeface._last_object(references, {numbers[0]})
+    assert time.perf_counter() - start < 0.5
 
 
 @pytest.mark.parametrize("long", ["1" * 40_000 + "x", " " * 20_000 + "a" + " " * 20_000 + "1"], ids=["digits", "blanks"])
