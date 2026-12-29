@@ -312,7 +312,7 @@ trustyfile/
 │   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
 │   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # producer structural fingerprints
-│   │   ├── page_dialect.py   # a page not written the way the named software writes
+│   │   ├── page_dialect.py   # a page not written or compressed the way the named software does
 │   │   ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)
 │   │   ├── amount_words.py   # amounts in French words vs figures
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)

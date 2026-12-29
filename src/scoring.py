@@ -295,6 +295,7 @@ UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
 # weighs 1.5 nats and scores 92, GENUINE. Low-severity flags never count.
 CONTRADICTION_CODES: frozenset[str] = frozenset({
     "LAYOUT_VALUE_APART",                   # one value is not written like the rest of its page
+    "PROVENANCE_PAGE_APART",                # one page was saved again, the rest of the file was not
     "READINGS_DIFFER",                      # the eye and the file do not find the same value
     "COHERENCE_IDENTIFIER",                 # a number whose own check digits are wrong
     "COHERENCE_BANK_DETAILS",               # RIB, IBAN and BIC are not of the same account
@@ -321,6 +322,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
 WEIGHTLESS_KINDS: frozenset[tuple[str, str]] = frozenset({
     ("LAYOUT_VALUE_APART", "font"),
     ("LAYOUT_VALUE_APART", "added"),
+    ("PROVENANCE_PAGE_APART", "recompressed"),
 })
 
 # The 2D-Doc fields (details["di"]) that an honest page may write in a way

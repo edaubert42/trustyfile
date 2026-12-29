@@ -22,6 +22,7 @@ THEMES: dict[str, str] = {
     "VISUAL_GENERATOR_LEFTOVER": "visual",
     "STRUCT_ACROBAT_MARK": "tampering",
     "PROVENANCE_PAGE_OTHER_WRITER": "origin",
+    "PROVENANCE_PAGE_APART": "origin",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -120,6 +121,10 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                       "La mention « {found} » a été posée sur la page dans Acrobat après la création du fichier : comparez avec l'original."),
         "blackout": ("Part of the page was blacked out in Acrobat: the file no longer holds what was there. Ask for the original.",
                      "Une partie de la page a été noircie dans Acrobat : le fichier ne contient plus ce qui s'y trouvait. Demandez l'original."),
+    },
+    "PROVENANCE_PAGE_APART": {
+        "recompressed": ("One page was saved again by another program than the rest of the file, made by {declared}: its text may have been changed.",
+                         "Une page a été réenregistrée par un autre logiciel que le reste du fichier, créé par {declared} : son texte a pu être modifié."),
     },
     "PROVENANCE_PAGE_OTHER_WRITER": {
         "generator": ("The file says it comes from {declared}, but its page was written by {found}: that name is false, or the page was made again.",

@@ -18,6 +18,14 @@ half of them kept apart while the patterns were written: 3022 name a program of
 _OWN, 60 are reported. 58 are advertising pages made by TCPDF or Dompdf under a
 made-up name, 2 were written again by PDFium. None is accused wrongly.
 
+A second trace, for the software that does not compress like the others: Adobe,
+macOS, "Microsoft Print to PDF". An editor that changes one text writes that page
+again with zlib, as nearly all of them do, and leaves the fonts, the pictures and
+the other pages as they were. On 1614 such files of the web, 11 have it: pages that
+a prepress or publishing tool wrote again. It asks for a check and weighs nothing
+(scoring.WEIGHTLESS_KINDS). A file whose streams were all compressed again says
+nothing.
+
 Left out on purpose:
   - macOS ("Quartz PDFContext"): it can add its name to a file without drawing
     the page again ("AppendMode");
@@ -29,6 +37,9 @@ Left out on purpose:
 """
 import logging
 import re
+import zlib
+from collections.abc import Iterator
+from functools import lru_cache
 
 import fitz  # PyMuPDF
 
@@ -38,7 +49,12 @@ from src.modules.acrobat_edit import content_streams
 logger = logging.getLogger(__name__)
 
 CODE = "PROVENANCE_PAGE_OTHER_WRITER"
+CODE_APART = "PROVENANCE_PAGE_APART"
 MAX_PAGES = 20
+MAX_STREAMS = 150           # of a file, read to find who compressed them
+MAX_OBJECTS = 2_000         # of a page
+MIN_PLAIN, MAX_PLAIN = 200, 400_000         # bytes: a short stream looks the same whoever compresses it
+COMPARED = 1_000            # bytes of two compressed streams
 
 # A number of a content stream: "-12.5", ".24". Bounded, so that a page made of
 # one endless number cannot slow the search down.
@@ -92,6 +108,86 @@ _OWN: tuple[tuple[re.Pattern[str], str, re.Pattern[bytes]], ...] = tuple(
     )
 )
 
+_ZLIB = b"\x78\x9c"           # how zlib starts a stream, at its usual level
+# Producer -> the first two bytes of what it compresses. "Microsoft Print to PDF"
+# starts like zlib, but never gives the same bytes after.
+_COMPRESSION: tuple[tuple[re.Pattern[str], str, tuple[bytes, ...]], ...] = (
+    (re.compile(r"(?:adobe pdf library|^acrobat distiller)(?!.*modified using)", re.I), "Adobe", (b"\x48\x89", b"\x68\xde")),
+    (re.compile(r"quartz pdfcontext(?!.*appendmode)", re.I), "macOS", (b"\x78\x01",)),
+    (re.compile(r"^microsoft: print to pdf", re.I), "Microsoft Print to PDF", (_ZLIB,)),
+)
+_REFERENCE = re.compile(r"(\d{1,10}) \d+ R\b")
+
+
+def _compressed_by(raw: bytes, own: tuple[bytes, ...]) -> str:
+    r"""Who compressed a stream: "own" (the software named), "other", or "" when it cannot be known.
+
+    Example:
+        >>> streams = b"\x68\xde...", zlib.compress(bytes(300)), zlib.compress(b"BT ET")     # the last one is too short
+        >>> [_compressed_by(raw, (b"\x68\xde",)) for raw in streams]
+        ['own', 'other', '']
+    """
+    start = raw[:2]
+    if start in own and start != _ZLIB:
+        return "own"
+    try:
+        plain = zlib.decompressobj().decompress(raw, MAX_PLAIN) if start[:1] == _ZLIB[:1] else b""
+    except zlib.error:
+        return ""
+    if len(plain) < MIN_PLAIN:
+        return ""
+    if start not in own:
+        return "other"
+    for memory in (8, 9):
+        packer = zlib.compressobj(memLevel=memory)
+        again = packer.compress(plain) + packer.flush()
+        if raw.startswith(again[:COMPARED]):
+            return "other"
+    return "own" if len(plain) < MAX_PLAIN else ""
+
+
+def _streams_of(doc: fitz.Document, page: fitz.Page) -> Iterator[int]:
+    """What a page is made of: its contents, then its pictures, its forms, the files and tables of its fonts."""
+    todo = [*page.get_contents(), *(font[0] for font in page.get_fonts(full=True)),
+            *(picture[0] for picture in page.get_images(full=True)), *(form[0] for form in page.get_xobjects())]
+    todo = [xref for xref in todo if xref > 0]          # 0: written inside the page
+    seen = set(todo)
+    while todo and len(seen) < MAX_OBJECTS:
+        xref = todo.pop(0)
+        if doc.xref_is_stream(xref):
+            yield xref
+        found = {int(number) for number in _REFERENCE.findall(doc.xref_object(xref, compressed=True))}
+        todo += sorted(number for number in found - seen if 0 < number < doc.xref_length())
+        seen |= found
+
+
+def page_compressed_apart(pdf_path: str, producer: str | None) -> dict[str, str | int] | None:
+    """The first page whose text another program compressed, while the software named compressed its fonts or its pictures.
+
+    A page taken from another file comes with its own fonts: nothing is said. Nor of a
+    text added before or after those of the software: a stamp, a page number.
+
+    Example:
+        A page whose fonts are by Adobe PDF Library, its text by the zlib of an editor:
+            {"kind": "recompressed", "declared": "Adobe", "page": 0}
+    """
+    named = next((rest for pattern, *rest in _COMPRESSION if pattern.search((producer or "").strip())), None)
+    if named is None:
+        return None
+    declared, own = named
+    with fitz.open(pdf_path) as doc:
+        @lru_cache(maxsize=None)
+        def writer(xref: int) -> str:
+            return _compressed_by(doc.xref_stream_raw(xref) or b"", own) if writer.cache_info().misses <= MAX_STREAMS else ""
+
+        for page in doc.pages(0, min(doc.page_count, MAX_PAGES)):
+            contents = [writer(xref) for xref in page.get_contents()]
+            if "own" in contents:
+                contents = contents[contents.index("own"):-contents[::-1].index("own") or None]
+            if "other" in contents and any(writer(xref) == "own" for xref in _streams_of(doc, page)):
+                return {"kind": "recompressed", "declared": declared, "page": page.number}
+    return None
+
 
 def other_page_writer(pdf_path: str, producer: str | None) -> dict[str, str] | None:
     """Say who wrote the pages, when it is not the software named.
@@ -134,7 +230,7 @@ def _writer_of(page: bytes, named: str) -> tuple[str, str] | None:
 
 
 def check_page_dialect(pdf_path: str, producer: str | None) -> list[Flag]:
-    """Flag a file whose pages were written by another program than the one named.
+    """Flag a file whose pages, or one of them, were written by another program than the one named.
 
     Never raises: a file that cannot be read gives no flag.
     """
@@ -144,10 +240,23 @@ def check_page_dialect(pdf_path: str, producer: str | None) -> list[Flag]:
         logger.warning("page_dialect: could not read %s: %s", pdf_path, exc)
         return []
     if writer is None:
-        return []
+        return _check_compression(pdf_path, producer)
     return [Flag(
         severity="high",
         code=CODE,
         message=f"The metadata names {writer['declared']}, but the page was written by {writer['found']}",
         details=writer,
     )]
+
+
+def _check_compression(pdf_path: str, producer: str | None) -> list[Flag]:
+    try:
+        apart = page_compressed_apart(pdf_path, producer)
+    except Exception as exc:
+        logger.warning("page_dialect: could not read the streams of %s: %s", pdf_path, exc)
+        return []
+    if apart is None:
+        return []
+    return [Flag(
+        severity="medium", code=CODE_APART, details=apart,
+        message=f"Page {apart['page'] + 1} was compressed by another program than the rest of the file, made by {apart['declared']}")]
