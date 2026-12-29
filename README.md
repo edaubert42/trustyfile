@@ -294,6 +294,7 @@ trustyfile/
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
+│   │   ├── itext_delivery.py # a later date set by the server that delivers the file
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
 │   │   ├── later_dates/      # what is later in the file than its last recorded save: dates written in it, its fonts and colour profiles (parts.py), the software it names (software.py: release dates)
 │   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
