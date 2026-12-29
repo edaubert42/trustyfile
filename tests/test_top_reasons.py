@@ -1,5 +1,7 @@
 """top_reasons: which findings the results page shows next to the verdict."""
 
+import pytest
+
 from src.evidence import GENUINE_CODES
 from src.models import Flag, ModuleResult
 from src.scoring import ISSUER_SIGNED_CODES, UNVERIFIED_ORIGIN_CODES, collect_all_flags, create_analysis_result
@@ -43,9 +45,13 @@ def test_what_holds_the_verdict_is_a_reason_whatever_its_severity():
         assert len(generate_rich_summary(result, "fr").bullets) == 1        # the JSON report
 
 
-def test_a_crashed_detector_is_a_reason():
-    result = _analysed(_flag("low", "MODULE_ERROR"), hard_detector_blinded=True)
+@pytest.mark.parametrize("others", [[], [_flag("medium", code) for code in sorted(ISSUER_SIGNED_CODES)]])
+def test_a_crashed_detector_is_a_reason(others):
+    result = _analysed(_flag("low", "MODULE_ERROR"), *others, hard_detector_blinded=True)
     assert (result.band, result.holding_codes) == ("REVIEW", {"MODULE_ERROR"})
+    reasons = top_reasons(collect_all_flags(result.modules), band=result.band, holding=result.holding_codes)
+    assert [f.code for f in reasons] == ["MODULE_ERROR"]
+    assert len(generate_rich_summary(result, "fr").bullets) == 1
 
 
 def test_the_report_names_it_beside_two_worse_findings_of_its_theme():

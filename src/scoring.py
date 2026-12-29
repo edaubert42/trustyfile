@@ -230,8 +230,8 @@ def outweighed_codes(flags: list[Flag]) -> set[str]:
       - a verified document (VERIFIED_DOCUMENT_CODES) outweighs the
         provenance codes: traces that only say a tool touched the file;
       - an issuer's whole-file signature (ISSUER_SIGNED_CODES) also
-        outweighs every soft tamper finding. Hard tamper evidence and proof
-        of modification are never outweighed.
+        outweighs every soft tamper finding. Hard tamper evidence, proof of
+        modification and a check that crashed are never outweighed.
 
     Examples:
         >>> sig = Flag(severity="medium", code="STRUCT_SIGNATURE_ISSUER_VERIFIED", message="")
@@ -248,7 +248,7 @@ def outweighed_codes(flags: list[Flag]) -> set[str]:
     if codes & VERIFIED_DOCUMENT_CODES:
         outweighed |= codes & PROVENANCE_BREAK_CODES
     if codes & ISSUER_SIGNED_CODES:
-        never = GENUINE_CODES | HARD_NEGATIVE_CODES | MODIFICATION_PROOF_CODES
+        never = GENUINE_CODES | HARD_NEGATIVE_CODES | MODIFICATION_PROOF_CODES | {"MODULE_ERROR"}
         outweighed |= {c for c in codes if c not in never}
     return outweighed
 
