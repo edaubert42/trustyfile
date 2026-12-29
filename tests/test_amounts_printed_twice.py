@@ -1,13 +1,15 @@
 """The same amount printed twice must agree (issue #146): in words and in
 figures, as net pay and as bank transfer, as operations, totals and balances."""
 
+from time import process_time
+
 import fitz
 import pytest
 
 from src.extractors.pdf_extractor import PDFData, PDFMetadata
 from src.modules.amount_words import check_amount_in_words, french_number
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.bank_statement import check_bank_statement
+from src.modules.bank_statement import _unreadable, check_bank_statement
 from src.modules.content import analyze_content
 from src.modules.page_rows import normalize
 from src.modules.payslip import analyze_payslip
@@ -155,15 +157,20 @@ CLOSING = ("", "Nouveau solde créditeur au 31/10/2026", "", "2 313,60")
 
 
 def _statement(tmp_path, operations=OPERATIONS, opening=OPENING, total=TOTAL, closing=CLOSING, extra=(),
-               after_total=(), header=("Date", "Libellé", "Débit", "Crédit")):
+               after_total=(), header=("Date", "Libellé", "Débit", "Crédit"), after_closing=(), titles=()):
     """A one-page statement. Cells after the label: debit, credit, then two
-    free places, right-aligned at x = 380 and x = 501 (between the columns)."""
+    free places, right-aligned at x = 380 and x = 501 (between the columns).
+    `titles`, (x, text) pairs, replace the header."""
     doc = fitz.open()
     page = doc.new_page()
     page.insert_text((45, 60), "BANQUE DU TEST - RELEVE DE COMPTE")
-    rows = [header, opening, *operations, *extra, total, *after_total, closing]
-    for i, row in enumerate(r for r in rows if r):
+    rows = [() if titles else header, opening, *operations, *extra, total, *after_total, closing, *after_closing]
+    for x, title in titles:
+        page.insert_text((x, 100), title, fontsize=9)
+    for i, row in enumerate(r for r in rows if r is not None):
         y = 100 + 20 * i
+        if not row:
+            continue
         page.insert_text((45, y), row[0], fontsize=9)
         page.insert_text((120, y), row[1], fontsize=9)
         for right, cell in zip((460, 548, 380, 501), row[2:]):
@@ -343,6 +350,159 @@ def test_negative_balance_in_the_credit_column(tmp_path, label):
 def test_unclear_statements_are_skipped(tmp_path, change):
     """Every one of these also has a wrong closing balance: only silence is right."""
     assert _codes(_statement(tmp_path, closing=(*CLOSING[:3], "9 313,60"), **change)) == []
+
+
+# The titles stand on the left of their column, the amounts on its right: "750,00" is under no title.
+LEFT_TITLES = ((45, "Date"), (405, "Débit"), (510, "Crédit"), (560, "Valeur"))
+MONTHLY = {"opening": ("", "Solde créditeur au 30/09/2026", "", "1 500,00"), "closing": ("", "Solde créditeur au 31/10/2026", "", "2 313,60")}
+WRONG = {**MONTHLY, "closing": (*MONTHLY["closing"][:3], "9 313,60")}
+
+
+@pytest.mark.parametrize("change", [
+    {"titles": LEFT_TITLES},
+    {"titles": LEFT_TITLES, "operations": [(*OPERATIONS[0][:2], "750,00*", ""), *OPERATIONS[1:]]},      # no commission
+    {"operations": [("Loyer", "02.10", "750,00", ""), *OPERATIONS[1:]], "titles": ((45, "Libellé"), (120, "Date"), *LEFT_TITLES[1:])},
+    {"extra": [("", "Solde créditeur au 15/10/2026", "", "2 313,60")]},                                # a balance on the way, right
+    {"extra": [("", "Banque du test, SA au capital de 9 500 000,00 euros, siège social 1 place du Marché, tél. 01 99 00 12 34 (0,15 euro la minute)")]},
+    {"closing": ("", "Solde au 31/10/2026", "", "2 313,60")},
+    {"closing": ("", "Solde en votre compte", "", "2 313,60")},
+    {"operations": [("02/10/2026", "Total", "750,00", ""), *OPERATIONS[1:]]},                          # a shop
+    {"extra": [("", "Téléphone", "01.99.00.12.34", "")]},
+    {"closing": ("", "Solde en euros", "", "2 313,60")},
+    {"closing": ("31/10/2026", "Solde créditeur", "", "2 313,60")},                                    # not an operation
+    {"extra": [("12/10/2026", "Report", "", "2 313,60")]},
+    {"after_closing": [("", "Frais du mois", "12,50", ""), ("05/10", "Cotisation", "9,00", "")]},      # another table
+    {"after_closing": [("Date", "Libellé", "Débit", "Crédit"), ("05/10", "Paiement par carte", "9,00", ""), ("", "Sous-total", "8,00", "")]},
+])
+def test_layouts_that_are_read(tmp_path, change):
+    assert _codes(_statement(tmp_path, **{**MONTHLY, **change})) == []
+    closing = (*change.get("closing", MONTHLY["closing"])[:3], "9 313,60")
+    assert _codes(_statement(tmp_path, **{**MONTHLY, **change, "closing": closing})) == ["ARITH_BANK_BALANCE_MISMATCH"]
+
+
+@pytest.mark.parametrize("change", [
+    {"extra": [("12/10/2026", "Frais", "####", "")]},
+    {"extra": [("12/10/2026", "Frais", "5", "")]},
+    {"extra": [("", "Frais", "12.50", "")]},                                            # no date: "12.50" is not one
+    {"extra": [("", "Frais de tenue de compte du trimestre, compte courant et livret, relevé du mois d'octobre 2026 5,00 EUR et 12,50")]},
+    {"extra": [("12/10/2026", "Frais", "", "", "", "5,00")]},                           # a column without a title
+    {"extra": [("12/10/2026", "Frais", "", "", "", "5,00 (1)")]},                       # a figure we cannot read, past the title
+    {"extra": [("", "Solde créditeur au 15/10/2026", "", "9 999,00")]},                 # a balance on the way, wrong
+    {"after_total": [("12/10/2026", "Frais", "5,00", "")]},
+])
+def test_layouts_past_their_titles_that_are_unclear(tmp_path, change):
+    assert _codes(_statement(tmp_path, titles=LEFT_TITLES, **{**WRONG, **change})) == []
+
+
+# The same statement drawn cell by cell: (text, x), amounts end at x, any other text starts there.
+DEBIT, CREDIT = 440, 520
+TITLES = (("Date", 40), ("Libellé", 100), ("Débit", 418), ("Crédit", 496))
+OPEN = (("Solde créditeur au 30/09/2026", 100), ("1 500,00", CREDIT))
+RENT, SALARY = (("02/10", 40), ("Loyer", 100), ("750,00", DEBIT)), (("05/10", 40), ("Salaire", 100), ("1 650,00", CREDIT))
+SUM = (("Total des opérations", 100), ("750,00", DEBIT), ("1 650,00", CREDIT))
+CLOSE = (("Solde créditeur au 31/10/2026", 100), ("2 400,00", CREDIT))
+FORGED = (("Solde créditeur au 31/10/2026", 100), ("9 313,60", CREDIT))
+NEXT_ACCOUNT = ((("LIVRET A", 40),), (("Solde créditeur au 30/09/2026", 100), ("3 150,00", CREDIT)), (("09/10", 40), ("Virement", 100), ("30,00", CREDIT)))
+LABEL_FIRST = (("Libellé", 40), ("Date", 300), ("Débit", 418), ("Crédit", 496))
+
+
+def _drawn(tmp_path, *pages):
+    path = tmp_path / "drawn.pdf"
+    with fitz.open() as doc:
+        for rows in pages:
+            page = doc.new_page()
+            for i, row in enumerate(rows):
+                for text, x in row:
+                    amount = text.rstrip("*").endswith(tuple(f",{cents:02}" for cents in range(100)))
+                    page.insert_text((x - amount * fitz.get_text_length(text, fontsize=9), 60 + 14 * i), text, fontsize=9)
+        doc.save(path)
+    return _codes(str(path))
+
+
+@pytest.mark.parametrize("pages", [
+    [[TITLES, OPEN, RENT, SALARY, SUM, CLOSE]],
+    # amounts on the left of wide columns, their titles centred
+    [[(("Date", 40), ("Libellé", 100), ("Débit", 380), ("Crédit", 480)), (("Solde au 30/09/2026", 100), ("1 500,00", 475)),
+      (("02/10", 40), ("750,00", 367)), (("05/10", 40), ("1 650,00", 475)), (("Total", 100), ("750,00", 367), ("1 650,00", 475)),
+      (("Solde au 31/10/2026", 100), ("2 400,00", 475))]],
+    # a balance on each row, in a column without a title
+    [[TITLES, (("Solde créditeur au 30/09/2026", 100), ("1 500,00", 575)), (*RENT, ("750,00", 575)), (("05/10", 40), ("50,00", DEBIT), ("700,00", 575)),
+      (("Total", 100), ("800,00", DEBIT)), (("Solde créditeur au 31/10/2026", 100), ("700,00", 575))]],
+    [[TITLES, (("Solde au 31/10/2026", 100), ("2 400,00", CREDIT)), SALARY, RENT, (("Solde au 30/09/2026", 100), ("1 500,00", CREDIT)), SUM]],
+    # one statement over two pages: nothing ends with the first one
+    [[TITLES, OPEN, RENT, (("TOTAL", 100),)], [TITLES, SALARY, SUM, CLOSE]],
+    [[TITLES, OPEN, RENT, (("Total", 100), ("750,00", DEBIT))], [TITLES, SALARY, SUM, CLOSE]],
+    [[TITLES, OPEN, RENT, SALARY, SUM, CLOSE, *NEXT_ACCOUNT], [TITLES, (("12/10", 40), ("20,00", CREDIT)), (("Total", 100), ("50,00", CREDIT))]],
+    # totals since the first page
+    [[TITLES, OPEN, RENT, (("Total", 100), ("750,00", DEBIT)), (("Solde au 03/10/2026", 100), ("750,00", CREDIT))],
+     [TITLES, (("Solde au 03/10/2026", 100), ("750,00", CREDIT)), SALARY, SUM, CLOSE]],
+    [[TITLES, (("Ancien solde", 100), ("1 500,00", CREDIT)), RENT, (("Total", 100), ("750,00", DEBIT))], [TITLES, (("Report", 100), ("750,00", DEBIT)), SALARY, SUM, CLOSE]],
+    # the next account, not the closing balance
+    [[TITLES, OPEN, RENT, SALARY, SUM, *NEXT_ACCOUNT]],
+    [[TITLES, OPEN, RENT, SALARY, CLOSE, SUM, *NEXT_ACCOUNT]],
+    [[TITLES, OPEN, RENT, SALARY, SUM, (("Solde créditeur moyen", 100), ("1 234,56", CREDIT)), CLOSE]],
+    # a ledger puts the balance on the other side
+    [[TITLES, (("01/10", 40), ("Report", 100), ("1 500,00", CREDIT)), RENT, SALARY, (("Solde créditeur au 31/10/2026", 100), ("2 400,00", DEBIT)),
+      (("Totaux", 100), ("3 150,00", DEBIT), ("3 150,00", CREDIT))]],
+    # movements, then balances
+    [[(("Date", 40), ("Débit", 298), ("Crédit", 366), ("Débit", 448), ("Crédit", 521)), (("02/10", 40), ("1 650,00", 390), ("1 650,00", 545)),
+      (("05/10", 40), ("750,00", 320), ("900,00", 545)), (("Total", 100), ("750,00", 320), ("1 650,00", 390), ("900,00", 545))]],
+    # dated, yet no operation
+    [[LABEL_FIRST, OPEN, *([(("Loyer", 40), ("02/10", 300), ("750,00", DEBIT))]), (("Total carte 4512", 40), ("31/10", 300), ("50,00", DEBIT)), (("Total", 40), ("750,00", DEBIT))]],
+    [[TITLES, OPEN, RENT, (("03/10", 40), ("Solde intermédiaire", 100), ("750,00", CREDIT)), SALARY, SUM, CLOSE]],
+    [[TITLES, OPEN, RENT, SALARY, (("31/10", 40), ("Intérêts acquis", 100), ("45,20", CREDIT)), SUM, CLOSE]],
+    [[TITLES, OPEN, RENT, SALARY, (("31/10", 40), *SUM), CLOSE, SUM]],
+    [[TITLES, RENT, (("03/10", 40), ("250,00", DEBIT)), (("06/10", 40), ("Acompte", 100), ("400,00", CREDIT)), (("20/10", 40), ("Solde", 100), ("500,00", CREDIT)),
+      (("Total", 100), ("1 000,00", DEBIT), ("900,00", CREDIT))]],
+    [[TITLES, OPEN, RENT, (("Solde au 03/10/2026", 100), ("750,00", CREDIT)), SALARY, SUM]],                     # no closing balance
+    [[TITLES, OPEN, RENT, SALARY, SUM, (("Total du compte", 100), ("3 150,00", DEBIT), ("9 313,60", CREDIT))]],   # since January
+    [[TITLES, OPEN, RENT, (("06/10", 40), ("payé en tickets pour 12,50 le midi", 360)), SALARY,
+      (("Total", 100), ("762,50", DEBIT), ("1 650,00", CREDIT))]],
+])
+def test_honest_layouts(tmp_path, pages):
+    assert _drawn(tmp_path, *pages) == []
+
+
+@pytest.mark.parametrize("pages", [
+    [[TITLES, OPEN, RENT, SALARY, SUM, FORGED]],
+    [[TITLES, OPEN, RENT, (("1", 560),)], [TITLES, SALARY, SUM, FORGED]],                     # a page number
+    [[TITLES, OPEN, RENT, SALARY, SUM], [TITLES, FORGED]],
+    [[TITLES, OPEN, RENT, SALARY, (("Total", 100), ("750,00", DEBIT - 12), ("1 650,00", CREDIT)), FORGED]],          # under its title, not aligned
+    [[TITLES, OPEN, (*RENT, ("1,00", CREDIT)), SALARY, SUM, CLOSE]],
+    [[TITLES, OPEN, RENT, RENT, SALARY, SUM, (("LIVRET A", 40),), (("Ancien solde", 100), ("3 150,00", CREDIT))]],
+    [[TITLES, OPEN, RENT, SALARY, SUM, CLOSE, (("Frais", 100), ("12,50", DEBIT))], [TITLES, OPEN, RENT, SALARY, SUM, FORGED]],
+    # the mark stands past the edge of its column
+    [[(("Date", 40), ("Débit", 385), ("Crédit", 466)), OPEN, (("02/10", 40), ("750,00*", DEBIT + 4)), SALARY, SUM, FORGED]],
+    [[TITLES, OPEN, RENT, SALARY, (*SUM, ("31/10/2026", 330)), FORGED]],
+    [[TITLES, OPEN, RENT, SALARY, (("31/10", 40), *SUM), FORGED]],
+    [[TITLES, OPEN, RENT, SALARY, SUM, (("New balance", 100), ("31/10/2026", 330), ("9 313,60", CREDIT))]],
+    [[TITLES, OPEN, RENT, SALARY, SUM, CLOSE], [TITLES, OPEN, RENT, SALARY, SUM, FORGED]],
+    [[TITLES, FORGED, SALARY, RENT, OPEN, SUM]],                                              # from the last day to the first
+    [[TITLES, OPEN, RENT, SALARY, SUM, CLOSE, TITLES, (("07/10", 40), ("20,00", DEBIT)), (("Total", 100), ("90,00", DEBIT))]],      # the cards
+])
+def test_forged_layouts(tmp_path, pages):
+    assert len(_drawn(tmp_path, *pages)) == 1
+
+
+def test_a_long_sentence_is_read_fast():
+    start = process_time()
+    assert _unreadable("ab " * 5000 + "12,50", dated=False)
+    assert process_time() - start < 2
+
+
+def test_each_statement_of_a_file_is_checked(tmp_path):
+    """Twelve months in one PDF: an unclear one does not hide the others."""
+    right, wrong = {**MONTHLY}, {**WRONG}
+    unclear = {**WRONG, "extra": [("", "Frais sans date", "5,00", "")]}
+    for months, codes in (((right, right), []), ((right, wrong), ["ARITH_BANK_BALANCE_MISMATCH"]),
+                          ((unclear, right), []), ((unclear, wrong), ["ARITH_BANK_BALANCE_MISMATCH"])):
+        path = tmp_path / "year.pdf"
+        with fitz.open() as year:
+            for month in months:
+                with fitz.open(_statement(tmp_path, **month)) as page:
+                    year.insert_pdf(page)
+            year.save(path)
+        assert _codes(str(path)) == codes
 
 
 def test_statement_that_cannot_be_read(tmp_path):
