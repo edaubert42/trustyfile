@@ -210,7 +210,7 @@ trustyfile/
 │   │   ├── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── clipped_text.py   # Shared helper: texts of a page that a clip hides entirely (letter_template)
 │   │   ├── structure.py      # Module E (also calls pades, acrobat_edit, acrobat_marks, editor_marks, form_fields,
-│   │   │                     # itext_delivery, signature_claim, signature_removed, later_dates, einvoice_traces,
+│   │   │                     # itext_delivery, word_dates, signature_claim, signature_removed, later_dates, einvoice_traces,
 │   │   │                     # other_version, kept_text, page_writers)
 │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
 │   │   ├── acrobat_marks.py  # A "COPIE" watermark or a blacked-out zone explains the last save (REVIEW)
@@ -223,6 +223,7 @@ trustyfile/
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── hand_signature.py # Shared helper: a pen stroke in the place kept for a signature (structure, overlay)
 │   │   ├── itext_delivery.py # A later date set by the server that delivers the file (iText), not an edit
+│   │   ├── word_dates.py     # The dates of a Word document copied into its PDF (Aspose.Words), not an edit
 │   │   ├── kept_text.py      # A text kept out of sight (comment, /ActualText, XFA data, property,
 │   │   │                     # earlier title) that the page contradicts
 │   │   ├── later_dates/      # What is later in the file than its last save

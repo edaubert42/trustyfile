@@ -924,6 +924,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         else "The file was saved again by iText, a tool used by servers. "
         "It added nothing to the pages."
         if f.details and f.details.get('itext_delivery')
+        else "The file was made in one go from a Word document, whose dates it copies."
+        if f.details and f.details.get('word_dates')
         else f"The document was modified "
         f"{int(f.details['time_difference_hours'] // 24)} day(s) after creation."
         if f.details and f.details.get('time_difference_hours', 0) >= 24
@@ -1804,6 +1806,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         else "Le fichier a été réenregistré par iText, un outil de serveur. "
         "Il n'a rien ajouté aux pages."
         if f.details and f.details.get('itext_delivery')
+        else "Le fichier a été produit en une fois à partir d'un document Word, dont il reprend les dates."
+        if f.details and f.details.get('word_dates')
         else f"Le document a été modifié "
         f"{int(f.details['time_difference_hours'] // 24)} jour(s) après sa création."
         if f.details and f.details.get('time_difference_hours', 0) >= 24
