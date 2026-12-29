@@ -4,7 +4,6 @@ Tests for Module F: Embedded Images Analysis.
 This module checks:
 - Screenshot detection (screen-resolution-sized images)
 - Resolution consistency (logo 72dpi vs document 300dpi)
-- Heavy JPEG compression (re-saved images)
 - Image count anomalies
 - Missing images (unusual for branded invoices)
 - Image-only PDFs (no text layer = possible screenshot/scan)
@@ -24,7 +23,6 @@ from src.modules.images import (
     ImageInfo,
     check_screenshot_dimensions,
     check_resolution_consistency,
-    check_heavy_compression,
     check_image_count,
     check_no_images,
     check_image_only_pdf,
@@ -42,7 +40,6 @@ def make_image(
     width: int = 200,
     height: int = 100,
     filter: str = "FlateDecode",
-    size_bytes: int = 10000,
     dpi_x: float = 150.0,
     dpi_y: float = 150.0,
     page: int = 0,
@@ -56,7 +53,6 @@ def make_image(
         colorspace="DeviceRGB",
         bpc=8,
         filter=filter,
-        size_bytes=size_bytes,
         dpi_x=dpi_x,
         dpi_y=dpi_y,
     )
@@ -169,73 +165,6 @@ class TestCheckResolutionConsistency:
         ]
         flags = check_resolution_consistency(images)
         assert len(flags) == 0  # Can't compare — only 1 valid DPI
-
-
-# =============================================================================
-# TEST check_heavy_compression
-# =============================================================================
-
-class TestCheckHeavyCompression:
-    """
-    Heavy JPEG compression (>50:1 ratio) suggests the image
-    was re-saved multiple times, losing quality each time.
-    """
-
-    def test_heavy_compression_flagged(self):
-        """
-        1000x1000 RGB = 3,000,000 bytes uncompressed.
-        File 25,000 bytes → ratio 120:1 → exceeds the 80:1 threshold → flagged.
-        """
-        images = [make_image(
-            width=1000, height=1000,
-            filter="DCTDecode",  # JPEG
-            size_bytes=25000,
-        )]
-        flags = check_heavy_compression(images)
-        assert len(flags) == 1
-        assert flags[0].code == "IMAGES_HEAVY_COMPRESSION"
-
-    def test_a_letterhead_on_every_page_counts_once(self):
-        """Two small pictures on six pages: one finding, for the most compressed one, not twelve."""
-        images = [make_image(width=1000, height=1000, filter="DCTDecode", size_bytes=size, page=page)
-                  for page in range(6) for size in (30000, 20000)]
-        [flag] = check_heavy_compression(images)
-        assert flag.severity == "medium"
-        assert flag.details["compression_ratio"] == 150
-        assert flag.details["page"] == 0
-
-    def test_normal_compression_not_flagged(self):
-        """
-        1000x1000 RGB = 3,000,000 bytes.
-        If file is 300,000 bytes → ratio = 10:1 → normal.
-        """
-        images = [make_image(
-            width=1000, height=1000,
-            filter="DCTDecode",
-            size_bytes=300000,
-        )]
-        flags = check_heavy_compression(images)
-        assert len(flags) == 0
-
-    def test_png_not_checked(self):
-        """Only JPEG (DCTDecode) should be checked for compression."""
-        images = [make_image(
-            width=1000, height=1000,
-            filter="FlateDecode",  # PNG/ZIP, not JPEG
-            size_bytes=100,  # Very small but irrelevant
-        )]
-        flags = check_heavy_compression(images)
-        assert len(flags) == 0
-
-    def test_zero_size_not_checked(self):
-        """Images with unknown size should be skipped."""
-        images = [make_image(
-            width=1000, height=1000,
-            filter="DCTDecode",
-            size_bytes=0,
-        )]
-        flags = check_heavy_compression(images)
-        assert len(flags) == 0
 
 
 # =============================================================================

@@ -78,7 +78,7 @@ flowchart LR
 | content | Dates, references, French company ids, IBAN checksums, a French company paid only abroad, anachronisms, amounts in words vs figures |
 | visual | Converter/SPECIMEN watermarks, QR codes (OpenCV): sender domain, URL shorteners, phishing TLDs, payment code vs the account and amount on the page; what a generator prints when a value is missing ("null", "######", "«Adresse_2»", "Lorem ipsum") |
 | fonts | Font diversity, subset mixing, mid-line changes, digits drawn as one and declared as another, amounts retyped with their own copy of the font |
-| images | Screenshots, resolution/compression, paste artifacts, EXIF dates/software |
+| images | Screenshots, resolution, paste artifacts, EXIF dates/software |
 | structure | Incremental updates, signatures (PAdES, offline), JavaScript, embedded files, form fields that contradict the page, certified signature claimed but absent, a date, a font or a software later than the last save |
 | overlay | Cover-and-retype boxes, conflicting text, cross-revision value changes, totals drawn as shapes |
 | invisible | Text rendered invisibly or hidden behind covering elements |
