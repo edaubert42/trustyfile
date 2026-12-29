@@ -19,7 +19,8 @@ too, so the flags are soft: they ask for a check.
 
 Honest invoices add shipping, deposits, discounts, exempt items... anywhere on
 the page. So a figure is never ignored: one that is neither a known total nor a
-line of the table, where it could count, silences the check. For an e-invoice,
+line of the table, where it could count, silences the last two checks. It silences
+the first when its amount may explain the gap. For an e-invoice,
 arithmetic.py drops a finding whose sums are all in the XML.
 
 Figures side by side under their titles are read by invoice_columns.py.
@@ -46,6 +47,7 @@ SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part and _printed_twice
 MAX_CHARGES_COMBINED = 4    # see _explained_after_the_net
+MAX_AMOUNTS_COMBINED = 7    # see _after_the_net
 MAX_VAT_RATE = 30           # the highest in Europe is 27: "100 %" on a line is something else
 MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers too big for a float
 
@@ -442,27 +444,34 @@ def _printed_twice(amounts: list[float], slack: float) -> float:
     return twice
 
 
+def _leads_to(start: float, target: float, amounts: list[float], slack: float) -> bool:
+    """True when some of the amounts, added or taken off, lead from one figure to the other.
+
+    Example:
+        >>> _leads_to(60.0, 55.9, [5.9, 10.0], 0.02), _leads_to(60.0, 70.0, [5.9], 0.02)
+        (True, False)
+    """
+    sums = {start}
+    for amount in amounts:
+        sums |= {known + sign * amount for known in sums for sign in (1, -1)}
+    return any(_same(known, target, slack) for known in sums)
+
+
 def _explained_after_the_net(rows: list[Row], total: float, net: float, gross: float, slack: float) -> bool:
     """True when what is printed under the net leads from the lines to a total.
 
     A shop prints its lines with VAT: 60,00 of articles, shipping 5,90, voucher 10,00, total 55,90.
     """
-    amounts = {_amount(money) for row in rows if row.kind == "other" and not _NOTICE.search(row.text)
-               for money in _ANY_MONEY.findall(row.text)}
-
-    def leads_to(start: float, target: float) -> bool:
-        sums = {start}
-        for amount in sorted(amounts)[:MAX_CHARGES_COMBINED]:
-            sums |= {known + sign * amount for known in sums for sign in (1, -1)}
-        return any(_same(known, target, slack) for known in sums)
+    amounts = sorted({_amount(money) for row in rows if row.kind == "other" and not _NOTICE.search(row.text)
+                      for money in _ANY_MONEY.findall(row.text)})[:MAX_CHARGES_COMBINED]
 
     # The lines may lead to the total when the net does too: the net alone may be the figure that was changed.
     # With several VAT amounts, which ones to add is unknown: any of them, as long as they reach the total.
     taxes: set[float] = set()
     for vat in [row.amount for row in rows if row.kind == "vat"][:MAX_LINES_COMBINED]:
         taxes |= {vat} | {known + vat for known in taxes}
-    net_is_right = any(leads_to(net + tax, gross) for tax in taxes)
-    return leads_to(total, net) or net_is_right and leads_to(total, gross)
+    net_is_right = any(_leads_to(net + tax, gross, amounts, slack) for tax in taxes)
+    return _leads_to(total, net, amounts, slack) or net_is_right and _leads_to(total, gross, amounts, slack)
 
 
 def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | None:
@@ -491,6 +500,58 @@ def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | Non
         details={"lines": total, "count": len(lines), "net": net})
 
 
+def _after_the_net(rows: list[Row]) -> list[float] | None:
+    """What may lead from the net to the total: the VAT, and all that is neither a total nor a line above them.
+
+    An amount is there twice when two rows charge it. None when one may be missing, or
+    when there are so many that some always fit. A percentage gives an amount: "Remise 10 %"
+    alone does not print it, and "Total remise (- 9 %) 66,35" is what is left, not what is taken off.
+
+    Example:
+        "TVA 20 %   200,00", "Acompte versé   300,00", "Frais de port   12,5 €" -> [200.0, 300.0, 12.5]
+    """
+    rows = list(dict.fromkeys(rows))                            # a page may repeat the rows of another
+    first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
+    block = _totals_block(rows)
+    printed = {_amount(money) for row in rows for money in _ANY_MONEY.findall(row.text)}
+    found: dict[tuple[float, str], None] = {}
+    for i, row in enumerate(rows):
+        charge = row.kind == "vat" or bool(_CHARGE.search(row.text))
+        if row.kind in ("net", "gross") or row.kind == "line" and i < first_net:
+            continue
+        if row.kind == "other" and not row.text or not row.kind and row.rates and row in block:
+            return None                                         # too long to be read; "Réduction 10 %"
+        if not row.kind and not _is_charge(row):
+            continue
+        amounts = {_amount(money) for money in _ANY_MONEY.findall(row.text)}
+        if not amounts:
+            last = [cell["number"].rstrip(" .,'") for cell in map(_LAST_NUMBER.search, row.text.split(_COLUMN_GAP)) if cell]
+            amounts = {reading for number in last for reading in _readings(number)}
+        if row.rates and row.kind != "vat" and _is_charge(row) and not any(
+                _same(base * rate / 100, amount) for rate in row.rates for base in printed for amount in amounts):
+            return None
+        found |= dict.fromkeys((amount, row.text if charge else "") for amount in amounts if amount)
+        if len(found) > MAX_AMOUNTS_COMBINED:
+            return None
+    return [amount for amount, _text in found]
+
+
+def _check_totals_beside(rows: list[Row], net: float, gross: float) -> Flag | None:
+    """Net + VAT = total on a page that also prints a deposit, shipping, a tax without VAT, a second rate.
+
+    Such a row explains a gap only when its amount does.
+
+    Example:
+        Total HT 1 000,00, TVA 200,00, Total TTC 4 200,00, Acompte 300,00 -> the 3 000,00 are not explained
+    """
+    taxes = {(row.amount, row.rates) for row in rows if row.kind == "vat"}
+    amounts = _after_the_net(rows) if taxes else None
+    if amounts is None or _leads_to(net, gross, amounts, _rounding(rows) + ROUNDING_PER_ROW * len(amounts)):
+        return None
+    by_rate = [amount for amount, rates in taxes if rates]      # without "Total TVA", that adds them up
+    return _check_totals(rows, net, round(sum(by_rate or [amount for amount, _rates in taxes]), 2), gross)
+
+
 def check_rows(rows: list[str]) -> Flag | None:
     """The three checks on the visual rows of a document.
 
@@ -504,12 +565,15 @@ def check_rows(rows: list[str]) -> Flag | None:
     if net is None:
         return None
     charged = any(row.kind in ("other", "number") and _is_charge(row) for row in read)
-    if not (charged or vat is None or gross is None
+    several_rates = len({row.rates for row in read if row.kind == "vat" and row.rates}) > 1
+    if not (charged or several_rates or vat is None or gross is None
             or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates) and not _is_nothing(row)
                    for row in _totals_block(read))):
         flag = _check_totals(read, net, vat, gross) or _check_rate(read, net, vat, gross)
         if flag:
             return flag
+    elif gross is not None and (flag := _check_totals_beside(read, net, gross)):
+        return flag
     return _check_lines(read, net, gross)
 
 
