@@ -1936,6 +1936,13 @@ def extract_siren(text: str) -> list[tuple[str, bool, str]]:
     return unique_results
 
 
+# "PAYCO *LIVRES FR 41863027500": a card payment, its shop, then a phone number.
+# A space before the star, unlike the name of a company ("TOIT*BOIS"), then nothing
+# but the name of the shop, and no word that names a number.
+_CARD_PAYMENT_RE = re.compile(
+    r"\w\w \*(?!.*(?:tva|vat|intracom|identif|sire[nt]|rcs))[^\W_](?:[^\W_]| ){0,24}\Z", re.IGNORECASE)
+
+
 def extract_french_vat(text: str) -> list[tuple[str, bool, str]]:
     """
     Extract all French VAT numbers from text.
@@ -1960,6 +1967,9 @@ def extract_french_vat(text: str) -> list[tuple[str, bool, str]]:
             raw = match.group(1)
             vat = raw.upper().replace(" ", "")
 
+            unnamed = match.start() == match.start(1)     # no "TVA" before the number
+            if unnamed and _CARD_PAYMENT_RE.search(text[max(0, match.start() - 40):match.start()]):
+                continue
             if re.match(r"^FR\d{11}$", vat):
                 is_valid = validate_french_vat(vat)
                 start = max(0, match.start() - 20)

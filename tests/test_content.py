@@ -1035,6 +1035,21 @@ class TestExtractFrenchVat:
         assert len(results) == 1
         assert results[0][1] is False
 
+    @pytest.mark.parametrize("label", [
+        "PAYCO *LIVRES FR 41863027500", "CARTE 14/03 PAYCO *VELO ET CIE FR 41863027500", "payco *livres fr41863027500",
+    ])
+    def test_the_phone_number_of_a_card_payment_is_no_vat_number(self, label):
+        assert extract_french_vat(f"12/03   {label}\n   18,40") == []
+
+    @pytest.mark.parametrize("line", [
+        "FR 41863027500", "PAYCO *LIVRES TVA FR 41863027500", "Exonération* FR 41863027500",
+        "PAYCO *LIVRES\nFR 41863027500", "PAYCO *LIVRES, identifiant : FR 41863027500",
+        "TOIT*BOIS SARL - N. TVA intracom. FR 41863027500", "TOIT*BOIS VAT number FR 41863027500",
+        "TOIT*BOIS SARL FR 41863027500", "TOIT*BOIS - FR 41863027500", "TOIT*BOIS SARL 12 rue du Four, FR 41863027500",
+    ])
+    def test_a_vat_number_near_a_star_is_still_read(self, line):
+        assert [vat for vat, _, _ in extract_french_vat(line)] == ["FR41863027500"]
+
 
 # =============================================================================
 # TEST extract_rcs
