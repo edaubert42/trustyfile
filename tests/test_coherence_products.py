@@ -42,9 +42,16 @@ def test_a_row_that_does_not_multiply_like_the_others(text, found):
 @pytest.mark.parametrize("text, found", [
     (TITLES + "Site internet   1   1 450,00   2 450,00|Total HT   2 450,00", "1 x 1 450,00 = 2 450,00"),
     ("Description   Qty   Unit price   Amount|Consulting   6   110.00   960.00|Total   960.00", "6 x 110.00 = 960.00"),
+    (TITLES + "Ponçage   3   150   470,00", "3 x 150 = 470,00"),
+    (TITLES + "Ponçage   3   150,00   470,50", "3 x 150,00 = 470,50"),
 ])
 def test_one_line_under_the_titles_of_its_columns(text, found):
     assert _found(check_table_products, text) == found
+
+
+def test_two_counts_and_a_fee_are_not_a_product():
+    """A yearly summary of bank fees: two whole numbers never give cents."""
+    assert _found(check_table_products, "Service   Nombre   Prix unitaire   Montant|Service A   12   31   47,85") is None
 
 
 @pytest.mark.parametrize("row", [

@@ -275,6 +275,9 @@ def _wrong_by_the_titles(rows: list[Row], texts: list[str]) -> tuple[Number, Num
             if len(numbers) != 3 or numbers[2].decimals != 2:
                 wrong = []
                 break
+            count, price, result = numbers
+            if not count.decimals and not price.decimals and result.value % 1:
+                continue                        # two whole numbers never give cents: two counts and a fee
             if _gives(*numbers):
                 right.append(numbers)
             elif not _explained(row, *numbers, 1, texts, known=False):
