@@ -38,6 +38,7 @@ def _code(*rows):
     (["Total HT | TVA | Total TTC"], "100,00 | 20,00 | -120,00", "100,00 | 20,00 | -170,00"),      # a credit note
     (["Total HT | TVA | Total TTC"], "1 000,00 | 200,00 | 1 200,00", "1 000,00 | 200,00 | 1 000,00"),
     (["Total HT | TVA | Total TTC"], "1 000,00 | 20,00 | 1 200,00", "1 000,00 | 20,00 | 1 208,00"),      # 20 %
+    (["Total HT | TVA | Total TTC"], "102 € | 20 € | 123 €", "102 € | 20 € | 423 €"),      # no cents: 1 € of rounding
 ])
 def test_one_figure_was_changed(titles, honest, forged):
     assert _code(*titles, honest) is None
