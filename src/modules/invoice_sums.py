@@ -582,8 +582,8 @@ def check_rows(rows: list[str]) -> Flag | None:
                    for row in _totals_block(read))):
         flag = _check_totals(read, net, vat, gross)
         if flag and foreign:            # a charge above the net, in words we do not know, and maybe taxed
-            others = [amount for amount in _after_the_net(read) or [] if amount != vat]
-            if _leads_to(net + vat, gross, others, _rounding(read)):
+            after = _after_the_net(read)        # None: too many amounts, we cannot tell
+            if after is None or _leads_to(net + vat, gross, [a for a in after if a != vat], _rounding(read)):
                 return None
         if flag := flag or _check_rate(read, net, vat, gross):
             return flag

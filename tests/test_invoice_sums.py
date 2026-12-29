@@ -510,6 +510,11 @@ def test_honest_invoices_of_other_countries(rows):
     assert _sums(*rows) is None
 
 
+def test_too_many_amounts_to_know_what_explains_the_gap():
+    lines = [f"Artikel {name}   {amount},00" for name, amount in zip("ABCDEFG", range(20, 90, 10))]
+    assert _sums(*lines, "Versandkosten   4,50", "Nettobetrag   350,00", "MwSt. 19 %   66,50", "Gesamtbetrag   421,00") is None
+
+
 def test_a_total_changed_into_the_net_is_not_explained_by_the_vat():
     assert _sums("Nettobetrag   300,00", "MwSt. 19 %   57,00", "Bruttobetrag   300,00") == TOTALS
 
