@@ -11,14 +11,14 @@ TOTALS = "ARITH_VISIBLE_TOTALS_MISMATCH"
 LINES = ["Conseil   3   200,00   600,00", "Support   2   200,00   400,00"]
 LINES_WITH_VAT = ["Conseil   3   240,00   720,00", "Support   2   240,00   480,00"]
 
-# invoice_sums does not read these: German (see its docstring), and "net amount",
-# which may be the amount to pay. A new label is read by both, or added here.
-UNREAD_BY_INVOICE_SUMS = {"net amount", "nettobetrag", "zwischensumme", "gesamtbetrag", "bruttobetrag"}
+# invoice_sums does not read this one, which may be the amount to pay. A new label is
+# read by both, or added here.
+UNREAD_BY_INVOICE_SUMS = {"net amount"}
 
 
 @pytest.mark.parametrize("labels, visible_kinds, sums_kinds", [
     (BARE_TOTAL_LABELS, {"total"}, {"total"}),
-    (GRAND_TOTAL_LABELS, {"to pay"}, {"gross", "due"}),
+    (GRAND_TOTAL_LABELS, {"to pay"}, {"gross", "due", "total"}),        # "Gesamtbetrag" says no more than "Total"
     (NET_LABELS, set(), {"net"}),                               # a net is left out by visible_total
 ])
 def test_both_modules_read_every_label(labels, visible_kinds, sums_kinds):
