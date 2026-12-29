@@ -185,6 +185,8 @@ def test_a_page_compressed_apart_from_its_fonts(tmp_path, producer, editor):
 @pytest.mark.parametrize("producer, says_more", [
     (MACOS, MACOS + ", AppendMode 1.1"),                            # macOS added its name to a page it did not draw
     (ADOBE, ADOBE + "; modified using iText 5.5.13"),               # the file says itself that a server wrote in it
+    (MACOS, MACOS + "; modified using iText 5.5.13"),
+    (PRINT, PRINT + "; modified using iText 5.5.13"),
 ])
 def test_a_producer_that_explains_the_trace(tmp_path, producer, says_more):
     path = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[producer])

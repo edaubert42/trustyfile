@@ -113,8 +113,8 @@ _ZLIB = b"\x78\x9c"           # how zlib starts a stream, at its usual level
 # starts like zlib, but never gives the same bytes after.
 _COMPRESSION: tuple[tuple[re.Pattern[str], str, tuple[bytes, ...]], ...] = (
     (re.compile(r"(?:adobe pdf library|^acrobat distiller)(?!.*modified using)", re.I), "Adobe", (b"\x48\x89", b"\x68\xde")),
-    (re.compile(r"quartz pdfcontext(?!.*appendmode)", re.I), "macOS", (b"\x78\x01",)),
-    (re.compile(r"^microsoft: print to pdf", re.I), "Microsoft Print to PDF", (_ZLIB,)),
+    (re.compile(r"quartz pdfcontext(?!.*(?:appendmode|modified using))", re.I), "macOS", (b"\x78\x01",)),
+    (re.compile(r"^microsoft: print to pdf(?!.*modified using)", re.I),"Microsoft Print to PDF", (_ZLIB,)),
 )
 _REFERENCE = re.compile(r"(\d{1,10}) \d+ R\b")
 
