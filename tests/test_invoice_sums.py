@@ -481,6 +481,9 @@ def test_support_is_not_shipping():
     ("Nettobetrag   300,00 €", "MwSt. 19 %   57,00 €", "Gesamtbetrag   {}57,00 €"),                      # Germany
     ("Summe netto: 300,00 €", "USt. gesamt: 57,00 €", "Summe inkl. USt: {}57,00 €"),
     ("Rechnungssumme   ohne   USt.   300,00", "Steuerbetrag in EUR   57,00", "Bruttosumme   {}57,00"),
+    ("Nettobetrag   300,00 €", "zzgl. MwSt. 19 %   57,00 €", "Gesamtbetrag   {}57,00 €"),
+    ("Nettobetrag   300,00 €", "zuzüglich 19 % Umsatzsteuer   57,00 €", "Gesamtbetrag   {}57,00 €"),
+    ("Nettobetrag   300,00 €", "zzgl.   19 %   USt.   57,00 €", "Gesamtbetrag   {}57,00 €"),
     ("Base imponible   1.000,00 €", "IVA 21 %   210,00 €", "Total factura   {}.210,00 €"),                    # Spain
     ("Imponibile   € 1.000,00", "IVA 22 %   € 220,00", "Totale fattura   € {}.220,00"),                      # Italy
     ("Subtotaal   1.000,00 €", "BTW 21 %   210,00 €", "Totaal incl. btw   {}.210,00 €"),                      # the Netherlands
@@ -517,6 +520,13 @@ def test_too_many_amounts_to_know_what_explains_the_gap():
 
 def test_a_total_changed_into_the_net_is_not_explained_by_the_vat():
     assert _sums("Nettobetrag   300,00", "MwSt. 19 %   57,00", "Bruttobetrag   300,00") == TOTALS
+
+
+@pytest.mark.parametrize("label", ["Summe zzgl. MwSt.", "Summe   zzgl. MwSt.", "Summe   zzgl.   MwSt.", "zzgl. Versand"])
+def test_plus_vat_after_another_word_is_not_the_vat(label):
+    """The sum before VAT, read as the VAT, would break the totals of an honest invoice."""
+    assert read_row(f"{label}   300,00 €").kind == "other"
+    assert _sums("Nettobetrag   300,00 €", f"{label}   300,00 €", "MwSt. 19 %   57,00 €", "Gesamtbetrag   357,00 €") is None
 
 
 @pytest.mark.parametrize("kind, labels", {
