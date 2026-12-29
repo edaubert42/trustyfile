@@ -36,6 +36,8 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                     "« {found} » est le seul texte de la page écrit de cette façon dans le fichier : un autre logiciel a pu l'ajouter."),
         "font": ("\"{found}\" is not in the font of the texts around it, and the file says nothing of its own: it may have been retyped.",
                  "« {found} » n'est pas dans la police des textes voisins, et le fichier ne dit rien de la sienne : il a pu être retapé."),
+        "copy": ("\"{found}\" is written after the rest of the page, with a second copy of the same font: it may have been retyped.",
+                 "« {found} » est écrit après le reste de la page, avec un second exemplaire de la même police : il a pu être retapé."),
     },
     "READINGS_DIFFER": {
         "seen": ("The page shows {found}, a value that is nowhere in its text: it was drawn separately.",

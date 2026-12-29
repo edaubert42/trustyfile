@@ -106,7 +106,7 @@ def test_pieces_of_one_text(pieces, texts):
     page = fitz.open().new_page()
     for left, base, text, size in pieces:
         page.insert_text((left, base), text, fontsize=size)
-    assert [text.text for text in typeface._texts(page)] == texts
+    assert [text.text for text in typeface._texts(page, page.get_texttrace())] == texts
 
 
 @pytest.mark.parametrize("key, value, named", [
@@ -219,9 +219,10 @@ def test_turned_text_is_not_counted(tmp_path):
     assert _page(tmp_path, **_replaced("Camille Renaudin", "Nadia Benali"), change=turn) == ["Nadia Benali"]
 
 
-def test_never_accuses_with_another_trace():
+@pytest.mark.parametrize("kind", ["font", "copy"])
+def test_never_accuses_with_another_trace(kind):
     """The same added text is seen by two rules: it counts once."""
-    font = Flag("medium", "LAYOUT_VALUE_APART", "", {"kind": "font", "found": "Nadia Benali", "page": 0})
+    font = Flag("medium", "LAYOUT_VALUE_APART", "", {"kind": kind, "found": "Nadia Benali", "page": 0})
     others = [ModuleResult("structure", [Flag("high", "STRUCT_PAGE_TWO_WRITERS", "")], 70, 1.0),
               ModuleResult("metadata", [Flag("high", "META_DOCUMENT_MODIFIED", "")], 70, 1.0)]
     without, with_it, alone = (create_analysis_result("h", results) for results in (

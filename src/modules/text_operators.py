@@ -3,13 +3,15 @@ What each font of a page writes, in drawing order.
 
 A page draws its text with operators ("(120,00) Tj"), in its own content stream
 and in its form XObjects. PyMuPDF gives the text drawn but not which copy of a
-font drew it: font_swaps.py needs it.
+font drew it: font_swaps.py and layout/typeface.py need it.
 
 The streams come from acrobat_edit.py, which also says what a form XObject is.
 """
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Iterator
+from itertools import chain, repeat
 from typing import NamedTuple
 
 import fitz  # PyMuPDF
@@ -203,3 +205,51 @@ def text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperati
     if stack:
         logger.warning("text_operators: too much text on page %d, the rest is not read", page.number + 1)
     return operations
+
+
+def character_codes(doc: "fitz.Document", font: int, text: bytes) -> list[int]:
+    """Cut the bytes of a string into character codes.
+
+    One byte per character, two for a composite font (/Type0) with the usual
+    Identity encoding. Another encoding is not read: [].
+    """
+    if doc.xref_get_key(font, "Subtype")[1] != "/Type0":
+        return list(text)
+    if not doc.xref_get_key(font, "Encoding")[1].startswith("/Identity"):
+        return []
+    return [int.from_bytes(text[i:i + 2], "big") for i in range(0, len(text) - 1, 2)]
+
+
+def copy_of_each_character(page: "fitz.Page", spans: list[dict],
+                           operations: list[TextOperation]) -> Iterator[int | None]:
+    """The font (object number) that draws each character of `spans`, in order.
+
+    `spans` are the visible ones of page.get_texttrace(), `operations` those of the page.
+
+    MuPDF only gives the font's name. When a page embeds two copies of one font,
+    the same drawing number can be a 1 in one and a 9 in the other: the text
+    operators, read in the same order, tell which copy each character comes from.
+
+    Form fields and annotations are drawn after the page: None for them. A ligature is
+    one drawing: its "i" has a negative number, and comes from the copy of its "f".
+
+    shortcut: None for the whole page when the two readings disagree (an encoding
+    we do not read, a hidden layer): two copies are then taken for one.
+    """
+    doc = page.parent
+    drawn = [(operation, character_codes(doc, operation.font, operation.text)) for operation in operations]
+    fonts = [operation.font for operation, codes in drawn for _ in codes]
+    letters = [(span["font"], char[1] >= 0) for span in spans for char in span["chars"]]
+    traced = [name for name, is_drawn in letters if is_drawn]
+    annotated = page.first_annot or page.first_widget
+    if (all(codes or not operation.text for operation, codes in drawn)
+            and (len(fonts) == len(traced) or annotated and len(fonts) < len(traced))
+            and len(set(zip(fonts, traced))) == len(set(fonts))):       # one name per copy
+        copies, copy, found = iter(fonts), None, []
+        for _name, is_drawn in letters:
+            if is_drawn:
+                copy = next(copies, None)
+            found.append(copy)
+        return chain(found, repeat(None))
+    logger.info("text_operators: copies of one font not told apart on page %d", page.number + 1)
+    return repeat(None)
