@@ -152,6 +152,38 @@ def test_times_new_roman_is_times():
     ("Gill Sans MT", "gill sans"),     # suffix after a space, no stray blank
     ("Helvetica", "helvetica"),
     ("Calibri-Bold", "calibri"),
+    ("T12", "_automatic"),             # named by a print server
+    ("C059-Roman", "c059"),            # a real font of Ghostscript
+    ("Univers55", "univers55"),
 ])
 def test_other_names_unaffected(name, family):
     assert font_family(name) == family
+
+
+# --- automatic names: a print server calls its fonts T1, T2, ... --------------
+
+def _on_a_server_page(tmp_path, right_name):
+    """A date whose year is in another font. The first font is embedded under the name "T1"."""
+    path = tmp_path / "server.pdf"
+    font, left = fitz.Font("helv"), "Date de naissance : 14/03/"
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_font(fontname="A", fontbuffer=font.buffer)
+    page.insert_text((60, 100), left, fontname="A", fontsize=11)
+    page.insert_font(fontname="B", fontbuffer=fitz.Font("tiro").buffer)
+    page.insert_text((60 + font.text_length(left, 11), 100), "1998", fontname="B", fontsize=11)
+    for (xref, *_), name in zip(page.get_fonts(), ("T1", right_name)):
+        doc.xref_set_key(xref, "BaseFont", f"/{name}")
+        below = int(doc.xref_get_key(xref, "DescendantFonts")[1].strip("[]").split()[0])
+        doc.xref_set_key(below, "BaseFont", f"/{name}")
+    doc.save(path)
+    doc.close()
+    return str(path)
+
+
+def test_a_retype_on_a_page_with_automatic_names_is_seen(tmp_path):
+    assert [f.severity for f in _midword(_on_a_server_page(tmp_path, "Times-Roman"))] == ["critical"]
+
+
+def test_two_automatic_names_are_no_change_of_font(tmp_path):
+    assert check_midline_font_changes(_on_a_server_page(tmp_path, "T2")) == []

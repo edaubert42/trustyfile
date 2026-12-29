@@ -144,6 +144,16 @@ class TestCheckFontDiversity:
         assert flags[0].severity == "critical"
         assert flags[0].code == "FONTS_EXCESSIVE_DIVERSITY"
 
+    def test_automatic_names_are_no_family(self):
+        """A print server names its fonts T1, T2... → these names tell no family."""
+        fonts = [make_font(f"T{i}") for i in range(1, 17)] + [make_font("Courier")]
+        assert check_font_diversity(fonts) == []
+
+    def test_vendor_names_of_one_family_count_once(self):
+        """Arial and ArialMT → one family, so 10 families here and not 11."""
+        fonts = [make_font(f"Font{i}") for i in range(9)] + [make_font("Arial"), make_font("ArialMT")]
+        assert [f.code for f in check_font_diversity(fonts)] == ["FONTS_HIGH_DIVERSITY"]
+
     def test_bold_italic_same_family(self):
         """Bold/Italic variants of the same font count as one family."""
         fonts = [

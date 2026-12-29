@@ -15,7 +15,6 @@ Why fonts matter for fraud detection:
 - Font mismatches reveal where text was added or modified
 """
 
-import re
 import logging
 from collections import Counter
 from dataclasses import dataclass
@@ -178,12 +177,9 @@ def check_font_diversity(fonts: list[FontInfo]) -> list[Flag]:
     """
     flags = []
 
-    # Count unique base font families (ignore Bold/Italic variants)
-    font_families = set()
-    for font in fonts:
-        # Extract family name (remove -Bold, -Italic, etc.)
-        family = re.split(r"[-,]", font.base_name)[0].strip()
-        font_families.add(family.lower())
+    # Count unique base font families (ignore Bold/Italic variants, and the
+    # auto-generated names, which tell no family)
+    font_families = {font_family(font.base_name) for font in fonts} - {"_cidfont", "_automatic"}
 
     num_families = len(font_families)
 

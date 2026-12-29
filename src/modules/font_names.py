@@ -97,6 +97,8 @@ def font_family(font_name: str) -> str:
         'times'
         >>> font_family("CIDFont+F1")      # auto-generated name, not a family
         '_cidfont'
+        >>> font_family("T12") == font_family("T3")    # named by a print server
+        True
     """
     base, _ = extract_base_font_name(font_name)            # drop "ABCDEF+"
     family = re.split(r"[-,]", base)[0].strip().lower()     # drop "-Bold", ",Italic"
@@ -104,6 +106,10 @@ def font_family(font_name: str) -> str:
     # represent real font families.
     if family.startswith("cidfont"):
         return "_cidfont"
+    # So are a letter and a number (T1, T2, ...). They count as one family, so
+    # that a text added in Helvetica still differs. C059 and P052 are real fonts.
+    if re.fullmatch(r"[a-z]\d{1,2}", family):
+        return "_automatic"
     stripped = _PS_SUFFIX_RE.sub("", family).strip()
     if len(stripped) >= 4:                 # never shrink a short name to nothing
         family = stripped
