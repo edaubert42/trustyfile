@@ -1,4 +1,4 @@
-"""Layout, kind "copy": a text retyped with a second copy of the font of its page, on small pages made here."""
+"""Layout, kind "added": a text retyped in a font the editor adds to the file, on small pages made here."""
 
 import time
 from types import SimpleNamespace
@@ -37,7 +37,7 @@ def _file(texts, again=(), size=11.0, change=None) -> bytes:
 
 def _page(*texts, **options) -> list[str]:
     """What the check quotes on this page."""
-    flag = typeface.check_second_copy(fitz.open("pdf", _file(*texts, **options)))
+    flag = typeface.check_added_font(fitz.open("pdf", _file(*texts, **options)))
     return [flag.details["found"]] if flag else []
 
 
@@ -57,12 +57,29 @@ def test_retyped_text(old, new):
     assert _page([*_without(old), (place, new)]) == []          # in the font object of the page
 
 
+@pytest.mark.parametrize("font", ["helv", "cour"])
+def test_retyped_in_another_font(font):
+    """An editor that has not the font takes a similar one. A typewriter font does not look the same."""
+    def retype(page):
+        page.insert_text((60, 318), "Fauteuil en velours", fontname=font)
+    assert _page([*_without("Tabouret haut")], change=retype) == ["Fauteuil en velours"] * (font == "helv")
+
+
+def test_font_the_file_only_names():
+    """Seen by both checks, said once."""
+    doc = fitz.open("pdf", _file(_without("Camille Renaudin")))
+    doc[0].insert_text(ADDRESS[0][0], "Nadia Benali", fontname="helv")
+    doc = fitz.open("pdf", doc.tobytes())
+    assert typeface.check_font_not_in_file(doc) and typeface.check_added_font(doc)
+    assert [check(doc).details["kind"] for check in typeface.CHECKS] == ["font"]
+
+
 def test_same_page_through_the_module(tmp_path):
     """The other checks of the module leave it alone, and the sentence says what is seen."""
     (tmp_path / "page.pdf").write_bytes(_file([HEAD, *ADDRESS[1:]], [(ADDRESS[0][0], "Nadia Benali")]))
     result = analyze_layout(SimpleNamespace(file_path=str(tmp_path / "page.pdf")))
     [flag] = result.flags
-    assert (result.confidence, flag.severity, flag.details["kind"]) == (1.0, "medium", "copy")
+    assert (result.confidence, flag.severity, flag.details["kind"]) == (1.0, "medium", "added")
     assert "« Nadia Benali »" in get_flag_sentence(flag, "fr") and "a pu être retapé" in get_flag_sentence(flag, "fr")
     assert "may have been retyped" in get_flag_sentence(flag, "en")
 
@@ -73,11 +90,13 @@ def test_same_page_through_the_module(tmp_path):
     [((60, 513), "Bon pour accord")],
     [((60, 513), "Comptabilisé")],
     [((60, 318), "42")],                                                    # too short to be a name
+    [((60, 336), "Livraison :")],                                           # a label
     [((60, 37), "Facture n° 12")],                                          # a title or a number added
     [((60, 793), "Document n° 12")],
+    [((230, 780), ", le 3 mars 2026")],                                     # on the last line of the page
     [((330, 300 + 18 * i), f"{i} pièces") for i in range(typeface.MAX_USES + 1)],       # the program chose it
-], ids=["own line", "received", "agreed", "in the books", "two signs", "head", "foot", "many"])
-def test_honest_second_copy(again):
+], ids=["own line", "received", "agreed", "in the books", "two signs", "label", "head", "foot", "last line", "many"])
+def test_honest_font_added_last(again):
     assert _page(_without("Tabouret haut"), again) == []
 
 
@@ -125,7 +144,7 @@ def test_comment_typed_in_a_reader():
     page.insert_text((60, 800), "Page 1 sur 1", fontname="tiro")
     comment = page.add_freetext_annot(fitz.Rect(450, 306, 520, 324), "886,20", fontsize=11, fontname="helv")
     comment.update()
-    assert typeface.check_second_copy(fitz.open("pdf", doc.tobytes())) is None
+    assert typeface.check_added_font(fitz.open("pdf", doc.tobytes())) is None
 
 
 def test_hidden_text_is_left_out():
@@ -137,17 +156,15 @@ def test_hidden_text_is_left_out():
 
 
 def test_many_notes_in_a_font_of_their_own():
-    """Only the texts in a second copy are counted."""
-    def notes(page):
-        for i in range(typeface.MAX_USES + 1):
-            page.insert_text((60, 600 + 14 * i), f"Condition {i}", fontname="helv")
-    assert _page(_without("86,20"), [((450, 318), "886,20")], change=notes) == ["886,20"]
-
-
-def test_neighbours_in_another_font():
-    """The table is in Helvetica, the rest in Times: a row in Times, first or second copy, was chosen."""
-    table = [(place, text, "helv") for place, text in TABLE[:3] + TABLE[6:]]
-    assert _page([*table, HEAD, *ADDRESS, FOOT], [((60, 318), "Fauteuil en velours")]) == []
+    """The program ends the page with its conditions: they do not hide the text typed after them."""
+    doc = fitz.open("pdf", _file(_without("86,20")))
+    for i in range(typeface.MAX_USES + 1):
+        doc[0].insert_text((60, 600 + 13 * i), f"Condition {i}", fontname="helv")
+    doc = fitz.open("pdf", doc.tobytes())
+    assert typeface.check_added_font(doc) is None
+    doc[0].insert_font(fontname="second", fontbuffer=FONT)
+    doc[0].insert_text((450, 318), "886,20", fontname="second")
+    assert typeface.check_added_font(fitz.open("pdf", doc.tobytes())).details["found"] == "886,20"
 
 
 def test_date_retyped_at_the_end_of_a_sentence():
@@ -173,8 +190,8 @@ def test_what_touches_a_retyped_text_is_no_cut_word(beside):
     assert _page(texts, [(name, "Nadia Benali")]) == ["Nadia Benali"]
 
 
-def test_program_that_copies_its_fonts_all_along():
-    """Quartz can start a new copy at each paragraph: one more says nothing."""
+def test_text_typed_in_a_page_of_many_copies():
+    """Quartz can start a new copy at each paragraph: what is typed afterwards is still the last."""
     data = _file(_without("86,20"))
     for i in range(typeface.MAX_USES + 1):
         doc = fitz.open("pdf", data)
@@ -184,7 +201,7 @@ def test_program_that_copies_its_fonts_all_along():
     doc = fitz.open("pdf", data)
     doc[0].insert_font(fontname="last", fontbuffer=FONT)
     doc[0].insert_text((450, 318), "886,20", fontname="last")
-    assert typeface.check_second_copy(fitz.open("pdf", doc.tobytes())) is None
+    assert typeface.check_added_font(fitz.open("pdf", doc.tobytes())).details["found"] == "886,20"
 
 
 @pytest.mark.parametrize("mode", [0, 2], ids=["ligature", "false bold"])
@@ -206,7 +223,7 @@ def test_letters_mupdf_counts_otherwise(mode):
     assert min(letters) < 0 if mode == 0 else len(letters) > len("".join(text for _place, text in _without("86,20"))) + 10
     doc[0].insert_font(fontname="second", fontbuffer=FONT)
     doc[0].insert_text((450, 318), "886,20", fontname="second")
-    flag = typeface.check_second_copy(fitz.open("pdf", doc.tobytes()))
+    flag = typeface.check_added_font(fitz.open("pdf", doc.tobytes()))
     assert flag and flag.details["found"] == "886,20"
 
 
@@ -216,14 +233,14 @@ def test_page_that_starts_with_signs():
 
 
 def test_program_that_makes_two_copies_itself():
-    """InDesign numbers both with its other fonts: here the second comes before the file of the first."""
+    """InDesign numbers its fonts together: here the second comes before the file of the first."""
     doc = fitz.open("pdf", _file(_without("86,20"), [((450, 318), "886,20")]))
-    assert typeface.check_second_copy(doc)
+    assert typeface.check_added_font(doc)
     first = min(font[0] for font in doc[0].get_fonts())
     moved = doc.get_new_xref()
     doc.update_object(moved, "<</Type/FontDescriptor>>")
     doc.xref_set_key(first, "FontDescriptor", f"{moved} 0 R")
-    assert typeface.check_second_copy(doc) is None
+    assert typeface.check_added_font(doc) is None
 
 
 def test_last_object_of_fonts_that_point_to_each_other():
@@ -254,7 +271,7 @@ def test_hostile_page_is_read_fast():
     texts = "".join(f"/C{i // 10} 5 Tf 1 0 0 1 {60 + i % 7} {800 - i / 3:.2f} Tm (Banc 12) Tj\n" for i in range(10 * len(fonts)))
     doc.update_stream(page.get_contents()[0], f"BT {texts} ET".encode())
     start = time.perf_counter()
-    typeface.check_second_copy(doc)
+    typeface.check_added_font(doc)
     assert time.perf_counter() - start < 5
 
 

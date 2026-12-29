@@ -5,10 +5,10 @@ description. An editor that has not the font of the page types the new name in
 one of the standard fonts every reader is supposed to have (Helvetica, Times):
 the file then holds the word "Helvetica" and nothing else.
 
-An editor that has the font brings its own copy of it. The eye sees one font, the file
-holds it twice, and the second copy only writes the new text, after all the rest. It is
-also numbered after all the rest: a program that makes two copies itself (Word, InDesign)
-numbers them with its other fonts.
+Another editor puts its font in the file: a similar one, or its own copy of the font of
+the page, and the eye sees nothing. That font writes the new text after all the rest, and
+is numbered after all the rest: a program that starts a new font at the end of its page
+(Word, InDesign) numbers it with the others.
 """
 
 import re
@@ -27,7 +27,7 @@ from src.modules.text_operators import INVISIBLE, copy_of_each_character, text_o
 
 CODE = "LAYOUT_VALUE_APART"
 STANDARD = {"helvetica", "times", "courier", "arial"}       # the families an editor falls back to
-MAX_USES = 12               # texts in such a family, or in a second copy: more, and the program chose it
+MAX_USES = 12               # texts in such a family, or at the end of the page: more, and the program chose it
 MAX_CHARACTERS = 50_000     # of one page
 MAX_OBJECTS = 5_000         # read to know where the fonts of a page end in the file
 MIN_LENGTH = 3              # letters and digits: not a bullet, nor a currency
@@ -149,8 +149,8 @@ def _same_role(text: _Text, other: _Text) -> bool:
 
 
 def _may_be_retyped(text: _Text, others: list[_Text]) -> bool:
-    """True for a text of some length, not a stamp, with one of `others` in the same role."""
-    return (len(re.findall(r"[^\W_]", text.text)) >= MIN_LENGTH and not SAID.search(text.text) and not _STAMP.search(text.text)
+    """True for a text of some length, not a label nor a stamp, with one of `others` in the same role."""
+    return (len(re.findall(r"[^\W_]", text.text)) >= MIN_LENGTH and not text.text.endswith(":") and not SAID.search(text.text) and not _STAMP.search(text.text)
             and any(_same_role(text, other) for other in others))
 
 
@@ -224,20 +224,19 @@ def _last_object(doc: fitz.Document, fonts: set[int]) -> int:
     return max(seen)
 
 
-def check_second_copy(doc: fitz.Document) -> Flag | None:
-    """kind "copy": a few texts in a second copy of a font the page had finished with.
+def check_added_font(doc: fitz.Document) -> Flag | None:
+    """kind "added": a few texts at the end of the page, in a font added to the file after its other fonts.
 
     A server that fills in a template does the same. It often writes after a label on the same
-    line, or writes a lot, and one that adds a title or a number writes above or below the page:
-    none of these count. A value put under its label by a server is reported all the same, so
+    line, or writes a lot, and one that adds a title, a date or a number writes on the first or the
+    last line of the page, or outside: none of these count. A value put under its label by a server is reported all the same, so
     this asks for a check and weighs nothing either.
 
-    Not seen: a text written before the page has finished with its font, or in the font object
-    of the page; a page whose fonts have automatic names ("CIDFont+F2"), or whose program copies
-    them often; a file whose objects were numbered again afterwards.
+    Not seen: a text written before the end of the page, or in a font object of the page; a file
+    whose objects were numbered again afterwards.
 
     Example:
-        a table in Calibri, and the name of one product in another Calibri, written last
+        a table in Calibri, and the name of one product in Arial or in another Calibri, written last
     """
     for page in upright_pages(doc):
         operations = text_operations(doc, page)
@@ -247,21 +246,24 @@ def check_second_copy(doc: fitz.Document) -> Flag | None:
         fonts = list(takewhile(bool, copy_of_each_character(page, spans, operations)))     # then the form fields
         part = dict(zip(fonts, _parts(fonts)))          # a font is in one part only
         texts = _texts(page, spans, fonts)
-        start: dict[tuple, int] = {}                    # font and look -> the part that uses them first
-        for text in texts:
-            start.setdefault((text.font, text.look), part[text.copy])
-        again = [text for text in texts if part[text.copy] > start[text.font, text.look]]
-        if not 0 < len(again) <= MAX_USES:
-            continue
-        before = [text for text in texts if part[text.copy] < part[again[0].copy] and re.search(r"\w", text.text)]
-        if not before or min(text.copy for text in again) < _last_object(doc, {text.copy for text in before}):
-            continue
-        top, bottom = min(text.base for text in before), max(text.base for text in before)
-        for text in again:
-            if (top <= text.base <= bottom and _may_be_retyped(text, [other for other in before if other.font == text.font])
-                    and not any(_cuts_a_word(text, other) for other in before)):
-                return replace(finding(CODE, "copy", text.text, page.number), severity="medium")
+        for end in sorted({part[text.copy] for text in texts}, reverse=True):       # the last part, the last two...
+            last = [text for text in texts if part[text.copy] >= end]
+            if len(last) > MAX_USES:
+                break
+            before = [text for text in texts if part[text.copy] < end and re.search(r"\w", text.text)]
+            if not before or min(text.copy for text in last) < _last_object(doc, {text.copy for text in before}):
+                continue
+            top, bottom = min(text.base for text in before), max(text.base for text in before)
+            for text in last:
+                if (top + SAME_LINE < text.base < bottom - SAME_LINE and _may_be_retyped(text, before)
+                        and not any(_cuts_a_word(text, other) for other in before)):
+                    return replace(finding(CODE, "added", text.text, page.number), severity="medium")
     return None
 
 
-CHECKS = (check_font_not_in_file, check_second_copy)
+def check_retyped(doc: fitz.Document) -> Flag | None:
+    """One finding at most: a font the file only names is often added last too."""
+    return check_font_not_in_file(doc) or check_added_font(doc)
+
+
+CHECKS = (check_retyped,)
