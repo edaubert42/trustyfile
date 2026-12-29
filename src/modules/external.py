@@ -196,7 +196,8 @@ def _document_day(pdf_data: PDFData) -> date | None:
             sheet = read_sheet(doc)
     except Exception:
         sheet = Sheet(tuple(normalize(text) for text in pdf_data.text_by_page))
-    if days := document_days(sheet):
+    # Not said: the date read may be the one of an older document it speaks of
+    if (days := document_days(sheet)) and days.said:
         return days.first if days.reprinted else days.last
     return max((day for row in sheet.rows for day, _, _ in dates(row)), default=None)
 
