@@ -87,7 +87,7 @@ flowchart LR
 | coherence | Numbers that contradict each other: check digits of a VAT number (EU, UK, Switzerland), a SEPA creditor, a French tax or doctor's number, a payment reference; RIB, IBAN and BIC of different accounts; a list that does not make its total, a balance column that breaks, a multiplication with a wrong result (quantity × price, base × rate, or written out); something that did not exist on the day of the document (a VAT rate, a line of a pay slip, a name); a date that the calendar contradicts (31 September, a wrong weekday, a number of days) |
 | provenance | Producer structural fingerprints — catches a forged/stripped Producer string; a page that is not written the way the named software writes |
 | arithmetic | e-invoice XML vs visible totals & IBAN — CII (Factur-X) **and** UBL (Peppol); without XML, the printed sums: net + VAT = total, VAT rate, invoice lines; bank statements: operations vs totals vs balances |
-| forensics | Error-level analysis (ELA) of page renders |
+| forensics | Error-level analysis (ELA) of the pictures that may hold the document: a scan, not the logo of a page of text |
 | identity | MRZ check digits on ID documents (conditional) |
 | payslip | Net paid = net before tax − withholding tax, tax = base × rate, bank transfer = net paid, net vs gross and contributions, month vs year so far, payment date vs pay period (conditional: payslips) |
 | twod_doc | French 2D-Doc barcodes vs visible text, a barcode issued for another kind of document, ECDSA signature checked offline against bundled certificates (needs libdmtx) |
