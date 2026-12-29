@@ -49,9 +49,14 @@ def test_one_line_under_the_titles_of_its_columns(text, found):
     assert _found(check_table_products, text) == found
 
 
-def test_two_counts_and_a_fee_are_not_a_product():
+@pytest.mark.parametrize("rows", [
+    "Service A   12   31   47,85",
+    "Service A   12   31   47,85|Service B   2   11   30,00",
+    "Service B   2   11   30,00|Service A   12   31   47,85",
+])
+def test_two_counts_and_a_fee_are_not_a_product(rows):
     """A yearly summary of bank fees: two whole numbers never give cents."""
-    assert _found(check_table_products, "Service   Nombre   Prix unitaire   Montant|Service A   12   31   47,85") is None
+    assert _found(check_table_products, "Service   Nombre   Prix unitaire   Montant|" + rows) is None
 
 
 @pytest.mark.parametrize("row", [
