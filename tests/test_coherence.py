@@ -39,6 +39,8 @@ def _found(tmp_path, *lines: str) -> list[tuple[str, str]]:
     ("MWST-Nr. CHE-482.193.752 MWST", "MWST-Nr. CHE-482.193.725 MWST"),
     ("N° TVA : CHE-482.193.752", "N° TVA : CHE-482.193.725"),
     ("ICS : FR31ZZZ48217A", "ICS : FR31ZZZ48271A"),
+    ("Mandat FR31ZZZ48217AK7R31M04X", "Mandat FR31ZZZ48271AK7R31M04X"),     # the reference is glued to it
+    ("Gläubiger-ID DE98ZZZ09999999999", "Gläubiger-ID DE98ZZZ09999999989"),
     ("Numéro fiscal : 30 12 458 771 329", "Numéro fiscal : 30 12 458 771 204"),
     ("RPPS 10003876546", "RPPS 10003976546"),
     ("+++202/6001/84795+++", "+++202/6001/84759+++"),

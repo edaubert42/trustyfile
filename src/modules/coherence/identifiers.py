@@ -42,8 +42,9 @@ def _vat(number: str) -> None:
 # A number, in the first group, and the rule that raises when it is wrong
 _NUMBERS: tuple[tuple[re.Pattern, Callable[[str], object]], ...] = (
     (_VAT, _vat),
-    # SEPA creditor: "FR46ZZZ005002"
-    (re.compile(r"\b([a-z]{2} ?\d{2} ?zzz ?[\da-z]{6,28})\b"), at_02.validate),
+    # SEPA creditor: "FR46ZZZ005002". The French one has 6 characters after ZZZ
+    # (EPC262-08), often with the mandate reference glued to it.
+    (re.compile(r"\b(fr ?\d{2} ?zzz ?[\da-z]{6}|(?!fr)[a-z]{2} ?\d{2} ?zzz ?[\da-z]{6,28}\b)"), at_02.validate),
     # French tax number, on a tax notice
     (re.compile(r"\bnumero fiscal\b[^\d\n]{0,25}([0-3]\d ?\d{2} ?\d{3} ?\d{3} ?\d{3})(?! ?\d)"), nif.validate),
     # French doctor's number, on a prescription
