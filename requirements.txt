@@ -11,8 +11,9 @@
 # PDF Processing
 # Capped at the next MINOR, not major: PyMuPDF is the core parser, stays on
 # 1.x indefinitely (so <2 would be no bound at all), and has changed APIs
-# between minors. Green on 1.28.0.
-PyMuPDF>=1.24.0,<1.29    # fitz - Fast PDF parsing
+# between minors. Green on 1.28.0. From 1.25 on, get_text leaves out the text a
+# clip hides (src/modules/clipped_text.py).
+PyMuPDF>=1.25.0,<1.29    # fitz - Fast PDF parsing
 
 # OCR
 pytesseract>=0.3.10,<0.4     # Tesseract OCR wrapper (green on 0.3.13)

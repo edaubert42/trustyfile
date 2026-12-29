@@ -295,6 +295,7 @@ trustyfile/
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
 │   │   ├── itext_delivery.py # a later date set by the server that delivers the file
+│   │   ├── clipped_text.py   # texts of a page that a clip hides entirely (twod_doc/letter_template.py)
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
 │   │   ├── later_dates/      # what is later in the file than its last recorded save: dates written in it, its fonts and colour profiles (parts.py), the software it names (software.py: release dates)
 │   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
@@ -332,6 +333,7 @@ trustyfile/
 │   │   │   ├── income.py     # The income a signed tax amount allows
 │   │   │   ├── compare.py    # The other fields against the visible text
 │   │   │   ├── flags.py      # The scoring flags
+│   │   │   ├── letter_template.py # An older letter hidden in the template of a signed one explains two findings
 │   │   │   └── analyze.py    # Entry points: analyze_twod_doc
 │   │   ├── twod_doc_values.py  # finds a signed amount, number, BIC or date on the page (twod_doc)
 │   │   ├── twod_doc_other_document.py  # a 2D-Doc issued for another kind of document than its page

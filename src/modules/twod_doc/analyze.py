@@ -106,6 +106,7 @@ def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
     text = "\n".join(pages)
     flags: list[Flag] = []
     signature_checks: list[dict] = []
+    signed: list[dict] = []             # what each valid code signs (letter_template)
     for td in twod_docs:
         try:
             td_flags = _flags_from_verification(verify_2d_doc_against_pdf(td, text))
@@ -122,6 +123,8 @@ def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
                 "status": check.status, "detail": check.detail,
             })
             td_flags.extend(_signature_flags(check, td_flags))
+            if any(f.code == "TWOD_DOC_SIGNATURE_VALID" for f in td_flags):
+                signed.append({"page": td.page, "values": [f.value for f in td.fields if f.value]})
         except Exception as exc:
             logger.warning("twod_doc: signature check failed: %s", exc)
 
@@ -135,7 +138,7 @@ def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
         "".join(pages[page:page + 1]))
     if other_document:
         # A forger's own bill has a valid signature, their name and their address.
-        flags = [f for f in flags if f.code not in _POSITIVE_CODES] + other_document
+        flags, signed = [f for f in flags if f.code not in _POSITIVE_CODES] + other_document, []
 
     score = 100
     for f in flags:
@@ -144,4 +147,4 @@ def analyze_twod_doc(pdf_data, identity: bool = False) -> ModuleResult:
         score -= {"low": 5, "medium": 15, "high": 30, "critical": 50}.get(f.severity, 0)
     return ModuleResult(module="twod_doc", flags=flags, score=max(0, score),
                         confidence=1.0,
-                        details={"signature_checks": signature_checks})
+                        details={"signature_checks": signature_checks, "signed": signed})
