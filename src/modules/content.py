@@ -1487,6 +1487,11 @@ _LISTS_INVOICES = re.compile(
     r"|mise en demeure|(?:payment )?reminder|statement of account)\b[^\n.:]{0,40}$", re.I | re.M)
 
 
+# This many different numbers: a list of invoices (the direct debits of a bank
+# statement), not one number changed in one place and forgotten in another.
+_MANY_INVOICES = 5
+
+
 def check_reference_consistency(text: str) -> list[Flag]:
     """
     Check if the invoice reference number is consistent across the document.
@@ -1519,10 +1524,11 @@ def check_reference_consistency(text: str) -> list[Flag]:
         # The document's own number differs between occurrences — the classic
         # header-edited-footer-forgotten tamper trace. SOFT high (not critical):
         # multi-invoice documents can legitimately cite several invoice
-        # numbers, so a lone hit must not wreck the score. A titled reminder or
-        # statement gets a remark only, which asks for no check.
+        # numbers, so a lone hit must not wreck the score. A list of invoices
+        # gets a remark only, which asks for no check.
+        a_list = len(unique_refs) >= _MANY_INVOICES or _LISTS_INVOICES.search(text)
         flags.append(Flag(
-            severity="low" if _LISTS_INVOICES.search(text) else "high",
+            severity="low" if a_list else "high",
             code="CONTENT_INCONSISTENT_REFERENCES",
             message=f"Document contains different invoice numbers: {', '.join(sorted(unique_refs))}",
             details={
