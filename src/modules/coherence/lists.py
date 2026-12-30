@@ -12,7 +12,7 @@ import re
 from itertools import accumulate
 
 from src.models import Flag
-from src.modules.coherence.document_day import written_dates
+from src.modules.coherence.document_day import _MONTH as _MONTH_NAME, written_dates
 from src.modules.coherence.sheet import NEW_PAGE, Sheet, sums
 from src.modules.run_checks import finding
 
@@ -40,7 +40,8 @@ _TITLE = re.compile(r":$|^[^\d]*\bmontants?\b[^\d]*$")
 # Or with an amount and a mark, that _LINE does not read: "600,00 € TTC", "80,00 (1)", "12,40 B". Not "bâtiment 3 B"
 _ENDS_WITH_A_NUMBER = re.compile(r"(?:\d(?: ?(?:€|eur|euros?|%))?|[.,]\d\d(?: ?(?:€|eur|euros?))?(?: *\*+| *\(\w{1,2}\)| +(?:ttc|ht|[a-z])))$")
 _MONTH = re.compile(r"(?<![\d/.,])(?:0?[1-9]|1[0-2])/20\d\d$")
-_DAY = re.compile(r"\b(?:du|au|le) \d\d?/\d\d?(?![\d/.,])")
+# A day of a period, without its year: "du 01/11", "1er", "du 01 au", "du 15 novembre au"
+_DAY = re.compile(rf"\b(?:du|au|le) \d\d?/\d\d?(?![\d/.,])|\b1er\b|\bdu \d\d?(?: {_MONTH_NAME})? au\b")
 # The list goes on from or to another page. "suite" only as such a mark: "Suite à votre demande" is prose
 _CARRIED = re.compile(r"\b(?:report|a reporter|page precedente)\b|\(suite\)|(?:^|- |page \d )suite$|"
                       r"\bsuite (?:de la (?:liste|page)|du (?:detail|tableau|releve|decompte))\b")
@@ -63,7 +64,7 @@ def _may_be_an_item(row: str) -> bool:
 
     Examples:
         "bail numero 4512", "acompte 200 le 03/11/2026" -> True
-        "periode du 01/11 au 30/11/2026", "periode : 11/2026", "quittance de novembre 2026" -> False
+        "periode du 01/11 au 30/11/2026", "du 1er au 30 novembre 2026", "periode : 11/2026", "quittance de novembre 2026" -> False
     """
     row = _MONTH.sub(r"01/\g<0>", row)          # written_dates reads whole dates
     if not _ENDS_WITH_A_NUMBER.search(row):

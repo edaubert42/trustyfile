@@ -44,6 +44,10 @@ def _found(check, *pages: list[str]) -> str | None:
     # a date above is not a line of the list
     ("Période du 01/11/2026 au 30/11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
     ("Du 1er novembre 2026 au 30 novembre 2026|Payé le   05/11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Période du 1er au 30 novembre 2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Période du 01 au 30/11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Du 15 octobre au 14 novembre 2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Période : 1er au 30/11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
     ("Période : 11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
     ("Quittance de loyer - novembre 2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
 ])
