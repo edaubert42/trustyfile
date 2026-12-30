@@ -39,6 +39,8 @@ def _code(*rows):
     (["Total HT | TVA | Total TTC"], "1 000,00 | 200,00 | 1 200,00", "1 000,00 | 200,00 | 1 000,00"),
     (["Total HT | TVA | Total TTC"], "1 000,00 | 20,00 | 1 200,00", "1 000,00 | 20,00 | 1 208,00"),      # 20 %
     (["Total HT | TVA | Total TTC"], "102 € | 20 € | 123 €", "102 € | 20 € | 423 €"),      # no cents: 1 € of rounding
+    (["Netto | MwSt. | Brutto"], "300,00 | 57,00 | 357,00", "300,00 | 57,00 | 657,00"),
+    (["Base imponible | IVA | Total factura"], "2.960,00 | 621,60 | 3.581,60", "2.960,00 | 621,60 | 7.581,60"),
 ])
 def test_one_figure_was_changed(titles, honest, forged):
     assert _code(*titles, honest) is None
@@ -69,6 +71,8 @@ def test_one_figure_was_changed(titles, honest, forged):
     ["Total HT | TVA | Total TTC", "100,00 | 20,00 | 120,00", "40,00 | 40,00 | 40,00"],      # three payments
     ["Total HT | TVA | Total TTC", "Mode | Date | Montant", "100,00 | 20,00 | 40,00"],       # another table
     ["P.U. HT | TVA | Total TTC", "100,00 | 20,00 | 500,00"],                        # an unknown title
+    ["Netto | MwSt. | Versand | Brutto", "300,00 | 57,00 | 4,50 | 361,50"],
+    ["Menge | Netto | MwSt. | Brutto", "3 | 50,00 | 19,00 | 178,50"],                # the rate, without its "%"
 ])
 def test_honest_pages_are_silent(rows):
     assert _code(*rows) is None

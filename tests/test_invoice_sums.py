@@ -485,7 +485,9 @@ def test_support_is_not_shipping():
     ("Nettobetrag   300,00 €", "zuzüglich 19 % Umsatzsteuer   57,00 €", "Gesamtbetrag   {}57,00 €"),
     ("Nettobetrag   300,00 €", "zzgl.   19 %   USt.   57,00 €", "Gesamtbetrag   {}57,00 €"),
     ("Base imponible   1.000,00 €", "IVA 21 %   210,00 €", "Total factura   {}.210,00 €"),                    # Spain
+    ("Base imponible   1.000,00 €", "Cuota IVA 21 %   210,00 €", "Importe total   {}.210,00 €"),
     ("Imponibile   € 1.000,00", "IVA 22 %   € 220,00", "Totale fattura   € {}.220,00"),                      # Italy
+    ("Imponibile   € 1.000,00", "Imposta 22 %   € 220,00", "Totale   € {}.220,00"),
     ("Subtotaal   1.000,00 €", "BTW 21 %   210,00 €", "Totaal incl. btw   {}.210,00 €"),                      # the Netherlands
     ("TOTAL   HT   (Euros)   1 000,00", "TVA 20 %   200,00", "TOTAL   TTC   (Euros)   {} 200,00"),            # one word per column
 ])
@@ -507,6 +509,12 @@ def test_labels_of_other_countries(net, vat, gross):
     ["Total netto   Fr. 300.00", "MWST 8.1 %   Fr. 24.30", "Total   Fr. 324.35"],                       # rounded up to 5 centimes
     # The sum of a section, on a page whose total has a name we do not know
     ["Summe   200,00", "Nettobetrag   300,00", "MwSt. 19 %   57,00", "Gesamtforderung   357,00"],
+    ["Totale   800,00", "Imponibile   1.000,00", "IVA 22 %   220,00", "Totale documento   1.220,00"],
+    ["Totaal   3.160,00", "Subtotaal   2.960,00", "BTW 21 %   621,60", "Eindbedrag   3.581,60"],
+    ["Nettobetrag   300,00", "MwSt. 7 %   7,00", "MwSt. 19 %   38,00", "Summe   45,00", "Endpreis   345,00"],
+    ["Nettobetrag   4.070,00", "MwSt. 19 %   773,30", "Rechnungsendsumme   4.843,30", "Bisher berechnet", "Summe   12.210,00"],
+    ["Netto 19 %   110,00", "MwSt. 19 %   20,90", "Netto 7 %   110,00", "MwSt. 7 %   7,70", "Gesamtbetrag   248,60"],
+    ["Imponibile   1.480,00", "IVA 22 %   325,60", "Imposta di bollo   2,00", "Totale   1.807,60"],
     ["Total HT   1 000,00", "TVA 20 %   200,00", "Solde   TTC   (EUR)   700,00"],
 ])
 def test_honest_invoices_of_other_countries(rows):

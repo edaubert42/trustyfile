@@ -332,6 +332,11 @@ def _in_one_currency(rows: list[Row]) -> list[Row]:
     return [row._replace(kind="other") if is_apart(row, found) else row for row, found in zip(rows, codes)]
 
 
+def _is_foreign(rows: list[Row]) -> bool:
+    """True when a net, a VAT or a total is named in the words of another country."""
+    return any(row.kind in ("net", "vat", "gross") and _OTHER_COUNTRY.search(row.text) for row in rows)
+
+
 def _name_the_total(rows: list[Row]) -> list[Row]:
     """Read "Total" alone as the total to pay, or as the net when it equals it.
 
@@ -343,8 +348,7 @@ def _name_the_total(rows: list[Row]) -> list[Row]:
     largest_vat = max(nets, default=float("inf")) * MAX_VAT_RATE / 100 + TOLERANCE
 
     def name(i: int, row: Row) -> str:
-        # Above the net: the hours of the table, or the "Summe" of a section
-        if row.kind == "total" and i < first_net and row.amount < min(nets) / (1 if _OTHER_COUNTRY.search(row.text) else 2):
+        if row.kind == "total" and i < first_net and row.amount < min(nets) / 2:        # the hours of the table
             return "other"
         if row.kind == "total":
             return "net" if row.amount in nets else "gross"
@@ -381,6 +385,9 @@ def _check_totals(rows: list[Row], net: float, vat: float, gross: float) -> Flag
     outside = sum(row.amount for row in rows if row.kind in ("line", "other") and _OUTSIDE_THE_NET.search(row.text))
     if any(_same(total, gross, _rounding(rows)) for total in (net + vat, net + vat + outside)) or _taxed_net(rows, net, vat, gross):
         return None
+    unnamed = [_amount(money) for row in rows if row.kind == "other" for money in _ANY_MONEY.findall(row.text)]
+    if _is_foreign(rows) and any(_same(amount, net + vat, _rounding(rows)) for amount in unnamed):
+        return None                     # "Endpreis" is the total: the "Summe" we read is that of a section
     return Flag(
         # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
         severity="critical", code="ARITH_VISIBLE_TOTALS_MISMATCH",
@@ -581,9 +588,9 @@ def check_rows(rows: list[str]) -> Flag | None:
     """
     read = _name_the_total(_in_one_currency([read_row(row) for row in rows]))
     net, vat, gross = (_only(read, kind) for kind in ("net", "vat", "gross"))
-    if net is None:
+    if net is None or len({row.rates for row in read if row.kind == "net" and row.rates}) > 1:      # one net for each rate
         return None
-    foreign = any(row.kind in ("net", "vat", "gross") and _OTHER_COUNTRY.search(row.text) for row in read)
+    foreign = _is_foreign(read)
     charged = any(row.kind in ("other", "number") and _is_charge(row) for row in read)
     several_rates = len({row.rates for row in read if row.kind == "vat" and row.rates}) > 1
     if not (charged or several_rates or vat is None or gross is None
