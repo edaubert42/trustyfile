@@ -202,7 +202,8 @@ body:has(.tf-halo) { background-image: none; }
 .tf-hstep-note { margin-top: 4px; font-size: 14px; color: var(--muted); }
 .tf-hstep-more { margin-top: 6px; color: var(--accent); font-size: 14px; cursor: pointer; }
 
-/* "N checks done": one fold, the module rows, then the detailed sections. */
+/* "N checks done": one fold. Closed, it counts the checks; open, the names of
+   the checks take the place of the counts. */
 .tf-all-details { border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
 .tf-all-details > summary {
     display: flex;
@@ -221,7 +222,21 @@ body:has(.tf-halo) { background-image: none; }
 .tf-dots-item { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--soft-text); white-space: nowrap; }
 .tf-fold-chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; }
 .tf-all-details[open] > summary .tf-fold-chev { transform: rotate(90deg); }
-.tf-foldbody { padding: 0 20px 20px; }
+.tf-all-details[open] > summary .tf-dots-item { display: none; }
+.tf-foldbody { display: flex; flex-direction: column; gap: 28px; padding: 4px 20px 24px; font-size: 15px; line-height: 21px; }
+.tf-pairs { margin: 0; }
+.tf-pairs > div { display: flex; gap: 20px; padding: 9px 0; }
+.tf-pairs dt { flex: 0 0 160px; color: var(--muted); }
+.tf-pairs dd { min-width: 0; margin: 0; color: var(--soft-text); overflow-wrap: anywhere; }
+.tf-pairs .tf-dots-item { font-size: inherit; }
+@media (max-width: 900px) { .tf-pairs > div { flex-direction: column; gap: 2px; } .tf-pairs dt { flex-basis: auto; } }
+.tf-points { margin: 0; padding: 0; list-style: none; }
+.tf-points li { display: flex; gap: 12px; padding: 9px 0; color: var(--soft-text); overflow-wrap: anywhere; }
+.tf-points .tf-dot { margin-top: 6px; }
+.tf-more-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
+.tf-more-links a { color: var(--accent); text-decoration: none; }
+/* Read aloud, not shown: what the colour of a dot means. */
+.tf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The caveat, and the feedback beside it. */
 .tf-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
@@ -373,7 +388,7 @@ body:has(.tf-halo) { background-image: none; }
 
 /* ---- 4. Print ----------------------------------------------------------- */
 @media print {
-    .tf-halo, .tf-actions, .tf-feedback, .tf-back, .tf-caveat, .tf-fold-chev, .tf-2d-foot,
+    .tf-halo, .tf-actions, .tf-feedback, .tf-back, .tf-fold-chev, .tf-2d-foot,
     .tf-ba-original, .tf-ba-label, .tf-ba-range, .tf-ba-bar, .tf-ba-note {
         display: none !important;
     }

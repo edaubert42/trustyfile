@@ -15,12 +15,13 @@ from src.analyzer import TrustyFileAnalyzer
 from src.batch import BatchItem
 from src.i18n import translate
 from src.models import AnalysisResult, Flag, ModuleResult
-from src.summary import AnalysisSummary, generate_rich_summary
+from src.summary import AnalysisSummary, generate_rich_summary, get_flag_sentence
 from src.web.key_facts import Fact, key_facts
 from src.web.viewmodel import (DocumentView, _editor_name, build_document_view,
                                 doubtful_properties, module_checks)
 from src.web.views import batch as batch_views
 from src.web.views import details, errors, findings, properties, verdict
+from src.web.views.common import esc
 from src.web.virustotal import check_virustotal
 
 DEMO = Path(__file__).resolve().parent.parent / "public" / "static" / "demo" / "facture-exemple.pdf"
@@ -114,17 +115,46 @@ def test_results_views_render_in_both_languages(demo, lang):
     props = properties.file_properties_html(view, lang)
     assert result.file_hash in props
 
-    fold = details.all_details_html(
-        findings.evidence_bars_html(result, lang),
-        details.issues_html(view.all_flags, result.document_type, lang),
-        details.history_panel_html(view, lang),
-        details.modules_panel_html(result, lang),
-        lang,
-    )
+    checks = module_checks(result)
+    fold = details.all_details_html(result, view, checks, lang)
     assert fold.startswith('<details class="tf-all-details"')
-    for key in ("detail_why_title", "detail_points_title",
-                "detail_file_title", "detail_tech_title"):
-        assert translate(key, lang) in fold
+    assert all(esc(translate(f"check_{name}", lang)) in fold for name, _, _ in checks)
+    assert translate("detail_points_title", lang) in fold
+
+
+def test_the_fold_says_only_what_the_reasons_did_not(demo):
+    _, view = demo
+    points = details.other_points_html(view, "fr")
+    assert points.count("<li>") == len(view.all_flags) - len(view.reasons) > 0
+    assert not any(esc(get_flag_sentence(flag, "fr")) in points for flag in view.reasons)
+    only_reasons = DocumentView(**{**view.__dict__, "all_flags": view.reasons})
+    assert details.other_points_html(only_reasons, "fr") == ""
+
+
+def test_the_fold_shows_what_was_verified_and_escapes_it():
+    def rows(**modules):
+        result = AnalysisResult(file_hash="h", trust_score=50, risk_level="MEDIUM", modules=[
+            ModuleResult(name, details=found) for name, found in modules.items()])
+        return details.verified_rows(result, "en")
+
+    assert rows() == rows(external={}, identity={"mrz_found": False}) == []
+    assert rows(
+        external={"verified_companies": [{"name": HOSTILE, "siret": "12345678200010", "status": "closed"}],
+                  "verified_ibans": [{"iban": "FR7630006000011234567890189", "valid": True, "bank_name": None}]},
+        identity={"mrz_found": True, "name": "DURAND CAMILLE", "date_of_birth": "1990-02-28", "expiry_date": "?"},
+    ) == [
+        ("Company", f"{esc(HOSTILE)}, SIRET 12345678200010, Closed"),
+        ("Bank account", "FR76 3000 6000 0112 3456 7890 189, Valid"),
+        ("Name", "DURAND CAMILLE"), ("Date of birth", "28/02/1990"), ("Expiry", "?"),
+    ]
+
+
+def test_a_version_with_many_changes_folds_the_rest(demo):
+    _, view = demo
+    diff = {"to_version": 2, "changes": [{"page": 1, "removed": [], "added": [f"line {n}" for n in range(5)]}]}
+    changed = DocumentView(**{**view.__dict__, "history": {"version_count": 2, "diffs": [diff]}})
+    shown, folded = findings.history_html(changed, "en").split("<details>")
+    assert (shown.count("tf-change"), folded.count("tf-change")) == (3, 2)
 
 
 @pytest.mark.parametrize("band, codes, headline, sub", [

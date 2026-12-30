@@ -1,14 +1,10 @@
-"""Findings blocks of the results page: the reasons, the history timeline, the bars."""
+"""Findings blocks of the results page: the reasons, the clean checks, the history timeline."""
 
 from __future__ import annotations
 
-import math
 import re
 from datetime import datetime
 
-from src.evidence import (
-    BAND_GENUINE_MIN, BAND_REVIEW_MIN, PRIOR_LOG_ODDS, module_contributions,
-)
 from src.i18n import translator
 from src.models import AnalysisResult
 from src.summary import get_flag_sentence
@@ -17,137 +13,9 @@ from src.web.views.common import esc, tool_label
 from src.web.views.history import fill_covered_values, pair_changes
 
 
-def _nats_to_reach(score: int) -> float:
-    """Tamper evidence (nats) that alone brings a clean document down to `score`.
-
-    score = 100 * (1 - sigmoid(PRIOR_LOG_ODDS + nats)), solved for nats.
-
-    Examples:
-        >>> round(_nats_to_reach(50), 2)   # 4.0 with PRIOR_LOG_ODDS = -4.0
-        4.0
-        >>> round(_nats_to_reach(80), 2)
-        2.61
-    """
-    tamper_share = 1 - score / 100
-    return math.log(tamper_share / (1 - tamper_share)) - PRIOR_LOG_ODDS
-
-
-BAR_FULL_NATS = _nats_to_reach(BAND_REVIEW_MIN)    # full bar: down to 50 alone
-BAR_RED_NATS = _nats_to_reach(BAND_GENUINE_MIN)    # red: out of GENUINE alone
-
-
 def _more_lines(n: int, t) -> str:
     """'… and 1 more change' / '… and 3 more changes' (FR: '1 autre changement')."""
     return t("and_one_more_line") if n == 1 else t("and_n_more_lines").format(n=n)
-
-
-def evidence_bars_html(result: AnalysisResult, lang: str) -> str:
-    """
-    Four horizontal bars: how much each family of checks weighed on the score.
-
-    Args:
-        result: The analysis (modules and evidence ledger).
-        lang: "fr" or "en".
-
-    Returns:
-        The bars as an HTML string.
-    """
-    t = translator(lang)
-    # Grouped score bars (4 categories instead of 7 modules)
-    # Map module names to their results for easy lookup
-    module_map = {m.module: m for m in result.modules}
-
-    # Define the 4 groups: (label, list of module names, tooltip)
-    groups = [
-        (t("group_modifications"), ["structure", "overlay"], t("tip_modifications")),
-        (t("group_consistency"), ["content", "arithmetic", "payslip"], t("tip_consistency")),
-        (t("group_tampering"), ["images", "fonts", "visual", "metadata", "forensics"], t("tip_tampering")),
-        (t("group_authenticity"), ["external", "identity", "twod_doc"], t("tip_authenticity")),
-    ]
-
-    # Evidence-ledger contributions (audit item 23): the bars show the
-    # ACTUAL score pressure per group — the same group-capped sums the
-    # aggregation used — not the old (deleted) weighted-average formula.
-    contrib = module_contributions(result.evidence_ledger)
-
-    def _group_net(names: list[str]) -> float:
-        return sum(contrib.get(n, {}).get("tamper", 0.0)
-                   - contrib.get(n, {}).get("genuine", 0.0)
-                   for n in names)
-
-    # Codes that forced the band, per module (proven modification, virtual
-    # printer). Their weight in nats says nothing: the band was imposed.
-    forced_band_by_module: dict[str, str] = {}
-    for m in result.modules:
-        for f in m.flags:
-            band = result.forced_codes.get(f.code)
-            if band and forced_band_by_module.get(m.module) != "SUSPICIOUS":
-                forced_band_by_module[m.module] = band
-
-    bars_html = ""
-    for label, member_names, tooltip in groups:
-        # Collect modules that actually ran for this group
-        members = [module_map[name] for name in member_names if name in module_map]
-
-        if not members:
-            # No modules ran for this group (e.g., external disabled)
-            # Show a greyed-out bar with N/A
-            bars_html += f'''
-                    <div style="display:flex; align-items:center; margin-bottom:6px;">
-                        <span style="width:100px; flex-shrink:0;">
-                            <span class="tf-label" tabindex="0" style="color:var(--muted);">{label}<span class="tf-tip">{tooltip}</span></span>
-                        </span>
-                        <div style="flex:1; background:#1a1a1a; border-radius:4px;
-                            height:10px; overflow:hidden;">
-                        </div>
-                        <span style="width:35px; text-align:right; font-size:0.8rem;
-                            color:#555; margin-left:8px;">N/A</span>
-                    </div>'''
-            continue
-
-        # Net evidence pressure for this group (positive = pushed the
-        # score DOWN; negative = genuine evidence lifted it).
-        net = _group_net(member_names)
-        hard = any(contrib.get(n, {}).get("hard_tamper") for n in member_names)
-        forced = {forced_band_by_module.get(n) for n in member_names}
-
-        # No number next to the bar: the values are log-odds "nats",
-        # an internal unit that means nothing to a reader ("+3.7").
-        # Bar length and colour carry the comparison on their own.
-        #
-        # ABSOLUTE scale (2026-11-12): a full bar is the evidence that alone
-        # brings the score down to 50 (BAR_FULL_NATS), red from the amount
-        # that alone takes a document out of GENUINE. The old bars showed
-        # each group's SHARE of the total, so the only weak hint of a
-        # GENUINE 92 document filled its bar.
-        if hard or "SUSPICIOUS" in forced:
-            width, bar_color, value_label = 100, "#ef233c", ""
-        elif net > 0 or "REVIEW" in forced:
-            width = min(100, round(100 * max(net, 0.0) / BAR_FULL_NATS))
-            if "REVIEW" in forced:
-                width = max(width, round(100 * BAR_RED_NATS / BAR_FULL_NATS))
-            bar_color = "#ef233c" if net >= BAR_RED_NATS else "#ffb627"
-            value_label = ""
-        elif net < 0:
-            width, bar_color, value_label = 25, "#28a745", ""
-        else:
-            width, bar_color, value_label = 0, "#28a745", ""
-
-        bars_html += f'''
-                <div style="display:flex; align-items:center; margin-bottom:6px;">
-                    <span style="width:100px; flex-shrink:0;">
-                        <span class="tf-label" tabindex="0" style="color:var(--text);">{label}<span class="tf-tip">{tooltip}</span></span>
-                    </span>
-                    <div style="flex:1; background:var(--line); border-radius:4px;
-                        height:10px; overflow:hidden;">
-                        <div style="width:{width}%; height:100%;
-                            background:{bar_color}; border-radius:4px;
-                            transition:width 1s ease;"></div>
-                    </div>
-                    <span style="width:35px; text-align:right; font-size:0.8rem;
-                        color:var(--text); margin-left:8px; font-weight:bold;">{value_label}</span>
-                </div>'''
-    return bars_html
 
 
 # Findings about a scientific paper, a legal notice...: the type itself is
@@ -287,7 +155,7 @@ def history_html(view: DocumentView, lang: str) -> str:
         for f in view.all_flags
         if f.details and f.details.get("replacement") and f.details.get("covered")
     }
-    max_changes = 3            # changes shown per step; the rest is counted
+    max_changes = 3            # changes shown per step; the rest is folded
     max_visible_steps = 3      # later saves are folded
     date_format = "%d/%m/%Y %H:%M" if lang == "fr" else "%Y-%m-%d %H:%M"
     created, modified = view.metadata.creation_date, view.metadata.mod_date
@@ -314,12 +182,15 @@ def history_html(view: DocumentView, lang: str) -> str:
         for change in diff["changes"] or []:
             pairs += pair_changes(change.get("removed", []), change.get("added", []))
         pairs = fill_covered_values(pairs, covered_by)
-        for old, new in pairs[:max_changes]:
+        changes = []
+        for old, new in pairs:
             old_html = f'<del>{esc(old[:80])}</del>' if old else ""
             new_html = f'<ins>{esc(new[:80])}</ins>' if new else ""
-            body += f'<div class="tf-change">{old_html}{new_html}</div>'
-        if len(pairs) > max_changes:
-            body += f'<div class="tf-hstep-note">{_more_lines(len(pairs) - max_changes, t)}</div>'
+            changes.append(f'<div class="tf-change">{old_html}{new_html}</div>')
+        body += "".join(changes[:max_changes])
+        if len(changes) > max_changes:
+            body += (f'<details><summary class="tf-hstep-more">{_more_lines(len(changes) - max_changes, t)}</summary>'
+                     + "".join(changes[max_changes:]) + '</details>')
         if not pairs:
             body += f'<div class="tf-hstep-note">{t("non_text_changes")}</div>'
 

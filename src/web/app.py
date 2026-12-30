@@ -590,14 +590,6 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
     """Every HTML block of the results page, built by src/web/views."""
     result, view = document.result, document.view
     summary = summary_for(document, lang)
-    # One fold for everything below the verdict: the evidence bars, every
-    # point found, what the file contains, then the per-check results.
-    file_panels = (
-        details.history_panel_html(view, lang)
-        + details.entities_panel_html(result, view.full_text, lang)
-        + details.bank_panel_html(result, view.full_text, lang)
-        + details.mrz_panel_html(result, lang)
-    )
     checks = module_checks(result)
     # What went right is worth a list when nothing louder is on the page.
     show_clean = result.band in ("GENUINE", "REVIEW") and not document.twod_docs
@@ -615,15 +607,7 @@ def _results_blocks(document: StoredDocument, token: str, lang: str) -> dict:
         "history": findings.history_html(view, lang),
         "properties_label": properties.properties_label_html(view, lang),
         "properties": properties.file_properties_html(view, lang),
-        "all_details": details.all_details_html(
-            findings.evidence_bars_html(result, lang),
-            details.issues_html(view.all_flags, result.document_type, lang),
-            file_panels,
-            details.modules_panel_html(result, lang),
-            lang,
-            has_score=result.band != "UNVERIFIABLE",
-            checks=checks,
-        ),
+        "all_details": details.all_details_html(result, view, checks, lang),
     }
     return {name: Markup(html) for name, html in blocks.items()}
 
