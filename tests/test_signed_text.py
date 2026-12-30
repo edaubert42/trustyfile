@@ -11,24 +11,32 @@ from tests.test_letter_template import SIGNED, code  # noqa: F401 (fixture)
 
 CODE = "LAYOUT_VALUE_APART"
 NAME, DATE = ((320, 130), "Mme Camille DURAND"), ((60, 420), "Fait a Lyon le 14/11/2026")
-PAGE = [((60, 270), "Attestation de contrat"), ((60, 300), "Madame, voici le document que vous avez demande."),
+PAGE = [((320, 60), "Exemple Mutuelle"), ((60, 270), "Attestation de contrat"), ((60, 300), "Madame, voici le document que vous avez demande."),
         NAME, ((320, 143), "14 rue des Tilleuls"), ((320, 156), "69003 LYON"),
         ((60, 407), "Pour valoir ce que de droit."), DATE, ((60, 433), "Le service des contrats")]
+TABLE = [((left, 550 + 16 * i), text) for i, row in enumerate([("Cotisation", "126,40"), ("Garantie", "47,20"), ("Dossier", "18,30")])
+         for left, text in zip((60, 400), row)]
+ROW = [((60, 598), "Camille DURAND"), ((400, 598), "8 917,35")]
 
 
 @pytest.mark.parametrize("retyped, severity, band", [
-    (None, None, "GENUINE"), (NAME, "low", "GENUINE"), (DATE, "medium", "REVIEW"),
-], ids=["nothing", "the signed name", "a date the code does not sign"])
-def test_the_whole_analysis(tmp_path, code, retyped, severity, band):  # noqa: F811
+    ([], None, "GENUINE"), ([NAME], "low", "GENUINE"), ([DATE], "medium", "REVIEW"), (ROW, "medium", "REVIEW"),
+], ids=["nothing", "the signed name", "a date the code does not sign", "a row added under the signed name"])
+@pytest.mark.parametrize("held", [False, True], ids=["a font the file only names", "a font added to the file"])
+def test_the_whole_analysis(tmp_path, code, retyped, severity, band, held):  # noqa: F811
     with fitz.open() as doc:
         page = doc.new_page()
         page.insert_image(fitz.Rect(36, 36, 136, 136), stream=code)
         page.insert_font(fontname="held", fontbuffer=fitz.Font("tiro").buffer)
-        for text in PAGE:
-            if text != retyped:
+        for text in [*PAGE, *TABLE]:
+            if text not in retyped:
                 page.insert_text(*text, fontname="held")
-        if retyped:                             # in a font the file only names
-            page.insert_text(*retyped)
+        honest = doc.tobytes()
+    with fitz.open("pdf", honest) as doc:       # an editor opens the file, then writes
+        if held and retyped:
+            doc[0].insert_font(fontname="new", fontbuffer=fitz.Font("helv").buffer)
+        for text in retyped:
+            doc[0].insert_text(*text, fontname="new" if held else "helv")
         doc.save(tmp_path / "page.pdf")
     result = TrustyFileAnalyzer(enable_external=False).analyze(str(tmp_path / "page.pdf"))
     flags = {flag.code: flag for module in result.modules for flag in module.flags}
@@ -37,8 +45,12 @@ def test_the_whole_analysis(tmp_path, code, retyped, severity, band):  # noqa: F
     assert result.band == band
 
 
-@pytest.mark.parametrize("found, signed, severity", [
+@pytest.mark.parametrize("written, signed, severity", [
     ("Mme Durand", SIGNED, "low"),
+    ("M. Paul Lebœuf", ["MR/LEBOEUF/PAUL"], "low"),
+    ("Madame Petit", SIGNED, "medium"),
+    ("Mme Durand|69003 Lyon|:", SIGNED, "low"),
+    ("Mme Durand|14/11/2026", SIGNED, "medium"),
     ("née le 01/02/1990", ["01021990"], "medium"),      # more than the value
     ("01/02/1990", ["01021990"], "low"),
     ("01/02/1991", ["01021990"], "medium"),
@@ -47,8 +59,8 @@ def test_the_whole_analysis(tmp_path, code, retyped, severity, band):  # noqa: F
     ("Mme Durand", [], "medium"),
     ("محمد", SIGNED, "medium"),                         # no letter we compare
 ])
-def test_only_a_text_the_code_signs_is_explained(found, signed, severity):
-    layout = ModuleResult("layout", [Flag("medium", CODE, "m", {"kind": "added", "found": found, "page": 0})], 70, 1.0)
+def test_only_a_text_the_code_signs_is_explained(written, signed, severity):
+    layout = ModuleResult("layout", [Flag("medium", CODE, "m", {"kind": "added", "written": written.split("|")})], 70, 1.0)
     codes = ModuleResult("twod_doc", [], 100, 1.0, {"signed": [{"page": 0, "values": signed}]})
     results = explain_signed_text([layout, codes])
     assert [flag.severity for flag in results[0].flags] == [severity]
@@ -56,7 +68,7 @@ def test_only_a_text_the_code_signs_is_explained(found, signed, severity):
 
 
 def test_the_issuer_signature_of_the_whole_file_excuses_it():
-    flags = [Flag("medium", CODE, "m", {"kind": "added", "found": DATE[1], "page": 0}),
+    flags = [Flag("medium", CODE, "m", {"kind": "added", "found": DATE[1], "page": 0, "written": [DATE[1]]}),
              Flag("medium", "STRUCT_SIGNATURE_ISSUER_VERIFIED", "nothing changed since")]
     module = ModuleResult("layout", flags, 85, 1.0)
     assert create_analysis_result("hash", [module], document_type="certificate").band == "GENUINE"

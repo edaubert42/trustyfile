@@ -2,10 +2,10 @@
 A text written apart from its page, whose words are the ones a valid 2D-Doc signs.
 
 A valid code does not excuse a retyped text (scoring._asks_for_a_check): it signs a few
-fields, not the page. But when the text is one of these fields, it is authentic: many
-issuers print the name of the customer on a template, last and in another font.
+fields, not the page. But when all the texts written this way are such fields, they are
+authentic: many issuers print the name of the customer on a template, last and in another font.
 
-Limit: the finding quotes one text of the page, the first. The others are not looked at.
+Limit: a signed value written in the place of another one is excused.
 """
 
 import re
@@ -16,17 +16,24 @@ from src.modules.page_rows import normalize
 
 _CODE = "LAYOUT_VALUE_APART"
 _MIN_LENGTH = 5             # a shorter text ("FR", "12") is found in any code
+_CIVILITIES = {"m", "mr", "mme", "mlle", "monsieur", "madame", "mademoiselle"}      # "M." on the page, "MR" in the code
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", normalize(text))
+    words = re.findall(r"[a-z0-9]+", normalize(text).replace("œ", "oe"))
+    return [word for word in words if word not in _CIVILITIES]
 
 
-def _is_signed(flag: Flag, signed: set[str]) -> bool:
+def _is_signed(words: list[str], signed: set[str]) -> bool:
     """Every word of the text is signed, or the whole of it: "01/02/1990" is "01021990" in a code."""
-    words = _words((flag.details or {}).get("found", ""))
     joined = "".join(words)
     return len(joined) >= _MIN_LENGTH and (joined in signed or set(words) <= signed)
+
+
+def _all_signed(flag: Flag, signed: set[str]) -> bool:
+    """The texts of the finding (layout/typeface.py) are all signed. A check that does not list them is not excused."""
+    texts = [words for text in (flag.details or {}).get("written", []) if (words := _words(text))]
+    return bool(texts) and all(_is_signed(words, signed) for words in texts)
 
 
 def explain_signed_text(results: list[ModuleResult]) -> list[ModuleResult]:
@@ -42,4 +49,4 @@ def explain_signed_text(results: list[ModuleResult]) -> list[ModuleResult]:
     return [replace(result, flags=[
         replace(flag, severity="low", details={**flag.details, "signed": True},
                 message=flag.message + " (a value its 2D-Doc signs)")
-        if flag.code == _CODE and _is_signed(flag, signed) else flag for flag in result.flags]) for result in results]
+        if flag.code == _CODE and _all_signed(flag, signed) else flag for flag in result.flags]) for result in results]
