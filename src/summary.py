@@ -250,7 +250,6 @@ FLAG_THEME_MAP: dict[str, str] = {
 
     # images: screenshots, image-only PDFs, compression issues
     "IMAGES_SCREENSHOT_DETECTED": "images",
-    "IMAGES_RESOLUTION_MISMATCH": "images",
     "IMAGES_EXCESSIVE_COUNT": "images",
     "IMAGES_NO_IMAGES": "images",
     "IMAGES_IMAGE_ONLY_PDF": "images",
@@ -1157,10 +1156,6 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "An image with screen-like dimensions was detected, "
         "suggesting the document may be a screenshot."
     ),
-    "IMAGES_RESOLUTION_MISMATCH": lambda f: (
-        "Images in the document have inconsistent resolutions, "
-        "which may indicate images from different sources."
-    ),
     "IMAGES_IMAGE_ONLY_PDF": lambda f: (
         "The document is images only, with no text: a scan, a photo or a screenshot."
     ),
@@ -2042,10 +2037,6 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "IMAGES_SCREENSHOT_DETECTED": lambda f: (
         "Une image aux dimensions typiques d'un écran a été détectée, "
         "suggérant que le document est peut-être une capture d'écran."
-    ),
-    "IMAGES_RESOLUTION_MISMATCH": lambda f: (
-        "Les images du document ont des résolutions incohérentes, "
-        "ce qui peut indiquer des images provenant de sources différentes."
     ),
     "IMAGES_IMAGE_ONLY_PDF": lambda f: (
         "Le document n'est fait que d'images, sans texte : scan, photo ou capture d'écran."

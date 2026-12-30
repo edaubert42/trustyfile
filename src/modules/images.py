@@ -5,12 +5,10 @@ This module analyzes images embedded in the PDF.
 
 What we check:
 1. EXIF metadata - Creation date, software, device info
-2. Resolution mismatches - Logo at 72dpi vs document at 300dpi
-3. Screenshot detection - Screen-sized dimensions, typical aspect ratios
-4. Image placement - Images placed over text (covering content)
+2. Screenshot detection - Screen-sized dimensions, typical aspect ratios
+3. Image placement - Images placed over text (covering content)
 
 Why images matter for fraud detection:
-- Logos might be copy-pasted from other sources
 - Screenshots of invoices instead of real PDFs
 - Inconsistent image quality reveals editing
 """
@@ -50,8 +48,6 @@ class ImageInfo:
         colorspace: Color space (RGB, CMYK, Gray, etc.)
         bpc: Bits per component (8, 16, etc.)
         filter: Compression filter (DCTDecode=JPEG, FlateDecode=PNG/ZIP, etc.)
-        dpi_x: Horizontal resolution (if determinable)
-        dpi_y: Vertical resolution (if determinable)
         strip_group: Set when the image is one band of a page cut into strips
             (see _strip_groups); every band of one page shares the same value
     """
@@ -62,8 +58,6 @@ class ImageInfo:
     colorspace: str = "Unknown"
     bpc: int = 8
     filter: str = "Unknown"
-    dpi_x: float = 0
-    dpi_y: float = 0
     strip_group: str | None = None
 
 
@@ -145,13 +139,6 @@ def extract_images_from_pdf(pdf_path: str) -> list[ImageInfo]:
                 colorspace = img_data[5]
                 img_filter = img_data[8] if len(img_data) > 8 else "Unknown"
 
-                # Try to calculate DPI from image placement
-                # This is complex and depends on the transformation matrix
-                # For now, we'll estimate based on page size
-                page_rect = page.rect
-                dpi_x = width / (page_rect.width / 72) if page_rect.width > 0 else 0
-                dpi_y = height / (page_rect.height / 72) if page_rect.height > 0 else 0
-
                 images.append(ImageInfo(
                     xref=xref,
                     page=page_num,
@@ -160,8 +147,6 @@ def extract_images_from_pdf(pdf_path: str) -> list[ImageInfo]:
                     colorspace=colorspace,
                     bpc=bpc,
                     filter=img_filter,
-                    dpi_x=dpi_x,
-                    dpi_y=dpi_y,
                     strip_group=f"page {page_num}" if xref in banded else None,
                 ))
     finally:
@@ -382,55 +367,6 @@ def check_screenshot_dimensions(images: list[ImageInfo]) -> list[Flag]:
     return flags
 
 
-def check_resolution_consistency(images: list[ImageInfo]) -> list[Flag]:
-    """
-    Check if images have consistent resolutions.
-
-    Mixed resolutions (e.g., logo at 72dpi, document at 300dpi) suggest
-    images were added from different sources.
-
-    Args:
-        images: List of images found in document
-
-    Returns:
-        List of flags for resolution inconsistencies
-    """
-    flags = []
-
-    if len(images) < 2:
-        return flags
-
-    # Calculate rough DPI for each image
-    dpis = []
-    for img in images:
-        if img.dpi_x > 0 and img.dpi_y > 0:
-            avg_dpi = (img.dpi_x + img.dpi_y) / 2
-            dpis.append((avg_dpi, img))
-
-    if len(dpis) < 2:
-        return flags
-
-    # Check for large DPI variations
-    dpi_values = [d[0] for d in dpis]
-    min_dpi = min(dpi_values)
-    max_dpi = max(dpi_values)
-
-    # If DPI varies by more than 4x, it's suspicious
-    # (a logo at 150 DPI vs document at 300 DPI is normal — 2x difference)
-    if max_dpi > min_dpi * 4.0 and min_dpi > 10:
-        flags.append(Flag(
-            severity="medium",
-            code="IMAGES_RESOLUTION_MISMATCH",
-            message=f"Images have inconsistent resolutions ({min_dpi:.0f} to {max_dpi:.0f} DPI)",
-            details={
-                "min_dpi": round(min_dpi),
-                "max_dpi": round(max_dpi),
-            }
-        ))
-
-    return flags
-
-
 def _merge_strips(images: list[ImageInfo]) -> list[ImageInfo]:
     """Replace the bands of each cut-up page by one image (their heights summed).
 
@@ -450,7 +386,7 @@ def _merge_strips(images: list[ImageInfo]) -> list[ImageInfo]:
             xref=first.xref, page=first.page, width=first.width,
             height=sum(b.height for b in bands), colorspace=first.colorspace,
             bpc=first.bpc, filter=first.filter,
-            dpi_x=first.dpi_x, dpi_y=first.dpi_y, strip_group=first.strip_group,
+            strip_group=first.strip_group,
         ))
     return merged
 
@@ -888,7 +824,6 @@ def analyze_images(pdf_data: PDFData) -> ModuleResult:
 
     # Run checks
     all_flags.extend(check_screenshot_dimensions(images))
-    all_flags.extend(check_resolution_consistency(images))
     all_flags.extend(check_image_count(images, pdf_data.page_count))
     all_flags.extend(check_no_images(images, text_length))
     all_flags.extend(check_image_only_pdf(images, text_length, pdf_data.page_count))

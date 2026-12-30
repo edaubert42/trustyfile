@@ -72,8 +72,8 @@ class TestVerdictNotDrivenByGenuineFlag:
             # level out of LOW without ever competing for the verdict theme.
             ModuleResult(
                 module="images",
-                flags=[Flag(severity="high", code="IMAGES_RESOLUTION_MISMATCH",
-                            message="images of different resolutions")],
+                flags=[Flag(severity="high", code="IMAGES_EXCESSIVE_COUNT",
+                            message="many images")],
                 score=70,
                 confidence=1.0,
             ),

@@ -72,7 +72,7 @@ FR = Guide(
                 "contredit ce qui est affiché, montant ou IBAN écrit "
                 "autrement que le reste de la page, ou visible sur la page et "
                 "absent de son texte.",
-                "<strong>Images</strong> : collages, ruptures de résolution, "
+                "<strong>Images</strong> : collages, "
                 "métadonnées EXIF, analyse du niveau d'erreur (ELA) sur les "
                 "zones retouchées.",
                 "<strong>Contenu</strong> : dates impossibles, montants "
@@ -252,7 +252,7 @@ EN = Guide(
                 "a rectangle, invisible text that contradicts what is shown, an "
                 "amount or an IBAN not written like the rest of the page, or "
                 "seen on the page and absent from its text.",
-                "<strong>Images</strong>: pasted blocks, resolution breaks, EXIF "
+                "<strong>Images</strong>: pasted blocks, EXIF "
                 "metadata, error level analysis (ELA) on edited areas.",
                 "<strong>Content</strong>: impossible dates, inconsistent "
                 "amounts, pay slip arithmetic, e-invoice totals compared with "

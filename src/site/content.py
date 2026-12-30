@@ -292,7 +292,7 @@ CHROME = {
                 "Que vérifie trustyfile exactement ?",
                 "Les métadonnées du PDF (logiciel producteur, dates, convertisseurs en "
                 "ligne), la cohérence des dates et des montants, les polices, les images "
-                "embarquées (collages, résolutions, EXIF), la structure interne du "
+                "embarquées (collages, EXIF), la structure interne du "
                 "fichier (révisions successives, objets supprimés, JavaScript), le texte "
                 "masqué ou recouvert, les codes 2D-Doc et leur signature, et les "
                 "identifiants d'entreprise (SIRET, SIREN, TVA, IBAN).",
@@ -475,7 +475,7 @@ CHROME = {
             (
                 "What exactly does trustyfile check?",
                 "PDF metadata (producer software, dates, online converters), date and "
-                "amount consistency, fonts, embedded images (pasting, resolution, EXIF), "
+                "amount consistency, fonts, embedded images (pasting, EXIF), "
                 "the file's internal structure (successive revisions, deleted objects, "
                 "JavaScript), hidden or covered text, 2D-Doc barcodes and their "
                 "signature, and company identifiers (SIRET, SIREN, VAT, IBAN).",
