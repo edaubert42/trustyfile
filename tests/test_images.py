@@ -3,7 +3,6 @@ Tests for Module F: Embedded Images Analysis.
 
 This module checks:
 - Screenshot detection (screen-resolution-sized images)
-- Resolution consistency (logo 72dpi vs document 300dpi)
 - Image count anomalies
 - Missing images (unusual for branded invoices)
 - Image-only PDFs (no text layer = possible screenshot/scan)
@@ -22,7 +21,6 @@ from src.models import Flag
 from src.modules.images import (
     ImageInfo,
     check_screenshot_dimensions,
-    check_resolution_consistency,
     check_image_count,
     check_no_images,
     check_image_only_pdf,
@@ -40,8 +38,6 @@ def make_image(
     width: int = 200,
     height: int = 100,
     filter: str = "FlateDecode",
-    dpi_x: float = 150.0,
-    dpi_y: float = 150.0,
     page: int = 0,
 ) -> ImageInfo:
     """Shortcut to create an ImageInfo for testing."""
@@ -53,8 +49,6 @@ def make_image(
         colorspace="DeviceRGB",
         bpc=8,
         filter=filter,
-        dpi_x=dpi_x,
-        dpi_y=dpi_y,
     )
 
 
@@ -119,52 +113,6 @@ class TestCheckScreenshotDimensions:
         ]
         flags = check_screenshot_dimensions(images)
         assert len(flags) == 1
-
-
-# =============================================================================
-# TEST check_resolution_consistency
-# =============================================================================
-
-class TestCheckResolutionConsistency:
-    """
-    Mixed DPI values suggest images come from different sources.
-    A logo at 72dpi + document at 300dpi = pasted logo.
-    """
-
-    def test_consistent_dpi_no_flag(self):
-        """All images at ~150 DPI → consistent, no flag."""
-        images = [
-            make_image(dpi_x=150, dpi_y=150),
-            make_image(dpi_x=155, dpi_y=145),
-        ]
-        flags = check_resolution_consistency(images)
-        assert len(flags) == 0
-
-    def test_inconsistent_dpi_flagged(self):
-        """72 DPI vs 300 DPI (>2.5x ratio) → medium flag."""
-        images = [
-            make_image(dpi_x=72, dpi_y=72),
-            make_image(dpi_x=300, dpi_y=300),
-        ]
-        flags = check_resolution_consistency(images)
-        assert len(flags) == 1
-        assert flags[0].code == "IMAGES_RESOLUTION_MISMATCH"
-        assert flags[0].severity == "medium"
-
-    def test_single_image_no_flag(self):
-        """Can't compare with only one image."""
-        images = [make_image(dpi_x=72, dpi_y=72)]
-        flags = check_resolution_consistency(images)
-        assert len(flags) == 0
-
-    def test_zero_dpi_ignored(self):
-        """Images with 0 DPI should be skipped, not cause errors."""
-        images = [
-            make_image(dpi_x=0, dpi_y=0),
-            make_image(dpi_x=150, dpi_y=150),
-        ]
-        flags = check_resolution_consistency(images)
-        assert len(flags) == 0  # Can't compare — only 1 valid DPI
 
 
 # =============================================================================

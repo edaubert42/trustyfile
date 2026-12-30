@@ -224,7 +224,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Que vérifie trustyfile exactement ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Les métadonnées du PDF (logiciel producteur, dates, convertisseurs en ligne), la cohérence des dates et des montants, les polices, les images embarquées (collages, résolutions, EXIF), la structure interne du fichier (révisions successives, objets supprimés, JavaScript), le texte masqué ou recouvert, les codes 2D-Doc et leur signature, et les identifiants d'entreprise (SIRET, SIREN, TVA, IBAN)."
+                                "text": "Les métadonnées du PDF (logiciel producteur, dates, convertisseurs en ligne), la cohérence des dates et des montants, les polices, les images embarquées (collages, EXIF), la structure interne du fichier (révisions successives, objets supprimés, JavaScript), le texte masqué ou recouvert, les codes 2D-Doc et leur signature, et les identifiants d'entreprise (SIRET, SIREN, TVA, IBAN)."
                         }
                 },
                 {
@@ -407,7 +407,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <dt>Comment fonctionne trustyfile ?</dt>
         <dd>Déposez un PDF : il est analysé automatiquement par plus d&#x27;une dizaine de modules de détection, et chaque indice trouvé est versé dans un registre de preuves qui produit un score de confiance de 0 à 100, accompagné de la liste des anomalies et de leur explication.</dd>
         <dt>Que vérifie trustyfile exactement ?</dt>
-        <dd>Les métadonnées du PDF (logiciel producteur, dates, convertisseurs en ligne), la cohérence des dates et des montants, les polices, les images embarquées (collages, résolutions, EXIF), la structure interne du fichier (révisions successives, objets supprimés, JavaScript), le texte masqué ou recouvert, les codes 2D-Doc et leur signature, et les identifiants d&#x27;entreprise (SIRET, SIREN, TVA, IBAN).</dd>
+        <dd>Les métadonnées du PDF (logiciel producteur, dates, convertisseurs en ligne), la cohérence des dates et des montants, les polices, les images embarquées (collages, EXIF), la structure interne du fichier (révisions successives, objets supprimés, JavaScript), le texte masqué ou recouvert, les codes 2D-Doc et leur signature, et les identifiants d&#x27;entreprise (SIRET, SIREN, TVA, IBAN).</dd>
         <dt>Est-ce que trustyfile stocke mes documents ?</dt>
         <dd>Non. Votre document est analysé, puis n&#x27;est pas conservé. Seuls le hash du fichier et les identifiants d&#x27;entreprise (SIRET, TVA) peuvent être envoyés à des API externes (VirusTotal, INSEE, VIES) pour vérifier le document.</dd>
         <dt>trustyfile peut-il certifier qu&#x27;un document est authentique ?</dt>
