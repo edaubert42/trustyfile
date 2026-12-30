@@ -73,6 +73,23 @@ def test_a_statement_that_adds_up(rows, summary):
     assert check_card_statement(_statement(rows, summary)) is None
 
 
+FEES = [("18 mars", "Frais", "12,00"), ("19 mars", "Interets", "3,00")]
+
+
+@pytest.mark.parametrize("debits", ["350,00", "362,00", "365,00"], ids=["not counted", "one counted", "all counted"])
+def test_a_fee_after_the_total_with_no_total_of_its_own(debits):
+    assert check_card_statement(_statement([*ROWS, *FEES], ("900,00", "900,00", debits, debits))) is None
+
+
+@pytest.mark.parametrize("rows, debits, found", [
+    ([*ROWS, *FEES], "1 365,00", "1 365,00"),                                            # the line of balances
+    ([*ROWS[:4], ("Total", "", "1 350,00"), *FEES], "365,00", "1 350,00"),               # the total
+], ids=["summary", "total"])
+def test_a_changed_value_is_still_seen_with_a_fee_after_the_total(rows, debits, found):
+    flag = check_card_statement(_statement(rows, ("900,00", "900,00", debits, debits)))
+    assert flag.details == {"kind": "list_total", "found": found, "page": 0}
+
+
 @pytest.mark.parametrize("rows, summary", [
     ([*CHANGED[:4], ("Dont frais", "", "3,00"), ROWS[4]], SUMMARY),                      # an amount without a date
     ([*ROWS[:2], ("13 mars", "Solde precedent", "900,00"), *ROWS[2:]], SUMMARY),         # a balance among the operations
