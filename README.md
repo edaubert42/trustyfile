@@ -341,6 +341,7 @@ trustyfile/
 │   │   ├── twod_doc_other_document.py  # a 2D-Doc issued for another kind of document than its page
 │   │   ├── twod_doc_crypto.py  # 2D-Doc ECDSA signature verification (offline)
 │   │   ├── pades.py          # PDF signature (PAdES) verification (offline, pyHanko)
+│   │   ├── signed_version.py # does the file still hold the document that was signed? (pades)
 │   │   └── external.py       # optional: SIREN/SIRET/VAT (opt-in, network)
 │   └── extractors/           # PDF data extraction
 │       ├── pdf_extractor.py
