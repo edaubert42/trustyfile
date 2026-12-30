@@ -108,6 +108,11 @@ def test_the_doubt_is_on_the_software_it_speaks_of(creator, producer, tool, row)
     assert row in dict(software_rows(view)) or not software_rows(view)
 
 
+def test_an_editor_read_in_the_header_puts_no_doubt_on_the_software_the_file_names():
+    flag = _flag("META_PDF_EDITOR", detected_tool="Master PDF Editor", read_in="header")
+    assert doubtful_properties(_view(flag, producer="Skia/PDF m120")) == {}
+
+
 def test_a_save_before_the_creation_is_not_called_after_it():
     view = _view(modified=CREATED - timedelta(days=3))
     assert Fact("Modifié le", "01/11/2026", "Avant la création") in _facts(view)

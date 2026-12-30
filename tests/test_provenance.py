@@ -164,6 +164,7 @@ def test_real_signature_table_loads_and_is_valid():
 
 import fitz
 from src.modules.provenance import analyze_provenance, build_flags
+from src.summary import SENTENCE_TEMPLATES
 
 
 class _PdfData:
@@ -234,6 +235,20 @@ def test_analyze_provenance_skips_when_extraction_failed(tmp_path):
     res = analyze_provenance(_PdfData(p, extraction_ok=False))
     assert res.module == "provenance" and res.flags == []
     assert res.confidence == 0.5
+
+
+@pytest.mark.parametrize("second_line, producer, codes", [
+    (b"%MPE4.3", "Skia/PDF m90", ["META_PDF_EDITOR"]), (b"%MPE-5.43", None, ["META_PDF_EDITOR"]),
+    (b"%%MPE3.52", "Skia/PDF m90", ["META_PDF_EDITOR"]),
+    (b"%MPE-5.43", "Master PDF Editor 5", []),          # the metadata module says it
+    (b"%MPEG", "Skia/PDF m90", []), (b"%\xe2\xe3\xcf\xd3", "Skia/PDF m90", []),
+])
+def test_an_editor_that_writes_its_name_at_the_top_of_the_file(tmp_path, second_line, producer, codes):
+    path = tmp_path / "saved.pdf"
+    path.write_bytes(b"%PDF-1.7\r\n" + second_line + b"\r\n1 0 obj\r\n<<>>\r\nendobj\r\n")
+    flags = analyze_provenance(_PdfData(path, producer=producer)).flags
+    assert [f.code for f in flags] == codes
+    assert all("Master PDF Editor" in SENTENCE_TEMPLATES[f.code](f) for f in flags)
 
 
 def test_analyze_provenance_fitz_pdf_under_unknown_name_is_unverified(tmp_path):
