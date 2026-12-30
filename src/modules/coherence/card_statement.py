@@ -91,12 +91,14 @@ def check_written_sum(sheet: Sheet) -> Flag | None:
     return None
 
 
-def _operations(sheet: Sheet, first_row: int) -> list[_Operations]:
-    """The operations printed under the line of balances, one item per total.
+def _operations(sheet: Sheet, first_row: int) -> tuple[list[_Operations], int]:
+    """The operations printed under the line of balances, one item per total, and the debits after the last one.
 
     They end at a total of something else: printed in another column, or without an operation
-    of its own (the total of two cards, the fees of the year). Empty when a row of their column
-    cannot be read for sure: no date, a balance, an unknown mark next to the amount.
+    of its own (the total of two cards, the fees of the year). A fee or an interest may follow
+    with no total of its own: its debits are given apart, the line of balances may count them.
+    Empty when a row of their column cannot be read for sure: no date, a balance, an unknown
+    mark next to the amount.
     """
     def is_total(cells: list[str]) -> bool:
         return cells[0].startswith("total") and bool(_AMOUNT.fullmatch(cells[-1]))
@@ -104,8 +106,8 @@ def _operations(sheet: Sheet, first_row: int) -> list[_Operations]:
     rows = [(row.split("   "), places) for row, places in zip(sheet.rows, sheet.row_places)][first_row + 1:]
     column = next((places[-1][1] for cells, places in rows if places and is_total(cells)), None)
     if column is None:
-        return []
-    lists, debits, credits, last = [], 0, [], 0
+        return [], 0
+    lists,debits, credits, last = [], 0, [], 0
     for cells, places in rows:
         found = next((cell for cell, (_, right) in zip(cells, places)
                       if abs(right - column) <= NEAR and _AMOUNT.search(cell)), None)
@@ -115,7 +117,7 @@ def _operations(sheet: Sheet, first_row: int) -> list[_Operations]:
             if not amount or not (debits or credits):
                 break
             if len(credits) > MAX_CREDITS:
-                return []
+                return [], 0
             lists.append(_Operations(amount, _cents(amount), lists[-1].total if lists else 0, debits, tuple(credits)))
             debits, credits, last = 0, [], 0
         elif (amount or given_back) and _DATED.match(cells[0]) and not any(map(_BALANCE.search, cells)):
@@ -125,25 +127,26 @@ def _operations(sheet: Sheet, first_row: int) -> list[_Operations]:
                 last = 0
             debits += last
         elif found:
-            return []
+            return [], 0
         if _CREDIT_MARK in cells and last:
             credits.append(last)
             debits, last = debits - last, 0
-    return lists
+    return lists, debits
 
 
 def check_card_statement(sheet: Sheet) -> Flag | None:
     """The operations, their totals and the debits of the line of balances: one contradicts the two others.
 
     Silent when all three differ, or when the credits are not those of the line of balances:
-    a row was not read, or the statement counts another way.
+    a row was not read, or the statement counts another way. The line of balances may count
+    the debits printed after the last total (a fee, an interest), all of them or some.
 
     Example:
         Operations of 250,00 and 1 100,00, "Total 350,00", "900,00 - 900,00 + 350,00 = 350,00"
         -> Flag(kind="list_total", found="350,00")
     """
     row, terms = next(((row, terms) for row, terms, _ in _calculations(sheet) if len(terms) == 3), (0, []))
-    lists = _operations(sheet, row) if terms else []
+    lists, after = _operations(sheet, row) if terms else ([], 0)
     if not lists or sum(sum(one.credits) for one in lists) != -_cents(terms[1]):
         return None
     in_summary = terms[2].lstrip("+")
@@ -151,9 +154,9 @@ def check_card_statement(sheet: Sheet) -> Flag | None:
     wrong = [one for one in lists if not one.add_up]
     if len(wrong) == 1:
         (one,) = wrong
-        if printed == made or one._replace(debits=printed - made + one.debits).add_up:
+        if printed in (made, made + after) or one._replace(debits=printed - made + one.debits).add_up:
             return finding(CODE, "list_total", one.printed, sheet.page_of(one.printed))
-    elif not wrong and printed not in accumulate(one.debits for one in lists):
+    elif not wrong and not made <= printed <= made + after and printed not in accumulate(one.debits for one in lists):
         return finding(CODE, "list_total", in_summary, sheet.page_of(in_summary))
     return None
 
