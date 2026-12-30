@@ -5,7 +5,7 @@ from __future__ import annotations
 from src.evidence import GENUINE_CODES
 from src.i18n import translator
 from src.models import AnalysisResult, AnalysisSummary, Flag
-from src.summary import next_step_key
+from src.summary import is_password_protected, next_step_key
 from src.web.key_facts import Fact
 from src.web.viewmodel import DocumentView
 from src.web.views.common import esc
@@ -60,7 +60,8 @@ def headline(result: AnalysisResult, flags: list[Flag], summary: AnalysisSummary
         return summary.verdict, "" if codes - GENUINE_CODES else f'{t("no_issues")}.'
     # An unreadable file has a verdict of two sentences, the second is advice.
     title, _, more = summary.verdict.partition(". ")
-    return title + ("." if more else ""), advice
+    # "Ask the issuer for the original" would not help with a password.
+    return title + ("." if more else ""), more if is_password_protected(flags) else advice
 
 
 # Kept whole at the end of a long file name: its last characters and extension.

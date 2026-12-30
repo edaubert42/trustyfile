@@ -452,6 +452,26 @@ _KEPT_TEXT_EN = {
     "earlier title": "an earlier title",
 }
 
+
+def _count(number, singular: str, plural: str = "") -> str:
+    """
+    A number with its word, in the singular or the plural.
+
+    Args:
+        number: An int, or "?" when the finding does not give it.
+        singular: The word for one.
+        plural: The word for several; by default the singular plus "s".
+
+    Example:
+        _count(1, "jour") -> "1 jour"; _count(3, "day") -> "3 days"
+    """
+    return f"{number} {singular if number == 1 else plural or singular + 's'}"
+
+
+def _decimal_fr(value: float) -> str:
+    """One decimal at most, with a comma: 1.8 -> "1,8", 2.0 -> "2"."""
+    return f"{round(value, 1):g}".replace(".", ",")
+
 SENTENCE_TEMPLATES: dict[str, callable] = {
     **{code: lambda f: kind_sentence(f, "en") for code in kind_sentences.SENTENCES},
     # --- origin ---
@@ -474,7 +494,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "META_SUSPICIOUS_PRODUCER": lambda f: (
         f"The document was created with {_get_converter_name(f)}, "
-        f"which is unusual for a professional invoice."
+        f"which is unusual for a professional document."
     ),
     "META_NO_METADATA": lambda f: (
         "The document metadata has been completely stripped, "
@@ -506,15 +526,15 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "IMAGES_EXCESSIVE_COUNT": lambda f: (
         f"The document holds many images ({(f.details or {}).get('image_count', '?')} "
-        f"for {(f.details or {}).get('page_count', '?')} page(s))."
+        f"for {_count((f.details or {}).get('page_count', '?'), 'page')})."
     ),
     "META_DOCUMENT_REPAIRED": lambda f: (
         "The file's internal structure was broken and had to be repaired to open: "
         "a sloppy generator, or bytes edited by hand."
     ),
     "STRUCT_ACROFORM_DETECTED": lambda f: (
-        f"The PDF contains {(f.details or {}).get('total_count', '?')} fillable form "
-        "field(s): anyone who opens it can change their values."
+        f"The PDF contains {_count((f.details or {}).get('total_count', '?'), 'fillable form field')}: "
+        "anyone who opens it can change their values."
     ),
     "STRUCT_SIGNATURE_ISSUER_VERIFIED": lambda f: (
         "The document is signed by the company it names, with an EU-trusted "
@@ -596,10 +616,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "META_IMAGE_EDITOR": lambda f: (
         "The document was produced with an image editor "
         f"({f.details.get('producer') or f.details.get('creator') or 'unknown tool'}) "
-        "rather than an office/invoicing tool."
+        "rather than an office or business tool."
         if f.details else
         "The document was produced with an image editor rather than an "
-        "office/invoicing tool."),
+        "office or business tool."),
     "META_IMAGE_CONVERSION": lambda f: (
         "The document was converted from an image, which erases the original "
         "text layer and its history."),
@@ -626,7 +646,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
              "was left unchanged — as if to hide the edit."),
     "FONTS_EXCESSIVE_DIVERSITY": lambda f: (
         f"The document uses {f.details.get('font_count', 'many')} different fonts, "
-        f"which is unusual for a professional invoice."
+        f"which is unusual for a professional document."
         if f.details else "The document uses an excessive number of fonts."
     ),
     "FONTS_HIGH_DIVERSITY": lambda f: (
@@ -934,13 +954,13 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         else "The file was made in one go from a Word document, whose dates it copies."
         if f.details and f.details.get('word_dates')
         else f"The document was modified "
-        f"{int(f.details['time_difference_hours'] // 24)} day(s) after creation."
+        f"{_count(int(f.details['time_difference_hours'] // 24), 'day')} after creation."
         if f.details and f.details.get('time_difference_hours', 0) >= 24
         else f"The document was modified "
         f"{round(f.details['time_difference_hours'], 1)}h after creation."
         if f.details and f.details.get('time_difference_hours', 0) >= 1
         else f"The document was modified "
-        f"{int(f.details['time_difference_hours'] * 60)} minute(s) after creation."
+        f"{_count(int(f.details['time_difference_hours'] * 60), 'minute')} after creation."
         if f.details and f.details.get('time_difference_hours')
         else "The document was modified after its initial creation."
     ),
@@ -1147,7 +1167,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "VISUAL_QR_DOMAIN_MISMATCH": lambda f: (
         f"A QR code points to {f.details.get('qr_domain', 'an unexpected domain')}, "
-        f"which doesn't match the expected domain(s)."
+        f"which is not an expected domain."
         if f.details else "A QR code domain doesn't match the expected domain."
     ),
     "VISUAL_CONVERTER_WATERMARK": lambda f: (
@@ -1170,7 +1190,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     ),
     "IMAGES_NO_IMAGES": lambda f: (
         "The document contains no images (no logo or letterhead), which is "
-        "unusual for a professional invoice."),
+        "unusual for a professional document."),
     "IMAGES_EXIF_DATE_AFTER_DOC": lambda f: (
         "An embedded image carries an EXIF timestamp LATER than the document's "
         "creation date — it was made after the document supposedly existed."),
@@ -1181,10 +1201,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     # security
     "STRUCT_JAVASCRIPT_DETECTED": lambda f: (
         "The PDF contains JavaScript code, which is suspicious "
-        "and potentially dangerous in an invoice."
+        "and potentially dangerous."
     ),
     "STRUCT_EMBEDDED_FILES": lambda f: (
-        f"The PDF contains {f.details.get('file_count', '')} embedded file(s), "
+        f"The PDF contains {_count(f.details.get('file_count', '?'), 'embedded file')}, "
         f"which could be malicious."
         if f.details else "The PDF contains embedded files."
     ),
@@ -1275,8 +1295,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
 
     # --- other (pipeline-status codes) ---
     "EXTRACTION_FAILED": lambda f: (
-        "The file is password-protected and could not be read, so it "
-        "cannot be verified."
+        "The file is password-protected and could not be read. "
+        "Send a copy without the password."
         if (f.details or {}).get("encrypted")
         else "The file could not be read as a valid PDF, so it cannot "
              "be verified."),
@@ -1285,6 +1305,8 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "document and was skipped."
         if f.details else "One analysis failed on this document and was skipped."),
     "COVERAGE_NO_TEXT_LAYER": lambda f: (
+        "The document has too little text: the content checks could not run."
+        if not (f.details or {}).get("scan", True) else
         "The document is a scan. The text that software reads in it is a hidden "
         "copy of the picture, and nothing proves that the two say the same."
         if (f.details or {}).get("ocr_layer") else
@@ -1345,7 +1367,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "META_SUSPICIOUS_PRODUCER": lambda f: (
         f"Le document a été créé avec {_get_converter_name(f)}, "
-        f"ce qui est inhabituel pour une facture professionnelle."
+        f"ce qui est inhabituel pour un document professionnel."
     ),
     "META_NO_METADATA": lambda f: (
         "Les métadonnées du document ont été entièrement supprimées, "
@@ -1378,15 +1400,15 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "IMAGES_EXCESSIVE_COUNT": lambda f: (
         f"Le document contient beaucoup d'images ({(f.details or {}).get('image_count', '?')} "
-        f"pour {(f.details or {}).get('page_count', '?')} page(s))."
+        f"pour {_count((f.details or {}).get('page_count', '?'), 'page')})."
     ),
     "META_DOCUMENT_REPAIRED": lambda f: (
         "La structure interne du fichier était cassée et a dû être réparée pour "
         "l'ouvrir : un générateur peu soigneux, ou des octets modifiés à la main."
     ),
     "STRUCT_ACROFORM_DETECTED": lambda f: (
-        f"Le PDF contient {(f.details or {}).get('total_count', '?')} champ(s) de "
-        "formulaire modifiable(s) : toute personne qui l'ouvre peut en changer la valeur."
+        f"Le PDF contient {_count((f.details or {}).get('total_count', '?'), 'champ')} de "
+        "formulaire : toute personne qui l'ouvre peut en changer la valeur."
     ),
     "STRUCT_SIGNATURE_ISSUER_VERIFIED": lambda f: (
         "Le document est signé par l'entreprise qu'il nomme, avec un certificat "
@@ -1470,10 +1492,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "META_IMAGE_EDITOR": lambda f: (
         "Le document a été produit avec un éditeur d'images "
         f"({f.details.get('producer') or f.details.get('creator') or 'outil inconnu'}) "
-        "plutôt qu'un outil bureautique ou de facturation."
+        "plutôt qu'un outil bureautique ou métier."
         if f.details else
         "Le document a été produit avec un éditeur d'images plutôt qu'un "
-        "outil bureautique ou de facturation."),
+        "outil bureautique ou métier."),
     "META_IMAGE_CONVERSION": lambda f: (
         "Le document a été converti depuis une image, ce qui efface la couche "
         "texte d'origine et son historique."),
@@ -1500,7 +1522,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
              "modification n'a pas été mise à jour — comme pour cacher la retouche."),
     "FONTS_EXCESSIVE_DIVERSITY": lambda f: (
         f"Le document utilise {f.details.get('font_count', 'beaucoup de')} polices différentes, "
-        f"ce qui est inhabituel pour une facture professionnelle."
+        f"ce qui est inhabituel pour un document professionnel."
         if f.details else "Le document utilise un nombre excessif de polices."
     ),
     "FONTS_HIGH_DIVERSITY": lambda f: (
@@ -1816,13 +1838,13 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         else "Le fichier a été produit en une fois à partir d'un document Word, dont il reprend les dates."
         if f.details and f.details.get('word_dates')
         else f"Le document a été modifié "
-        f"{int(f.details['time_difference_hours'] // 24)} jour(s) après sa création."
+        f"{_count(int(f.details['time_difference_hours'] // 24), 'jour')} après sa création."
         if f.details and f.details.get('time_difference_hours', 0) >= 24
         else f"Le document a été modifié "
-        f"{round(f.details['time_difference_hours'], 1)}h après sa création."
+        f"{_decimal_fr(f.details['time_difference_hours'])} h après sa création."
         if f.details and f.details.get('time_difference_hours', 0) >= 1
         else f"Le document a été modifié "
-        f"{int(f.details['time_difference_hours'] * 60)} minute(s) après sa création."
+        f"{_count(int(f.details['time_difference_hours'] * 60), 'minute')} après sa création."
         if f.details and f.details.get('time_difference_hours')
         else "Le document a été modifié après sa création initiale."
     ),
@@ -2056,7 +2078,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "IMAGES_NO_IMAGES": lambda f: (
         "Le document ne contient aucune image (pas de logo ni d'en-tête) — "
-        "inhabituel pour une facture professionnelle."
+        "inhabituel pour un document professionnel."
     ),
     "IMAGES_EXIF_DATE_AFTER_DOC": lambda f: (
         "Une image intégrée porte une date EXIF POSTÉRIEURE à la date de "
@@ -2069,10 +2091,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     # --- security ---
     "STRUCT_JAVASCRIPT_DETECTED": lambda f: (
         "Le PDF contient du code JavaScript, ce qui est suspect "
-        "et potentiellement dangereux dans une facture."
+        "et potentiellement dangereux."
     ),
     "STRUCT_EMBEDDED_FILES": lambda f: (
-        f"Le PDF contient {f.details.get('file_count', '')} fichier(s) embarqué(s), "
+        f"Le PDF contient {_count(f.details.get('file_count', '?'), 'fichier embarqué', 'fichiers embarqués')}, "
         f"qui pourraient être malveillants."
         if f.details else "Le PDF contient des fichiers embarqués."
     ),
@@ -2167,8 +2189,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
 
     # --- other (codes de statut du pipeline) ---
     "EXTRACTION_FAILED": lambda f: (
-        "Le fichier est protégé par mot de passe et n'a pas pu être lu ; "
-        "il ne peut donc pas être vérifié."
+        "Le fichier est protégé par mot de passe et n'a pas pu être lu. "
+        "Envoyez une copie sans mot de passe."
         if (f.details or {}).get("encrypted")
         else "Le fichier n'a pas pu être lu comme un PDF valide et ne peut "
              "donc pas être vérifié."),
@@ -2177,6 +2199,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "document et a été ignorée."
         if f.details else "Une analyse a échoué sur ce document et a été ignorée."),
     "COVERAGE_NO_TEXT_LAYER": lambda f: (
+        "Le document contient trop peu de texte : les vérifications de contenu "
+        "n'ont pas pu être effectuées."
+        if not (f.details or {}).get("scan", True) else
         "Le document est un scan. Le texte que lisent les logiciels est une copie "
         "cachée de l'image, et rien ne prouve que les deux disent la même chose."
         if (f.details or {}).get("ocr_layer") else
@@ -2296,6 +2321,13 @@ def _modification_verdict(result: AnalysisResult, lang: str) -> str | None:
 # theme mechanism cannot route to it.
 COVERAGE_VERDICT = "This scan cannot be verified."
 COVERAGE_VERDICT_FR = "Ce scan ne peut pas être vérifié."
+# The same for a blind document that is not a picture (drawn text, a blank page).
+NO_TEXT_VERDICT = "This document cannot be verified."
+NO_TEXT_VERDICT_FR = "Ce document ne peut pas être vérifié."
+
+# A file that needs a password: say what to send instead.
+PASSWORD_VERDICT = "This file is password-protected. Send a copy without the password."
+PASSWORD_VERDICT_FR = "Ce fichier est protégé par mot de passe. Envoyez une copie sans mot de passe."
 
 
 # =============================================================================
@@ -2416,6 +2448,11 @@ def _build_verdict(risk_level: str, dominant_theme: str | None, lang: str = "en"
     if dominant_theme and dominant_theme in level_verdicts:
         return level_verdicts[dominant_theme]
     return level_verdicts["default"]
+
+
+def is_password_protected(flags: list[Flag]) -> bool:
+    """True when the file could not be read because it needs a password."""
+    return any(f.code == "EXTRACTION_FAILED" and (f.details or {}).get("encrypted") for f in flags)
 
 
 def _flag_to_sentence(flag: Flag, lang: str = "en") -> str:
@@ -2577,10 +2614,15 @@ def generate_rich_summary(result: AnalysisResult, lang: str = "en") -> AnalysisS
     # not a scan, so EXTRACTION_FAILED takes precedence over the scan wording.
     bullets = _build_bullets(grouped, result.modules, lang, result.holding_codes)
 
-    if (result.risk_level == "UNVERIFIABLE"
-            and any(f.code == "COVERAGE_NO_TEXT_LAYER" for f in all_flags)
+    coverage = next((f for f in all_flags if f.code == "COVERAGE_NO_TEXT_LAYER"), None)
+    if is_password_protected(all_flags):
+        verdict = PASSWORD_VERDICT_FR if lang == "fr" else PASSWORD_VERDICT
+    elif (result.risk_level == "UNVERIFIABLE" and coverage
             and not any(f.code == "EXTRACTION_FAILED" for f in all_flags)):
-        verdict = COVERAGE_VERDICT_FR if lang == "fr" else COVERAGE_VERDICT
+        if (coverage.details or {}).get("scan", True):
+            verdict = COVERAGE_VERDICT_FR if lang == "fr" else COVERAGE_VERDICT
+        else:
+            verdict = NO_TEXT_VERDICT_FR if lang == "fr" else NO_TEXT_VERDICT
     else:
         verdict = (_modification_verdict(result, lang)
                    or _build_verdict(result.risk_level, dominant_theme, lang))

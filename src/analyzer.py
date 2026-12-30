@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Optional
 
 from src.models import AnalysisResult, ModuleResult, Flag
-from src.extractors.pdf_extractor import extract_pdf_data, PDFData
+from src.extractors.pdf_extractor import extract_pdf_data, has_page_picture, PDFData
 from src.modules.metadata import analyze_metadata
 from src.modules.content import analyze_content
 from src.modules.visual import analyze_visual
@@ -371,6 +371,8 @@ class TrustyFileAnalyzer:
                         "(scan or photo); content checks could not run"),
                     details={"avg_chars_per_page": round(avg_chars, 1),
                              "ocr_layer": bool(pdf_data.ocr_layer_pages),
+                             # False: nothing says "scan" (drawn text, blank page).
+                             "scan": bool(pdf_data.ocr_layer_pages) or has_page_picture(pdf_data.file_path),
                              "threshold": MIN_TEXT_CHARS_PER_PAGE},
                 )],
                 score=0,

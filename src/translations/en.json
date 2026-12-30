@@ -116,7 +116,7 @@
     "batch_offer_account": "To go on today: a free account gives {n} PDFs a day.",
     "batch_offer_account_link": "Create a free account",
     "batch_problem_too_large": "File larger than 10 MB.",
-    "batch_problem_not_a_pdf": "The file could not be opened as a PDF.",
+    "batch_problem_not_a_pdf": "The file could not be opened as a PDF. Accepted formats: PDF, or a JPEG or PNG photo of a 2D-Doc.",
     "batch_problem_too_many_pages": "More than 20 pages.",
     "batch_problem_too_complex": "Too complex: analysis stopped.",
     "batch_problem_failed": "The analysis failed.",
@@ -334,5 +334,8 @@
     "count_bad_many": "{n} alerts",
     "count_warn": "{n} to check",
     "count_ok": "{n} OK",
-    "count_na": "{n} not applicable"
+    "count_na": "{n} not applicable",
+    "no_text_reason_title": "Too little text",
+    "no_text_reason": "Without text in the file, its content cannot be checked.",
+    "fact_content_little_text": "Almost no text"
 }

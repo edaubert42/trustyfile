@@ -34,10 +34,30 @@ def esc(s) -> str:
 _MODIFIED_WITH = " → modified with "
 
 
+# The token a browser adds to its "Mozilla/5.0 ..." name, the most specific first:
+# Edge and Opera also say "Chrome", and Chrome also says "Safari".
+_BROWSERS = (("Edg", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("FxiOS/", "Firefox"),
+             ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"), ("AppleWebKit/", "Safari"))
+
+
+def short_software(name: str) -> str:
+    """
+    A software name as shown on the page: a browser is named, not quoted in full.
+
+    Example:
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko)
+        Chrome/1.0 Safari/537.36" -> "Chrome"
+        "Microsoft Word" -> "Microsoft Word"
+    """
+    if not name.startswith("Mozilla/"):
+        return name
+    return next((browser for token, browser in _BROWSERS if token in name), name)
+
+
 def tool_label(tool: str, t) -> str:
     """A revision's tool, in the page language.
 
     Example (fr):
         "Word → modified with iLovePDF" -> "Word → enregistré avec iLovePDF"
     """
-    return tool.replace(_MODIFIED_WITH, f" → {t('history_saved_with')} ")
+    return f" → {t('history_saved_with')} ".join(map(short_software, tool.split(_MODIFIED_WITH)))

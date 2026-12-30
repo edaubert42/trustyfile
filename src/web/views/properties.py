@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.i18n import translator
 from src.web.viewmodel import DocumentView, doubtful_properties, software_rows
-from src.web.views.common import esc
+from src.web.views.common import esc, short_software
 
 
 def _short_hash(file_hash: str) -> str:
@@ -48,7 +48,7 @@ def file_properties_html(view: DocumentView, lang: str) -> str:
     rows.append(("label_creation_date", date(meta.creation_date), ""))
     rows.append(("label_modification_date", date(meta.mod_date), ""))
     software = software_rows(view) or [("label_producer", "—")]
-    rows += [(key, esc(name), name) for key, name in software]
+    rows += [(key, esc(short_software(name)), name) for key, name in software]
     if view.editor_name:
         rows.append(("label_editor", esc(view.editor_name), view.editor_name))
     if view.signature_info:

@@ -242,7 +242,7 @@ def test_refused_and_failed_entries_carry_a_localised_reason():
     assert fr[1] == {
         "status": "refused",
         "file": {"name": "notes.pdf", "size_bytes": 9},
-        "error": {"code": "NOT_A_PDF", "message": "Le fichier n'a pas pu être ouvert comme PDF."},
+        "error": {"code": "NOT_A_PDF", "message": "Le fichier n'a pas pu être ouvert comme PDF. Formats acceptés : PDF, ou photo JPEG ou PNG d'un 2D-Doc."},
     }
     assert fr[2]["error"]["code"] == "TOO_MANY_PAGES"
     assert fr[3] == {
