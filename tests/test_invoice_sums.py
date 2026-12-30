@@ -128,6 +128,14 @@ def test_honest_rows_between_the_net_and_the_total(rows, gross):
     assert _sums("Total HT   1 000,00", *rows, f"Total TTC   {gross}") is None
 
 
+@pytest.mark.parametrize("deposit", ["Acompte versé   600,00", "Versement du 03/10/2026   600,00"])
+def test_a_deposit_of_half_the_invoice_is_taken_off(deposit):
+    """What is left to pay is as much as the deposit."""
+    head = ["Total HT   1 000,00", "TVA 20 %   200,00", deposit]
+    assert _sums(*head, "Total TTC   600,00") is None
+    assert _sums(*head, "Total TTC   4 200,00") == TOTALS
+
+
 def test_a_copy_of_the_page_does_not_count_twice():
     page = ["Total HT   1 000,00", "TVA 20 %   200,00", "Frais de port   10,00", "Total TTC   1 220,00"]
     assert check_rows(page).code == check_rows(page * 2).code == TOTALS
