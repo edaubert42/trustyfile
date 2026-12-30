@@ -8,8 +8,12 @@ the stand-in app.py wraps it in walks and talks like an upload.
 
 from __future__ import annotations
 
+import json
+import re
 import sys
 from pathlib import Path
+
+import pymupdf
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
@@ -61,3 +65,22 @@ def test_the_website_serves_the_committed_sample():
 
     assert web_app.DEMO_PDF == DEMO
     assert web_app.DEMO_NAME == DEMO.name
+
+
+def test_only_the_original_total_is_the_sum_of_its_lines():
+    """A visitor who adds up the page must find the original total, not the forged one."""
+    from make_demo_invoice import ORIGINAL_TOTAL, TAMPERED_TOTAL
+
+    def cents(amount: str) -> int:
+        return int(re.sub(r"\D", "", amount))
+
+    with pymupdf.open(DEMO) as doc:
+        text = doc[0].get_text(sort=True)
+    line, supplies, net, vat = (cents(re.search(label + r"\s+([\d ]+,\d\d) €", text)[1]) for label in (
+        "Rénovation salle de bain", "Fournitures", "Total HT", "TVA 20 %"))
+    assert line + supplies == net
+    assert vat == round(net * 0.2)
+    assert net + vat == cents(ORIGINAL_TOTAL) != cents(TAMPERED_TOTAL)
+    for lang in ("fr", "en"):       # the picture of the landing page shows the demo
+        strings = json.loads((ROOT / "src" / "translations" / f"{lang}.json").read_text())
+        assert cents(strings["landing_sample_amount"]) == cents(TAMPERED_TOTAL)

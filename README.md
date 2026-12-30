@@ -195,22 +195,23 @@ The sample invoice (`public/static/demo/facture-exemple.pdf`), analysed
 offline with the snippet below (modules without findings omitted):
 
 ```
-Trust Score: 8/100  CRITICAL  (band: SUSPICIOUS)
+Trust Score: 0/100  CRITICAL  (band: SUSPICIOUS)
 
-[content] Score: 65
-  [high] Invalid French VAT number: FR40732829320
-  [low] IBAN fails checksum validation: FR7630006000011234567890180
+[metadata] Score: 70
+  [high] Document was processed by online converter: ilovepdf
 
-[structure] Score: 55
-  [medium] PDF has 1 incremental update(s)
-  [high] Document was modified 2 days after creation
+[fonts] Score: 80
+  [low] Document uses common system fonts: Times-Roman
+  [medium] Font changes mid-line on page 1: 'Date de facture : 14/11/2026' uses 2 different fonts
 
-[overlay] Score: 50
-  [critical] A value appears to have been covered and retyped on page 1: "1 200,00 EUR" was hidden and "2 200,00 EUR" placed over it (a change of +1,000.00).
+[structure] Score: 20
+  [critical] PDF has been edited 3 times (very suspicious)
+  [high] Document was modified 18 days after creation
+
+[overlay] Score: 0
+  [critical] A value appears to have been covered and retyped on page 1: "1 025,00 €" was hidden and "2 025,00 €" placed over it (a change of +1,000.00).
+  [critical] A value differs between two saved revisions of this PDF on page 1: "04/11/2026" in the earlier revision became "14/11/2026" in the later one. The earlier value was only recoverable by rolling back to a prior incremental revision.
 ```
-
-The website runs with external verification on, so the same file scores 2
-there.
 
 ## Usage as Library
 

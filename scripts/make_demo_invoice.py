@@ -12,7 +12,8 @@ by "Microsoft Word", then edits it three times in "iLovePDF", the way a
 fraudster would. Each edit is a PDF incremental update, so every earlier
 version stays in the file:
 
-1. The total is covered with a white box and retyped: 1 025,00 € -> 2 025,00 €
+1. The total is covered with a white box and retyped: 1 025,00 € -> 2 025,00 €,
+   that is no longer the sum of the net and the VAT
    (overlay module; the structure module diffs the revisions).
 2. The date is covered and retyped in another font: 04/11/2026 -> 14/11/2026
    (font module: a font change in the middle of a line).
@@ -139,8 +140,8 @@ def build(out: Path = OUT) -> Path:
 
     # Lines table: a rule above each row, text 22 pt below it.
     rows = (("Désignation", "Montant HT", "bold"),
-            ("Rénovation salle de bain", "1 450,00 €", "regular"),
-            ("Fournitures", "237,50 €", "regular"))
+            ("Rénovation salle de bain", "650,00 €", "regular"),
+            ("Fournitures", "204,17 €", "regular"))
     rule = 177.0
     for label, amount, font in rows:
         page.draw_line((LEFT, rule), (RIGHT, rule), color=LINE, width=0.9)
@@ -150,8 +151,8 @@ def build(out: Path = OUT) -> Path:
     page.draw_line((LEFT, rule), (RIGHT, rule), color=LINE, width=0.9)
 
     # Totals, right-hand block.
-    for label, amount, font, size, y in (("Total HT", "1 687,50 €", "regular", BODY, 317.5),
-                                         ("TVA 20 %", "337,50 €", "regular", BODY, 343.0),
+    for label, amount, font, size, y in (("Total HT", "854,17 €", "regular", BODY, 317.5),
+                                         ("TVA 20 %", "170,83 €", "regular", BODY, 343.0),
                                          ("Total TTC", ORIGINAL_TOTAL, "bold", 14.8, TOTAL_Y)):
         _text(page, 261.5, y, label, size, font)
         _text(page, None, y, amount, size, font)
