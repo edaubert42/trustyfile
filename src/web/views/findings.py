@@ -72,8 +72,12 @@ def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
     scan = next((flag for flag in view.all_flags if flag.code == "COVERAGE_NO_TEXT_LAYER"), None)
     if scan and result.band == "UNVERIFIABLE":
         # Last: the numbers before it are drawn on the page.
-        hidden_text = (scan.details or {}).get("ocr_layer")
-        reasons.append((t("scan_reason_title"), t("scan_reason_hidden_text" if hidden_text else "scan_reason")))
+        details = scan.details or {}
+        if not details.get("scan", True):
+            reasons.append((t("no_text_reason_title"), t("no_text_reason")))
+        else:
+            hidden_text = details.get("ocr_layer")
+            reasons.append((t("scan_reason_title"), t("scan_reason_hidden_text" if hidden_text else "scan_reason")))
     rows = "".join(_reason(number, *reason) for number, reason in enumerate(reasons, start=1))
     why = f'<h2 class="tf-sec-label">{t("why_label")}</h2><ol class="tf-reasons">{rows}</ol>' if rows else ""
     banner = ""

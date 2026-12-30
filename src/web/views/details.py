@@ -132,7 +132,7 @@ def all_details_html(result: AnalysisResult, view: DocumentView,
     """
     The fold: the checks by result, then what is not said higher on the page.
 
-    Closed, its title counts the checks of each status; open, the same counts
+    Closed, its title counts the checks that ran, then those of each status; open, the same counts
     are followed by the names of the checks.
 
     Args:
@@ -146,9 +146,11 @@ def all_details_html(result: AnalysisResult, view: DocumentView,
     """
     t = translator(lang)
     by_status = _checks_by_status(checks, t)
+    # "Not applicable" checks did not run: they are counted apart.
+    run = sum(status != "na" for _, status, _ in checks)
     return (
         '<details class="tf-all-details">'
-        f'<summary><span class="tf-fold-title">{t("n_checks_done").format(n=len(checks))}</span>'
+        f'<summary><span class="tf-fold-title">{t("n_checks_done").format(n=run)}</span>'
         + "".join(count for count, _ in by_status)
         + '<svg class="tf-fold-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'

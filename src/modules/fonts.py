@@ -190,7 +190,7 @@ def check_font_diversity(fonts: list[FontInfo]) -> list[Flag]:
         flags.append(Flag(
             severity="critical",  # SOFT: alone it means REVIEW
             code="FONTS_EXCESSIVE_DIVERSITY",
-            message=f"Document uses {num_families} different font families (suspicious for an invoice)",
+            message=f"Document uses {num_families} different font families (suspicious)",
             details={
                 "font_count": num_families,
                 "fonts": list(font_families),

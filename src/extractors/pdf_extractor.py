@@ -366,6 +366,32 @@ def find_ocr_layer_pages(doc: fitz.Document) -> list[int]:
     return pages
 
 
+def has_page_picture(file_path: str | Path) -> bool:
+    """True when pictures cover at least half of one page: a scan, a photo, a screenshot.
+
+    A page cut into bands counts too: the areas of its pictures are added up.
+
+    Args:
+        file_path: The PDF on disk.
+
+    Returns:
+        False for a blank page, a page of drawn shapes, or an unreadable file.
+
+    Example:
+        A phone photo saved as a PDF -> True
+    """
+    try:
+        with fitz.open(file_path) as doc:
+            for page in doc:
+                covered = sum(abs((fitz.Rect(image["bbox"]) & page.rect).get_area())
+                              for image in page.get_image_info())
+                if covered >= abs(page.rect.get_area()) / 2:
+                    return True
+    except Exception as exc:  # never lose the result over one wording
+        logger.warning("Page picture check failed: %s", exc)
+    return False
+
+
 def extract_pdf_data(file_path: str | Path) -> PDFData:
     """
     Main extraction function - extracts all data from a PDF file.

@@ -23,6 +23,7 @@ from src.modules.iban import visible_ibans
 from src.modules.span_conflict import amount_token
 from src.scoring import ISSUER_SIGNED_CODES, outweighed_codes
 from src.web.viewmodel import DocumentView, doubtful_properties, software_rows
+from src.web.views.common import short_software
 
 MAX_FACTS = 4
 MAX_CHANGED_VALUES = 2
@@ -125,8 +126,13 @@ def key_facts(result: AnalysisResult, view: DocumentView, lang: str) -> list[Fac
         add(1, "check_twod_doc", t("fact_code_valid"), t("fact_code_valid_note"))
     scan = flags.get("COVERAGE_NO_TEXT_LAYER")
     if scan and result.band == "UNVERIFIABLE":
-        hidden_text = (scan.details or {}).get("ocr_layer")
-        add(1, "fact_content", t("fact_content_image"), t("fact_content_hidden_text" if hidden_text else "fact_content_no_text"))
+        details = scan.details or {}
+        if not details.get("scan", True):
+            add(1, "fact_content", t("fact_content_little_text"))
+        else:
+            hidden_text = details.get("ocr_layer")
+            add(1, "fact_content", t("fact_content_image"),
+                t("fact_content_hidden_text" if hidden_text else "fact_content_no_text"))
 
     if view.stated_date:
         same_day = days_between(view.stated_date, created) == 0
@@ -144,7 +150,7 @@ def key_facts(result: AnalysisResult, view: DocumentView, lang: str) -> list[Fac
         # Only under a good verdict: elsewhere "none" would only be what the file claims.
         add(6, "fact_changes", t("fact_changes_none"), t("fact_since_creation"))
 
-    software = software_rows(view)
+    software = [(label, short_software(name)) for label, name in software_rows(view)]
     doubtful_software = next(((label, name) for label, name in software if label in doubts), None)
     if doubtful_software:
         add(2, *doubtful_software, doubts[doubtful_software[0]])

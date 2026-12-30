@@ -323,7 +323,7 @@ def check_producer(
             flags.append(Flag(
                 severity="medium",
                 code="META_SUSPICIOUS_PRODUCER",
-                message=f"Document created with unusual software for invoices: {suspicious}",
+                message=f"Document created with unusual software: {suspicious}",
                 details={
                     "producer": producer,
                     "creator": creator,

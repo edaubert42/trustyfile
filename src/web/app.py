@@ -468,6 +468,8 @@ def _analyse_single(
     t = translator(lang)
     if size > MAX_BYTES:
         megabytes = f"{size / (1024 * 1024):.1f}"
+        if lang == "fr":
+            megabytes = megabytes.replace(".", ",")
         return "error", ("too_large_title", t("too_large_message").format(size=megabytes), 413)
     # A photo (recognised by its bytes, not its name) never enters the PDF
     # pipeline: it only gets the 2D-Doc scan, and never a trust score.

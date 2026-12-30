@@ -116,7 +116,7 @@
     "batch_offer_account": "Pour continuer aujourd'hui : un compte gratuit donne {n} PDF par jour.",
     "batch_offer_account_link": "Créer un compte gratuit",
     "batch_problem_too_large": "Fichier de plus de 10 Mo.",
-    "batch_problem_not_a_pdf": "Le fichier n'a pas pu être ouvert comme PDF.",
+    "batch_problem_not_a_pdf": "Le fichier n'a pas pu être ouvert comme PDF. Formats acceptés : PDF, ou photo JPEG ou PNG d'un 2D-Doc.",
     "batch_problem_too_many_pages": "Plus de 20 pages.",
     "batch_problem_too_complex": "Trop complexe : analyse arrêtée.",
     "batch_problem_failed": "L'analyse a échoué.",
@@ -334,5 +334,8 @@
     "count_bad_many": "{n} alertes",
     "count_warn": "{n} à vérifier",
     "count_ok": "{n} sans anomalie",
-    "count_na": "{n} sans objet"
+    "count_na": "{n} sans objet",
+    "no_text_reason_title": "Trop peu de texte",
+    "no_text_reason": "Sans texte dans le fichier, son contenu ne peut pas être vérifié.",
+    "fact_content_little_text": "Presque pas de texte"
 }
