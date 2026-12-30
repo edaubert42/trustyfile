@@ -557,7 +557,8 @@ def edited_unknown_codes(flags: list[Flag], document_type: str,
     found = _unexcused_provenance_codes(flags, einvoice_xml) & EDITOR_TRACE_CODES
     codes = {f.code for f in flags}
     if not codes & VERIFIED_DOCUMENT_CODES:
-        found |= codes & {"STRUCT_ACROBAT_MARK"}    # explained, but Acrobat was there
+        # A mark that explains the save, but Acrobat was there; a program that changes PDF files
+        found |= codes & {"STRUCT_ACROBAT_MARK", "META_PDF_EDITOR", "META_REOPENED_IN_DRAW"}
     return sorted(found)
 
 
