@@ -18,6 +18,7 @@ Usage:
 
 import logging
 import re
+import unicodedata
 from types import SimpleNamespace
 
 from src.models import DocumentType
@@ -82,6 +83,8 @@ KEYWORDS: dict[str, list[str]] = {
         # French
         "attestation", "je soussigné", "je soussignée", "certifie sur l'honneur",
         "domicilié", "l'intéressé", "atteste que", "bonne foi",
+        # The Urssaf's: contributions paid ("attestation de vigilance")
+        "attestation de fourniture", "attestation de vigilance", "code de sécurité",
         # English
         "attestation", "i the undersigned", "hereby attest", "good faith",
     ],
@@ -90,6 +93,12 @@ KEYWORDS: dict[str, list[str]] = {
         "avis d'imposition", "revenus", "déclaration de revenus",
         "impôt sur le revenu", "dgfip", "direction générale des finances",
         "revenu fiscal de référence", "déclaration fiscale", "cotisation",
+        "avis d'impôt", "finances publiques", "impots.gouv.fr", "impôts.gouv.fr",
+        "service des impôts", "numéro fiscal", "référence de l'avis",
+        "cfe", "mise en recouvrement", "centre des finances",
+        # Social contributions: the Urssaf's notices to a company or a self-employed person
+        "cotisations et contributions", "cotisations sociales", "contributions sociales",
+        "code de la sécurité sociale", "travailleur indépendant", "appel de cotisations",
         # English
         "tax return", "tax assessment", "income tax", "fiscal year",
         "tax authority", "taxable income",
@@ -119,6 +128,8 @@ KEYWORDS: dict[str, list[str]] = {
         "nouveau solde", "solde créditeur", "solde débiteur",
         "titulaire du compte", "numéro de compte", "date de valeur",
         "date d'opération", "total des opérations", "découvert autorisé", "agios",
+        "solde précédent", "date valeur", "total des mouvements", "compte courant",
+        "garantie des dépôts", "vir sepa",
         # English
         "bank statement", "account statement", "statement of account",
         "statement period", "opening balance", "closing balance",
@@ -134,6 +145,10 @@ KEYWORDS: dict[str, list[str]] = {
         "neph", "système national des permis de conduire", "titulaire du permis",
         "relevé de carrière", "relevé de situation individuelle",
         "relevé de notes",
+        # The extract of the company register (Kbis)
+        # Not the register nor its court alone ("greffe du tribunal"): contracts name them too.
+        "extrait kbis", "extrait k bis", "extrait d'immatriculation", "immatriculation principale",
+        "répertoire sirene",
     ],
     "technical": [
         # French — protocoles, specs, documentations techniques
@@ -221,6 +236,17 @@ PATTERNS: dict[str, list[re.Pattern[str]]] = {
 }
 
 
+def _plain(text: str) -> str:
+    """Lower case, no accent, one kind of apostrophe: titles in capitals are often printed "RELEVE DE COMPTE".
+
+    Example:
+        >>> _plain("Avis D’IMPÔT")
+        "avis d'impot"
+    """
+    letters = unicodedata.normalize("NFD", text.lower().replace("’", "'"))
+    return "".join(c for c in letters if not unicodedata.combining(c))
+
+
 def _keyword_regex(keyword: str) -> re.Pattern[str]:
     """Compile a keyword so that it cannot match from inside another word.
 
@@ -248,15 +274,19 @@ def _keyword_regex(keyword: str) -> re.Pattern[str]:
         >>> bool(_keyword_regex("certificat").search("les certificats"))
         True
     """
-    kw = re.escape(keyword.lower())
+    kw = re.escape(keyword)
     end = r"(?!\w)" if len(keyword) <= 4 else ""
     return re.compile(r"(?<!\w)" + kw + end)
 
 
+# Kinds that get the gentle rules: their words are not searched without accents, or the
+# English "references" would count each time a French letter says "Références".
+_GENTLE = frozenset({"technical", "scientific", "legal_notice"})
+
 # One compiled regex per DISTINCT keyword: "attestation" sits in both the
 # French and the English list and used to count twice.
 _KEYWORD_RES: dict[str, list[re.Pattern[str]]] = {
-    doc_type: [_keyword_regex(kw) for kw in dict.fromkeys(k.lower() for k in keywords)]
+    doc_type: [_keyword_regex(kw) for kw in dict.fromkeys(map(str.lower if doc_type in _GENTLE else _plain, keywords))]
     for doc_type, keywords in KEYWORDS.items()
 }
 
@@ -284,13 +314,16 @@ TITLES: dict[str, list[str]] = {
     "attestation": ["attestation", "atteste que"],
     "certificate": ["certificat", "certificate", "déclaration de conformité",
                     "declaration of conformity"],
-    "tax_document": ["avis d'imposition", "avis d'impôt"],
+    "tax_document": ["avis d'imposition", "avis d'impôt", "avis de taxe", "situation fiscale",
+                     "déclaration de cotisations", "déclaration sociale"],
     "payslip": ["bulletin de paie", "bulletin de salaire", "payslip"],
     "bank_statement": ["relevé de compte", "relevé bancaire", "extrait de compte",
                        "relevé des opérations", "bank statement", "account statement",
                        "statement of account"],
     "official_record": ["relevé d'information", "relevé de points",
-                        "relevé de carrière", "relevé de situation", "relevé de notes"],
+                        "relevé de carrière", "relevé de situation", "relevé de notes",
+                        "extrait kbis", "extrait k bis", "greffe du tribunal",
+                        "situation au répertoire sirene"],
     "technical": ["spécification technique", "spécifications techniques",
                   "protocole technique", "documentation technique",
                   "fiche technique", "fiche produit", "technical specification",
@@ -308,14 +341,42 @@ _SUBJECT_LINE = re.compile(r"(?<!\w)objet\s*:\s*")
 
 
 # A line that names the paper and its number: "FACTURE N° FA-2026-7", "Invoice no. 12"
-_INVOICE_HEADING = re.compile(r"^\s*(?:facture|invoice|rechnung|factura)\s*(?:n[°ºo]\.?|no\.?|nr\.?|#)\s*:?\s*[\w/-]*\d",
+_INVOICE_HEADING = re.compile(r"^[^\S\n]*(?:facture|invoice|rechnung|factura)\s*(?:n[°ºo]\.?|no\.?|nr\.?|#)\s*:?\s*[\w/-]*\d",
                               re.I | re.M)
 # A line that is the heading of a paper too short to hold three keywords
 _ATTESTATION_HEADING = re.compile(
-    r"^\s*(?:quittance de loyer|attestation d['’]assurance)[^.\n]{0,40}$",
+    r"^[^\S\n]*(?:quittance de loyer|attestation d['’]assurance)[^.\n]{0,40}$",
     re.I | re.M)
+# A bank statement has two of these: its name on a line of its own, debits and credits side by side,
+# the balance before and after them. Its fees with VAT, its IBAN and the registration of the bank are
+# the words of an invoice, and often more of them.
+_STATEMENT_HEADING = re.compile(r"^[^\S\n]*(?:votre |vos )?(?:releves?|extraits?)\s+(?:-\s+)?(?:(?:mensuel|bancaire|detaille|n[°ºo]\s*\d+)\s+)?"
+                                r"(?:de |des |du |d')?(?:vos |votre )?(?:comptes?|operations|mouvements)\b", re.M)
+_DEBIT_AND_CREDIT = re.compile(r"\bdebit(?:\s+\S+){0,2}\s+credit\b(?!\s+card)")
+_BALANCE = re.compile(r"\b(?:ancien|nouveau)\s+solde\b|\bsolde\s+(?:crediteur|debiteur|precedent|initial|final|au\s+\d)"
+                      r"|\b(?:opening|closing|beginning|ending)\s+balance\b")
+# An attestation has a line of its own that names it, wherever the address pushes it, and someone who
+# states something ("certifie", not "entreprise certifiée"). The SIRET, the VAT number and the amounts
+# at its foot are those of an invoice.
+_ATTESTATION_LINE = re.compile(r"^[^\S\n]*attestation\b[^.\n]{0,60}$", re.M)
+_STATES = re.compile(r"\b(?:atteste|certifie|soussigné)", re.I)
 # With _INVOICE_HEADING, enough words of an invoice to stop comparing with the other types
 INVOICE_FOR_SURE = 7
+
+
+def _is_statement(first_page: str, text: str) -> bool:
+    """True when a document is laid out like the statement of an account (texts from `_plain`).
+
+    Examples:
+        >>> page = "releve de compte\\nsolde precedent 120,00\\ntva 20%\\nnouveau solde 87,50"
+        >>> _is_statement(page, page)
+        True
+        >>> page = "facture n° 7\\nsolde precedent 120,00\\ntotal ttc 87,50"
+        >>> _is_statement(page, page)
+        False
+    """
+    signals = (_STATEMENT_HEADING.search(first_page), _DEBIT_AND_CREDIT.search(text), len(_BALANCE.findall(text)) > 1)
+    return sum(map(bool, signals)) > 1
 
 
 def _title_types(first_page: str) -> set[str]:
@@ -331,7 +392,7 @@ def _title_types(first_page: str) -> set[str]:
         >>> sorted(_title_types("M. DUPONT 1 rue de la Paix ... Objet : Attestation Monsieur"))
         ['attestation']
     """
-    page = " ".join(first_page.split()).lower()
+    page = _plain(" ".join(first_page.split()))
     window = page[:TITLE_WINDOW]
     # The text right after each "Objet :" on the page
     subjects = [page[m.end():] for m in _SUBJECT_LINE.finditer(page)]
@@ -342,7 +403,7 @@ def _title_types(first_page: str) -> set[str]:
         return bool(in_window) or any(s.startswith(phrase) for s in subjects)
 
     return {doc_type for doc_type, phrases in TITLES.items()
-            if any(is_title(ph) for ph in phrases)}
+            if any(is_title(_plain(ph)) for ph in phrases)}
 
 
 # =============================================================================
@@ -413,9 +474,29 @@ def named_type(page: str) -> DocumentType | None:
         >>> named_type("DGFIP Direction générale des finances Cotisation") is None   # no title
         True
     """
-    page = page.replace("’", "'")    # "AVIS D’IMPÔT": the titles are written with "'"
     kind = detect_document_type(SimpleNamespace(text_by_page=[page]))
     return kind if _title_types(page) == {kind} else None
+
+
+def _winner(scores: dict[str, int], titled: set[str]) -> str | None:
+    """The type with the best score; None below 3 points or in a tie that the title does not break.
+
+    2 is too low: generic words like "introduction" + "results" are in any document. A tie is
+    ambiguous: no type, rather than the first of the dict, since some types get gentle rules.
+
+    Examples:
+        >>> _winner({"invoice": 4, "attestation": 2}, set())
+        'invoice'
+        >>> _winner({"tax_document": 4, "attestation": 4}, {"attestation"})   # "ATTESTATION DE RÉGULARITÉ FISCALE"
+        'attestation'
+        >>> _winner({"invoice": 4, "attestation": 4}, set()) is None
+        True
+    """
+    best = max(scores.values())
+    winners = [t for t, s in scores.items() if s == best]
+    if len(winners) > 1:
+        winners = [t for t in winners if t in titled and t not in _GENTLE]
+    return winners[0] if best >= 3 and len(winners) == 1 else None
 
 
 def detect_document_type(pdf_data) -> DocumentType:
@@ -427,7 +508,11 @@ def detect_document_type(pdf_data) -> DocumentType:
 
     The category with the highest keyword count is returned.
     If the winner has fewer than 3 matches, returns "unknown".
-    A tie for the best score also returns "unknown".
+    A tie for the best score also returns "unknown", unless the title names one of them.
+
+    Three papers are known by their layout first, since they print the words of others: an
+    invoice by its numbered heading, a bank statement and an attestation (_is_statement,
+    _ATTESTATION_LINE).
 
     Args:
         pdf_data: PDFData object from the extractor (has .text_by_page list)
@@ -447,11 +532,13 @@ def detect_document_type(pdf_data) -> DocumentType:
         return "unknown"
 
     # Score each document type by counting keyword hits
+    plain_text, first_page = _plain(full_text), _plain(pdf_data.text_by_page[0])
     titled = _title_types(pdf_data.text_by_page[0])
     scores: dict[str, int] = {}
     for doc_type, keyword_res in _KEYWORD_RES.items():
         # Each distinct keyword counts once, as a whole word (_keyword_regex)
-        hit_count = sum(1 for kw_re in keyword_res if kw_re.search(full_text))
+        searched = full_text if doc_type in _GENTLE else plain_text
+        hit_count = sum(1 for kw_re in keyword_res if kw_re.search(searched))
         # Pattern signals count the same way: +1 per pattern found
         for pattern in PATTERNS.get(doc_type, []):
             if pattern.search(full_text):
@@ -464,27 +551,26 @@ def detect_document_type(pdf_data) -> DocumentType:
     # written at its foot: legal terms added there must not switch the rules off.
     if _INVOICE_HEADING.search(pdf_data.text_by_page[0]) and scores["invoice"] >= INVOICE_FOR_SURE:
         return "invoice"
-
-    # Find the winner. A TIE between two types means the document is ambiguous
-    # — classify as "unknown" rather than letting dict order pick arbitrarily
-    # (doc-type confidence suppression must only apply to CLEAR classifications).
-    best_score = max(scores.values())
-    winners = [t for t, s in scores.items() if s == best_score]
+    # An invoice or a payslip that says its name keeps its own checks, whatever line is added to it.
+    if not titled & {"invoice", "payslip"}:
+        if _is_statement(first_page, plain_text):
+            return "bank_statement"
+        if (not titled & _GENTLE and _ATTESTATION_LINE.search(first_page)
+                and _STATES.search(pdf_data.text_by_page[0])):
+            return "attestation"
 
     logger.debug(f"Document type scores: {scores}")
-    logger.debug(f"Best match: {winners} (score={best_score})")
+    kind = _winner(scores, titled)
+    # An invoice must say what it is (word or number), see _has_invoice_identity. Without it, the
+    # SIRET, the VAT number and the amounts are those of another paper: an Urssaf notice, a certificate.
+    if kind == "invoice" and not _has_invoice_identity(full_text):
+        kind = _winner({t: s for t, s in scores.items() if t != "invoice" and t not in _GENTLE}, titled)
+    # A payslip also prints the social contributions of an Urssaf notice.
+    if kind == "tax_document" and kind not in titled and scores["payslip"] >= 3:
+        kind = "payslip"
 
-    # Require at least 3 keyword matches to classify.
-    # 2 is too low — generic words like "introduction" + "results" can appear
-    # in any document and falsely trigger the "scientific" category.
     # A rent receipt has few words, but its heading names it. Not a bank details slip:
     # banks and their customers save it again with any program.
-    if best_score < 3 or len(winners) > 1:
-        return "attestation" if _ATTESTATION_HEADING.search(pdf_data.text_by_page[0]) else "unknown"
-
-    # An invoice must say what it is (word or number), see _has_invoice_identity
-    if winners[0] == "invoice" and not _has_invoice_identity(full_text):
-        logger.debug("Invoice signals without an invoice word or number -> unknown")
-        return "unknown"
-
-    return winners[0]  # type: ignore[return-value]
+    if kind is None and _ATTESTATION_HEADING.search(pdf_data.text_by_page[0]):
+        return "attestation"
+    return kind or "unknown"  # type: ignore[return-value]
