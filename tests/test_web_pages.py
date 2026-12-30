@@ -122,10 +122,35 @@ def test_theme_toggle_only_on_pages_that_opt_in():
 
 def test_landing_is_indexable_and_carries_structured_data(client):
     """The landing page is what crawlers read: same head as the static copy."""
-    text = client.get("/").text
-    assert "noindex" not in text
-    assert 'rel="canonical"' in text
-    assert "application/ld+json" in text
+    for path in ("/", "/en"):
+        text = client.get(path).text
+        assert "noindex" not in text
+        assert 'rel="canonical"' in text
+        assert '<p class="tf-land-headline">' in text
+        h1 = re.search(r'<h1 class="tf-lead">([^<]+)</h1>', text)
+        assert h1 and "PDF" in h1.group(1)
+        blocks = [
+            json.loads(b)
+            for b in re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', text, re.S)
+        ]
+        faq = next(b for b in blocks if b.get("@type") == "FAQPage")
+        visible = re.findall(
+            r'<details class="tf-land-faq-item">\s*<summary>(.*?)</summary>\s*<p>(.*?)</p>\s*</details>',
+            text,
+            re.S,
+        )
+        import html as html_mod
+
+        visible_unescaped = [(html_mod.unescape(q), html_mod.unescape(a)) for q, a in visible]
+        from_ld = [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]]
+        assert len(visible_unescaped) == 4 and from_ld == visible_unescaped
+
+
+def test_landing_query_type_preselects_matching_document_type(client):
+    payslip_page = client.get("/?type=payslip").text
+    assert '<option value="payslip" selected>' in payslip_page
+    unknown_page = client.get("/en?type=unknown").text
+    assert " selected>" not in unknown_page
 
 
 @pytest.mark.parametrize("path", ["/index.html", "/r/", "/b/"])
@@ -199,6 +224,20 @@ def test_pricing_page_in_both_languages(client, path, lang, price, other):
     assert [int(h) for h in re.findall(r"<h([1-6])", page)][:3] == [1, 2, 3]
     # Batch analysis is free for everyone: never sold as a paid feature.
     assert "Analyse par lot" not in page and "Batch analysis" not in page
+    # Visible FAQ matches FAQPage JSON-LD, with no priced Offer before billing exists (#105).
+    blocks = [
+        json.loads(b)
+        for b in re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', page, re.S)
+    ]
+    assert not [b for b in blocks if b.get("@type") == "Offer"]
+    faq = next(b for b in blocks if b.get("@type") == "FAQPage")
+    import html as html_mod
+
+    visible = [
+        (html_mod.unescape(q), html_mod.unescape(a))
+        for q, a in re.findall(r'<div class="tf-pr-faq-item"><h3>(.*?)</h3><p>(.*?)</p></div>', page, re.S)
+    ]
+    assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]] == visible
     assert client.head(path).status_code == 200
 
 
@@ -227,6 +266,8 @@ def test_static_assets_are_served(client):
     assert client.get("/assets/chrome.js").status_code == 200
     assert client.get("/favicon.ico").status_code == 200
     assert client.get("/logo.png").headers["content-type"] == "image/png"
+    assert client.get("/logo-76.png").headers["content-type"] == "image/png"
+    assert client.get("/logo-512.png").headers["content-type"] == "image/png"
 
 
 def test_the_json_api_is_still_mounted(client):

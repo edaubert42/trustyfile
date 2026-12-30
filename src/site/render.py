@@ -19,7 +19,7 @@ from src.site.chrome import LEGAL_PATHS
 from src.site.content import OUTPUT_DIR, ROOT
 from src.site.guide_page import render_guide
 from src.site.guides import GUIDES
-from src.site.hub import render_index, render_llms_txt, render_sitemap
+from src.site.hub import render_index, render_llms_full_txt, render_llms_txt, render_sitemap
 from src.site.legal import LEGAL_PAGES
 from src.site.legal_page import render_legal
 from src.site.tool_page import render_tool
@@ -44,4 +44,5 @@ def build() -> dict[Path, str]:
     pages[ROOT / "public" / "tools" / "checksums.js"] = CHECKSUM_JS
     pages[ROOT / "public" / "sitemap.xml"] = render_sitemap()
     pages[ROOT / "public" / "llms.txt"] = render_llms_txt()
+    pages[ROOT / "public" / "llms-full.txt"] = render_llms_full_txt()
     return pages

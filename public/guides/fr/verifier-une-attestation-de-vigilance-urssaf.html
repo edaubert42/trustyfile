@@ -55,6 +55,17 @@ aside.key-points {
 }
 aside.key-points p { margin: 0; font-weight: 600; color: var(--text); }
 aside.key-points ul { margin: 0.4rem 0 0; }
+p.inline-cta {
+    margin: 1rem 0 1.5rem; padding: 0.7rem 1rem; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); font-size: 0.93rem;
+}
+p.inline-cta a { font-weight: 600; text-decoration: none; }
+p.inline-cta a:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; margin: 1.1rem 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.table-wrap th, .table-wrap td { padding: 0.6rem 0.85rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-wrap tbody tr:last-child td { border-bottom: 0; }
+.table-wrap th { color: var(--text); font-weight: 600; background: var(--accent-soft); }
 ol.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1rem 1rem 2.25rem; }
 ol.toc li { margin: 0.25rem 0; }
 a { color: var(--accent); }
@@ -131,7 +142,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "url": "https://www.trustyfile.com",
                 "logo": {
                         "@type": "ImageObject",
-                        "url": "https://www.trustyfile.com/favicon-192x192.png"
+                        "url": "https://www.trustyfile.com/logo-512.png"
                 }
         }
 }
@@ -197,7 +208,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 <body>
     <header class="tf-header">
         <a class="tf-brand" href="/">
-            <img src="/logo.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
+            <img src="/logo-76.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
         </a>
         <nav class="tf-nav" aria-label="Navigation principale">
             <a class="tf-navlink" href="/guides/">Guides</a>
@@ -279,41 +290,9 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
-        <h3>Repérer un faux dossier de location</h3>
-        <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
-    </a>
     <a class="card" href="/guides/verifier-une-facture-falsifiee">
         <h3>Vérifier si une facture a été falsifiée</h3>
         <p>Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.</p>
-    </a>
-    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
-        <h3>Vérifier un justificatif de domicile</h3>
-        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
-    </a>
-    <a class="card" href="/guides/savoir-si-un-pdf-a-ete-modifie">
-        <h3>Comment savoir si un PDF a été modifié : les traces à lire</h3>
-        <p>Révisions, dates, logiciel, objets fantômes : les traces qu&#x27;un PDF retouché garde dans le fichier, comment les lire vous-même et les vérifier gratuitement.</p>
-    </a>
-    <a class="card" href="/guides/2d-doc-verifier-un-document-officiel">
-        <h3>Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne</h3>
-        <p>Lisez et vérifiez gratuitement le 2D-Doc d&#x27;un avis d&#x27;imposition, d&#x27;un bulletin de salaire ou d&#x27;une attestation, depuis le PDF ou une photo, sans application.</p>
-    </a>
-    <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
-        <h3>Vérifier un bulletin de salaire</h3>
-        <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
-    </a>
-    <a class="card" href="/guides/verifier-un-releve-bancaire">
-        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
-        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
-    </a>
-    <a class="card" href="/guides/faux-justificatif-de-virement">
-        <h3>Faux justificatif de virement : comment le repérer</h3>
-        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
-    </a>
-    <a class="card" href="/guides/verifier-une-carte-d-identite">
-        <h3>Vérifier une carte d&#x27;identité ou un passeport</h3>
-        <p>Copie de carte d&#x27;identité ou de passeport : MRZ et chiffres de contrôle, cohérence avec la partie imprimée, dates de validité, retouches du fichier.</p>
     </a>
     <a class="card" href="/guides/detecter-un-faux-rib">
         <h3>Détecter un faux RIB ou un IBAN falsifié</h3>
@@ -326,14 +305,6 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/guides/verifier-un-extrait-kbis">
         <h3>Vérifier un extrait Kbis : authenticité et cohérence</h3>
         <p>Confronter un Kbis au registre (SIREN, dirigeants, siège, état de la société), repérer un faux dans le PDF, et savoir ce qu&#x27;un Kbis authentique ne prouve pas.</p>
-    </a>
-    <a class="card" href="/guides/verifier-un-avis-d-imposition">
-        <h3>Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence</h3>
-        <p>Propriétaire ou agence : vérifier l&#x27;avis d&#x27;imposition d&#x27;un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.</p>
-    </a>
-    <a class="card" href="/guides/comment-fonctionne-trustyfile">
-        <h3>Comment fonctionne trustyfile : méthode et limites</h3>
-        <p>Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

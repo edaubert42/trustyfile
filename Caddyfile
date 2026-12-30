@@ -161,6 +161,10 @@ handle /llms.txt {
 	root * /app/public
 	file_server
 }
+handle /llms-full.txt {
+	root * /app/public
+	file_server
+}
 # The MCP server, to download (/api/docs says how to install it): the bundle of
 # Claude Desktop, zipped by the Dockerfile, and the bare file for other clients.
 handle /trustyfile.mcpb {
@@ -220,8 +224,18 @@ handle /og-image.png {
 	file_server
 }
 
-# The app logo (header and loading overlay).
+# The app logo (header, schema and loading overlay).
 handle /logo.png {
+	root * /app/public/static
+	header Cache-Control "public, max-age=604800"
+	file_server
+}
+handle /logo-76.png {
+	root * /app/public/static
+	header Cache-Control "public, max-age=604800"
+	file_server
+}
+handle /logo-512.png {
 	root * /app/public/static
 	header Cache-Control "public, max-age=604800"
 	file_server

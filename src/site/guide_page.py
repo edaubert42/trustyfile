@@ -11,6 +11,7 @@ from src.site.page import (
     faq_ld,
     footer,
     head,
+    key_points_html,
     nav,
     sections_html,
     slugify_heading,
@@ -19,43 +20,30 @@ from src.site.page import (
 )
 from src.site.tools import TOOLS
 
+_key_points_html = key_points_html
+MAX_RELATED_GUIDES = 4
 
-def _key_points_html(lang: str, points: list[str]) -> list[str]:
-    """The "In short" box shown right under a guide's intro.
 
-    Answer engines (ChatGPT, Claude, Gemini) cut a page into passages and
-    quote the ones that answer the question on their own. A short list of
-    self-contained sentences near the top is the easiest thing to quote.
-
-    The points are plain text and are escaped: a "<" in "amount < 1000" must
-    show as a character, not open a tag. The intro, by contrast, holds links
-    and is inserted as HTML.
-
-    Args:
-        lang: "fr" or "en", picks the box title.
-        points: the guide's key_points; may be empty.
-
-    Returns:
-        HTML lines to append to the page, or [] when there are no points
-        (the guide then renders exactly as before).
-
-    Example:
-        _key_points_html("en", ["Check the Producer field."]) ->
-        ['    <aside class="key-points">', '        <p>In short</p>',
-         '        <ul>', '            <li>Check the Producer field.</li>',
-         '        </ul>', '    </aside>']
-    """
-    if not points:
-        return []
-    lines = [
-        '    <aside class="key-points">',
-        f"        <p>{html.escape(CHROME[lang]['key_points'])}</p>",
-        "        <ul>",
+def related_guides_for(lang: str, guide: Guide) -> list[Guide]:
+    """Up to 4 topically related guides: explicit `guide.related`, else same audience silo."""
+    all_guides = GUIDES[lang]
+    by_slug = {g.slug: g for g in all_guides}
+    if guide.related:
+        return [by_slug[slug] for slug in guide.related if slug != guide.slug]
+    same_audience = [g for g in all_guides if g.slug != guide.slug and g.audience == guide.audience]
+    if len(same_audience) >= 3:
+        return same_audience[:MAX_RELATED_GUIDES]
+    chosen_slugs = {g.slug for g in same_audience}
+    extras = [
+        g for g in all_guides
+        if g.slug != guide.slug and g.slug not in chosen_slugs and g.audience == "method"
     ]
-    for point in points:
-        lines.append(f"            <li>{html.escape(point)}</li>")
-    lines += ["        </ul>", "    </aside>"]
-    return lines
+    if len(same_audience) + len(extras) < 3:
+        extras += [
+            g for g in all_guides
+            if g.slug != guide.slug and g.slug not in chosen_slugs and g not in extras
+        ]
+    return (same_audience + extras)[:MAX_RELATED_GUIDES]
 
 
 def render_guide(lang: str, guide: Guide) -> str:
@@ -104,7 +92,7 @@ def render_guide(lang: str, guide: Guide) -> str:
             "url": SITE,
             "logo": {
                 "@type": "ImageObject",
-                "url": f"{SITE}/favicon-192x192.png",
+                "url": f"{SITE}/logo-512.png",
             },
         },
     }
@@ -144,6 +132,13 @@ def render_guide(lang: str, guide: Guide) -> str:
         f'    <p class="intro">{guide.intro}</p>',
     ]
     parts.extend(_key_points_html(lang, guide.key_points))
+    if guide.document_type:
+        check_prefix = "/?type=" if lang == "fr" else "/en?type="
+        check_url = f"{check_prefix}{html.escape(guide.document_type)}"
+        parts.append(
+            f'    <p class="inline-cta">{html.escape(chrome["guide_check_prompt"])} '
+            f'<a href="{check_url}">{html.escape(chrome["guide_check_cta"])} &rarr;</a></p>'
+        )
 
     # Table of contents. Only worth rendering when there are enough sections
     # for a reader to actually want to skip around.
@@ -173,11 +168,10 @@ def render_guide(lang: str, guide: Guide) -> str:
         parts.append(f"    <h2>{html.escape(chrome['tools_heading'])}</h2>")
         parts.extend(tool_cards(lang, [by_slug[slug] for slug in guide.tools]))
 
-    # Related guides: every sibling in the same language. Internal links are
-    # the main way crawlers discover pages and how link signal flows between
-    # them; the sitemap alone is a much weaker channel. h3 (not h2) so the
-    # cards do not pollute the article's own outline.
-    siblings = [g for g in GUIDES[lang] if g.slug != guide.slug]
+    # Related guides: topically clustered siblings (explicit `guide.related` or
+    # same `audience` silo, capped at 4) so link signal stays focused within a
+    # subject cluster rather than diluting equally across every guide on the site.
+    siblings = related_guides_for(lang, guide)
     if siblings:
         parts.append(f"    <h2>{chrome['related']}</h2>")
         for other in siblings:

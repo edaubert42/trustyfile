@@ -1,0 +1,2196 @@
+# trustyfile — Full Reference (FR & EN)
+
+> Complete Markdown reference of trustyfile's document verification guides, browser-side checksum tools, detection methodology and FAQs.
+
+Index map: https://www.trustyfile.com/llms.txt
+Application (FR): https://www.trustyfile.com/
+Application (EN): https://www.trustyfile.com/en
+API & MCP documentation: https://www.trustyfile.com/api/docs
+
+## Guides complets (français)
+
+### Comment repérer un faux dossier de location
+
+URL: https://www.trustyfile.com/guides/reperer-un-faux-dossier-de-location
+Updated: 2026-12-24
+
+Un faux dossier de location ne se voit presque jamais d'un coup d'œil : il est fait de vraies pièces retouchées, souvent juste assez pour franchir le seuil de revenus demandé. La méthode fiable consiste à vérifier chaque pièce avec ses propres contrôles, puis à croiser les pièces entre elles.
+
+#### En bref
+
+- Un faux dossier de location repose le plus souvent sur des bulletins de salaire, un avis d'imposition ou un justificatif de domicile retouchés : chaque pièce a ses propres contrôles.
+- L'avis d'imposition se vérifie sur le service officiel SVAIR des impôts, avec le numéro fiscal et la référence de l'avis : c'est le contrôle le plus fiable du dossier.
+- Croisez les pièces : même nom et même adresse partout, un salaire cohérent avec le revenu déclaré, un employeur qui existe au registre des entreprises.
+- Un bailleur ne peut demander que les pièces de la liste fixée par le décret n° 2015-1437 : relevés bancaires et attestation de bonne tenue de compte en sont exclus.
+
+#### Les pièces qu'un bailleur peut demander
+
+La liste est fermée : [le décret n° 2015-1437](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs) fixe ce qu'un bailleur peut exiger d'un candidat et de sa caution. On y trouve une pièce d'identité, un justificatif de domicile, des justificatifs d'activité professionnelle (contrat de travail, attestation de l'employeur, extrait Kbis pour un indépendant) et des justificatifs de ressources (derniers bulletins de salaire, dernier avis d'imposition).
+
+Tout ce qui n'y figure pas est interdit, notamment les relevés de compte, l'attestation de bonne tenue de compte, la carte Vitale, l'extrait de casier judiciaire, le dossier médical ou un chèque de réservation.
+
+#### Vérifier chaque pièce
+
+- **Bulletins de salaire** : code 2D-Doc, logiciel de paie, calculs et cumuls ([notre guide](https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire)).
+- **Avis d'imposition** : vérification SVAIR et code 2D-Doc ([notre guide](https://www.trustyfile.com/guides/verifier-un-avis-d-imposition)).
+- **Justificatif de domicile** : facture d'énergie ou quittance retouchée au nom du candidat ([notre guide](https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile)).
+- **Pièce d'identité** : MRZ et cohérence avec les autres pièces ([notre guide](https://www.trustyfile.com/guides/verifier-une-carte-d-identite)).
+- **Indépendant** : extrait Kbis récent et SIRET actif ([notre guide](https://www.trustyfile.com/guides/verifier-un-extrait-kbis)).
+
+#### Croiser les pièces entre elles
+
+Une pièce falsifiée peut être soignée ; un dossier entier cohérent est beaucoup plus difficile à fabriquer. Les contradictions les plus fréquentes :
+
+- **Le nom et l'adresse** diffèrent d'une pièce à l'autre, ou l'adresse du justificatif ne correspond pas à celle de l'avis d'imposition.
+- **Le salaire** des bulletins, ramené à l'année, est sans rapport avec le revenu de l'avis d'imposition, en tenant compte du décalage d'un an.
+- **L'employeur** : son SIRET n'existe pas, désigne une autre entreprise, ou l'entreprise est fermée ([vérifier un SIRET](https://www.trustyfile.com/outils/verifier-un-siret)).
+- **Les dates** : une ancienneté sur les bulletins incompatible avec la date d'embauche du contrat, des bulletins de trois mois strictement identiques sauf la période.
+
+#### Les signaux d'alerte
+
+- Des pièces envoyées uniquement en photo ou en scan alors qu'elles existent en PDF : une copie aplatie efface la plupart des traces de retouche.
+- Des PDF produits par un convertisseur en ligne ou un éditeur de PDF, là où l'on attend un logiciel de paie ou le site des impôts.
+- Des revenus pile au-dessus du seuil demandé, souvent trois fois le loyer.
+- Un numéro de téléphone de l'employeur fourni dans le dossier : appelez plutôt le standard trouvé par vous-même.
+
+#### DossierFacile : utile, mais pas une preuve
+
+DossierFacile est le service gratuit de l'État pour constituer un dossier de location. Ses équipes contrôlent la lisibilité, la cohérence et la conformité des pièces à la liste autorisée, et les documents sont transmis avec un filigrane. Le service ne certifie pas pour autant l'authenticité des pièces : les contrôles ci-dessus gardent tout leur sens.
+
+#### Ce que risque l'auteur d'un faux
+
+Fabriquer ou modifier un document et s'en servir relève du faux et usage de faux (article 441-1 du code pénal), puni de trois ans d'emprisonnement et de 45 000 euros d'amende. Conservez les pièces reçues et les échanges si vous envisagez de porter plainte.
+
+#### Vérifier tout le dossier d'un coup
+
+trustyfile accepte plusieurs fichiers à la fois : 3 PDF par jour avec un compte gratuit, 1 sans compte. Déposez les pièces du dossier et chacune reçoit son analyse (retouches, révisions, logiciel d'origine, code 2D-Doc, identifiants d'entreprise).
+
+#### Questions fréquentes
+
+- **Comment savoir si un dossier de location est faux ?** Vérifiez chaque pièce avec ses propres contrôles (SVAIR pour l'avis d'imposition, 2D-Doc et calculs pour les bulletins de salaire, MRZ pour la pièce d'identité), puis croisez noms, adresses, revenus et employeur d'une pièce à l'autre.
+- **Quels documents un propriétaire n'a-t-il pas le droit de demander ?** Tout ce qui ne figure pas dans la liste du décret n° 2015-1437, notamment les relevés de compte, l'attestation de bonne tenue de compte, la carte Vitale, l'extrait de casier judiciaire, le dossier médical ou un chèque de réservation.
+- **DossierFacile garantit-il qu'un dossier est authentique ?** Non. DossierFacile contrôle la lisibilité, la cohérence et la conformité des pièces, mais ne certifie pas leur authenticité. Vérifier l'avis d'imposition sur SVAIR reste utile.
+
+### Comment vérifier qu'une facture n'a pas été falsifiée
+
+URL: https://www.trustyfile.com/guides/verifier-une-facture-falsifiee
+Updated: 2026-12-14
+
+La fraude à la facture ne demande plus de compétences particulières : un éditeur PDF gratuit suffit pour changer un montant ou un IBAN. En revanche, ces modifications laissent presque toujours des traces dans le fichier — à condition de savoir où regarder.
+
+#### En bref
+
+- Une facture retouchée garde presque toujours des traces dans le PDF : logiciel producteur, révisions, polices, texte recouvert.
+- Un champ Producer qui nomme un éditeur PDF ou un convertisseur en ligne (iLovePDF, Smallpdf...) signifie que la facture a été réenregistrée après émission : c'est un signal, pas une preuve.
+- Un montant ou un IBAN qui change entre deux révisions du PDF est l'un des rares indices proches de la preuve.
+- Le SIRET, le numéro de TVA et la clé de l'IBAN se vérifient hors du fichier ; en cas de doute sur un RIB, appelez le fournisseur sur un numéro que vous connaissez déjà.
+
+#### 1. Regarder qui a produit le fichier
+
+Un PDF conserve le nom du logiciel qui l'a écrit, dans un champ appelé *Producer*, et celui de l'application d'origine dans *Creator*. Une facture émise par un logiciel de comptabilité porte la signature de ce logiciel. Si elle porte celle d'un éditeur PDF grand public ou d'un convertisseur en ligne, le fichier a été rouvert et réenregistré après émission.
+
+Ce n'est pas une preuve de fraude en soi : beaucoup de gens compressent une pièce jointe trop lourde avant de l'envoyer. C'est un signal à croiser avec les autres.
+
+- **Convertisseurs en ligne** : iLovePDF, Smallpdf, Sejda, PDF24, Canva, Nitro. Ils réécrivent entièrement le fichier et effacent au passage l'historique d'origine.
+- **ModDate très postérieure à CreationDate** : le document a été modifié longtemps après sa création.
+- **Métadonnées vides** sur un document prétendument émis par une grande entreprise : les chaînes de facturation industrielles remplissent ces champs.
+
+#### 2. Compter les révisions du PDF
+
+Le format PDF permet d'enregistrer une modification *en ajoutant* des données à la fin du fichier plutôt qu'en le réécrivant : c'est [la mise à jour incrémentale](https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml). L'état précédent reste physiquement présent dans le fichier.
+
+Conséquence directe : sur un document à plusieurs révisions, on peut souvent afficher la version antérieure et comparer. Un montant qui change entre deux révisions est l'un des rares indices proches de la preuve.
+
+Attention aux faux positifs : une signature électronique ajoute légitimement une révision, et certains formulaires administratifs en ajoutent une à chaque remplissage.
+
+#### 3. Examiner les polices ligne par ligne
+
+Un document généré par un logiciel utilise un jeu de polices cohérent et embarque ces polices dans le fichier. Quand quelqu'un retouche un montant avec un éditeur, l'éditeur ne dispose pas toujours de la police d'origine et substitue une police système : Arial, Calibri, Helvetica.
+
+- Un changement de police **au milieu d'une ligne** ou d'un mot est très difficile à produire accidentellement.
+- Une police non embarquée au milieu de polices embarquées signale un ajout tardif.
+- Une diversité anormale de polices sur une seule page (au-delà de cinq ou six sur une facture) mérite un examen.
+
+#### 4. Chercher le texte recouvert
+
+La retouche la plus courante ne supprime rien : elle recouvre. Un rectangle blanc posé sur l'ancien montant, le nouveau montant écrit par-dessus. Visuellement, c'est parfait. Dans le fichier, l'ancien texte est toujours là, sous le rectangle.
+
+Copier-coller le texte du PDF dans un éditeur de texte suffit parfois à faire réapparaître la valeur d'origine. Variante : du texte rendu invisible (mode de rendu "invisible", ou couleur de texte identique au fond) qui contredit ce qui est affiché.
+
+#### 5. Vérifier ce qui est vérifiable de l'extérieur
+
+Certaines données d'une facture se contrôlent hors du fichier, et c'est ce qui rend cette étape utile : elle ne dépend pas de la bonne foi de l'émetteur.
+
+- **SIREN / SIRET** : l'INSEE expose un annuaire public. Un numéro inexistant, ou rattaché à une entreprise sans rapport, est décisif.
+- **Numéro de TVA intracommunautaire** : il possède une clé de contrôle calculable, et se vérifie auprès de VIES.
+- **IBAN** : sa clé de contrôle (modulo 97) se vérifie sans réseau. Un IBAN retouché à la main échoue presque toujours ce test.
+- **Cohérence arithmétique** : total HT + TVA = total TTC. Une retouche partielle casse l'addition.
+
+#### Le réflexe qui prime sur tous les autres
+
+En cas de doute sur un RIB, aucune analyse de fichier ne remplace un appel au fournisseur, sur un numéro que vous connaissez déjà — jamais celui inscrit sur la facture suspecte. La fraude au faux RIB fonctionne parce que la victime vérifie l'information avec l'information elle-même.
+
+#### Questions fréquentes
+
+- **Comment savoir si une facture PDF a été modifiée ?** Regardez le logiciel qui a produit le fichier (champ Producer), le nombre de révisions, les changements de police sur une même ligne et le texte caché sous un rectangle blanc. trustyfile fait ces contrôles automatiquement sur le PDF déposé.
+- **Une facture passée par iLovePDF ou Smallpdf est-elle forcément fausse ?** Non. Beaucoup de gens compressent une pièce jointe avant de l'envoyer. C'est un signal à croiser avec les autres : révisions, polices, texte recouvert, cohérence des montants.
+- **Peut-on retrouver le montant d'origine d'une facture retouchée ?** Souvent, oui. Si la retouche a été enregistrée en mise à jour incrémentale, la version précédente reste dans le fichier. Si l'ancien montant a été masqué par un rectangle blanc, il est toujours dessous et réapparaît parfois par un simple copier-coller du texte.
+
+### Comment vérifier un justificatif de domicile
+
+URL: https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile
+Updated: 2026-12-14
+
+Le justificatif de domicile est l'un des documents les plus falsifiés, parce qu'il est demandé partout et vérifié presque nulle part. Dans la majorité des cas, il s'agit d'une facture authentique appartenant à quelqu'un d'autre, dont on a remplacé le nom et l'adresse.
+
+#### En bref
+
+- Un faux justificatif de domicile est le plus souvent la vraie facture d'un tiers dont on a remplacé le nom et l'adresse.
+- Une facture d'énergie ou de télécom produite par un traitement de texte, un convertisseur en ligne ou une capture d'écran contredit le fournisseur qu'elle annonce.
+- Un collage laisse des traces mesurables : rupture de résolution, blanc différent du fond, bruit ou compression concentrés sur un seul bloc.
+- Un justificatif scanné ou photographié n'est pas vérifiable techniquement : demandez le PDF d'origine.
+
+#### Le scénario dominant : substitution de nom
+
+Contrairement à la facture frauduleuse, le justificatif falsifié part rarement de zéro. Le fraudeur reprend une vraie facture — la sienne, ou une trouvée en ligne — et remplace les seuls champs qui l'intéressent : nom, prénom, adresse.
+
+Cette retouche très localisée est justement ce qui la rend détectable : le reste du document est authentique, donc toute incohérence se concentre sur la zone modifiée.
+
+#### Comparer le logiciel émetteur au fournisseur annoncé
+
+Les grands fournisseurs d'énergie et opérateurs télécoms génèrent leurs factures par des chaînes industrielles, avec des empreintes techniques très stables : même producteur PDF, mêmes polices embarquées, même structure interne d'un mois sur l'autre.
+
+Un document qui se présente comme émis par un grand fournisseur mais dont le producteur est un éditeur de bureautique, un convertisseur en ligne ou un outil de capture d'écran, contredit ce qu'il prétend être.
+
+#### Chercher les traces d'un collage
+
+Quand le nom est remplacé par une image plutôt que par du texte, le collage laisse des traces mesurables.
+
+- **Rupture de résolution** : un bloc à 96 dpi posé sur une page à 300 dpi.
+- **Blanc qui n'est pas le même blanc** : le fond du document est rarement du blanc pur, celui d'un rectangle collé l'est souvent.
+- **Bruit local incohérent** : un scan possède un bruit homogène sur toute la page ; une zone recollée est anormalement lisse ou anormalement bruitée.
+- **Artefacts de compression JPEG** concentrés autour d'un seul bloc de texte.
+
+#### Le cas du document scanné : savoir dire "je ne sais pas"
+
+Un justificatif scanné puis aplati en image ne contient plus ni couche texte, ni polices, ni historique de révisions. La quasi-totalité des contrôles décrits ici deviennent inapplicables.
+
+C'est un point de méthode important : dans ce cas, l'absence d'anomalie ne veut rien dire, puisqu'il n'y avait rien à examiner. trustyfile classe alors le document comme **non vérifiable** plutôt que de lui attribuer un bon score par défaut. Beaucoup d'outils font l'inverse, ce qui est trompeur.
+
+Demander l'original numérique, plutôt qu'un scan ou une photo, transforme une vérification impossible en vérification possible. C'est la meilleure chose à faire quand on est en position de l'exiger.
+
+#### Contrôles de cohérence non techniques
+
+Pour une demande de carte d'identité ou de passeport, un justificatif sécurisé par un code 2D-Doc ne peut pas être refusé : voir la fiche [service-public.fr](https://www.service-public.fr/particuliers/vosdroits/F14807).
+
+- La date de facture est-elle bien dans la fenêtre exigée (souvent trois mois) ?
+- La période de consommation est-elle antérieure à la date d'émission ? Une facture qui facture le futur est une anomalie.
+- Le numéro de client suit-il le format du fournisseur ?
+- Le montant est-il plausible pour le logement et la saison ?
+
+#### Questions fréquentes
+
+- **Comment savoir si un justificatif de domicile est faux ?** Comparez le logiciel qui a produit le PDF au fournisseur annoncé, cherchez les traces de collage autour du nom et de l'adresse, et contrôlez la cohérence : date dans la fenêtre exigée, période de consommation antérieure à l'émission, numéro client au format du fournisseur.
+- **Un justificatif de domicile scanné peut-il être vérifié ?** Pas techniquement. Un scan aplati ne contient plus ni texte, ni polices, ni historique : l'absence d'anomalie ne veut alors rien dire. trustyfile le classe non vérifiable plutôt que de lui donner un bon score.
+- **Que demander pour pouvoir vérifier un justificatif de domicile ?** Le PDF original, téléchargé depuis l'espace client du fournisseur, plutôt qu'un scan ou une photo.
+
+### Comment savoir si un PDF a été modifié
+
+URL: https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie
+Updated: 2026-12-14
+
+Un PDF n'est pas une image figée : c'est un format documenté, qui conserve beaucoup plus d'informations sur son propre passé que ce que la page affiche. Voici ce qu'il garde, et ce qu'on peut en déduire.
+
+#### En bref
+
+- Un PDF garde la trace de ses enregistrements successifs : chaque mise à jour incrémentale ajoute une révision au fichier, et l'état précédent reste lisible.
+- Un élément supprimé dans un éditeur PDF peut rester dans le fichier sous forme d'objet orphelin.
+- Les métadonnées Info et XMP divergent souvent quand un outil a retouché le fichier, mais elles s'éditent librement et ne prouvent rien à elles seules.
+- Un PDF modifié n'est pas forcément frauduleux : compression, signature ou fusion le modifient aussi. C'est la convergence de plusieurs indices sur une même zone qui compte.
+
+#### Les révisions incrémentales
+
+Quand un logiciel enregistre une modification, il peut réécrire tout le fichier, ou bien ajouter les objets modifiés à la fin en laissant intact ce qui précède. Le second mode — [la mise à jour incrémentale](https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml) — est le mode par défaut de plusieurs éditeurs, et c'est une aubaine pour l'analyse : chaque révision est un instantané conservé.
+
+Un fichier à trois révisions a donc été enregistré trois fois. On peut le tronquer à la fin de la première pour obtenir l'état d'origine, puis comparer.
+
+- Une révision unique : le fichier n'a été écrit qu'une fois.
+- Plusieurs révisions **avec** signature électronique : normal, la signature en ajoute une.
+- Plusieurs révisions **sans** signature sur un document censé sortir d'une chaîne automatisée : anormal.
+
+#### Les objets fantômes
+
+Supprimer un élément dans un éditeur PDF le retire de l'affichage, pas nécessairement du fichier. L'objet devient orphelin : plus référencé, toujours présent. Retrouver dans les octets un ancien montant, une ancienne adresse ou un logo qui n'apparaît plus est un indice fort.
+
+#### Les deux jeux de métadonnées
+
+Un PDF peut porter ses métadonnées à deux endroits : le dictionnaire *Info*, historique, et un flux *XMP* en XML. Beaucoup d'outils mettent à jour l'un et oublient l'autre.
+
+Une divergence entre les deux — dates différentes, producteurs différents — révèle un traitement par un outil qui n'a pas nettoyé derrière lui. XMP conserve parfois un *DocumentID* et un historique de versions plus bavards que le champ Producer.
+
+#### Ce que les métadonnées ne prouvent pas
+
+Les champs de métadonnées sont du texte libre : n'importe qui peut écrire le producteur de son choix. Un fraudeur averti remet la bonne valeur après modification.
+
+C'est pourquoi les indices *structurels* comptent davantage : l'ordre des objets, le style de compression, la façon dont la table de références croisées est écrite. Ces détails-là sont produits par le code de la bibliothèque qui a écrit le fichier, et un fraudeur ne les reproduit pas en changeant une chaîne de caractères. Un fichier qui annonce un producteur mais dont la structure correspond à un autre est un cas intéressant.
+
+#### Une modification n'est pas une fraude
+
+Il faut le dire clairement : la plupart des PDF modifiés le sont pour des raisons parfaitement banales — compression avant envoi, ajout d'une signature, fusion de plusieurs documents, aplatissement d'un formulaire, passage par un outil d'archivage.
+
+Détecter une modification ne fait donc que déplacer la question : *qu'est-ce qui* a été modifié, et est-ce que cela porte sur une donnée qui compte ? C'est la conjonction de plusieurs signaux sur la même zone du document qui fait un dossier, pas un signal isolé.
+
+#### Questions fréquentes
+
+- **Comment voir si un PDF a été modifié ?** Comptez ses révisions incrémentales, comparez les dates de création et de modification, confrontez les métadonnées Info et XMP, et cherchez les objets orphelins. trustyfile le fait automatiquement et montre ce qui a changé entre les révisions.
+- **Peut-on retrouver la version d'origine d'un PDF modifié ?** Quand la modification a été enregistrée en mise à jour incrémentale, oui : en tronquant le fichier à la fin de la première révision, on obtient son état d'origine.
+- **Une signature électronique rend-elle un PDF suspect ?** Non. Une signature ajoute légitimement une révision. Ce sont plusieurs révisions sans signature, sur un document censé sortir d'une chaîne automatisée, qui méritent l'attention.
+
+### Code 2D-Doc : le lire, et vérifier qu'il est authentique
+
+URL: https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel
+Updated: 2026-12-14
+
+Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et trustyfile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.
+
+#### En bref
+
+- Le 2D-Doc est un code DataMatrix défini par l'ANTS, imprimé sur les avis d'imposition, bulletins de salaire et attestations, qui contient les données clés du document et leur signature.
+- Si les données du code diffèrent du texte imprimé, le visuel du document a été retouché.
+- Une signature valide prouve que les données du code ont été émises par l'organisme signataire et n'ont pas été modifiées ; elle ne couvre pas le reste de la page.
+- trustyfile décode le 2D-Doc et vérifie sa signature hors ligne, avec les certificats publiés par l'ANTS.
+
+#### Ce qu'est un 2D-Doc
+
+Le 2D-Doc est un code-barres bidimensionnel, au format DataMatrix, [défini par l'ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc) (Agence nationale des titres sécurisés). On le trouve sur les avis d'imposition, les bulletins de salaire, les attestations de la Sécurité sociale, les justificatifs de domicile de certains fournisseurs, et divers documents administratifs.
+
+Il contient deux choses : les données clés du document en clair (nom, montant, date, référence), et une **signature cryptographique** de ces données, produite par la clé privée de l'émetteur.
+
+#### Pourquoi c'est plus fort que tout le reste
+
+Les métadonnées se réécrivent, les polices se réimitent, un scan efface les traces. Une signature cryptographique, non : sans la clé privée de l'émetteur, on ne peut pas produire une signature valide pour des données modifiées.
+
+Cela donne deux contrôles distincts, et il faut les distinguer :
+
+- **Le code est-il lisible et cohérent ?** Les données encodées correspondent-elles au texte imprimé sur le document ? Si le PDF affiche un montant et que le code en contient un autre, quelqu'un a retouché le visuel sans pouvoir toucher au code.
+- **La signature est-elle valide ?** Cela demande le certificat de l'émetteur et une vérification ECDSA. C'est le seul contrôle qui permet d'affirmer qu'un document est authentique, et non simplement "sans anomalie détectée".
+
+#### Où en est trustyfile
+
+trustyfile fait les deux contrôles. Il décode le 2D-Doc et compare les données encodées au texte visible, ce qui attrape les retouches visuelles. Il vérifie ensuite la signature ECDSA, hors ligne, avec les certificats publiés par l'ANTS.
+
+Une signature valide prouve une chose précise : les données contenues dans le code ont bien été émises par l'organisme signataire et n'ont pas été modifiées. Elle ne dit rien des parties de la page que le code ne reprend pas, ni de l'identité de la personne qui vous transmet le document. Et quand le certificat de l'émetteur est introuvable, ou le code illisible, trustyfile le dit plutôt que de conclure.
+
+#### Le contrôle officiel en parallèle
+
+Pour un avis d'imposition, l'administration fiscale propose un service de vérification en ligne (SVAIR) où saisir le numéro fiscal et la référence de l'avis. La réponse vient de la source elle-même, ce qui est plus fort que n'importe quelle analyse de fichier.
+
+Règle générale : quand l'émetteur offre un moyen de vérifier directement auprès de lui, c'est toujours ce moyen-là qu'il faut privilégier.
+
+#### Questions fréquentes
+
+- **Comment vérifier un code 2D-Doc ?** Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l'émetteur. trustyfile fait ces trois étapes sur un PDF déposé ou sur une photo du code.
+- **Un 2D-Doc est-il un QR code ?** Non : c'est un DataMatrix, un autre code-barres carré. Certains lecteurs de codes-barres l'affichent, mais comme une simple suite de caractères, sans vérifier la signature ni comparer les données au document.
+- **Un 2D-Doc valide prouve-t-il que le document est authentique ?** Il prouve que les données contenues dans le code sont authentiques. Il ne dit rien des informations que le code ne reprend pas, ni de l'identité de la personne qui présente le document.
+- **Que conclure si un document n'a pas de 2D-Doc ?** Rien. Beaucoup d'émetteurs n'en impriment pas. Les autres contrôles du fichier, et la vérification auprès de l'émetteur, restent alors la référence.
+
+### Comment vérifier un bulletin de salaire
+
+URL: https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire
+Updated: 2026-12-14
+
+Le bulletin de salaire falsifié est devenu un classique des dossiers de location et des demandes de crédit : un salaire gonflé sur sa propre fiche, ou un nom remplacé sur celle d'un tiers. Comme toute retouche, elle laisse des traces — et la fiche de paie française a une particularité qui la rend plus vérifiable que la plupart des documents.
+
+#### En bref
+
+- Sur un bulletin de salaire, cherchez d'abord le code 2D-Doc : si le montant encodé diffère du montant affiché, la fiche a été retouchée.
+- Les logiciels de paie (Silae, PayFit, ADP, Sage, Cegid) laissent une empreinte stable ; un bulletin produit par un traitement de texte ou un convertisseur en ligne contredit ce qu'il prétend être.
+- Refaites les calculs : brut moins cotisations, net imposable, cumuls annuels. Un salaire gonflé sans recalcul casse l'addition.
+- Vérifiez le SIRET de l'employeur à l'annuaire des entreprises, et demandez le PDF d'origine plutôt qu'un scan.
+
+#### Chercher d'abord le code 2D-Doc
+
+Beaucoup de logiciels de paie français impriment un code 2D-Doc sur le bulletin : un petit carré de type DataMatrix, généralement en haut ou en bas de page. Il contient les données clés — nom, période, montant net — signées cryptographiquement par l'émetteur.
+
+Sa présence change tout : si le salaire affiché sur la page ne correspond pas à celui encodé dans le code, quelqu'un a retouché le visuel sans pouvoir toucher au code. C'est l'un des rares contrôles proches de la preuve. Le fonctionnement détaillé est décrit dans [notre guide sur le 2D-Doc](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel).
+
+Son absence, en revanche, ne prouve rien : tous les employeurs n'utilisent pas un logiciel qui en génère.
+
+#### Identifier le logiciel qui a produit la fiche
+
+Les bulletins de salaire sortent de chaînes de paie industrielles — Silae, PayFit, ADP, Sage, Cegid — dont l'empreinte technique est très stable : même producteur PDF, mêmes polices embarquées, même structure d'un mois sur l'autre.
+
+Un bulletin dont les métadonnées annoncent un traitement de texte, un convertisseur en ligne ou un outil de capture d'écran contredit ce qu'il prétend être. Un employeur ne rédige pas les fiches de paie dans Word.
+
+#### Refaire les calculs
+
+Une fiche de paie est une addition publique. Le faussaire qui gonfle le net à payer oublie presque toujours de corriger tout ce qui en dépend :
+
+- **Brut moins cotisations = net** : chaque ligne de cotisation applique un taux à une base ; un net modifié sans recalcul des lignes casse l'addition.
+- **Le montant net social** et le net imposable doivent rester cohérents avec le net à payer.
+- **Les cumuls annuels** : un cumul inférieur au montant du mois, ou qui ne progresse pas d'un bulletin à l'autre, trahit une retouche isolée.
+- **Le salaire et le poste** : un montant hors de proportion avec l'intitulé et la classification mérite une question.
+
+#### Examiner la zone du nom et du montant
+
+Comme pour le justificatif de domicile, la fraude courante ne fabrique pas une fiche entière : elle remplace un nom ou un montant sur une fiche authentique. Les indices se concentrent donc sur ces zones : changement de police au milieu d'une ligne, rectangle blanc recouvrant l'ancienne valeur, bloc d'image collé dont la résolution ne correspond pas au reste de la page.
+
+#### Vérifier l'employeur
+
+Le bulletin [mentionne obligatoirement](https://www.service-public.fr/particuliers/vosdroits/F559) le SIRET de l'employeur, le code APE et la convention collective. Tout cela se contrôle de l'extérieur :
+
+- Le **SIRET** existe-t-il à l'annuaire des entreprises (INSEE), et correspond-il au nom affiché ?
+- Le **code APE** est-il plausible pour le poste occupé ?
+- La **convention collective** mentionnée est-elle celle du secteur ?
+- L'entreprise est-elle toujours en activité à la période du bulletin ?
+
+#### Le scan, encore une fois : non vérifiable
+
+Un bulletin scanné ou photographié ne conserve ni couche texte, ni polices, ni métadonnées de paie. La plupart des contrôles ci-dessus deviennent inapplicables, et l'absence d'anomalie ne signifie alors rien. Quand vous êtes en position d'exiger, demandez le PDF d'origine — celui que le salarié télécharge depuis son espace RH — plutôt qu'une copie aplatie.
+
+#### Questions fréquentes
+
+- **Comment savoir si une fiche de paie est fausse ?** Contrôlez le code 2D-Doc s'il existe, le logiciel qui a produit le PDF, la cohérence des calculs et des cumuls, et l'existence de l'employeur via son SIRET. Les retouches se concentrent sur le nom et le net à payer.
+- **Tous les bulletins de salaire ont-ils un code 2D-Doc ?** Non. Tous les logiciels de paie n'en génèrent pas : son absence ne prouve rien, sa présence permet un contrôle proche de la preuve.
+- **Peut-on vérifier un bulletin de salaire scanné ?** Très peu : un scan perd la couche texte, les polices et les métadonnées. Demandez le PDF téléchargé depuis l'espace RH du salarié.
+
+### Comment vérifier un relevé bancaire
+
+URL: https://www.trustyfile.com/guides/verifier-un-releve-bancaire
+Updated: 2026-12-14
+
+Un relevé de compte retouché sert à gonfler des revenus, à masquer un découvert ou à prouver un paiement qui n'a jamais eu lieu. C'est un document facile à imiter visuellement, mais difficile à falsifier proprement : il est fait de chiffres qui doivent tous tomber juste les uns par rapport aux autres.
+
+#### En bref
+
+- Refaites le calcul du relevé : solde précédent, plus les crédits, moins les débits, doit donner exactement le nouveau solde.
+- Un relevé téléchargé depuis l'espace client est produit par le système de la banque ; un PDF issu de Word, Canva ou d'un convertisseur en ligne contredit ce qu'il prétend être.
+- Le code banque (les 5 chiffres après la clé de l'IBAN français) désigne un établissement précis : il doit correspondre au nom de la banque affiché sur le relevé.
+- En France, un bailleur n'a pas le droit de demander un relevé bancaire à un candidat locataire ou à sa caution (loi du 6 juillet 1989, article 22-2).
+
+#### Qui peut demander un relevé bancaire ?
+
+Les relevés de compte circulent surtout dans les demandes de crédit, chez les courtiers, entre professionnels qui vérifient une capacité de paiement, et dans les ventes entre particuliers où l'acheteur « prouve » un virement.
+
+Pour une location, c'est différent : le relevé de compte et l'attestation de bonne tenue de compte figurent parmi les pièces qu'un bailleur ne peut pas exiger d'un candidat ni de sa caution (loi du 6 juillet 1989, article 22-2, et [décret n° 2015-1437](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs)). Pour vérifier les revenus d'un locataire, ce sont les [bulletins de salaire](https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire) et l'[avis d'imposition](https://www.trustyfile.com/guides/verifier-un-avis-d-imposition) qui comptent.
+
+#### Refaire les comptes
+
+Un relevé est une suite d'additions. Le faussaire qui modifie un montant oublie souvent de corriger tout ce qui en dépend :
+
+- **Solde précédent + crédits − débits = nouveau solde** : la règle de base, à vérifier au centime.
+- **Les totaux de colonnes** : le total des débits et celui des crédits, en bas de page, doivent correspondre à la somme des lignes.
+- **Le solde d'un relevé à l'autre** : le solde final d'un mois est le solde initial du suivant. Demander deux ou trois relevés consécutifs rend la retouche beaucoup plus difficile.
+- **Le solde courant ligne par ligne**, quand la banque l'affiche : une seule ligne modifiée décale toutes les suivantes.
+
+#### Identifier le logiciel qui a produit le PDF
+
+Un relevé téléchargé depuis l'espace client sort du système documentaire de la banque : même producteur PDF, mêmes polices, même structure d'un mois sur l'autre. Des métadonnées qui annoncent un traitement de texte, un éditeur de PDF ou un convertisseur en ligne contredisent cette origine.
+
+Méfiance aussi envers les modèles de relevés vendus en ligne : ils imitent la mise en page d'une banque, pas son empreinte technique. Les indices sont détaillés dans [notre guide sur les PDF modifiés](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie).
+
+#### Examiner les zones sensibles
+
+La fraude courante ne fabrique pas un relevé entier : elle retouche un relevé authentique. Les indices se concentrent sur le nom du titulaire, l'adresse, la ligne du salaire et les soldes : police différente au milieu d'une colonne, chiffres mal alignés, rectangle blanc posé sur l'ancienne valeur, révision ajoutée au fichier après sa création.
+
+#### Croiser avec les autres pièces
+
+- **L'IBAN** : sa clé doit être valide, et le code banque doit désigner la banque dont le logo figure sur le relevé ([vérifier un IBAN](https://www.trustyfile.com/outils/verifier-un-iban)).
+- **Le virement de salaire** : son montant doit correspondre au net à payer du bulletin du même mois, et le libellé à l'employeur qui y figure.
+- **Le titulaire et l'adresse** : identiques à ceux des autres pièces du dossier.
+
+#### Scan et capture d'écran : non vérifiables
+
+Un relevé scanné, photographié ou capturé à l'écran ne conserve ni métadonnées, ni polices, ni historique de révisions. Seul le calcul des soldes reste possible, et l'absence d'anomalie ne prouve alors rien.
+
+Quand l'enjeu est réel, préférez le PDF téléchargé depuis l'espace client, ou une solution d'accès aux comptes agréée (DSP2), où les données viennent directement de la banque, sans document intermédiaire à falsifier.
+
+#### Questions fréquentes
+
+- **Comment savoir si un relevé bancaire est faux ?** Refaites le calcul des soldes, vérifiez le logiciel qui a produit le PDF, la clé de l'IBAN et la cohérence du code banque, puis cherchez les retouches sur le nom, le salaire et les soldes.
+- **Un propriétaire peut-il demander des relevés bancaires ?** Non. En France, le relevé de compte et l'attestation de bonne tenue de compte font partie des pièces qu'un bailleur ne peut pas exiger d'un candidat locataire ni de sa caution.
+- **Peut-on vérifier une capture d'écran de relevé ou de virement ?** Presque pas : une image ne garde ni métadonnées ni polices. Seule la cohérence des chiffres se contrôle. Demandez le PDF de l'espace client.
+
+### Faux justificatif de virement : comment ne pas se faire avoir
+
+URL: https://www.trustyfile.com/guides/faux-justificatif-de-virement
+Updated: 2026-12-14
+
+Vous vendez une voiture, un téléphone ou un meuble, et l'acheteur envoie une « preuve de virement » pour repartir avec l'objet tout de suite. C'est l'une des arnaques les plus répandues entre particuliers, et elle repose sur une confusion simple : un justificatif n'est pas de l'argent sur votre compte.
+
+#### En bref
+
+- Un justificatif de virement prouve au mieux qu'un ordre a été saisi, jamais que l'argent est arrivé : seule votre propre banque fait foi.
+- Ne remettez l'objet qu'une fois le montant crédité sur votre compte, vérifié vous-même dans l'application de votre banque, jamais via un lien reçu par message.
+- Depuis le 9 octobre 2025, les banques de la zone euro doivent proposer le virement instantané au prix d'un virement classique : l'argent peut arriver en quelques secondes.
+- Un e-mail annonçant un paiement « bloqué » ou « en attente » jusqu'à ce que vous envoyiez l'objet ou payiez des frais est une arnaque : aucune banque ne fonctionne ainsi.
+
+#### Ce qu'un justificatif prouve vraiment
+
+Le document que l'acheteur vous montre, capture d'écran ou PDF, sort de son application à lui. Au mieux, il prouve qu'un ordre de virement a été saisi. Un virement programmé ou différé peut encore être annulé avant son exécution, et un justificatif peut aussi être modifié, ou fabriqué de toutes pièces, en quelques minutes.
+
+La seule preuve de paiement est le crédit sur votre compte, constaté par vous.
+
+#### Les scénarios les plus courants
+
+- **La capture « virement effectué »**, envoyée au moment de récupérer l'objet, avec une excuse pour le délai : « ça met deux ou trois jours ».
+- **Le faux e-mail de la banque** ou d'un service de paiement, qui annonce des fonds « en attente de validation » jusqu'à ce que vous envoyiez un numéro de suivi ou régliez des frais.
+- **Le trop-perçu** : l'acheteur affirme avoir envoyé plus que le prix et demande que vous lui remboursiez la différence.
+- **Le lien de « réception du paiement »** qui mène vers une fausse page de votre banque et vous demande vos identifiants ou les données de votre carte.
+
+#### La seule vérification qui compte
+
+- Ouvrez vous-même l'application ou le site de votre banque, jamais à partir d'un lien reçu.
+- Vérifiez que l'opération apparaît bien au crédit de votre compte et que le solde a augmenté.
+- Proposez un virement instantané : l'acheteur qui est de bonne foi peut payer en quelques secondes, devant vous.
+- Tant que l'argent n'est pas sur votre compte, l'objet ne part pas, quelle que soit l'urgence invoquée.
+
+#### Les indices de falsification sur le document
+
+Ils servent à confirmer un doute, jamais à lever l'obligation de vérifier votre compte :
+
+- **L'IBAN du bénéficiaire** n'est pas exactement le vôtre, ou il est tronqué là où il devrait apparaître en entier.
+- **Le montant ou le nom** sont dans une police légèrement différente du reste, mal alignés, ou posés sur un fond qui ne correspond pas.
+- **La date et l'heure** ne collent pas avec votre échange, ou un virement classique est annoncé « exécuté » un dimanche alors qu'il est en principe traité les jours ouvrés.
+- **Le PDF** a été produit par un éditeur de PDF ou un convertisseur en ligne, pas par le site d'une banque ([comment le savoir](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie)).
+
+#### Ce que change la vérification du bénéficiaire
+
+[Depuis le 9 octobre 2025](https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement), la banque de celui qui paie vérifie, avant chaque virement en euros, que le nom saisi correspond bien au titulaire de l'IBAN. Ce contrôle protège celui qui envoie l'argent contre une erreur ou un faux RIB. Il ne protège pas le vendeur contre un faux justificatif : là encore, seul votre compte fait foi.
+
+#### Si vous avez été victime
+
+- Gardez tout : annonce, messages, justificatif reçu, coordonnées de l'acheteur, numéro de suivi si l'objet est parti.
+- Signalez le compte de l'acheteur à la plateforme de petites annonces.
+- Portez plainte. Pour une escroquerie commise sur internet, la plainte peut se déposer en ligne (plateforme THESEE, accessible depuis service-public.fr).
+- Si vous avez saisi vos identifiants bancaires ou votre carte sur une fausse page, appelez votre banque immédiatement.
+
+#### Questions fréquentes
+
+- **Une capture d'écran de virement est-elle une preuve de paiement ?** Non. Elle sort de l'application de l'acheteur et peut être modifiée ou fabriquée en quelques minutes. La seule preuve est le crédit visible sur votre propre compte.
+- **Comment être sûr qu'un virement est bien arrivé ?** Ouvrez vous-même l'application de votre banque, sans passer par un lien reçu, et vérifiez que l'opération figure au crédit de votre compte. Un virement instantané arrive en quelques secondes.
+- **Un virement peut-il être annulé après l'envoi du justificatif ?** Oui, s'il est programmé ou différé : il peut être annulé tant qu'il n'est pas exécuté. Un virement instantané est en revanche définitif en quelques secondes.
+
+### Comment vérifier une carte d'identité ou un passeport
+
+URL: https://www.trustyfile.com/guides/verifier-une-carte-d-identite
+Updated: 2026-12-14
+
+Dans un dossier de location, une ouverture de compte ou une vente, on reçoit presque toujours une copie de la pièce d'identité, en photo ou en PDF. Une copie ne laisse pas contrôler les sécurités physiques (hologramme, encres, gravure laser). Il reste trois choses à vérifier : la MRZ, la cohérence des informations et l'origine du fichier.
+
+#### En bref
+
+- Sur une copie de pièce d'identité, le contrôle le plus utile est la MRZ : ses chiffres de contrôle doivent être justes et ses données identiques à celles imprimées sur la pièce.
+- La carte d'identité française existe en deux formats : l'ancienne (1988-2021) porte une MRZ de 2 lignes de 36 caractères, la nouvelle au format carte bancaire 3 lignes de 30.
+- Des chiffres de contrôle justes ne prouvent pas l'authenticité, car l'algorithme est public ; des chiffres faux sur un document numérique sont en revanche un signal fort.
+- Pour protéger votre propre pièce, ajoutez un filigrane avec le service gratuit de l'État FiligraneFacile avant de l'envoyer.
+
+#### Lire et vérifier la MRZ
+
+La MRZ est la bande de caractères terminée par des chevrons (<<<), en bas de la page photo d'un passeport ou au dos de la carte d'identité. Elle reprend le type de document, le pays, le nom, le numéro, la date de naissance, le sexe et la date d'expiration, et plusieurs champs sont suivis d'un chiffre de contrôle (norme OACI 9303).
+
+Recopiez les lignes dans notre [vérificateur de MRZ](https://www.trustyfile.com/outils/verifier-une-mrz) : il reconnaît le format (passeport, nouvelle carte, ancienne carte française) et contrôle chaque chiffre. Sur une photo, relisez les caractères ambigus : 0 et O, 8 et B, 1 et I.
+
+#### Comparer la MRZ et la partie imprimée
+
+C'est le contrôle le plus révélateur. Le faussaire qui change le nom ou la date de naissance dans la partie visible oublie souvent de refaire la MRZ, ou la refait sans recalculer les chiffres de contrôle. Vérifiez que correspondent :
+
+- le nom et les prénoms (sans accents dans la MRZ) ;
+- la date de naissance, notée AAMMJJ dans la MRZ ;
+- le numéro du document ;
+- la date d'expiration, sauf sur l'ancienne carte française dont la MRZ n'en contient pas.
+
+#### Vérifier les dates de validité
+
+Un passeport d'adulte est valable 10 ans, la nouvelle carte d'identité aussi. Attention à l'ancienne carte : si elle a été délivrée à un majeur entre le 2 janvier 2004 et le 31 décembre 2013, elle [reste valable 15 ans](https://www.service-public.fr/particuliers/vosdroits/F35005), même si la date imprimée n'en indique que 10. Une carte « périmée » de moins de cinq ans n'est donc pas forcément un faux.
+
+#### Examiner le fichier lui-même
+
+Quand la copie est un PDF, son origine se lit dans ses métadonnées et sa structure : un fichier passé par un éditeur d'image ou de PDF, une photo d'identité collée dont la résolution diffère du reste, une police qui change sur le nom ou la date, une révision ajoutée après coup. Les indices sont détaillés dans [notre guide sur les PDF modifiés](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie).
+
+#### Protéger votre propre pièce d'identité
+
+Une copie envoyée pour une location peut resservir à une usurpation d'identité. Le service gratuit de l'État FiligraneFacile (filigrane.beta.gouv.fr) ajoute sur le document un filigrane précisant son destinataire et son usage, par exemple « Document exclusivement destiné à la location immobilière ».
+
+#### Ce que fait trustyfile
+
+Sur une pièce d'identité au format numérique, trustyfile lit la MRZ et vérifie ses chiffres de contrôle. Sur un scan ou une photo, où la lecture automatique introduit des erreurs, il ne contrôle que la structure de la MRZ, et cela pour ne pas accuser à tort un document authentique.
+
+#### Questions fréquentes
+
+- **Comment vérifier une carte d'identité à partir d'une copie ?** Vérifiez les chiffres de contrôle de la MRZ, comparez la MRZ avec le nom, la date de naissance et le numéro imprimés, contrôlez la date de validité, puis l'origine du fichier s'il s'agit d'un PDF.
+- **Une carte d'identité périmée est-elle forcément invalide ?** Pas toujours. Une carte délivrée à un majeur entre le 2 janvier 2004 et le 31 décembre 2013 reste valable 15 ans, même si la date imprimée indique 10 ans.
+- **Une MRZ valide prouve-t-elle que la pièce est authentique ?** Non. L'algorithme des chiffres de contrôle est public. Une MRZ valide prouve seulement sa cohérence interne ; elle doit aussi correspondre à la partie imprimée.
+
+### Comment détecter un faux RIB
+
+URL: https://www.trustyfile.com/guides/detecter-un-faux-rib
+Updated: 2026-12-14
+
+La fraude au faux RIB est l'une des plus coûteuses qui soient : un fournisseur annonce un « changement de coordonnées bancaires », le virement part vers le compte de l'escroc, et l'on s'en aperçoit des semaines plus tard, quand le vrai fournisseur relance. Le document envoyé est souvent authentique à un détail près : l'IBAN.
+
+#### En bref
+
+- La fraude au faux RIB remplace l'IBAN d'un document authentique pour détourner un virement vers le compte de l'escroc.
+- Une clé IBAN fausse (modulo 97) condamne le document ; une clé valide ne l'innocente pas, car les fraudeurs ouvrent de vrais comptes.
+- Le code banque de l'IBAN, le BIC et la banque affichée sur le RIB doivent désigner le même établissement.
+- Tout changement de coordonnées bancaires se confirme par téléphone, sur un numéro que vous possédiez déjà.
+
+#### Comprendre le scénario
+
+L'attaque prend trois formes principales : un e-mail imitant le fournisseur avec un RIB frauduleux en pièce jointe ; une boîte mail réellement compromise, d'où part un message parfaitement crédible ; ou une facture authentique interceptée puis renvoyée avec le seul IBAN modifié.
+
+Dans les trois cas, le fichier joint est le point de contrôle : c'est souvent un vrai document dont un seul champ a été retouché, et cette retouche localisée est détectable.
+
+#### Vérifier la clé de contrôle de l'IBAN
+
+Un IBAN embarque sa propre somme de contrôle : les deux chiffres après « FR » se calculent à partir du reste du numéro (modulo 97), sans réseau ni base de données. Un IBAN modifié à la main — un chiffre changé pour ressembler à l'original — échoue presque toujours ce test. La clé RIB, en fin de numéro, offre le même contrôle au format français.
+
+Attention au sens de ce test : une clé *fausse* condamne le document, mais une clé *valide* ne l'innocente pas. Les fraudeurs ouvrent de vrais comptes, avec de vrais IBAN parfaitement valides.
+
+#### Confronter l'IBAN à la banque affichée
+
+[Dans un IBAN français](https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic), les cinq chiffres qui suivent la clé identifient la banque, les cinq suivants le guichet. Un RIB qui affiche le logo d'une banque mais dont le code établissement appartient à une autre — souvent un établissement de paiement en ligne — se contredit lui-même. Le BIC, quand il est imprimé, doit désigner le même établissement.
+
+Un IBAN étranger pour un fournisseur français n'est pas une preuve de fraude, mais c'est un signal qui justifie à lui seul une vérification téléphonique.
+
+#### Chercher la retouche dans le fichier
+
+Quand le RIB frauduleux est une facture ou un RIB authentique modifié, les indices sont ceux décrits dans [le guide sur les factures falsifiées](https://www.trustyfile.com/guides/verifier-une-facture-falsifiee) — concentrés sur la ligne de l'IBAN :
+
+- Un **changement de police** au milieu de la ligne des coordonnées bancaires.
+- Un **rectangle blanc** recouvrant l'ancien IBAN, le nouveau écrit par-dessus — l'ancien numéro est souvent encore présent sous le cache.
+- Une **révision du PDF** où l'IBAN change d'une version à l'autre : l'un des rares indices proches de la preuve.
+- Des **métadonnées d'éditeur PDF** sur un document censé sortir d'une chaîne de facturation automatisée.
+
+#### Le rappel téléphonique reste la règle
+
+Depuis le 9 octobre 2025, les banques de la zone euro doivent vérifier la concordance entre le nom du bénéficiaire et l'IBAN au moment du virement (« vérification du bénéficiaire »). C'est un filet supplémentaire, pas une raison de baisser la garde : l'alerte arrive au moment du paiement, pas au moment où la décision se prend.
+
+La règle d'or ne change pas : tout changement de coordonnées bancaires se confirme par téléphone, sur un numéro que vous possédiez déjà — jamais celui du message qui annonce le changement, ni celui imprimé sur le RIB suspect.
+
+#### Questions fréquentes
+
+- **Comment savoir si un RIB est faux ?** Vérifiez la clé de l'IBAN, la cohérence entre code banque, BIC et banque affichée, et les traces de retouche sur la ligne de l'IBAN dans le PDF. Confirmez ensuite par téléphone auprès du fournisseur, sur un numéro que vous connaissez déjà.
+- **Un IBAN valide prouve-t-il que le RIB est authentique ?** Non. La clé de contrôle prouve seulement que le numéro est bien formé. Un fraudeur peut fournir l'IBAN valide d'un compte qu'il a ouvert ; seul le rappel du fournisseur établit à qui appartient le compte.
+- **La vérification du bénéficiaire par la banque suffit-elle ?** Non. Depuis le 9 octobre 2025, les banques de la zone euro comparent le nom du bénéficiaire et l'IBAN au moment du virement. C'est un filet supplémentaire, mais l'alerte arrive au paiement, pas quand la décision de changer de RIB se prend.
+
+### Fraude au faux fournisseur : que faire face à un changement de RIB
+
+URL: https://www.trustyfile.com/guides/fraude-au-faux-fournisseur-changement-de-rib
+Updated: 2026-12-14
+
+La fraude au faux fournisseur consiste à se faire passer pour un fournisseur habituel afin de détourner ses paiements : un message annonce un « changement de coordonnées bancaires », la comptabilité met la fiche à jour, et le règlement suivant part sur le compte de l'escroc. Le vrai fournisseur ne s'en aperçoit qu'en relançant sa facture impayée, souvent des semaines plus tard. Ce guide s'adresse à ceux qui traitent les paiements : reconnaître l'attaque, contrôler le document reçu, et surtout appliquer la procédure qui la neutralise.
+
+#### En bref
+
+- La fraude au faux fournisseur consiste à usurper un fournisseur habituel pour faire modifier ses coordonnées bancaires et détourner le paiement suivant.
+- Domaine sosie, nouvel interlocuteur, urgence, banque à l'étranger ou établissement de paiement en ligne : un seul de ces signaux suffit à déclencher une vérification.
+- La protection qui fonctionne est le rappel du fournisseur sur un numéro déjà connu, inscrit dans une procédure validée par deux personnes.
+- Si le virement est parti, appelez votre banque immédiatement pour demander un rappel de fonds, puis déposez plainte.
+
+#### Comment se déroule l'attaque
+
+Le fraudeur commence par se renseigner : qui sont vos fournisseurs, qui traite les factures chez vous, quand tombent les échéances. Sites web, appels d'offres, réseaux professionnels et, de plus en plus souvent, une boîte mail compromise chez le fournisseur lui-même fournissent tout cela.
+
+Vient ensuite l'usurpation. Dans la version la plus simple, le message part d'un domaine sosie — une lettre doublée, un *.co* à la place d'un *.com*, un tiret ajouté. Dans la version la plus dangereuse, il part de la vraie boîte mail du fournisseur, piratée, en réponse à un échange réel : l'expéditeur, le fil, la signature, tout est authentique. Seul le RIB ne l'est pas.
+
+Le déclencheur est un prétexte banal : changement de banque, fusion, réorganisation comptable, « suite à un contrôle ». Un RIB est joint, parfois une facture. Puis vient la pression : un rappel téléphonique, une échéance proche, une remise si le paiement est rapide. La [fraude au faux RIB](https://www.trustyfile.com/guides/detecter-un-faux-rib) est le volet documentaire de ce scénario ; la « fraude au président », où l'ordre de virement urgent vient d'un prétendu dirigeant, en est la cousine.
+
+#### Les signaux d'alerte dans le message
+
+Aucun de ces indices ne prouve la fraude ; un seul suffit à déclencher la vérification décrite plus bas.
+
+- L'**adresse d'expédition** diffère d'une lettre du domaine habituel, ou l'adresse de réponse (*Reply-To*) n'est pas celle de l'expéditeur affiché.
+- Un **nouvel interlocuteur** apparaît, ou l'on vous demande de ne plus passer par le contact habituel, « en congé » ou « parti ».
+- **Urgence et confidentialité** : régler avant telle date, ne pas en parler, traiter « en direct ».
+- La nouvelle banque est dans un **autre pays** que le fournisseur, ou c'est un établissement de paiement en ligne pour une entreprise qui, jusque-là, était dans une banque de réseau.
+- Le fournisseur **évite le téléphone** ou ne rappelle que depuis un numéro inconnu.
+- Le message arrive **juste après l'émission d'une facture importante** ou juste avant son échéance.
+
+#### Ce que révèle le RIB joint
+
+Le document est le seul élément tangible que vous tenez. Trois contrôles se font en quelques minutes :
+
+- La **clé de l'IBAN** (et la clé RIB pour un compte français) : une clé fausse condamne le document. Une clé valide ne l'innocente pas — les fraudeurs ouvrent de vrais comptes.
+- La **cohérence bancaire** : le code établissement dans l'IBAN, le BIC et le nom de banque imprimé doivent désigner le même établissement ; un logo de grande banque sur un IBAN d'établissement de paiement se contredit.
+- Les **traces de retouche** : changement de police sur la ligne de l'IBAN, rectangle blanc recouvrant l'ancien numéro, révision du PDF postérieure à sa création, métadonnées d'un éditeur PDF sur un document censé sortir de la banque. Le guide [sur les factures falsifiées](https://www.trustyfile.com/guides/verifier-une-facture-falsifiee) détaille chacun de ces indices.
+
+#### La procédure qui protège vraiment : le rappel
+
+Aucun contrôle du document ne peut établir à qui appartient le compte. Une seule chose le peut : demander au fournisseur, par un canal que le fraudeur ne contrôle pas.
+
+Rappelez à un **numéro que vous possédiez déjà** — contrat, ancienne facture, fiche fournisseur, site officiel — jamais celui du message ni celui imprimé sur le RIB reçu. Parlez à une personne que vous connaissez, ou à défaut au service comptable, et faites-lui lire l'IBAN. Si la boîte mail du fournisseur est compromise, c'est aussi ainsi qu'il l'apprendra.
+
+Inscrivez ce rappel dans une **procédure** : tout changement de coordonnées bancaires est validé par deux personnes, après confirmation téléphonique tracée, et le premier paiement vers un nouveau compte attend ce feu vert quelle que soit l'urgence invoquée. L'urgence est l'outil du fraudeur ; la procédure est le vôtre.
+
+Depuis le 9 octobre 2025, les banques de la zone euro vérifient la concordance entre le nom du bénéficiaire saisi et le titulaire de l'IBAN avant d'exécuter un virement. C'est un filet supplémentaire, pas une raison de sauter le rappel : le compte frauduleux est souvent ouvert sous un nom proche de celui du fournisseur, ou au nom d'une société écran.
+
+#### Si le virement est déjà parti
+
+[Chaque heure compte](https://www.cybermalveillance.gouv.fr/medias/2021/01/230602_FicheReflexe_FauxOrdresDeVirement.pdf) : les fonds sont généralement retirés ou renvoyés à l'étranger en quelques heures ou quelques jours.
+
+- **Appelez votre banque** immédiatement et demandez un rappel de fonds (*recall*) ; les chances baissent vite mais ne sont pas nulles tant que le compte destinataire n'a pas été vidé.
+- **Prévenez le vrai fournisseur** : si sa messagerie est compromise, il doit la sécuriser et alerter ses autres clients.
+- **Déposez plainte** et conservez tout : e-mails avec leurs en-têtes complets, RIB reçu, ordres de virement, relevés d'appels.
+- **Déclarez le sinistre** à votre assureur si vous avez une garantie fraude ou cyber, dans les délais du contrat.
+- **Signalez** l'attaque sur cybermalveillance.gouv.fr et revoyez la procédure interne qui a laissé passer le changement.
+
+#### Ce qu'un contrôle automatique peut et ne peut pas faire
+
+trustyfile vérifie le document : clé de l'IBAN, cohérence des identifiants d'entreprise (SIRET, TVA), traces de retouche, révisions, texte recouvert. Il repère le RIB fabriqué ou modifié, cas le plus fréquent. Il ne peut pas savoir à qui appartient un compte parfaitement réel : ce dernier maillon reste le coup de téléphone — et il n'est pas remplaçable.
+
+#### Questions fréquentes
+
+- **Que faire quand un fournisseur annonce un changement de RIB ?** Ne modifiez rien sur la seule foi du message. Rappelez le fournisseur sur un numéro que vous possédiez déjà, faites-lui lire l'IBAN, et faites valider le changement par une deuxième personne avant tout paiement.
+- **Que faire si on a payé un faux fournisseur ?** Appelez votre banque tout de suite pour demander un rappel de fonds, prévenez le vrai fournisseur, déposez plainte en conservant e-mails et RIB, déclarez le sinistre à votre assureur et signalez l'attaque sur cybermalveillance.gouv.fr.
+- **Un logiciel peut-il détecter un faux RIB ?** Il peut repérer un RIB fabriqué ou retouché : clé IBAN fausse, incohérence bancaire, traces d'édition dans le PDF. Il ne peut pas savoir à qui appartient un compte réel : cela demande un appel au fournisseur.
+
+### Comment vérifier un extrait Kbis
+
+URL: https://www.trustyfile.com/guides/verifier-un-extrait-kbis
+Updated: 2026-12-14
+
+L'extrait Kbis est la « carte d'identité » d'une société commerciale : il atteste de son immatriculation au registre du commerce et des sociétés (RCS) et résume ses informations légales. On l'exige d'un nouveau fournisseur, d'un sous-traitant, d'un locataire professionnel, d'un client en compte. C'est aussi l'un des documents les plus faciles à falsifier : un PDF, un modèle que tout le monde connaît, et une lecture souvent rapide. La bonne nouvelle : tout ce qu'il contient se vérifie dans des registres publics, gratuitement.
+
+#### En bref
+
+- Un extrait Kbis se vérifie gratuitement en le comparant ligne à ligne à l'Annuaire des entreprises, à Infogreffe et au BODACC.
+- Une clé SIREN fausse (formule de Luhn), un greffe incohérent avec le siège ou des dates impossibles trahissent un faux Kbis.
+- Un micro-entrepreneur, un artisan ou un professionnel libéral n'a pas de Kbis : un « Kbis » présenté par un auto-entrepreneur est un signal d'alerte.
+- Un Kbis authentique prouve qu'une société existe, pas que la personne qui l'envoie la représente.
+
+#### Ce que contient un Kbis, et ce qu'il n'est pas
+
+[Un extrait Kbis mentionne](https://entreprendre.service-public.gouv.fr/vosdroits/F21000) la dénomination, la forme juridique, le capital, l'adresse du siège, le numéro d'identification (SIREN) et le greffe d'immatriculation (« RCS » suivi de la ville), le code APE, la date d'immatriculation, la durée de la société, son activité, l'identité et la date de naissance des dirigeants, et le cas échéant les procédures collectives en cours (sauvegarde, redressement, liquidation). Il est délivré par le greffe du tribunal de commerce, en ligne via Infogreffe, et daté du jour de sa délivrance : c'est une photographie, d'où l'usage d'exiger un extrait de moins de trois mois.
+
+Deux confusions fréquentes. L'« extrait K » est l'équivalent pour un commerçant personne physique. Et un micro-entrepreneur, un artisan ou un professionnel libéral n'a *pas* de Kbis : il justifie de son existence par un avis de situation au répertoire SIRENE (INSEE) ou un extrait d'immatriculation au Registre national des entreprises (INPI). Un « Kbis » présenté par un auto-entrepreneur est, à lui seul, un signal d'alerte.
+
+#### Confronter le document au registre
+
+C'est le contrôle qui compte, et il est gratuit. L'[Annuaire des entreprises](https://annuaire-entreprises.data.gouv.fr) (service public) agrège les données de l'INSEE, de l'INPI et des greffes : état administratif (active ou cessée), siège, dirigeants, établissements, date de création. Infogreffe donne la fiche du RCS et délivre l'extrait officiel ; le BODACC publie les annonces légales — immatriculation, modifications, procédures collectives, radiation.
+
+Reprenez le Kbis ligne à ligne et comparez : même SIREN, même dénomination, même forme, même siège, mêmes dirigeants, même date d'immatriculation, même greffe. Un dirigeant absent du registre, une adresse différente, une société « active » sur le papier mais radiée ou en liquidation dans le registre : chacun de ces écarts vaut refus jusqu'à explication. Une modification toute récente peut ne pas être encore publiée — demandez alors le récépissé du greffe, pas un nouveau Kbis.
+
+#### Les indices d'un faux dans le document lui-même
+
+Avant même d'ouvrir le registre, le fichier peut se trahir :
+
+- Un **SIREN dont la clé est fausse** : les neuf chiffres obéissent à la formule de Luhn ; un numéro inventé ou modifié échoue presque toujours à ce test.
+- Un **greffe incohérent avec le siège** : une société immatriculée « RCS Paris » dont le siège est à Lyon. Les transferts de siège existent, mais le décalage doit s'expliquer.
+- Des **dates impossibles** : immatriculation postérieure à la date de délivrance, dirigeant né après la création, extrait « de moins de trois mois » daté de l'an dernier.
+- Une **mise en page approximative** : police qui change au milieu d'une ligne, alignements irréguliers, rectangle blanc sous un champ. Le guide [sur les PDF modifiés](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie) explique comment les révisions et les objets fantômes trahissent la retouche.
+- Des **métadonnées d'éditeur PDF** ou de convertisseur en ligne sur un document censé sortir de la chaîne du greffe.
+
+#### Ce qu'un Kbis authentique ne prouve pas
+
+Un Kbis authentique prouve qu'une société existe. Il ne prouve pas que la personne qui vous l'envoie la représente. Les usurpations d'identité de sociétés réelles, les sociétés dormantes rachetées pour servir de façade et les « sociétés éphémères » créées pour quelques mois d'escroquerie présentent toutes un Kbis parfaitement valide.
+
+Vérifiez donc aussi que votre interlocuteur figure parmi les dirigeants — ou dispose d'un mandat —, que le domaine de son adresse e-mail est bien celui de l'entreprise, et que la société n'est ni radiée ni en procédure collective. Une immatriculation de quelques mois, un capital symbolique et une première commande importante forment un ensemble qui justifie des garanties supplémentaires.
+
+#### Vérifier l'ensemble du dossier
+
+Le Kbis n'arrive jamais seul. Le RIB doit être au nom exact de la dénomination ; la facture doit porter un SIRET dont les neuf premiers chiffres sont le SIREN du Kbis et un numéro de TVA intracommunautaire cohérent avec lui (FR, une clé à deux chiffres, puis le SIREN) ; pour la sous-traitance, l'attestation de vigilance URSSAF complète l'obligation de vigilance. Toute incohérence entre ces pièces pèse plus lourd que la qualité de chacune prise isolément.
+
+trustyfile fait ces recoupements sur les PDF que vous déposez : clés SIREN, SIRET et TVA, existence de l'entreprise auprès de l'INSEE, et traces de retouche dans le fichier. La confrontation au registre, elle, reste un geste que rien ne remplace.
+
+#### Questions fréquentes
+
+- **Comment vérifier qu'un Kbis est authentique ?** Comparez le SIREN, la dénomination, le siège, les dirigeants et l'état de la société avec l'Annuaire des entreprises (service public) ou Infogreffe. Tout écart vaut refus jusqu'à explication.
+- **Pourquoi exiger un Kbis de moins de trois mois ?** Parce qu'un Kbis est une photographie datée du jour de sa délivrance : un extrait récent garantit que le siège, les dirigeants et l'état de la société sont à jour.
+- **Comment vérifier une entreprise qui n'a pas de Kbis ?** Un micro-entrepreneur justifie de son existence par un avis de situation au répertoire SIRENE (INSEE) ou un extrait du Registre national des entreprises (INPI). Son SIREN se vérifie à l'Annuaire des entreprises.
+
+### Comment vérifier un avis d'imposition
+
+URL: https://www.trustyfile.com/guides/verifier-un-avis-d-imposition
+Updated: 2026-11-11
+
+L'avis d'impôt sur le revenu est la pièce maîtresse d'un dossier de location et de nombreuses demandes d'aide ou de crédit : il fixe le revenu fiscal de référence du foyer. C'est aussi le justificatif le plus retouché des dossiers locatifs, parce qu'un revenu gonflé ouvre des portes que le vrai revenu ferme. Il se vérifie pourtant mieux que presque tout autre document : l'administration fiscale met à disposition un service de contrôle en ligne, et l'avis porte un code 2D-Doc signé.
+
+#### En bref
+
+- Un avis d'imposition se vérifie sur le service officiel SVAIR (impots.gouv.fr) avec le numéro fiscal et la référence de l'avis.
+- SVAIR confirme que l'avis existe et qu'il est le dernier émis, mais n'affiche aucun montant : un revenu gonflé sur un avis authentique passe ce contrôle.
+- Le code 2D-Doc signé de l'avis contient le revenu fiscal de référence : s'il diffère du montant imprimé, l'avis a été retouché.
+- Recoupez l'avis avec les bulletins de salaire, le justificatif de domicile et la situation de famille annoncée.
+
+#### Ce que dit un avis, et ce qui se falsifie
+
+L'avis indique le numéro fiscal du déclarant (13 chiffres), la référence de l'avis (13 chiffres), le revenu fiscal de référence, le nombre de parts, le montant de l'impôt, l'adresse et la situation de famille. Il porte deux années : celle des revenus déclarés et celle de l'émission, qui la suit. Juste après la déclaration, l'« avis de situation déclarative » (ASDIR) en tient lieu, avec les mêmes identifiants.
+
+Les fraudes suivent quatre schémas : un revenu fiscal de référence gonflé sur un avis authentique ; un vieil avis dont on a changé l'année ; l'avis d'une autre personne dont on a remplacé le nom et l'adresse ; un document entièrement fabriqué à partir d'un modèle. Les deux premiers sont les plus courants, et les deux contrôles ci-dessous, pris ensemble, les attrapent tous : le premier établit que l'avis existe et qu'il est le dernier émis, le second que ses chiffres n'ont pas été touchés.
+
+#### Le service de vérification des avis (SVAIR)
+
+La Direction générale des Finances publiques propose un [service de vérification des avis](https://www.impots.gouv.fr/verifavis2-api/front) (SVAIR), accessible sans compte depuis impots.gouv.fr, rubrique « Vérifier un avis d'impôt », et destiné précisément aux tiers à qui l'avis est présenté : bailleurs, agences, administrations. Saisissez les deux identifiants imprimés sur le document — le numéro fiscal (13 chiffres) et la référence de l'avis (13 chiffres) — et le service répond d'un mot : *conforme* si ce couple correspond au dernier avis connu de l'administration pour cet usager, *non conforme* sinon. Il n'affiche aucun montant : la confidentialité des données fiscales l'interdit.
+
+Lisez ce verdict pour ce qu'il est. « Non conforme » signifie que le couple est inconnu — document fabriqué, identifiant retouché ou mal saisi — ou qu'un avis plus récent a été émis depuis : le candidat montre un ancien avis, peut-être remplacé par une déclaration rectificative. « Conforme » prouve qu'un avis authentique porte bien ces identifiants et qu'il est le dernier en date ; il ne prouve pas que les chiffres imprimés sont ceux d'origine, puisque le service ne les compare pas. Un revenu gonflé sur un avis authentique et à jour passe ce contrôle : c'est le code 2D-Doc qui l'attrape.
+
+#### Le code 2D-Doc
+
+Les avis portent un code 2D-Doc : un DataMatrix signé électroniquement par l'administration fiscale, qui reprend les données clés du document (revenu fiscal de référence, nombre de parts, référence de l'avis, numéro fiscal, année). Un lecteur 2D-Doc le décode et vérifie la signature ; trustyfile le fait pour tout PDF déposé, hors ligne, avec les certificats publiés par l'autorité.
+
+Si les données décodées diffèrent de celles imprimées, le texte visible a été retouché et le code, lui, dit la vérité. Si la signature est invalide, le code a été recomposé — ce qu'un faussaire ne peut pas faire correctement sans la clé privée de l'administration. Un code illisible (scan flou, photo) n'est en revanche pas une preuve : il vous laisse avec le contrôle SVAIR — qui atteste l'existence de l'avis, pas ses chiffres — et les recoupements ci-dessous. Le guide [sur le 2D-Doc](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel) détaille le mécanisme.
+
+#### Les recoupements avec le reste du dossier
+
+Un avis cohérent avec lui-même peut ne pas l'être avec le dossier :
+
+- **Bulletins de salaire** : pour un salarié sans autre revenu, le revenu fiscal de référence est proche du cumul annuel « net imposable » des bulletins, diminué de l'abattement de 10 % pour frais professionnels ; certains revenus exonérés y sont réintégrés et peuvent creuser l'écart. Un écart de plusieurs milliers d'euros demande une explication (autres revenus, changement de situation). Voir le guide [sur les bulletins de salaire](https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire).
+- **Adresse** : celle de l'avis doit correspondre au [justificatif de domicile](https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile) et à l'historique déclaré.
+- **Nombre de parts** : cohérent avec la situation de famille annoncée (une part pour une personne seule, deux pour un couple, puis les demi-parts pour les enfants à charge).
+- **Années** : un avis émis l'année N porte sur les revenus de N-1 ; un « dernier avis » de deux ans n'est pas le dernier.
+- **Orthographe des noms** et civilité identiques sur toutes les pièces.
+
+#### Les indices dans le fichier PDF
+
+Un avis téléchargé depuis l'espace particulier d'impots.gouv.fr est un PDF numérique natif, produit d'un bloc par la chaîne de l'administration. Un avis modifié dans un éditeur PDF garde des traces : une révision ajoutée après la création, une police légèrement différente sur le montant retouché, l'ancien chiffre encore présent sous un rectangle blanc, des métadonnées d'éditeur ou de convertisseur en ligne. Le guide [sur les PDF modifiés](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie) passe ces indices en revue.
+
+Un avis scanné ou photographié perd tout cela : ni structure PDF exploitable, ni code 2D-Doc souvent lisible. Ce n'est pas un signe de fraude — beaucoup de gens n'ont qu'une version papier — mais c'est un document non vérifiable par lui-même. Demandez le PDF d'origine : lui seul permet de lire le code 2D-Doc et de contrôler les montants.
+
+#### Cadre légal et bons réflexes
+
+Un bailleur peut demander à un candidat son dernier ou avant-dernier avis d'imposition ou de non-imposition : la pièce figure dans la liste limitative fixée par le décret du 5 novembre 2015, qui interdit d'exiger d'autres documents que ceux qu'il énumère. Présenter un avis falsifié relève du faux et de l'usage de faux (article 441-1 du code pénal, jusqu'à trois ans d'emprisonnement et 45 000 euros d'amende).
+
+Face à un avis douteux : ne concluez pas, conservez le document et les échanges, et gardez à l'esprit que les pièces d'un candidat non retenu ne doivent pas être conservées au-delà du nécessaire. trustyfile n'archive rien : le fichier est analysé, puis supprimé.
+
+#### Questions fréquentes
+
+- **Comment vérifier l'avis d'imposition d'un locataire ?** Saisissez le numéro fiscal et la référence de l'avis sur le service de vérification des avis (SVAIR) d'impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit ce code et vérifie sa signature sur le PDF déposé.
+- **Que signifie « non conforme » sur SVAIR ?** Que le couple numéro fiscal et référence est inconnu (document fabriqué, identifiant retouché ou mal saisi), ou qu'un avis plus récent a été émis depuis.
+- **Un avis « conforme » sur SVAIR peut-il être falsifié ?** Oui : SVAIR ne compare pas les montants. Un revenu fiscal de référence gonflé sur un avis authentique et à jour passe ce contrôle ; c'est le code 2D-Doc qui l'attrape.
+
+### Comment vérifier une attestation de vigilance Urssaf
+
+URL: https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf
+Updated: 2026-11-11
+
+L'attestation de vigilance est le document par lequel l'Urssaf certifie qu'une entreprise déclare et paie ses cotisations sociales. Tout donneur d'ordre doit l'exiger de ses sous-traitants au-delà d'un certain montant, et la faire renouveler : c'est sa protection contre la solidarité financière en cas de travail dissimulé. C'est aussi, pour cette raison même, un document que l'on falsifie — et l'un des plus simples à vérifier, grâce au code de sécurité que l'Urssaf imprime dessus.
+
+#### En bref
+
+- Une attestation de vigilance Urssaf se vérifie en ligne avec son code de sécurité de quinze caractères.
+- Si le code est reconnu, comparez le nom et le SIRET affichés par l'Urssaf à ceux du document : un code authentique peut être collé sur une fausse attestation.
+- Pour tout contrat d'au moins 5 000 € HT, le donneur d'ordre doit obtenir l'attestation à la signature, puis tous les six mois.
+- Sans ce contrôle, le donneur d'ordre peut être tenu solidairement des dettes d'un sous-traitant condamné pour travail dissimulé.
+
+#### Ce que l'attestation certifie, et ce qu'elle contient
+
+L'Urssaf délivre l'attestation de vigilance à une entreprise ou à un travailleur indépendant qui a payé ses cotisations et contributions aux échéances, ou qui a souscrit un plan d'apurement qu'il respecte, ou qui en conteste le montant dans les formes. Elle se télécharge depuis l'espace en ligne de l'entreprise — urssaf.fr, ou autoentrepreneur.urssaf.fr pour un micro-entrepreneur — et vaut six mois.
+
+Le document identifie l'entreprise (dénomination, SIRET, adresse), indique sa date de délivrance et sa période de validité et, pour un employeur, le nombre de salariés et le montant total des rémunérations déclarées. Il porte enfin un code de sécurité de quinze caractères : c'est lui qui rend la vérification possible.
+
+#### Ce que la loi impose au donneur d'ordre
+
+Pour tout contrat d'au moins 5 000 € hors taxes, le donneur d'ordre doit se faire remettre l'attestation de vigilance à la signature, puis tous les six mois jusqu'à la fin de l'exécution (code du travail, articles L8222-1 et suivants, D8222-5). S'y ajoute un justificatif d'immatriculation : extrait K ou Kbis, justificatif d'inscription au Registre national des entreprises, ou un devis, un document publicitaire ou un courrier professionnel portant le nom, l'adresse et le numéro d'immatriculation.
+
+L'enjeu n'est pas administratif. Si le sous-traitant est condamné pour travail dissimulé et que ces vérifications n'ont pas été faites, le donneur d'ordre est tenu solidairement au paiement de ses impôts, taxes, cotisations et rémunérations dues. Une attestation fausse acceptée sans contrôle ne protège de rien.
+
+#### Le code de sécurité : le contrôle qui compte
+
+L'Urssaf met à disposition un outil public de [vérification des attestations](https://www.urssaf.fr/accueil/outils-documentation/outils/verification-attestation.html). Saisissez le code de sécurité tel qu'il figure sur le document — quinze caractères, sans espace. Si l'Urssaf ne reconnaît pas le code, elle répond qu'il ne correspond à aucune attestation en cours de validité : le code est mal recopié, l'attestation est périmée, ou elle a été modifiée ou fabriquée.
+
+Si le code est reconnu, l'Urssaf affiche les éléments de l'attestation qu'elle a réellement émise : le nom de l'entreprise (« identification du diffuseur »), le SIRET de chaque établissement, la date de certification du document et la dernière période analysée. Comparez-les ligne à ligne au document reçu : un fraudeur peut coller le code authentique d'une autre entreprise sur une attestation fabriquée à son nom — le code passe, la comparaison ne passe pas.
+
+#### Les indices d'un faux dans le document lui-même
+
+- Une **période de validité** qui n'est pas de six mois, une date de délivrance postérieure à celle du courrier qui l'accompagne, ou une attestation « à jour » vieille de huit mois.
+- Un **effectif incohérent** : le sous-traitant annonce trente personnes sur le chantier, l'attestation déclare deux salariés.
+- Un **SIRET dont la clé est fausse**, ou qui ne correspond pas au Kbis et aux factures.
+- Un **code de sécurité** qui n'a pas quinze caractères, contient des espaces, ou se retrouve à l'identique sur deux attestations de dates différentes.
+- Des **traces de retouche PDF** : police différente sur une date ou un chiffre, rectangle blanc, révision ajoutée après la création, métadonnées d'éditeur — voir [le guide sur les PDF modifiés](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie).
+
+#### Recouper avec le reste du dossier
+
+L'attestation n'arrive jamais seule. Le SIRET doit être celui de [l'extrait Kbis](https://www.trustyfile.com/guides/verifier-un-extrait-kbis) et des factures ; le RIB doit être au nom de la même dénomination — la [fraude au faux fournisseur](https://www.trustyfile.com/guides/fraude-au-faux-fournisseur-changement-de-rib) commence souvent par un dossier de référencement impeccable. Et ne confondez pas l'attestation de vigilance avec l'attestation de régularité fiscale, délivrée par l'administration fiscale : deux documents, deux émetteurs, deux vérifications.
+
+#### Ce qu'une attestation valide ne prouve pas
+
+Qu'une entreprise soit à jour de ses cotisations aujourd'hui ne dit rien de sa solvabilité demain, ni de l'identité de la personne qui vous écrit en son nom. L'attestation se périme en six mois : inscrivez le renouvellement dans le suivi du contrat plutôt que de compter sur le sous-traitant pour y penser. trustyfile examine le fichier — révisions, retouches, clés SIRET et TVA ; le code de sécurité, lui, se vérifie sur urssaf.fr, et rien ne remplace ce geste.
+
+#### Questions fréquentes
+
+- **Comment vérifier une attestation de vigilance Urssaf ?** Saisissez son code de sécurité (quinze caractères, sans espace) dans l'outil de vérification de l'Urssaf, puis comparez la dénomination, le SIRET et les dates affichés au document reçu.
+- **Combien de temps une attestation de vigilance est-elle valable ?** Six mois. Le donneur d'ordre doit la redemander tous les six mois jusqu'à la fin de l'exécution du contrat.
+- **Quelle différence avec l'attestation de régularité fiscale ?** L'attestation de vigilance vient de l'Urssaf et porte sur les cotisations sociales ; l'attestation de régularité fiscale vient de l'administration fiscale. Deux documents, deux émetteurs, deux vérifications.
+
+### Comment trustyfile analyse un document
+
+URL: https://www.trustyfile.com/guides/comment-fonctionne-trustyfile
+Updated: 2026-12-28
+
+trustyfile est un outil gratuit qui cherche, dans un PDF, les traces techniques d'une falsification. Il ne lit pas le document comme un humain : il examine la façon dont le fichier a été fabriqué, puis il pèse les indices trouvés. Cette page décrit la méthode, et surtout ses limites.
+
+#### En bref
+
+- trustyfile examine un PDF avec plus d'une dizaine de modules : métadonnées, révisions, polices, texte recouvert ou invisible, images, empreinte du logiciel producteur, calculs, identifiants d'entreprise et codes 2D-Doc.
+- Chaque anomalie devient un indice pondéré ; leur combinaison donne un score de 0 à 100 et un niveau de risque, avec l'explication de chaque indice.
+- Un document qui ne contient rien d'examinable, comme un scan aplati, est déclaré « non vérifiable » au lieu de recevoir un bon score par défaut.
+- Un score élevé signale peu de traces de manipulation, pas une authenticité certaine ; seule une signature 2D-Doc valide prouve que les données qu'elle couvre sont authentiques.
+
+#### Ce qui est examiné
+
+Le fichier déposé passe par plus d'une dizaine de modules de détection, chacun spécialisé dans un type de trace :
+
+- **Métadonnées** : logiciel producteur, dates de création et de modification, passage par un convertisseur en ligne.
+- **Structure du PDF** : révisions incrémentales, objets supprimés mais toujours présents, JavaScript, signatures électroniques.
+- **Empreinte du producteur** : la façon dont le fichier est écrit, octet par octet, qui trahit un champ Producer falsifié ou effacé.
+- **Texte** : police qui change au milieu d'une ligne, texte recouvert par un rectangle, texte invisible qui contredit ce qui est affiché, montant ou IBAN écrit autrement que le reste de la page, ou visible sur la page et absent de son texte.
+- **Images** : collages, métadonnées EXIF, analyse du niveau d'erreur (ELA) sur les zones retouchées.
+- **Contenu** : dates impossibles, montants incohérents, calculs d'un bulletin de salaire, totaux d'une facture électronique comparés à son XML.
+- **Identifiants** : clés de contrôle SIREN, SIRET, TVA et IBAN, accord entre le RIB, l'IBAN et le BIC, existence de l'entreprise auprès de l'INSEE.
+- **Codes officiels** : 2D-Doc décodé et signature vérifiée, bande MRZ des pièces d'identité numériques.
+
+#### Des indices pesés, pas une liste de règles
+
+Chaque anomalie devient un indice, avec un poids qui dépend de sa force : une police changée au milieu d'un mot pèse plus qu'un passage par un compresseur en ligne. Les indices sont combinés en un score de 0 à 100 et un niveau de risque (faible, moyen, élevé ou critique).
+
+Le type de document compte aussi. trustyfile reconnaît une facture, un bulletin de salaire, une pièce d'identité, et n'interprète pas un indice de la même façon partout : ce qui est normal pour un genre de document ne doit pas le pénaliser.
+
+La page de résultats explique chaque indice en une phrase et entoure, sur l'aperçu du document, la zone concernée.
+
+#### Savoir dire « non vérifiable »
+
+Un scan aplati ou une photo ne contient ni couche texte, ni polices, ni historique : la plupart des contrôles n'ont rien à examiner. L'absence d'anomalie ne prouve alors rien, et trustyfile affiche « non vérifiable », sans score, plutôt qu'un bon score par défaut. Demander le PDF d'origine rend la vérification possible.
+
+#### Le seul contrôle qui prouve : la signature 2D-Doc
+
+Tous les indices ci-dessus rendent une falsification plus ou moins probable. Une signature cryptographique est d'une autre nature : quand un document porte un code 2D-Doc, trustyfile vérifie sa signature ECDSA hors ligne, avec les certificats publiés par [l'ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc). Une signature valide établit que les données du code sont celles de l'émetteur. Le [guide sur le 2D-Doc](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel) détaille ce que cela prouve, et ce que cela ne prouve pas.
+
+#### Ce que trustyfile ne peut pas faire
+
+- Certifier qu'un document est authentique : un score élevé signale peu de traces de manipulation, rien de plus.
+- Détecter à coup sûr un faux fabriqué de bout en bout avec le logiciel d'origine : il peut ne laisser aucune trace d'édition.
+- Savoir à qui appartient un compte bancaire, ou si la personne qui envoie un document est bien celle qu'elle prétend être.
+- Remplacer la vérification auprès de l'émetteur : SVAIR pour un avis d'imposition, le code de sécurité Urssaf pour une attestation de vigilance, un appel au fournisseur pour un changement de RIB.
+
+#### Ce que deviennent vos documents
+
+Le fichier est analysé puis supprimé. La page de résultats est gardée en mémoire seulement, et disparaît après quinze minutes sans consultation, une heure au plus. Si vous êtes connecté à un compte, son rapport et une petite image de la première page (jamais le PDF) y sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous choisissez : rien, 7 ou 30 jours. Seuls l'empreinte du fichier et les identifiants d'entreprise (SIRET, TVA) peuvent être envoyés à des services externes (VirusTotal, INSEE, VIES) pour les vérifier.
+
+L'analyse est gratuite : 1 PDF par jour sans inscription, 3 avec un compte gratuit. Elle existe aussi [depuis Claude et par API](https://www.trustyfile.com/api/docs) : POST /api/v1/analyze renvoie le même rapport JSON que la page de résultats.
+
+#### Questions fréquentes
+
+- **trustyfile est-il fiable ?** trustyfile repère les traces techniques d'une retouche et explique chacune. Il ne certifie rien : un score élevé signale peu d'indices de manipulation, un score bas mérite une vérification manuelle, et un document sans signal exploitable est déclaré non vérifiable. Une signature 2D-Doc valide est le seul résultat qui prouve l'authenticité des données qu'elle couvre.
+- **trustyfile conserve-t-il mes documents ?** Non. Le fichier est analysé puis supprimé ; le résultat reste en mémoire quinze minutes sans consultation, une heure au plus. Avec un compte, le rapport et une petite image de la première page sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous choisissez.
+- **Peut-on utiliser trustyfile par API ?** Oui, avec une clé d'API : elle se crée dans « Mon compte », et donne 3 PDF par jour, site et API ensemble. Pour plus, écrivez à contact@trustyfile.com. POST /api/v1/analyze reçoit un PDF et renvoie le rapport d'analyse en JSON, le même que le téléchargement de la page de résultats. La documentation est sur trustyfile.com/api/docs.
+
+## Outils gratuits (français)
+
+### Vérifier un IBAN (Vérifier un IBAN : clé de contrôle et clé RIB)
+
+URL: https://www.trustyfile.com/outils/verifier-un-iban
+Updated: 2026-09-03
+
+Collez un IBAN pour contrôler sa clé (mod 97), sa longueur pour le pays et, pour un IBAN français, la clé RIB. Tout se calcule dans votre navigateur : le numéro n'est envoyé nulle part.
+
+#### Ce que ce contrôle prouve
+
+Un IBAN porte deux chiffres de contrôle (positions 3 et 4) calculés à partir de tout le reste. Si la clé est valide, le numéro est bien formé : une faute de frappe, deux chiffres inversés ou un numéro inventé au hasard échouent dans la quasi-totalité des cas.
+
+Pour un IBAN français, l'outil vérifie aussi la clé RIB (les deux derniers chiffres), un second contrôle indépendant hérité du relevé d'identité bancaire.
+
+#### Ce qu'il ne prouve pas
+
+Que le compte existe, qu'il est ouvert, ou qu'il appartient à l'entreprise dont le nom figure sur la facture. La fraude au faux fournisseur — un e-mail annonçant un « changement de coordonnées bancaires » — utilise des IBAN parfaitement valides : le compte est simplement celui du fraudeur.
+
+La seule vérification qui vaille avant de payer sur un nouvel IBAN : rappeler le fournisseur à un numéro que vous connaissiez déjà, jamais celui indiqué dans le message.
+
+- [Détecter un faux RIB ou un IBAN falsifié](https://www.trustyfile.com/guides/detecter-un-faux-rib) : les indices à chercher dans le document lui-même.
+
+#### Comment lire le résultat
+
+- Clé valide, longueur conforme : le numéro est bien formé — rien de plus.
+- Clé invalide : recopiez le numéro depuis le document original ; si l'erreur persiste, le RIB a été mal saisi ou trafiqué.
+- Longueur inhabituelle : chaque pays fixe une longueur (27 caractères en France, 22 en Allemagne, 16 en Belgique) ; un écart signale un caractère perdu ou ajouté.
+
+#### L'algorithme, en quatre étapes (ISO 13616)
+
+- Déplacer les quatre premiers caractères (pays et clé) à la fin.
+- Remplacer chaque lettre par un nombre : A = 10, B = 11 … Z = 35.
+- Calculer le reste de la division du grand nombre obtenu par 97.
+- Le reste doit valoir 1. Pour un IBAN français, la clé RIB doit valoir 97 moins le reste de « banque, guichet, compte » × 100 divisé par 97.
+
+#### Vérifier toute la facture, pas seulement l'IBAN
+
+trustyfile fait ce contrôle sur les IBAN trouvés dans un PDF, puis cherche ce qu'un IBAN valide ne dira jamais : un montant recouvert, une révision ajoutée après coup, un texte masqué, un identifiant d'entreprise inconnu du registre.
+
+### Calculer une clé RIB (Calculer une clé RIB et vérifier un RIB)
+
+URL: https://www.trustyfile.com/outils/calculer-une-cle-rib
+Updated: 2026-11-11
+
+Saisissez le code banque, le code guichet et le numéro de compte pour obtenir la clé RIB, ou un RIB complet pour la vérifier. L'outil donne aussi l'IBAN français correspondant. Tout se calcule dans votre navigateur : le numéro n'est envoyé nulle part.
+
+#### Les quatre parties d'un RIB
+
+- **Code banque** (5 chiffres) : l'établissement, par exemple 30006 pour l'exemple ci-dessus.
+- **Code guichet** (5 chiffres) : l'agence qui tient le compte.
+- **Numéro de compte** (11 caractères) : des chiffres, parfois des lettres.
+- **Clé RIB** (2 chiffres) : calculée à partir des trois autres, elle détecte une faute de frappe.
+
+#### Comment la clé est calculée
+
+- Remplacer chaque lettre du numéro de compte par un chiffre : A et J valent 1, B, K et S valent 2, C, L et T valent 3, et ainsi de suite jusqu'à I, R et Z qui valent 9.
+- Accoler banque, guichet et compte en un nombre de 21 chiffres, puis le multiplier par 100.
+- Calculer le reste de la division par 97.
+- La clé vaut 97 moins ce reste. Exemple : 30006 00001 12345678901 donne la clé 89.
+
+#### Ce que la clé prouve, et ce qu'elle ne prouve pas
+
+Une clé valide signifie que le RIB est bien formé : un chiffre mal recopié ou deux chiffres inversés la font presque toujours échouer.
+
+Elle ne dit pas si le compte existe, ni à qui il appartient. Un faux RIB envoyé par un escroc a une clé parfaitement valide : c'est simplement son compte à lui. Avant un premier virement vers un nouveau RIB, confirmez-le par téléphone à un numéro que vous connaissiez déjà.
+
+- [Détecter un faux RIB](https://www.trustyfile.com/guides/detecter-un-faux-rib) : les indices à chercher dans le document lui-même.
+- [Vérifier un IBAN](https://www.trustyfile.com/outils/verifier-un-iban) : si vous avez l'IBAN plutôt que le RIB.
+
+#### RIB et IBAN : le même compte
+
+L'IBAN français reprend le RIB en entier, précédé de FR et de deux chiffres de contrôle propres à l'IBAN : FR76 3000 6000 0112 3456 7890 189 contient le RIB 30006 00001 12345678901 89. Les deux contrôles sont indépendants : un IBAN peut avoir une clé IBAN juste et une clé RIB fausse.
+
+### Vérifier un SIRET (Vérifier un SIRET : clé de Luhn et exception La Poste)
+
+URL: https://www.trustyfile.com/outils/verifier-un-siret
+Updated: 2026-09-03
+
+Collez un SIRET : l'outil contrôle ses 14 chiffres avec la formule de Luhn et applique la règle particulière des établissements de La Poste. Le numéro reste dans votre navigateur.
+
+#### SIRET, SIREN, NIC
+
+Le SIRET identifie un établissement : les 9 chiffres du SIREN (l'entreprise) suivis des 5 chiffres du NIC (l'établissement). Une même entreprise a autant de SIRET que de sites.
+
+#### Ce que ce contrôle prouve
+
+Que le numéro est bien formé : le dernier chiffre est une clé de Luhn calculée sur les treize autres. Une faute de frappe ou un numéro inventé échouent.
+
+#### Ce qu'il ne prouve pas
+
+Que l'entreprise existe, qu'elle est active, ou qu'elle porte le nom indiqué sur le document. Pour cela il faut interroger le registre : l'[Annuaire des entreprises](https://annuaire-entreprises.data.gouv.fr/) (gratuit, officiel) donne la raison sociale, l'adresse et l'état de l'établissement. trustyfile effectue cette interrogation automatiquement lors de l'analyse d'un document.
+
+#### L'exception La Poste
+
+La Poste (SIREN 356 000 000) compte tant d'établissements que l'INSEE lui a attribué sa propre règle : seul le siège (356 000 000 00048) suit la formule de Luhn ; pour tout autre SIRET de La Poste, la somme des 14 chiffres doit être un multiple de 5. Un vérificateur qui l'ignore déclare fausses toutes les factures de La Poste.
+
+#### La formule de Luhn
+
+- Doubler un chiffre sur deux, en commençant par le premier.
+- Si un chiffre doublé dépasse 9, lui retirer 9.
+- Additionner les 14 chiffres obtenus.
+- Le total doit être un multiple de 10.
+
+### Vérifier un SIREN (Vérifier un SIREN et retrouver le numéro de TVA)
+
+URL: https://www.trustyfile.com/outils/verifier-un-siren
+Updated: 2026-09-03
+
+Collez un SIREN : l'outil contrôle ses 9 chiffres avec la formule de Luhn et calcule le numéro de TVA intracommunautaire attendu (FR, clé, SIREN). Le numéro reste dans votre navigateur.
+
+#### Ce que ce contrôle prouve
+
+Que le numéro est bien formé : le neuvième chiffre est une clé de Luhn calculée sur les huit autres. Une faute de frappe ou un numéro inventé échouent.
+
+#### Ce qu'il ne prouve pas
+
+Que l'entreprise existe ou qu'elle porte le nom indiqué. L'[Annuaire des entreprises](https://annuaire-entreprises.data.gouv.fr/) répond à cette question gratuitement ; trustyfile l'interroge automatiquement pendant l'analyse d'un document.
+
+#### Du SIREN au numéro de TVA
+
+En France, le numéro de TVA intracommunautaire dérive du SIREN : FR, une clé à deux chiffres, puis le SIREN. La clé vaut (12 + 3 × (SIREN modulo 97)) modulo 97. Un numéro de TVA dont la clé ne correspond pas au SIREN imprimé à côté est un signal d'alerte fort — l'une des incohérences que trustyfile recherche dans une facture.
+
+#### La formule de Luhn
+
+- Doubler un chiffre sur deux, en commençant par le deuxième.
+- Si un chiffre doublé dépasse 9, lui retirer 9.
+- Additionner les 9 chiffres obtenus.
+- Le total doit être un multiple de 10.
+
+### Vérifier un numéro de TVA intracommunautaire (Vérifier un numéro de TVA intracommunautaire français)
+
+URL: https://www.trustyfile.com/outils/verifier-un-numero-de-tva
+Updated: 2026-09-03
+
+Collez un numéro de TVA français : l'outil vérifie que la clé à deux chiffres correspond bien au SIREN qui la suit, et que ce SIREN est lui-même bien formé. Tout se calcule dans votre navigateur : le numéro n'est envoyé nulle part.
+
+#### Ce que ce contrôle prouve
+
+Qu'un numéro de TVA français est cohérent avec lui-même : la clé se calcule à partir du SIREN — (12 + 3 × (SIREN modulo 97)) modulo 97 — et le SIREN porte sa propre clé de Luhn. Un numéro recopié avec une faute, ou inventé pour habiller une fausse facture, échoue presque toujours.
+
+Sur une facture, le numéro de TVA doit correspondre au SIRET imprimé à côté : les neuf premiers chiffres du SIRET sont le SIREN qui suit la clé. Un écart entre les deux est l'une des incohérences les plus parlantes, et l'une de celles que trustyfile recherche dans un document.
+
+#### Ce qu'il ne prouve pas
+
+Que le numéro est attribué, actif et enregistré pour les échanges intracommunautaires. Seule la base [VIES](https://ec.europa.eu/taxation_customs/vies/) de la Commission européenne répond à cette question, en interrogeant l'administration fiscale du pays. Une entreprise française en franchise en base de TVA peut n'avoir aucun numéro intracommunautaire tout en étant parfaitement réelle.
+
+Certains numéros français ont une clé qui contient des lettres, calculée selon un autre algorithme : cet outil les signale comme hors de son périmètre plutôt que de les valider ou de les rejeter à tort.
+
+#### Comment lire le résultat
+
+- Clé valide : le numéro est cohérent. Comparez-le au SIRET de la facture et, pour un nouveau fournisseur, vérifiez-le dans VIES.
+- Clé invalide, SIREN bien formé : la clé attendue est affichée. Une seule faute de frappe suffit à l'expliquer — un numéro fabriqué aussi.
+- SIREN invalide : le cœur du numéro est faux ; recopiez-le depuis le document original avant de conclure.
+
+#### Vérifier toute la facture, pas seulement le numéro de TVA
+
+trustyfile fait ce contrôle sur les numéros trouvés dans un PDF, confronte la TVA au SIRET, interroge le registre des entreprises, puis cherche ce qu'un numéro cohérent ne dira jamais : un montant recouvert, une révision ajoutée après coup, un texte masqué.
+
+### Vérifier un numéro de sécurité sociale (Calcul et vérification de la clé NIR (sécurité sociale))
+
+URL: https://www.trustyfile.com/outils/verifier-un-numero-de-securite-sociale
+Updated: 2026-09-03
+
+Collez un numéro de sécurité sociale tel qu'il figure sur un bulletin de salaire ou une attestation : l'outil recalcule sa clé à deux chiffres et décode ce que les 13 premiers chiffres disent. Sans la clé, il la calcule à partir des 13 premiers caractères. Il s'agit d'une donnée personnelle : tout se calcule dans votre navigateur, le numéro n'est envoyé nulle part.
+
+#### Ce que ce contrôle prouve
+
+Que le numéro est bien formé. Les deux derniers chiffres sont une clé calculée sur les treize autres : 97 moins le reste de leur division par 97 — pour la Corse, 2A compte pour 19 et 2B pour 18. Un chiffre mal recopié, deux chiffres inversés ou un numéro tapé au hasard échouent dans la quasi-totalité des cas.
+
+#### Ce qu'il ne prouve pas
+
+Que le numéro a été attribué, ni qu'il appartient à la personne nommée sur le document. Le répertoire national (RNIPP, tenu par l'Insee) n'est pas consultable par le public ; seuls les organismes de protection sociale et, via la déclaration sociale nominative, les employeurs y ont accès. Les générateurs de faux bulletins de salaire calculent une clé correcte : une clé valide ne vaut donc pas authentification. Ce sont les autres indices du [guide sur les bulletins de salaire](https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire) qui font la différence.
+
+#### Comment lire le numéro
+
+- **1er chiffre** : sexe (1 homme, 2 femme). 3, 4, 7 ou 8 signalent un numéro provisoire.
+- **Chiffres 2 à 5** : année puis mois de naissance. Un mois de 20, ou de 30 à 99, correspond à une date incomplète ou à un cas particulier, pas à une erreur.
+- **Chiffres 6 et 7** : département de naissance (2A ou 2B pour la Corse, 99 pour une naissance à l'étranger — les trois chiffres suivants donnent alors le pays).
+- **Chiffres 8 à 10** : commune (ou pays), puis **11 à 13** : numéro d'ordre dans le registre.
+- **Clé** : les deux derniers chiffres, recalculés ici.
+
+#### Recouper avec le document
+
+Sur un bulletin de salaire, le sexe et l'année de naissance décodés doivent correspondre à la personne ; un numéro « féminin » sur le bulletin d'un homme, ou une année de naissance incompatible avec l'âge annoncé, trahit un modèle rempli à la hâte. Le numéro doit aussi être identique d'un bulletin à l'autre et sur l'attestation employeur.
+
+#### Vérifier tout le bulletin, pas seulement le numéro
+
+trustyfile examine le fichier PDF dans son ensemble : révisions successives, texte recouvert, polices incohérentes, métadonnées de générateur en ligne, cohérence des montants. Un faux bulletin moderne a presque toujours une clé NIR valide et presque toujours l'un de ces autres défauts.
+
+### Vérifier une MRZ (Vérifier et calculer la MRZ d'un passeport ou d'une carte)
+
+URL: https://www.trustyfile.com/outils/verifier-une-mrz
+Updated: 2026-11-11
+
+Collez les lignes de la bande MRZ, la zone de caractères `<<<` en bas d'un passeport ou au dos d'une carte d'identité. L'outil reconnaît le format et vérifie chaque chiffre de contrôle. Tout se calcule dans votre navigateur : rien n'est envoyé nulle part.
+
+#### Qu'est-ce que la MRZ ?
+
+La MRZ (machine readable zone, zone de lecture automatique) reprend les informations essentielles du document sous une forme lisible par les machines : type de document, pays, nom, numéro, date de naissance, sexe, date d'expiration. Son format est fixé par la norme internationale OACI 9303.
+
+Plusieurs champs sont suivis d'un chiffre de contrôle calculé à partir de ce champ, et un dernier chiffre contrôle l'ensemble. Une erreur de recopie ou une modification maladroite les fait échouer.
+
+#### Les formats reconnus
+
+- **Passeport** : 2 lignes de 44 caractères.
+- **Carte d'identité française depuis 2021**, et la plupart des cartes européennes : 3 lignes de 30 caractères.
+- **Carte d'identité française de 1988 à 2021** : 2 lignes de 36 caractères, dans un format propre à la France.
+- **Autres documents à 2 lignes de 36 caractères** (format OACI TD2).
+
+#### Le calcul d'un chiffre de contrôle
+
+- Chaque caractère reçoit une valeur : les chiffres gardent la leur, A vaut 10, B 11 … Z 35, et le chevron < vaut 0.
+- On multiplie ces valeurs, dans l'ordre, par 7, 3, 1, 7, 3, 1…
+- Le chiffre de contrôle est le dernier chiffre de la somme (le reste de la division par 10).
+
+#### Ce que le contrôle prouve, et ce qu'il ne prouve pas
+
+Des chiffres faux sur un document numérique sont un signal fort : la MRZ a été mal recopiée ou modifiée. Sur une photo ou un scan, vérifiez d'abord que vous avez bien lu chaque caractère, car un 0 et un O, ou un 8 et un B, se confondent facilement.
+
+Des chiffres justes ne prouvent pas que le document est authentique : l'algorithme est public. Le contrôle le plus utile consiste à comparer la MRZ avec la partie imprimée : nom, date de naissance et date d'expiration doivent être identiques. Un faussaire qui modifie le nom ou la date imprimés oublie souvent la MRZ.
+
+- [Vérifier une carte d'identité ou un passeport](https://www.trustyfile.com/guides/verifier-une-carte-d-identite) : tous les contrôles, MRZ comprise.
+
+## Complete Guides (English)
+
+### How to spot a fake rental application
+
+URL: https://www.trustyfile.com/en/guides/how-to-spot-a-fake-rental-application
+Updated: 2026-12-24
+
+A fake rental application almost never shows at a glance: it is made of genuine documents, edited just enough to clear the income threshold. The reliable method is to check each document with its own checks, then cross-check the documents against each other.
+
+#### In short
+
+- A fake French rental application usually rests on edited pay slips, an edited tax notice or an edited proof of address: each document has its own checks.
+- The tax notice can be checked on the tax office's official SVAIR service, with the tax number and the notice reference: it is the most reliable check in the file.
+- Cross-check the documents: the same name and address everywhere, a salary consistent with the declared income, an employer that exists in the business register.
+- A landlord in France may only ask for the documents listed in decree no. 2015-1437: bank statements and certificates of good account standing are excluded.
+
+#### What a landlord may ask for
+
+The list is closed: [decree no. 2015-1437](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs) sets what a landlord may require from an applicant and their guarantor. It includes an ID document, a proof of address, proof of occupation (employment contract, employer certificate, Kbis extract for the self-employed) and proof of income (latest pay slips, latest tax notice).
+
+Anything not on the list is forbidden, including bank statements, certificates of good account standing, the health insurance card, a criminal record extract, medical records or a holding deposit cheque.
+
+#### Check each document
+
+- **Pay slips**: 2D-Doc code, payroll software, arithmetic and year-to-date totals ([our guide](https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip)).
+- **Tax notice**: SVAIR check and 2D-Doc code ([our guide](https://www.trustyfile.com/en/guides/how-to-verify-a-french-tax-notice)).
+- **Proof of address**: an energy bill or rent receipt edited to the applicant's name ([our guide](https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address)).
+- **ID document**: the MRZ and its consistency with the other documents ([our guide](https://www.trustyfile.com/en/guides/how-to-verify-an-id-card-or-passport)).
+- **Self-employed**: a recent Kbis extract and an active SIRET ([our guide](https://www.trustyfile.com/en/guides/how-to-verify-a-kbis-extract)).
+
+#### Cross-check the documents
+
+One forged document can be careful; a whole consistent file is much harder to fabricate. The most common contradictions:
+
+- **Name and address** differ from one document to the next, or the proof of address does not match the address on the tax notice.
+- **The salary** on the pay slips, over a year, bears no relation to the income on the tax notice, allowing for the one-year lag.
+- **The employer**: its SIRET does not exist, belongs to another company, or the company has closed ([check a SIRET](https://www.trustyfile.com/en/tools/siret-checker)).
+- **The dates**: seniority on the pay slips that contradicts the hiring date in the contract, or three months of pay slips identical except for the period.
+
+#### Warning signs
+
+- Documents sent only as photos or scans when they exist as PDFs: a flattened copy erases most traces of editing.
+- PDFs made by an online converter or a PDF editor, where payroll software or the tax website is expected.
+- Income just above the threshold asked for, often three times the rent.
+- An employer phone number supplied in the file: call the switchboard you found yourself instead.
+
+#### DossierFacile: useful, not proof
+
+DossierFacile is the French state's free service for putting a rental application together. Its staff check that documents are legible, consistent and on the authorised list, and files are shared with a watermark. It does not certify that the documents are authentic, so the checks above still matter.
+
+#### What a forger risks
+
+Making or altering a document and using it is forgery under French law (article 441-1 of the criminal code), punishable by three years in prison and a 45,000 euro fine. Keep the documents and messages you received if you plan to file a complaint.
+
+#### Check the whole file at once
+
+trustyfile takes several files at a time: 3 PDFs a day with a free account, 1 without one. Drop the PDFs of the application and each one gets its own analysis (edits, revisions, originating software, 2D-Doc code, company identifiers).
+
+#### Frequently asked questions
+
+- **How can I tell if a rental application is fake?** Check each document with its own checks (SVAIR for the tax notice, 2D-Doc and arithmetic for pay slips, the MRZ for the ID), then cross-check names, addresses, income and employer across the documents.
+- **Which documents may a landlord in France not ask for?** Anything not listed in decree no. 2015-1437, including bank statements, certificates of good account standing, the health insurance card, a criminal record extract, medical records or a holding deposit cheque.
+- **Does DossierFacile guarantee that an application is genuine?** No. DossierFacile checks that documents are legible, consistent and on the authorised list, but does not certify that they are authentic. Checking the tax notice on SVAIR is still worth it.
+
+### How to check whether an invoice has been tampered with
+
+URL: https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice
+Updated: 2026-12-14
+
+Invoice fraud no longer takes any special skill — a free PDF editor is enough to change an amount or a bank account number. The good news is that those edits almost always leave traces in the file, if you know where to look.
+
+#### In short
+
+- A tampered invoice almost always leaves traces in the PDF: the producing software, revisions, fonts, covered-up text.
+- A Producer field naming a PDF editor or an online converter (iLovePDF, Smallpdf...) means the invoice was re-saved after it was issued: a signal, not proof.
+- An amount or IBAN that changes between two revisions of the PDF is one of the few clues that comes close to proof.
+- The company number, VAT number and IBAN checksum can be checked outside the file; if a bank detail looks wrong, call the supplier on a number you already have.
+
+#### 1. Look at what produced the file
+
+A PDF records the software that wrote it in a field called *Producer*, and the originating application in *Creator*. An invoice issued by accounting software carries that software's signature. If it carries a consumer PDF editor's instead, the file was reopened and re-saved after it was issued.
+
+That is not proof of fraud on its own — plenty of people compress an oversized attachment before emailing it. It is a signal to combine with the others.
+
+- **Online converters**: iLovePDF, Smallpdf, Sejda, PDF24, Canva, Nitro. They rewrite the file entirely and erase the original history along the way.
+- **ModDate far later than CreationDate**: the document was changed long after it was created.
+- **Empty metadata** on a document supposedly issued by a large company: industrial billing pipelines fill those fields in.
+
+#### 2. Count the PDF revisions
+
+The PDF format lets a program save a change by *appending* data to the end of the file instead of rewriting it. This is [an incremental update](https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml), and the previous state stays physically present in the file.
+
+The practical consequence: on a multi-revision document you can often render the earlier version and compare. An amount that changes between two revisions is one of the few pieces of evidence that comes close to proof.
+
+Watch for false positives: an electronic signature legitimately adds a revision, and some administrative forms add one every time they are filled in.
+
+#### 3. Examine the fonts line by line
+
+Software-generated documents use a consistent set of fonts and embed them in the file. When someone edits an amount, the editor may not have the original font available and substitutes a system one: Arial, Calibri, Helvetica.
+
+- A font change **mid-line** or mid-word is very hard to produce by accident.
+- A non-embedded font among embedded ones points to a late addition.
+- Unusual font diversity on a single page — beyond five or six on an invoice — is worth a look.
+
+#### 4. Look for covered-up text
+
+The most common edit deletes nothing: it covers. A white rectangle over the old amount, the new amount typed on top. Visually flawless. In the file, the old text is still there, underneath.
+
+Copying the PDF's text into a plain text editor is sometimes enough to make the original value reappear. A variant is text made invisible — invisible render mode, or text coloured the same as the background — that contradicts what is displayed.
+
+#### 5. Check what can be checked from outside
+
+Some invoice data can be verified outside the file, which is exactly what makes this step valuable: it does not depend on the issuer's good faith.
+
+- **Company registration number** (SIREN/SIRET in France): the public registry answers directly. A number that does not exist, or belongs to an unrelated company, is decisive.
+- **EU VAT number**: it has a computable check digit and can be validated against VIES.
+- **IBAN**: its mod-97 checksum can be verified offline. A hand-edited IBAN almost always fails it.
+- **Arithmetic consistency**: net + tax = gross. A partial edit breaks the sum.
+
+#### The habit that beats every technical check
+
+If you have any doubt about bank details, no file analysis replaces phoning the supplier on a number you already have — never the one printed on the suspicious invoice. Payment redirection fraud works precisely because the victim verifies the information using the information itself.
+
+#### Frequently asked questions
+
+- **How can I tell if an invoice PDF has been edited?** Look at the software that produced the file (the Producer field), the number of revisions, font changes within a line and text hidden under a white rectangle. trustyfile runs these checks automatically on an uploaded PDF.
+- **Is an invoice that went through iLovePDF or Smallpdf necessarily fake?** No. Plenty of people compress an attachment before sending it. It is a signal to weigh against the others: revisions, fonts, covered text, consistent totals.
+- **Can the original amount of an edited invoice be recovered?** Often, yes. If the edit was saved as an incremental update, the previous version is still in the file. If the old amount was hidden under a white rectangle, it is still underneath and sometimes reappears with a simple copy-paste of the text.
+
+### How to verify a proof of address
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address
+Updated: 2026-12-14
+
+Proof of address is among the most forged documents, because it is requested everywhere and verified almost nowhere. In most cases it is a genuine bill belonging to somebody else, with the name and address swapped.
+
+#### In short
+
+- A fake proof of address is usually someone else's genuine bill with the name and address replaced.
+- A utility or telecom bill produced by a word processor, an online converter or a screenshot tool contradicts the provider it claims to come from.
+- Pasting leaves measurable traces: a resolution break, a white that differs from the background, noise or compression concentrated on one block.
+- A scanned or photographed proof of address cannot be verified technically: ask for the original PDF.
+
+#### The dominant scenario: name substitution
+
+Unlike a fraudulent invoice, a forged proof of address rarely starts from scratch. The forger takes a real bill — their own, or one found online — and replaces only the fields they care about: name and address.
+
+That very localised edit is what makes it detectable: the rest of the document is genuine, so every inconsistency concentrates on the edited area.
+
+#### Compare the producing software with the claimed issuer
+
+Large utilities and telecom operators generate bills through industrial pipelines with very stable technical fingerprints: same PDF producer, same embedded fonts, same internal structure month after month.
+
+A document claiming to come from a major supplier whose producer is an office suite, an online converter or a screenshot tool contradicts what it claims to be.
+
+#### Look for paste artifacts
+
+When the name is replaced with an image rather than text, the paste leaves measurable traces.
+
+- **Resolution break**: a 96 dpi block sitting on a 300 dpi page.
+- **White that is not the same white**: a document background is rarely pure white, a pasted rectangle often is.
+- **Inconsistent local noise**: a scan has uniform noise across the page; a re-pasted region is abnormally smooth or abnormally noisy.
+- **JPEG compression artifacts** concentrated around one block of text.
+
+#### The scanned document: knowing when to say "I don't know"
+
+A document scanned and flattened into an image has no text layer, no fonts and no revision history left. Nearly every check described here becomes inapplicable.
+
+This matters methodologically: the absence of anomalies means nothing when there was nothing to examine. trustyfile therefore reports such documents as **unverifiable** rather than giving them a good score by default. Many tools do the opposite, which is misleading.
+
+Asking for the digital original instead of a scan or a photo turns an impossible verification into a possible one. It is the single best move when you are in a position to insist.
+
+#### Non-technical consistency checks
+
+For an ID card or passport application, a proof of address secured by a 2D-Doc code cannot be refused: see the [service-public.fr](https://www.service-public.fr/particuliers/vosdroits/F14807?lang=en) page.
+
+- Is the bill date inside the required window, often three months?
+- Is the consumption period earlier than the issue date? A bill charging for the future is an anomaly.
+- Does the customer number match the supplier's format?
+- Is the amount plausible for the property and the season?
+
+#### Frequently asked questions
+
+- **How can I tell if a proof of address is fake?** Compare the software that produced the PDF with the claimed provider, look for paste artifacts around the name and address, and check consistency: issue date within the required window, billing period before the issue date, customer number in the provider's format.
+- **Can a scanned proof of address be verified?** Not technically. A flattened scan has no text layer, no fonts and no history left, so finding no anomaly means nothing. trustyfile marks it unverifiable rather than giving it a good score.
+- **What should I ask for to be able to verify a proof of address?** The original PDF, downloaded from the provider's customer account, rather than a scan or a photo.
+
+### How to tell whether a PDF has been modified
+
+URL: https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified
+Updated: 2026-12-14
+
+A PDF is not a flat image: it is a documented format that retains far more about its own history than the visible page suggests. Here is what it keeps, and what can be inferred from it.
+
+#### In short
+
+- A PDF keeps a record of its successive saves: every incremental update adds a revision to the file, and the previous state stays readable.
+- An element deleted in a PDF editor can remain in the file as an orphaned object.
+- The Info and XMP metadata often disagree when a tool has edited the file, but both are freely editable and prove nothing on their own.
+- A modified PDF is not necessarily fraudulent: compression, signing or merging also modify it. What counts is several clues converging on the same area.
+
+#### Incremental revisions
+
+When software saves a change it can rewrite the whole file, or append the changed objects to the end and leave everything before untouched. The second mode — the [incremental update](https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml) — is the default in several editors, and it is a gift for analysis: every revision is a preserved snapshot.
+
+A file with three revisions was saved three times. Truncate it at the end of the first to recover the original state, then compare.
+
+- A single revision: the file was written once.
+- Several revisions **with** an electronic signature: normal, signing adds one.
+- Several revisions **without** a signature on a document supposedly produced by an automated pipeline: not normal.
+
+#### Ghost objects
+
+Deleting an element in a PDF editor removes it from the display, not necessarily from the file. The object becomes orphaned: no longer referenced, still present. Finding an old amount, an old address or a logo that no longer appears is strong evidence.
+
+#### The two sets of metadata
+
+A PDF can carry metadata in two places: the legacy *Info* dictionary, and an *XMP* stream in XML. Many tools update one and forget the other.
+
+A divergence between them — different dates, different producers — reveals processing by a tool that did not clean up after itself. XMP sometimes keeps a *DocumentID* and a version history more talkative than the Producer field.
+
+#### What metadata does not prove
+
+Metadata fields are free text: anyone can write whatever producer they like. A well-informed forger restores the expected value after editing.
+
+This is why *structural* evidence matters more: object ordering, compression style, how the cross-reference table is written. Those details are emitted by the library that wrote the file, and a forger does not reproduce them by editing a string. A file announcing one producer while its structure matches another is an interesting case.
+
+#### Modified is not the same as fraudulent
+
+This deserves saying plainly: most modified PDFs were modified for entirely mundane reasons — compression before sending, adding a signature, merging documents, flattening a form, passing through an archiving tool.
+
+Detecting a modification therefore only moves the question along: *what* was modified, and does it touch data that matters? Several signals converging on the same region of the document make a case; one signal on its own does not.
+
+#### Frequently asked questions
+
+- **How do I check if a PDF has been modified?** Count its incremental revisions, compare the creation and modification dates, check the Info metadata against the XMP metadata, and look for orphaned objects. trustyfile does this automatically and shows what changed between revisions.
+- **Can the original version of a modified PDF be recovered?** When the change was saved as an incremental update, yes: truncating the file at the end of the first revision gives back its original state.
+- **Does a digital signature make a PDF suspicious?** No. A signature legitimately adds a revision. Several revisions without a signature, on a document supposed to come out of an automated system, are what deserve attention.
+
+### 2D-Doc: read the code, and check it is genuine
+
+URL: https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents
+Updated: 2026-12-14
+
+No app is needed to read a 2D-Doc: upload the PDF, or a photo of the code, and trustyfile decodes it and verifies its signature. Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.
+
+#### In short
+
+- 2D-Doc is a DataMatrix barcode defined by the French ANTS, printed on tax notices, pay slips and official certificates, that carries the document's key data and their signature.
+- If the data in the code differs from the printed text, the visible document has been edited.
+- A valid signature proves the data in the code was issued by the signing organisation and has not been altered; it does not cover the rest of the page.
+- trustyfile decodes the 2D-Doc and verifies its signature offline, with the certificates published by ANTS.
+
+#### What a 2D-Doc is
+
+2D-Doc is a two-dimensional DataMatrix barcode specified by [the French ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc) (national agency for secure documents). It appears on tax notices, pay slips, social security certificates, proof-of-address bills from some suppliers, and assorted administrative documents.
+
+It holds two things: the document's key data in clear text (name, amount, date, reference), and a **cryptographic signature** of that data, produced with the issuer's private key.
+
+#### Why it beats everything else
+
+Metadata can be rewritten, fonts can be imitated, a scan erases the traces. A cryptographic signature cannot: without the issuer's private key you cannot produce a valid signature over modified data.
+
+That yields two distinct checks, and the difference between them matters:
+
+- **Is the code readable and consistent?** Does the encoded data match the text printed on the document? If the PDF shows one amount and the code holds another, somebody edited the visual without being able to touch the code.
+- **Is the signature valid?** This requires the issuer's certificate and an ECDSA verification. It is the only check that can assert a document is genuine, rather than merely "no anomaly detected".
+
+#### Where trustyfile stands
+
+trustyfile runs both checks. It decodes the 2D-Doc and compares the encoded data against the visible text, which catches visual edits. It then verifies the ECDSA signature, offline, with the certificates published by ANTS.
+
+A valid signature proves one precise thing: the data held in the code was issued by the signing organisation and has not been altered. It says nothing about the parts of the page the code does not carry, nor about who is sending you the document. And when the issuer's certificate cannot be found, or the code cannot be read, trustyfile says so rather than conclude.
+
+#### Check with the issuer in parallel
+
+For a French tax notice, the tax administration runs an online verification service (SVAIR) where you enter the tax number and the notice reference. The answer comes from the source itself, which beats any file analysis.
+
+General rule: when the issuer offers a way to verify directly with them, that is always the route to take first.
+
+#### Frequently asked questions
+
+- **How do I verify a 2D-Doc barcode?** Decode it, compare its data with the printed text, then verify its signature against the issuer's certificate. trustyfile runs all three steps on an uploaded PDF or on a photo of the code.
+- **Is a 2D-Doc a QR code?** No: it is a DataMatrix, another square barcode. Some barcode scanners display it, but only as a string of characters, without verifying the signature or comparing the data with the document.
+- **Does a valid 2D-Doc prove the document is genuine?** It proves the data held in the code is genuine. It says nothing about information the code does not carry, nor about who is presenting the document.
+- **What if a document has no 2D-Doc?** Nothing can be concluded. Many issuers do not print one. The other checks on the file, and checking with the issuer, remain the reference.
+
+### How to verify a pay slip
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip
+Updated: 2026-12-14
+
+The forged pay slip has become a staple of rental files and loan applications: an inflated salary on one's own slip, or a swapped name on somebody else's. Like every edit it leaves traces — and the French pay slip has one feature that makes it more verifiable than most documents.
+
+#### In short
+
+- On a French pay slip, look for the 2D-Doc code first: if the amount it encodes differs from the printed amount, the slip has been edited.
+- Payroll software (Silae, PayFit, ADP, Sage, Cegid) leaves a stable fingerprint; a pay slip produced by a word processor or an online converter contradicts what it claims to be.
+- Redo the arithmetic: gross minus contributions, taxable net, year-to-date totals. An inflated salary that was not recalculated breaks the sums.
+- Check the employer's SIRET in the public company directory, and ask for the original PDF rather than a scan.
+
+#### Look for the 2D-Doc code first
+
+Many French payroll systems print a 2D-Doc code on the slip: a small DataMatrix square, usually near the top or bottom of the page. It holds the key data — name, period, net amount — cryptographically signed by the issuer.
+
+Its presence changes everything: if the salary printed on the page does not match the one encoded in the square, somebody edited the visual without being able to touch the code. It is one of the few checks close to proof. The details are in [our 2D-Doc guide](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents).
+
+Its absence, on the other hand, proves nothing: not every employer uses software that generates one.
+
+#### Identify the software that produced the slip
+
+Pay slips come out of industrial payroll pipelines — Silae, PayFit, ADP, Sage, Cegid — whose technical fingerprint is very stable: same PDF producer, same embedded fonts, same structure month after month.
+
+A slip whose metadata announces a word processor, an online converter or a screenshot tool contradicts what it claims to be. Employers do not type pay slips in Word.
+
+#### Redo the arithmetic
+
+A pay slip is a public addition. A forger who inflates the net pay almost always forgets to fix everything that depends on it:
+
+- **Gross minus contributions = net**: each contribution line applies a rate to a base; a net edited without recomputing the lines breaks the sum.
+- **The taxable and social net amounts** must stay consistent with the net pay.
+- **Year-to-date totals**: a cumulative figure lower than the month's amount, or one that does not grow from one slip to the next, betrays an isolated edit.
+- **Salary versus job title**: an amount out of proportion with the position and grade deserves a question.
+
+#### Examine the name and amount areas
+
+As with proof of address, the common fraud does not build a slip from scratch: it swaps a name or an amount on a genuine one. The evidence therefore concentrates on those areas: a font change mid-line, a white rectangle covering the old value, a pasted image block whose resolution does not match the rest of the page.
+
+#### Verify the employer
+
+A French pay slip [must state](https://www.service-public.fr/particuliers/vosdroits/F559?lang=en) the employer's company registration number (SIRET), activity code and collective agreement. All of it can be checked from outside:
+
+- Does the **SIRET** exist in the public registry, and does it match the displayed name?
+- Is the **activity code** plausible for the job held?
+- Is the **collective agreement** the one for that sector?
+- Was the company still active during the slip's period?
+
+#### Scans, once again: unverifiable
+
+A scanned or photographed slip keeps no text layer, no fonts, no payroll metadata. Most of the checks above become inapplicable, and the absence of anomalies then means nothing. When you are in a position to insist, ask for the original PDF — the one the employee downloads from the HR portal — rather than a flattened copy.
+
+#### Frequently asked questions
+
+- **How can I tell if a pay slip is fake?** Check the 2D-Doc code if there is one, the software that produced the PDF, the arithmetic and year-to-date totals, and that the employer exists, through its SIRET. Edits concentrate on the name and the net pay.
+- **Do all French pay slips carry a 2D-Doc code?** No. Not every payroll package generates one: its absence proves nothing, its presence allows a check that comes close to proof.
+- **Can a scanned pay slip be verified?** Barely: a scan loses the text layer, the fonts and the metadata. Ask for the PDF the employee downloads from their HR portal.
+
+### How to verify a bank statement
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-bank-statement
+Updated: 2026-12-14
+
+An edited bank statement inflates income, hides an overdraft or proves a payment that never happened. It is easy to imitate visually and hard to forge cleanly: it is made of figures that all have to add up against each other.
+
+#### In short
+
+- Redo the statement's arithmetic: the opening balance, plus credits, minus debits, must give the closing balance exactly.
+- A statement downloaded from online banking is produced by the bank's own system; a PDF made in Word, Canva or an online converter contradicts what it claims to be.
+- In a French IBAN, the bank code (the 5 digits after the check digits) identifies one specific bank: it must match the bank named on the statement.
+- In France, a landlord may not ask a prospective tenant or their guarantor for bank statements (law of 6 July 1989, article 22-2).
+
+#### Who asks for bank statements?
+
+Bank statements mostly change hands in loan applications, at mortgage brokers, between businesses checking a customer's ability to pay, and in private sales where the buyer "proves" a transfer.
+
+Renting in France is different: bank statements and certificates of good account standing are among the documents a landlord may not require from an applicant or their guarantor (law of 6 July 1989, article 22-2, and [decree no. 2015-1437](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs)). To check a tenant's income, use the [pay slips](https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip) and the [tax notice](https://www.trustyfile.com/en/guides/how-to-verify-a-french-tax-notice).
+
+#### Redo the arithmetic
+
+A statement is a chain of additions. Whoever changes one amount usually forgets to fix everything that depends on it:
+
+- **Opening balance + credits − debits = closing balance**: the basic rule, to the cent.
+- **Column totals**: the debit and credit totals at the bottom of the page must equal the sum of the lines.
+- **From one statement to the next**: one month's closing balance is the next month's opening balance. Asking for two or three consecutive statements makes an edit much harder.
+- **The running balance**, when the bank prints one: a single edited line shifts every line after it.
+
+#### Identify the software that made the PDF
+
+A statement downloaded from online banking comes out of the bank's document system: same PDF producer, same fonts, same structure month after month. Metadata naming a word processor, a PDF editor or an online converter contradicts that origin.
+
+Be wary of statement templates sold online too: they copy a bank's layout, not its technical fingerprint. The tells are covered in [our guide to modified PDFs](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified).
+
+#### Look at the sensitive areas
+
+Most fraud does not build a whole statement: it edits a genuine one. The tells cluster around the account holder's name, the address, the salary line and the balances: a different font in the middle of a column, misaligned figures, a white box laid over the old value, a revision added to the file after it was created.
+
+#### Cross-check against the other documents
+
+- **The IBAN**: its check digits must be valid, and the bank code must match the bank whose logo is on the statement ([check an IBAN](https://www.trustyfile.com/en/tools/iban-checker)).
+- **The salary credit**: its amount must match the net pay on the same month's pay slip, and its label the employer named there.
+- **The account holder and address**: the same as on the rest of the file.
+
+#### Scans and screenshots: unverifiable
+
+A scanned, photographed or screenshotted statement keeps no metadata, no fonts and no revision history. Only the balance arithmetic can still be checked, and finding nothing wrong then proves nothing.
+
+When the stakes are real, ask for the PDF downloaded from online banking, or use a licensed account-access service (PSD2), where the data comes straight from the bank with no document in between to forge.
+
+#### Frequently asked questions
+
+- **How can I tell if a bank statement is fake?** Redo the balance arithmetic, check which software produced the PDF, validate the IBAN and its bank code, then look for edits around the name, the salary line and the balances.
+- **Can a landlord in France ask for bank statements?** No. Bank statements and certificates of good account standing are among the documents a landlord may not require from a prospective tenant or their guarantor.
+- **Can a screenshot of a statement or transfer be verified?** Barely: an image keeps no metadata and no fonts. Only the consistency of the figures can be checked. Ask for the PDF from online banking.
+
+### Fake bank transfer proof: how not to get caught
+
+URL: https://www.trustyfile.com/en/guides/how-to-spot-a-fake-payment-proof
+Updated: 2026-12-14
+
+You are selling a car, a phone or a sofa, and the buyer sends "proof of transfer" so they can leave with the item right away. It is one of the most common scams between private sellers and buyers, and it rests on one simple confusion: a payment proof is not money in your account.
+
+#### In short
+
+- A bank transfer proof shows at best that an order was entered, never that the money arrived: only your own bank's records count.
+- Hand the item over only once the amount is credited to your account, checked yourself in your bank's app, never through a link you were sent.
+- Since 9 October 2025, banks in the euro area must offer instant transfers at the price of a regular transfer: the money can arrive in seconds.
+- An email saying a payment is "blocked" or "on hold" until you ship the item or pay a fee is a scam: no bank works that way.
+
+#### What a payment proof really proves
+
+The document the buyer shows you, a screenshot or a PDF, comes out of their own banking app. At best it proves a transfer order was entered. A scheduled or deferred transfer can still be cancelled before it runs, and a proof can be edited, or made up from scratch, in a few minutes.
+
+The only proof of payment is the credit on your account, seen by you.
+
+#### The most common scenarios
+
+- **The "transfer sent" screenshot**, sent when collecting the item, with an excuse for the delay: "it takes two or three days".
+- **The fake email from a bank** or a payment service, announcing funds "pending validation" until you send a tracking number or pay a fee.
+- **The overpayment**: the buyer claims to have sent more than the price and asks you to refund the difference.
+- **The "receive your payment" link** leading to a fake page of your bank that asks for your login or card details.
+
+#### The one check that counts
+
+- Open your bank's app or website yourself, never from a link you received.
+- Check that the transaction appears as a credit on your account and that the balance went up.
+- Suggest an instant transfer: a buyer acting in good faith can pay in seconds, in front of you.
+- Until the money is in your account, the item does not leave, whatever the urgency.
+
+#### Signs of forgery on the document
+
+They confirm a doubt; they never replace checking your account:
+
+- **The payee IBAN** is not exactly yours, or it is cut short where it should appear in full.
+- **The amount or the name** is in a slightly different font, misaligned, or laid on a background that does not match.
+- **The date and time** do not fit your conversation, or a regular transfer is shown as "executed" on a Sunday, when such transfers are normally processed on business days.
+- **The PDF** was produced by a PDF editor or an online converter, not by a bank's website ([how to tell](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified)).
+
+#### What Verification of Payee changes
+
+[Since 9 October 2025](https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement), the payer's bank checks, before every euro transfer, that the name entered matches the IBAN's holder. That protects whoever sends the money against a mistake or fake bank details. It does not protect the seller against a fake proof: again, only your account counts.
+
+#### If you have been scammed
+
+- Keep everything: the ad, the messages, the proof you received, the buyer's details, the tracking number if the item was shipped.
+- Report the buyer's account to the listings platform.
+- File a police report. In France, a complaint about an online scam can be filed online (the THESEE platform, reached from service-public.fr).
+- If you typed your bank login or card details on a fake page, call your bank at once.
+
+#### Frequently asked questions
+
+- **Is a screenshot of a bank transfer proof of payment?** No. It comes out of the buyer's app and can be edited or made up in minutes. The only proof is the credit showing on your own account.
+- **How can I be sure a bank transfer has arrived?** Open your bank's app yourself, not through a link you received, and check that the transaction appears as a credit on your account. An instant transfer arrives in seconds.
+- **Can a transfer be cancelled after the proof was sent?** Yes, if it was scheduled or deferred: it can be cancelled until it runs. An instant transfer, on the other hand, is final within seconds.
+
+### How to verify an ID card or passport
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-an-id-card-or-passport
+Updated: 2026-12-14
+
+In a rental application, an account opening or a sale, what you receive is almost always a copy of the ID, as a photo or a PDF. A copy does not let you check the physical security features (hologram, inks, laser engraving). Three things remain to check: the MRZ, the consistency of the data and the origin of the file.
+
+#### In short
+
+- On a copy of an ID document, the most useful check is the MRZ: its check digits must be right and its data identical to what is printed on the document.
+- The French ID card comes in two formats: the old one (1988-2021) has a 2-line MRZ of 36 characters, the new card-size one 3 lines of 30.
+- Right check digits do not prove authenticity, since the algorithm is public; wrong check digits on a digital document are a strong signal.
+- To protect your own ID, add a watermark with the French state's free FiligraneFacile service before sending it.
+
+#### Read and check the MRZ
+
+The MRZ is the band of characters ending in chevrons (<<<), at the bottom of a passport's photo page or on the back of an ID card. It repeats the document type, country, name, number, date of birth, sex and expiry date, and several fields are followed by a check digit (ICAO 9303).
+
+Copy the lines into our [MRZ checker](https://www.trustyfile.com/en/tools/mrz-checker): it recognises the format (passport, new card, old French card) and checks every digit. On a photo, re-read the ambiguous characters: 0 and O, 8 and B, 1 and I.
+
+#### Compare the MRZ with the printed data
+
+This is the most telling check. A forger who changes the name or date of birth in the visible part often forgets to redo the MRZ, or redoes it without recomputing the check digits. Make sure these match:
+
+- surname and given names (without accents in the MRZ);
+- the date of birth, written YYMMDD in the MRZ;
+- the document number;
+- the expiry date, except on the old French card, whose MRZ has none.
+
+#### Check the validity dates
+
+An adult passport is valid for 10 years, and so is the new French ID card. Beware of the old card: if it was issued to an adult between 2 January 2004 and 31 December 2013, it [stays valid for 15 years](https://www.service-public.fr/particuliers/vosdroits/F35005?lang=en), even though the printed date says 10. A card "expired" for less than five years is therefore not necessarily fake.
+
+#### Look at the file itself
+
+When the copy is a PDF, its origin shows in its metadata and structure: a file run through an image or PDF editor, a pasted ID photo whose resolution differs from the rest, a font that changes on the name or the date, a revision added afterwards. The tells are covered in [our guide to modified PDFs](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified).
+
+#### Protect your own ID
+
+A copy sent for a rental can be reused for identity theft. The French state's free FiligraneFacile service (filigrane.beta.gouv.fr) adds a watermark naming who the document is for and why, for example "For a rental application only".
+
+#### What trustyfile does
+
+On a digital ID document, trustyfile reads the MRZ and checks its check digits. On a scan or a photo, where automatic reading introduces errors, it checks only the MRZ's structure, so as not to wrongly accuse a genuine document.
+
+#### Frequently asked questions
+
+- **How do I verify an ID card from a copy?** Check the MRZ check digits, compare the MRZ with the printed name, date of birth and number, check the validity date, then the file's origin if it is a PDF.
+- **Is an expired French ID card necessarily invalid?** Not always. A card issued to an adult between 2 January 2004 and 31 December 2013 stays valid for 15 years, even though the printed date says 10.
+- **Does a valid MRZ prove the ID is genuine?** No. The check-digit algorithm is public. A valid MRZ only proves it is internally consistent; it must also match the printed data.
+
+### How to spot fake bank details
+
+URL: https://www.trustyfile.com/en/guides/how-to-spot-a-fake-iban
+Updated: 2026-12-14
+
+Payment redirection fraud is among the most expensive there is: a supplier announces "new bank details", the transfer goes to the fraudster's account, and nobody notices until the real supplier chases the unpaid invoice weeks later. The attached document is often genuine in every detail but one: the IBAN.
+
+#### In short
+
+- Fake bank-detail fraud swaps the IBAN on a genuine document to redirect a payment to the fraudster's account.
+- A wrong IBAN checksum (mod 97) condemns the document; a valid one does not clear it, because fraudsters open real accounts.
+- The bank code inside the IBAN, the BIC and the bank shown on the document must all point to the same institution.
+- Any change of bank details is confirmed by phone, on a number you already had.
+
+#### Understand the scenario
+
+The attack takes three main forms: an email imitating the supplier with a fraudulent bank-details document attached; a genuinely compromised mailbox, from which a perfectly credible message is sent; or an authentic invoice intercepted and re-sent with only the IBAN changed.
+
+In all three cases the attachment is the control point: it is often a real document with a single edited field, and that localised edit is detectable.
+
+#### Verify the IBAN checksum
+
+An IBAN carries its own checksum: the two digits after the country code are computed from the rest of the number (modulo 97), offline, with no database needed. A hand-edited IBAN — one digit changed to resemble the original — almost always fails this test.
+
+Mind what the test means: a *wrong* checksum condemns the document, but a *valid* one does not clear it. Fraudsters open real accounts, with real, perfectly valid IBANs.
+
+#### Match the IBAN against the displayed bank
+
+The digits at the start of the account portion identify the bank ([in a French IBAN](https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic), the five digits after the check digits). A document showing one bank's logo while the bank code belongs to another — often an online payment institution — contradicts itself. The BIC, when printed, must name the same institution.
+
+A foreign IBAN for a domestic supplier is not proof of fraud, but it is a signal that alone justifies a phone check.
+
+#### Look for the edit in the file
+
+When the fraudulent document is a genuine invoice or bank-details sheet that was modified, the evidence is the same as in [the tampered-invoice guide](https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice) — concentrated on the IBAN line:
+
+- A **font change** in the middle of the bank-details line.
+- A **white rectangle** covering the old IBAN with the new one typed on top — the old number is often still present underneath.
+- A **PDF revision** in which the IBAN differs from one version to the next: one of the few pieces of evidence close to proof.
+- **PDF-editor metadata** on a document supposedly produced by an automated billing pipeline.
+
+#### The phone call remains the rule
+
+Since 9 October 2025, euro-area banks must check that the beneficiary name matches the IBAN at transfer time (verification of payee). That is an extra net, not a reason to relax: the alert comes when the payment is made, not when the decision is taken.
+
+The golden rule does not change: any change of bank details is confirmed by phone, on a number you already had — never the one in the message announcing the change, nor the one printed on the suspicious document.
+
+#### Frequently asked questions
+
+- **How can I tell if an IBAN on an invoice is fake?** Check the IBAN checksum, the consistency between bank code, BIC and displayed bank, and the editing traces on the IBAN line in the PDF. Then confirm by phone with the supplier, on a number you already know.
+- **Does a valid IBAN prove the bank details are genuine?** No. The checksum only proves the number is well formed. A fraudster can supply the valid IBAN of an account they opened; only calling the supplier establishes who owns the account.
+- **Is the bank's payee name check enough?** No. Since 9 October 2025, euro-area banks compare the payee name with the IBAN when a transfer is made. It is an extra safety net, but the alert comes at payment time, not when the decision to change bank details is taken.
+
+### Supplier bank-detail change fraud: what to do with a new IBAN
+
+URL: https://www.trustyfile.com/en/guides/supplier-bank-detail-change-fraud
+Updated: 2026-12-14
+
+Supplier impersonation fraud — also called invoice redirection or payment diversion fraud — consists of posing as a regular supplier to hijack its payments: a message announces a "change of bank details", accounts payable updates the vendor record, and the next payment lands in the fraudster's account. The real supplier only notices when it chases the unpaid invoice, often weeks later. This guide is for whoever handles payments: recognise the attack, check the document you received, and above all follow the one procedure that defeats it.
+
+#### In short
+
+- Supplier fraud means impersonating a regular supplier to get its bank details changed and divert the next payment.
+- Look-alike domain, new contact, urgency, a bank abroad or an online payment institution: any one of these signals is enough to trigger a check.
+- The protection that works is calling the supplier back on a number you already had, written into a procedure approved by two people.
+- If the payment has gone out, call your bank immediately to request a recall of funds, then file a police report.
+
+#### How the attack unfolds
+
+The fraudster starts with reconnaissance: who your suppliers are, who processes invoices on your side, when payments fall due. Websites, tender notices, professional networks and, increasingly, a compromised mailbox at the supplier itself provide all of it.
+
+Then comes the impersonation. In the simplest version the message comes from a look-alike domain — a doubled letter, *.co* instead of *.com*, an added hyphen. In the most dangerous version it comes from the supplier's real, hacked mailbox, as a reply inside a genuine thread: sender, history and signature are all authentic. Only the bank details are not.
+
+The trigger is a mundane pretext: a change of bank, a merger, an accounting reorganisation, "following an audit". A bank details document is attached, sometimes an invoice. Then the pressure: a follow-up call, a close due date, a discount for fast payment. [Fake IBAN fraud](https://www.trustyfile.com/en/guides/how-to-spot-a-fake-iban) is the document side of this scenario; "CEO fraud", where the urgent transfer order comes from a supposed executive, is its cousin.
+
+#### Warning signs in the message
+
+None of these proves fraud; any one of them is enough to trigger the verification described below.
+
+- The **sender address** differs from the usual domain by one letter, or the reply address (*Reply-To*) is not the displayed sender.
+- A **new contact** appears, or you are asked to stop going through the usual person, who is "on leave" or "has left".
+- **Urgency and secrecy**: pay before a given date, keep it quiet, deal "directly".
+- The new bank is in a **different country** from the supplier, or it is an online payment institution for a company that had always banked with a high-street bank.
+- The supplier **avoids the phone** or only calls back from an unknown number.
+- The message arrives **right after a large invoice was issued** or just before it falls due.
+
+#### What the attached bank-detail document reveals
+
+The document is the only tangible thing you hold. Three checks take a few minutes:
+
+- The **IBAN check digits** (and the RIB key for a French account): a wrong key condemns the document. A valid key does not clear it — fraudsters open real accounts.
+- **Bank consistency**: the bank code inside the IBAN, the BIC and the printed bank name must all point to the same institution; a major bank's logo over a payment institution's IBAN contradicts itself.
+- **Traces of editing**: a font change on the IBAN line, a white rectangle covering the old number, a PDF revision later than its creation, PDF-editor metadata on a document supposedly issued by a bank. The guide [on tampered invoices](https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice) details each of these signals.
+
+#### The procedure that actually protects you: the call-back
+
+No check of the document can establish who owns the account. Only one thing can: asking the supplier, through a channel the fraudster does not control.
+
+Call a **number you already had** — the contract, an old invoice, the vendor record, the official website — never the one in the message or the one printed on the document you just received. Speak to someone you know, or failing that to the accounts department, and have them read the IBAN back. If the supplier's mailbox is compromised, this is also how they will find out.
+
+Write the call-back into a **procedure**: every change of bank details is approved by two people after a logged phone confirmation, and the first payment to a new account waits for that approval whatever urgency is claimed. Urgency is the fraudster's tool; the procedure is yours.
+
+Since 9 October 2025, banks in the euro area check that the payee name entered matches the IBAN holder before executing a transfer. That is an extra net, not a reason to skip the call: the fraudulent account is often opened under a name close to the supplier's, or in the name of a shell company.
+
+#### If the payment has already gone out
+
+[Every hour counts](https://www.cybermalveillance.gouv.fr/medias/2021/01/230602_FicheReflexe_FauxOrdresDeVirement.pdf): the funds are usually withdrawn or moved abroad within hours or days.
+
+- **Call your bank** immediately and request a recall of the transfer; the odds fall quickly but are not zero while the receiving account has not been emptied.
+- **Warn the real supplier**: if its mailbox is compromised it must secure it and alert its other customers.
+- **File a police report** and keep everything: e-mails with full headers, the bank-detail document, payment orders, call logs.
+- **Notify your insurer** if you hold fraud or cyber cover, within the policy's deadlines.
+- **Review the internal process** that let the change through, and report the attack to your national cybercrime service.
+
+#### What an automated check can and cannot do
+
+trustyfile checks the document: IBAN check digits, consistency of company identifiers (SIRET, VAT), traces of editing, revisions, covered text. It catches the fabricated or altered bank-detail document, which is the most common case. It cannot know who owns a perfectly real account: that last link remains the phone call — and nothing replaces it.
+
+#### Frequently asked questions
+
+- **What should I do when a supplier announces new bank details?** Change nothing on the strength of the message alone. Call the supplier back on a number you already had, have them read out the IBAN, and have a second person approve the change before any payment.
+- **What should I do if I paid a fake supplier?** Call your bank right away to request a recall of funds, warn the real supplier, file a police report keeping the emails and bank details, notify your insurer and report the attack to your national cybercrime service.
+- **Can software detect fake bank details?** It can spot fabricated or edited bank details: a wrong IBAN checksum, inconsistent bank codes, editing traces in the PDF. It cannot know who owns a real account: that takes a call to the supplier.
+
+### How to verify a Kbis extract
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-kbis-extract
+Updated: 2026-12-14
+
+The Kbis extract is the "identity card" of a French commercial company: it certifies its registration in the trade and companies register (RCS) and summarises its legal particulars. It is asked of any new supplier, subcontractor, business tenant or trade-credit customer. It is also one of the easiest documents to forge: a PDF, a layout everyone knows, and a reading that is often quick. The good news: everything it contains can be checked in public registers, for free.
+
+#### In short
+
+- A Kbis extract is verified for free by comparing it line by line with the Annuaire des entreprises, Infogreffe and the BODACC.
+- A wrong SIREN check digit (Luhn formula), a registry inconsistent with the registered office or impossible dates give away a forged Kbis.
+- Sole traders, craftspeople and liberal professionals have no Kbis: a "Kbis" from a micro-entrepreneur is a warning sign.
+- A genuine Kbis proves a company exists, not that the person sending it represents the company.
+
+#### What a Kbis contains, and what it is not
+
+[A Kbis states](https://entreprendre.service-public.gouv.fr/vosdroits/F21000?lang=en) the company name, legal form, share capital, registered office address, identification number (SIREN) and registering court ("RCS" followed by a city), APE activity code, registration date, duration, activity, the identity and date of birth of its directors, and any ongoing insolvency proceedings (safeguard, receivership, liquidation). It is issued by the clerk of the commercial court, online through Infogreffe, and dated the day it is issued: it is a snapshot, hence the custom of demanding one less than three months old.
+
+Two frequent confusions. The "extrait K" is the equivalent for a sole trader. And a micro-entrepreneur, a craftsperson or a liberal professional has *no* Kbis: they prove their existence with a SIRENE status notice (INSEE) or an extract from the National Business Register (INPI). A "Kbis" presented by a micro-entrepreneur is, by itself, a warning sign.
+
+#### Check the document against the register
+
+This is the check that matters, and it is free. The official [Annuaire des entreprises](https://annuaire-entreprises.data.gouv.fr) aggregates data from INSEE, INPI and the court clerks: administrative status (active or ceased), registered office, directors, establishments, creation date. Infogreffe shows the RCS record and issues the official extract; the BODACC publishes legal notices — registration, amendments, insolvency proceedings, deregistration.
+
+Go through the Kbis line by line and compare: same SIREN, same name, same legal form, same office, same directors, same registration date, same court. A director missing from the register, a different address, a company "active" on paper but struck off or in liquidation in the register: each of these gaps means refusal until explained. A very recent amendment may not be published yet — then ask for the court's filing receipt, not for another Kbis.
+
+#### Signs of a forgery in the document itself
+
+Before you even open the register, the file can give itself away:
+
+- A **SIREN with a wrong check digit**: the nine digits follow the Luhn formula; an invented or altered number almost always fails it.
+- A **court inconsistent with the office**: a company registered "RCS Paris" whose office is in Lyon. Office transfers happen, but the gap must be explained.
+- **Impossible dates**: registration later than the issue date, a director born after the company was created, an extract "less than three months old" dated last year.
+- **Sloppy layout**: a font that changes mid-line, uneven alignment, a white rectangle under a field. The guide [on modified PDFs](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified) explains how revisions and ghost objects betray editing.
+- **PDF-editor or online-converter metadata** on a document supposedly produced by the court clerk's system.
+
+#### What a genuine Kbis does not prove
+
+A genuine Kbis proves that a company exists. It does not prove that the person sending it represents that company. Impersonation of real companies, dormant companies bought as a front, and short-lived companies created for a few months of fraud all come with a perfectly valid Kbis.
+
+So also check that your contact is among the directors — or holds a mandate —, that their e-mail domain is the company's, and that the company is neither struck off nor in insolvency proceedings. A registration a few months old, a token share capital and a large first order together justify additional guarantees.
+
+#### Check the whole file
+
+A Kbis never comes alone. The bank-detail document must be in the exact company name; the invoice must carry a SIRET whose first nine digits are the Kbis SIREN and an intra-EU VAT number consistent with it (FR, a two-digit key, then the SIREN); for subcontracting, the URSSAF compliance certificate completes the statutory due-diligence file. Any inconsistency between these documents weighs more than the quality of each taken alone.
+
+trustyfile runs these cross-checks on the PDFs you upload: SIREN, SIRET and VAT check digits, the company's existence in the INSEE register, and traces of editing in the file. Comparing with the register itself remains a step nothing replaces.
+
+#### Frequently asked questions
+
+- **How do I check that a Kbis is genuine?** Compare the SIREN, company name, registered office, directors and company status with the Annuaire des entreprises (a French public service) or Infogreffe. Any mismatch means refusal until explained.
+- **Why ask for a Kbis less than three months old?** Because a Kbis is a snapshot dated the day it was issued: a recent extract makes sure the registered office, directors and company status are current.
+- **How do I check a French business that has no Kbis?** A micro-entrepreneur proves their existence with a SIRENE situation notice (INSEE) or an extract from the national business register (INPI). Their SIREN can be checked in the Annuaire des entreprises.
+
+### How to verify a French tax notice
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-french-tax-notice
+Updated: 2026-11-11
+
+The income-tax notice (*avis d'imposition*) is the cornerstone of a French rental application and of many credit or benefit requests: it sets the household's reference taxable income (*revenu fiscal de référence*). It is also the most tampered document in rental files, because an inflated income opens doors the real one keeps shut. Yet it is easier to verify than almost any other document: the tax administration offers an online check, and the notice carries a signed 2D-Doc code.
+
+#### In short
+
+- A French tax notice is verified on the official SVAIR service (impots.gouv.fr) with the tax number and the notice reference.
+- SVAIR confirms the notice exists and is the latest one issued, but shows no amounts: an inflated income on a genuine notice passes this check.
+- The notice's signed 2D-Doc code carries the reference taxable income: if it differs from the printed amount, the notice has been edited.
+- Cross-check the notice with the pay slips, the proof of address and the declared household situation.
+
+#### What a notice says, and what gets forged
+
+The notice shows the taxpayer's tax number (13 digits), the notice reference (13 digits), the reference taxable income, the number of household shares (*parts*), the tax due, the address and the family situation. It carries two years: the year of the income declared and the following year, when it is issued. Right after filing, the declarative status notice (ASDIR) stands in for it, with the same identifiers.
+
+Forgeries follow four patterns: an inflated reference income on a genuine notice; an old notice with the year changed; someone else's notice with the name and address replaced; a document built from scratch on a template. The first two are the most common, and the two checks below, taken together, catch all four: the first establishes that the notice exists and is the latest issued, the second that its figures were not touched.
+
+#### The tax office's verification service (SVAIR)
+
+The French tax administration runs a [notice verification service](https://www.impots.gouv.fr/verifavis2-api/front) (SVAIR), open without an account from impots.gouv.fr under "Vérifier un avis d'impôt" and meant precisely for the third parties a notice is shown to: landlords, agencies, public bodies. Enter the two identifiers printed on the document — the tax number (13 digits) and the notice reference (13 digits) — and the service answers with one word: *conforme* if that pair matches the latest notice the administration holds for that taxpayer, *non conforme* otherwise. It displays no amounts: tax confidentiality forbids it.
+
+Read that verdict for what it is. "Non conforme" means the pair is unknown — a fabricated document, an altered or mistyped identifier — or that a more recent notice has since been issued: the applicant is showing you an old notice, perhaps superseded by a corrective return. "Conforme" proves that a genuine notice carries these identifiers and that it is the latest one; it does not prove that the printed figures are the original ones, since the service does not compare them. An inflated income on a genuine, current notice passes this check: the 2D-Doc code is what catches it.
+
+#### The 2D-Doc code
+
+Notices carry a 2D-Doc code: a DataMatrix electronically signed by the tax administration that repeats the document's key data (reference income, number of shares, notice reference, tax number, year). A 2D-Doc reader decodes it and verifies the signature; trustyfile does so for every uploaded PDF, offline, with the certificates the authority publishes.
+
+If the decoded data differs from what is printed, the visible text was edited and the code tells the truth. If the signature is invalid, the code was recomposed — something a forger cannot do correctly without the administration's private key. An unreadable code (blurry scan, photo) is not proof of anything, though: it leaves you with the SVAIR check — which attests that the notice exists, not its figures — and the cross-checks below. The guide [on 2D-Doc](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents) explains the mechanism.
+
+#### Cross-checks with the rest of the file
+
+A notice consistent with itself may not be consistent with the file:
+
+- **Pay slips**: for an employee with no other income, the reference taxable income is close to the annual cumulative "net imposable" on the pay slips, less the 10% flat deduction for professional expenses; some tax-exempt income is added back and can widen the gap. A gap of several thousand euros needs an explanation (other income, a change of situation). See the guide [on pay slips](https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip).
+- **Address**: the one on the notice must match the [proof of address](https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address) and the declared history.
+- **Number of shares**: consistent with the stated family situation (one share for a single person, two for a couple, then half-shares for dependent children).
+- **Years**: a notice issued in year N covers income of N-1; a two-year-old "latest notice" is not the latest.
+- **Spelling of names** and title identical across every document.
+
+#### Signs inside the PDF file
+
+A notice downloaded from the taxpayer's personal space on impots.gouv.fr is a born-digital PDF, produced in one go by the administration's system. A notice altered in a PDF editor keeps traces: a revision added after creation, a slightly different font on the edited amount, the old figure still present under a white rectangle, editor or online-converter metadata. The guide [on modified PDFs](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified) reviews these signals.
+
+A scanned or photographed notice loses all of this: no usable PDF structure, and often no readable 2D-Doc. That is not a sign of fraud — many people only have a paper copy — but it is a document that cannot be verified on its own. Ask for the original PDF: it alone lets you read the 2D-Doc code and check the amounts.
+
+#### Legal framework and good habits
+
+A landlord may ask an applicant for their latest or previous-year tax notice: it is on the exhaustive list of documents set by the decree of 5 November 2015, which forbids demanding anything not listed. Presenting a forged notice is forgery and use of forged documents (article 441-1 of the French criminal code, up to three years' imprisonment and a €45,000 fine).
+
+Faced with a doubtful notice: do not sign, keep the document and the exchanges, and remember that an unsuccessful applicant's documents must not be kept longer than necessary. trustyfile archives nothing: the file is analysed, then deleted.
+
+#### Frequently asked questions
+
+- **How do I verify a tenant's French tax notice?** Enter the tax number and the notice reference in the tax office's verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. trustyfile reads that code and verifies its signature on the uploaded PDF.
+- **What does "non conforme" mean on SVAIR?** That the pair of tax number and reference is unknown (fabricated document, edited or mistyped identifier), or that a more recent notice has been issued since.
+- **Can a notice marked "conforme" on SVAIR still be forged?** Yes: SVAIR does not compare amounts. An inflated reference taxable income on a genuine, up-to-date notice passes that check; the 2D-Doc code is what catches it.
+
+### How to verify an URSSAF vigilance certificate
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-an-urssaf-vigilance-certificate
+Updated: 2026-11-11
+
+The *attestation de vigilance* is the document by which URSSAF, the French social-security collector, certifies that a business declares and pays its social contributions. Any client must demand it from subcontractors above a certain contract value, and have it renewed: it is the client's protection against joint liability if the subcontractor turns out to use undeclared labour. For that very reason it gets forged — and it is one of the easiest documents to verify, thanks to the security code URSSAF prints on it.
+
+#### In short
+
+- An URSSAF vigilance certificate is verified online with its 15-character security code.
+- If the code is recognised, compare the name and SIRET URSSAF displays with the document's: a genuine code can be pasted onto a fake certificate.
+- For any contract of at least €5,000 excluding VAT, the client must obtain the certificate at signature, then every six months.
+- Without that check, the client can be held jointly liable for the debts of a subcontractor convicted of undeclared work.
+
+#### What the certificate certifies, and what it contains
+
+URSSAF issues the certificate to a business or self-employed person that has paid its contributions when due, or holds and honours a payment plan, or formally disputes the amount. It is downloaded from the business's online account — urssaf.fr, or autoentrepreneur.urssaf.fr for a micro-entrepreneur — and is valid for six months.
+
+The document identifies the business (name, SIRET, address), states its issue date and validity period and, for an employer, the number of employees and the total remuneration declared. It carries a fifteen-character security code: that code is what makes verification possible.
+
+#### What the law requires of the client
+
+For any contract worth at least €5,000 excluding VAT, the client must obtain the vigilance certificate at signature, then every six months until the work is complete (French labour code, articles L8222-1 and following, D8222-5). A proof of registration comes with it: a K or Kbis extract, proof of entry in the National Business Register, or a quote, advertising document or business letter showing the name, address and registration number.
+
+The stakes are not administrative. If the subcontractor is convicted of undeclared labour and these checks were not made, the client is jointly liable for its unpaid taxes, contributions and wages. A forged certificate accepted without checking protects against nothing.
+
+#### The security code: the check that matters
+
+URSSAF runs a public [certificate verification tool](https://www.urssaf.fr/accueil/outils-documentation/outils/verification-attestation.html). Enter the security code exactly as printed — fifteen characters, no spaces. If URSSAF does not recognise it, it answers that the code matches no certificate currently in force: the code was miscopied, the certificate has expired, or it was altered or fabricated.
+
+If the code is recognised, URSSAF displays the details of the certificate it actually issued: the company name ("identification du diffuseur"), the SIRET of each establishment, the document's certification date and the last period analysed. Compare them line by line with the document you received: a fraudster can paste another company's genuine code onto a certificate fabricated in their own name — the code passes, the comparison does not.
+
+#### Signs of a forgery in the document itself
+
+- A **validity period** that is not six months, an issue date later than the letter it came with, or an "up to date" certificate that is eight months old.
+- An **inconsistent headcount**: the subcontractor promises thirty people on site, the certificate declares two employees.
+- A **SIRET with a wrong check digit**, or one that does not match the Kbis and the invoices.
+- A **security code** that is not fifteen characters, contains spaces, or appears identically on two certificates with different dates.
+- **Traces of PDF editing**: a different font on a date or figure, a white rectangle, a revision added after creation, editor metadata — see [the guide on modified PDFs](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified).
+
+#### Cross-check with the rest of the file
+
+The certificate never comes alone. The SIRET must be the one on the [Kbis extract](https://www.trustyfile.com/en/guides/how-to-verify-a-kbis-extract) and the invoices; the bank details must be in the same company name — [supplier impersonation fraud](https://www.trustyfile.com/en/guides/supplier-bank-detail-change-fraud) often starts with a flawless onboarding file. And do not confuse the vigilance certificate with the tax-compliance certificate issued by the tax administration: two documents, two issuers, two checks.
+
+#### What a valid certificate does not prove
+
+That a business is up to date with its contributions today says nothing about its solvency tomorrow, nor about who is actually writing to you in its name. The certificate expires in six months: put the renewal in the contract's follow-up rather than relying on the subcontractor to remember. trustyfile examines the file — revisions, edits, SIRET and VAT check digits; the security code is verified on urssaf.fr, and nothing replaces that step.
+
+#### Frequently asked questions
+
+- **How do I verify an URSSAF vigilance certificate?** Enter its security code (15 characters, no spaces) in URSSAF's verification tool, then compare the company name, SIRET and dates displayed with the document you received.
+- **How long is a vigilance certificate valid?** Six months. The client must ask for a new one every six months until the contract is completed.
+- **What is the difference with the tax-compliance certificate?** The vigilance certificate comes from URSSAF and covers social contributions; the tax-compliance certificate comes from the tax administration. Two documents, two issuers, two checks.
+
+### How trustyfile analyses a document
+
+URL: https://www.trustyfile.com/en/guides/how-trustyfile-works
+Updated: 2026-12-28
+
+trustyfile is a free tool that looks for the technical traces of forgery in a PDF. It does not read the document the way a person does: it examines how the file was made, then weighs the evidence it finds. This page describes the method, and above all its limits.
+
+#### In short
+
+- trustyfile examines a PDF with more than a dozen modules: metadata, revisions, fonts, covered or invisible text, images, the producing software's fingerprint, arithmetic, company identifiers and 2D-Doc codes.
+- Every anomaly becomes a weighted piece of evidence; together they give a score from 0 to 100 and a risk level, with an explanation for each finding.
+- A document with nothing to examine, such as a flattened scan, is marked "unverifiable" instead of receiving a good score by default.
+- A high score means few signs of manipulation, not certain authenticity; only a valid 2D-Doc signature proves the data it covers is genuine.
+
+#### What gets examined
+
+The uploaded file goes through more than a dozen detection modules, each one specialised in one kind of trace:
+
+- **Metadata**: producing software, creation and modification dates, a pass through an online converter.
+- **PDF structure**: incremental revisions, deleted objects still present, JavaScript, digital signatures.
+- **Producer fingerprint**: the way the file is written, byte by byte, which gives away a forged or stripped Producer field.
+- **Text**: a font change mid-line, text covered by a rectangle, invisible text that contradicts what is shown, an amount or an IBAN not written like the rest of the page, or seen on the page and absent from its text.
+- **Images**: pasted blocks, EXIF metadata, error level analysis (ELA) on edited areas.
+- **Content**: impossible dates, inconsistent amounts, pay slip arithmetic, e-invoice totals compared with their XML.
+- **Identifiers**: SIREN, SIRET, VAT and IBAN check digits, bank details and BIC that match the IBAN, the company's existence in the French INSEE register.
+- **Official codes**: 2D-Doc decoded and its signature verified, the MRZ of digital identity documents.
+
+#### Weighed evidence, not a checklist
+
+Every anomaly becomes a piece of evidence, weighted by its strength: a font changed in the middle of a word weighs more than a pass through an online compressor. The evidence is combined into a score from 0 to 100 and a risk level (low, medium, high or critical).
+
+The type of document matters too. trustyfile recognises an invoice, a pay slip, an identity document, and does not read a clue the same way everywhere: what is normal for a kind of document must not count against it.
+
+The results page explains each finding in one sentence and outlines, on the document preview, the area it concerns.
+
+#### Knowing when to say "unverifiable"
+
+A flattened scan or a photo has no text layer, no fonts and no history: most checks have nothing to examine. Finding no anomaly then proves nothing, and trustyfile shows "unverifiable", with no score, rather than a good score by default. Asking for the original PDF makes verification possible.
+
+#### The one check that proves: the 2D-Doc signature
+
+All the clues above make forgery more or less likely. A cryptographic signature is different in kind: when a document carries a 2D-Doc code, trustyfile verifies its ECDSA signature offline, with the certificates published by the [French ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc). A valid signature establishes that the data in the code is the issuer's. The [2D-Doc guide](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents) details what that proves, and what it does not.
+
+#### What trustyfile cannot do
+
+- Certify that a document is genuine: a high score means few signs of manipulation, nothing more.
+- Reliably detect a forgery built from scratch with the original software: it may leave no editing trace at all.
+- Tell who owns a bank account, or whether the person sending a document is who they claim to be.
+- Replace checking with the issuer: SVAIR for a French tax notice, the URSSAF security code for a vigilance certificate, a call to the supplier for a change of bank details.
+
+#### What happens to your documents
+
+The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. If you are signed in to an account, its report and a small image of the first page (never the PDF) are also kept there, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, VIES) to check them.
+
+The analysis is free: 1 PDF a day with no sign-up, 3 with a free account. It is also available [from Claude and through the API](https://www.trustyfile.com/api/docs): POST /api/v1/analyze returns the same JSON report as the results page.
+
+#### Frequently asked questions
+
+- **Is trustyfile reliable?** trustyfile finds the technical traces of editing and explains each one. It certifies nothing: a high score means few signs of manipulation, a low score deserves a manual check, and a document with no usable signal is marked unverifiable. A valid 2D-Doc signature is the only result that proves the data it covers is genuine.
+- **Does trustyfile keep my documents?** No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report and a small image of the first page are also kept, encrypted, for 1 day or the time you choose.
+- **Can trustyfile be used through an API?** Yes, with an API key: create it in “My account”. It gives 3 PDFs a day, website and API together. For more, write to contact@trustyfile.com. POST /api/v1/analyze takes a PDF and returns the analysis report as JSON, the same as the results-page download. The documentation is at trustyfile.com/api/docs.
+
+## Free Tools (English)
+
+### Check an IBAN (IBAN checker: validate the check digits and the length)
+
+URL: https://www.trustyfile.com/en/tools/iban-checker
+Updated: 2026-09-03
+
+Paste an IBAN to validate its check digits (mod 97), its length for the country and, for a French IBAN, the RIB key. Everything is computed in your browser: the number is sent nowhere.
+
+#### What this check proves
+
+An IBAN carries two check digits (positions 3 and 4) computed from everything else. If they validate, the number is well-formed: a typo, two swapped digits or a number made up at random fail almost every time.
+
+For a French IBAN the tool also verifies the RIB key (the last two digits), a second, independent check inherited from the French bank account statement.
+
+#### What it does not prove
+
+That the account exists, is open, or belongs to the company named on the invoice. Vendor-impersonation fraud — an e-mail announcing “new bank details” — uses perfectly valid IBANs: the account simply belongs to the fraudster.
+
+The only check that matters before paying a new IBAN: call the supplier on a number you already had, never the one in the message.
+
+- [How to spot a fake IBAN on an invoice](https://www.trustyfile.com/en/guides/how-to-spot-a-fake-iban): the signals to look for in the document itself.
+
+#### How to read the result
+
+- Valid check digits, expected length: the number is well-formed — nothing more.
+- Invalid check digits: copy the number again from the original document; if it still fails, the IBAN was mistyped or tampered with.
+- Unusual length: every country fixes one (27 characters in France, 22 in Germany and the UK, 16 in Belgium); a mismatch means a character was lost or added.
+
+#### The algorithm in four steps (ISO 13616)
+
+- Move the first four characters (country and check digits) to the end.
+- Replace every letter with a number: A = 10, B = 11 … Z = 35.
+- Take the remainder of the resulting large number divided by 97.
+- The remainder must be 1. For a French IBAN, the RIB key must equal 97 minus the remainder of “bank, branch, account” × 100 divided by 97.
+
+#### Check the whole invoice, not only the IBAN
+
+trustyfile runs this check on the IBANs found in a PDF, then looks for what a valid IBAN will never tell you: a covered amount, a revision added afterwards, hidden text, a company identifier the registry does not know.
+
+### French RIB key calculator (French RIB Key Calculator and RIB Checker)
+
+URL: https://www.trustyfile.com/en/tools/rib-key-calculator
+Updated: 2026-11-11
+
+Enter the bank code, branch code and account number to get the RIB key, or a full RIB to check it. The tool also gives the matching French IBAN. Everything runs in your browser: the number is sent nowhere.
+
+#### The four parts of a RIB
+
+A RIB (relevé d'identité bancaire) is the French bank-details slip. It predates the IBAN and lives on inside it.
+
+- **Bank code** (5 digits): the bank, e.g. 30006 in the example above.
+- **Branch code** (5 digits): the branch holding the account.
+- **Account number** (11 characters): digits, sometimes letters.
+- **RIB key** (2 digits): computed from the other three, it catches typing mistakes.
+
+#### How the key is computed
+
+- Replace each letter in the account number with a digit: A and J are 1, B, K and S are 2, C, L and T are 3, and so on up to I, R and Z, which are 9.
+- Join bank, branch and account into a 21-digit number, then multiply it by 100.
+- Take the remainder of the division by 97.
+- The key is 97 minus that remainder. Example: 30006 00001 12345678901 gives the key 89.
+
+#### What the key proves, and what it does not
+
+A valid key means the RIB is well-formed: one mistyped digit or two swapped digits almost always break it.
+
+It says nothing about whether the account exists or whose it is. A fake RIB sent by a fraudster has a perfectly valid key: the account is simply theirs. Before a first payment to new bank details, confirm them by phone on a number you already knew.
+
+- [How to spot a fake IBAN](https://www.trustyfile.com/en/guides/how-to-spot-a-fake-iban): the tells to look for in the document itself.
+- [IBAN checker](https://www.trustyfile.com/en/tools/iban-checker): if you have the IBAN rather than the RIB.
+
+#### RIB and IBAN: the same account
+
+A French IBAN contains the whole RIB, preceded by FR and two IBAN check digits: FR76 3000 6000 0112 3456 7890 189 contains the RIB 30006 00001 12345678901 89. The two checks are independent: an IBAN can pass its own check and still carry a wrong RIB key.
+
+### Check a SIRET (SIRET checker: Luhn check digit and the La Poste rule)
+
+URL: https://www.trustyfile.com/en/tools/siret-checker
+Updated: 2026-09-03
+
+Paste a SIRET: the tool validates its 14 digits with the Luhn formula and applies the special rule for La Poste establishments. The number stays in your browser.
+
+#### SIRET, SIREN, NIC
+
+A SIRET identifies an establishment: the 9 digits of the SIREN (the company) followed by the 5 digits of the NIC (the site). One company has as many SIRETs as it has sites.
+
+#### What this check proves
+
+That the number is well-formed: the last digit is a Luhn check digit computed from the other thirteen. A typo or a made-up number fails.
+
+#### What it does not prove
+
+That the company exists, is active, or bears the name printed on the document. For that you need the registry: the official, free [Annuaire des entreprises](https://annuaire-entreprises.data.gouv.fr/) returns the legal name, address and status of the establishment. trustyfile queries it automatically while analysing a document.
+
+#### The La Poste exception
+
+La Poste (SIREN 356 000 000) has so many establishments that INSEE gave it a rule of its own: only the head office (356 000 000 00048) follows Luhn; for any other La Poste SIRET the sum of the 14 digits must be a multiple of 5. A checker that ignores this calls every La Poste invoice a forgery.
+
+#### The Luhn formula
+
+- Double every other digit, starting with the first.
+- If a doubled digit exceeds 9, subtract 9.
+- Add up the 14 resulting digits.
+- The total must be a multiple of 10.
+
+### Check a SIREN (SIREN checker: Luhn check and matching French VAT number)
+
+URL: https://www.trustyfile.com/en/tools/siren-checker
+Updated: 2026-09-03
+
+Paste a SIREN: the tool validates its 9 digits with the Luhn formula and derives the intra-EU VAT number to expect (FR, key, SIREN). The number stays in your browser.
+
+#### What this check proves
+
+That the number is well-formed: the ninth digit is a Luhn check digit computed from the other eight. A typo or a made-up number fails.
+
+#### What it does not prove
+
+That the company exists or bears the name shown. The [Annuaire des entreprises](https://annuaire-entreprises.data.gouv.fr/) answers that for free; trustyfile queries it automatically while analysing a document.
+
+#### From SIREN to VAT number
+
+In France the intra-EU VAT number derives from the SIREN: FR, a two-digit key, then the SIREN. The key is (12 + 3 × (SIREN mod 97)) mod 97. A VAT number whose key does not match the SIREN printed next to it is a strong warning sign — one of the inconsistencies trustyfile looks for in an invoice.
+
+#### The Luhn formula
+
+- Double every other digit, starting with the second.
+- If a doubled digit exceeds 9, subtract 9.
+- Add up the 9 resulting digits.
+- The total must be a multiple of 10.
+
+### Check a French VAT number (French VAT number checker: key and SIREN consistency)
+
+URL: https://www.trustyfile.com/en/tools/vat-number-checker
+Updated: 2026-09-03
+
+Paste a French intra-EU VAT number: the tool checks that its two-digit key matches the SIREN that follows, and that the SIREN is itself well-formed. Everything runs in your browser: the number is not sent anywhere.
+
+#### What this check proves
+
+That a French VAT number is self-consistent: the key is computed from the SIREN — (12 + 3 × (SIREN mod 97)) mod 97 — and the SIREN carries its own Luhn digit. A number copied with a typo, or invented to dress up a fake invoice, almost always fails.
+
+On an invoice the VAT number must match the SIRET printed next to it: the first nine digits of the SIRET are the SIREN that follows the key. A gap between the two is one of the most telling inconsistencies, and one trustyfile looks for in a document.
+
+#### What it does not prove
+
+That the number is assigned, active and registered for intra-EU trade. Only the European Commission's [VIES](https://ec.europa.eu/taxation_customs/vies/) database answers that, by querying the country's tax administration. A French business under the VAT exemption threshold may have no intra-EU number at all and still be perfectly real.
+
+Some French numbers have a key containing letters, computed with a different algorithm: this tool reports them as out of scope rather than validating or rejecting them wrongly.
+
+#### How to read the result
+
+- Key valid: the number is consistent. Compare it with the SIRET on the invoice and, for a new supplier, look it up in VIES.
+- Key invalid, SIREN well-formed: the expected key is shown. A single typo explains it — so does a fabricated number.
+- SIREN invalid: the core of the number is wrong; copy it again from the original document before concluding.
+
+#### Check the whole invoice, not just the VAT number
+
+trustyfile runs this check on the numbers found in a PDF, matches the VAT number against the SIRET, queries the company register, then looks for what a consistent number will never reveal: a covered amount, a revision added afterwards, hidden text.
+
+### Check a French social security number (French NIR Key Calculator and Checker (Social Security))
+
+URL: https://www.trustyfile.com/en/tools/french-social-security-number-checker
+Updated: 2026-09-03
+
+Paste a French social security number as printed on a pay slip or a certificate: the tool recomputes its two-digit key and decodes what the first 13 digits say. Without the key, it computes it from the first 13 characters. This is personal data: everything is computed in your browser and the number is not sent anywhere.
+
+#### What this check proves
+
+That the number is well-formed. The last two digits are a key computed from the other thirteen: 97 minus the remainder of their division by 97 — for Corsica, 2A counts as 19 and 2B as 18. A miscopied digit, two swapped digits or a number typed at random fail in almost every case.
+
+#### What it does not prove
+
+That the number was ever assigned, or that it belongs to the person named on the document. The national register (RNIPP, kept by INSEE) is not open to the public; only social-protection bodies and, through payroll declarations, employers can query it. Fake pay-slip generators compute a correct key, so a valid key is no authentication. The other signals in the [pay-slip guide](https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip) are what make the difference.
+
+#### How to read the number
+
+- **1st digit**: sex (1 male, 2 female). 3, 4, 7 or 8 mark a provisional number.
+- **Digits 2 to 5**: year then month of birth. A month of 20, or 30 to 99, means an incomplete date or a special case, not an error.
+- **Digits 6 and 7**: département of birth (2A or 2B for Corsica, 99 for a birth abroad — the next three digits then give the country).
+- **Digits 8 to 10**: municipality (or country), then **11 to 13**: order number in the register.
+- **Key**: the last two digits, recomputed here.
+
+#### Cross-check with the document
+
+On a pay slip, the decoded sex and birth year must match the person; a "female" number on a man's pay slip, or a birth year incompatible with the stated age, betrays a template filled in a hurry. The number must also be identical from one pay slip to the next and on the employer's certificate.
+
+#### Check the whole pay slip, not just the number
+
+trustyfile examines the PDF as a whole: successive revisions, covered text, inconsistent fonts, online-generator metadata, arithmetic consistency. A modern fake pay slip almost always has a valid NIR key — and almost always one of these other defects.
+
+### MRZ checker (MRZ Checker and Check Digit Calculator (Passport, ID))
+
+URL: https://www.trustyfile.com/en/tools/mrz-checker
+Updated: 2026-11-11
+
+Paste the lines of the MRZ, the band of `<<<` characters at the bottom of a passport or on the back of an ID card. The tool recognises the format and checks every check digit. Everything runs in your browser: nothing is sent anywhere.
+
+#### What is the MRZ?
+
+The MRZ (machine readable zone) repeats the document's key data in a form machines can read: document type, country, name, number, date of birth, sex, expiry date. Its format is set by the international standard ICAO 9303.
+
+Several fields are followed by a check digit computed from that field, and a final digit checks the whole. A copying mistake or a clumsy edit breaks them.
+
+#### Supported formats
+
+- **Passport**: 2 lines of 44 characters.
+- **French ID card since 2021**, and most European ID cards: 3 lines of 30 characters.
+- **French ID card issued 1988-2021**: 2 lines of 36 characters, in a France-specific layout.
+- **Other documents with 2 lines of 36 characters** (ICAO TD2).
+
+#### How a check digit is computed
+
+- Each character gets a value: digits keep theirs, A is 10, B 11 … Z 35, and the < chevron is 0.
+- Multiply those values, in order, by 7, 3, 1, 7, 3, 1…
+- The check digit is the last digit of the sum (the remainder of the division by 10).
+
+#### What the check proves, and what it does not
+
+Wrong digits on a digital document are a strong signal: the MRZ was mistyped or edited. On a photo or a scan, first make sure you read every character right: 0 and O, or 8 and B, are easy to confuse.
+
+Right digits do not prove the document is genuine: the algorithm is public. The most useful check is to compare the MRZ with the printed part: name, date of birth and expiry date must match. A forger who edits the printed name or date often forgets the MRZ.
+
+- [How to verify an ID card or passport](https://www.trustyfile.com/en/guides/how-to-verify-an-id-card-or-passport): every check, the MRZ included.

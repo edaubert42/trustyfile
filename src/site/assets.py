@@ -327,6 +327,17 @@ aside.key-points {
 }
 aside.key-points p { margin: 0; font-weight: 600; color: var(--text); }
 aside.key-points ul { margin: 0.4rem 0 0; }
+p.inline-cta {
+    margin: 1rem 0 1.5rem; padding: 0.7rem 1rem; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); font-size: 0.93rem;
+}
+p.inline-cta a { font-weight: 600; text-decoration: none; }
+p.inline-cta a:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; margin: 1.1rem 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.table-wrap th, .table-wrap td { padding: 0.6rem 0.85rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-wrap tbody tr:last-child td { border-bottom: 0; }
+.table-wrap th { color: var(--text); font-weight: 600; background: var(--accent-soft); }
 ol.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1rem 1rem 2.25rem; }
 ol.toc li { margin: 0.25rem 0; }
 a { color: var(--accent); }

@@ -187,7 +187,7 @@ trustyfile/
 │   │   ├── content.py        # Constants, data classes, per-language CHROME
 │   │   ├── page.py           # Head, header, footer and fragments every page shares
 │   │   ├── guide_page.py, tool_page.py, legal_page.py  # One renderer per page kind
-│   │   ├── hub.py            # Guides index, sitemap.xml, llms.txt
+│   │   ├── hub.py            # Guides index, sitemap.xml, llms.txt, llms-full.txt
 │   │   ├── render.py         # build(): every generated file
 │   │   ├── assets.py         # CSS/JS the pages inline
 │   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
@@ -317,7 +317,7 @@ trustyfile/
 │   │                         # edit src/site/, then run
 │   │                         # python scripts/build_guides.py
 │   ├── static/               # Icons, og image, the sample PDF (demo/)
-│   ├── sitemap.xml, llms.txt (generated), robots.txt
+│   ├── sitemap.xml, llms.txt, llms-full.txt (generated), robots.txt
 │   └── <key>.txt             # IndexNow ownership key (see scripts/indexnow.py)
 ├── scripts/                  # build_corpus, generate_tampered, eval_harness,
 │                             # corpus_names (no name of a private sample in the repository),

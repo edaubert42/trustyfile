@@ -42,6 +42,7 @@ Run locally:
 from __future__ import annotations
 
 import hmac
+import json
 import logging
 import math
 import os
@@ -280,14 +281,37 @@ def api_docs() -> HTMLResponse:
     makes the test in tests/test_api.py fail rather than ship a bare page.
     """
     stock = get_swagger_ui_html(openapi_url=api.openapi_url, title="trustyfile API - documentation")
+    api_ld = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "WebAPI",
+            "name": "trustyfile API",
+            "description": DOCS_DESCRIPTION,
+            "url": f"{SITE}/api/v1/analyze",
+            "documentation": f"{SITE}/api/docs",
+            "provider": {
+                "@type": "Organization",
+                "@id": f"{SITE}/#organization",
+                "name": "trustyfile",
+                "url": SITE,
+            },
+        },
+        ensure_ascii=False,
+    )
+    docs_head = (
+        f'<head>\n{DOCS_THEME}\n'
+        f'    <meta name="description" content="{DOCS_DESCRIPTION}">\n'
+        f'    <link rel="canonical" href="{SITE}/api/docs">\n'
+        '    <meta property="og:type" content="website">\n'
+        '    <meta property="og:title" content="trustyfile API - documentation">\n'
+        f'    <meta property="og:description" content="{DOCS_DESCRIPTION}">\n'
+        f'    <meta property="og:url" content="{SITE}/api/docs">\n'
+        f'    <meta property="og:image" content="{SITE}/og-image.png">\n'
+        f'    <script type="application/ld+json">{api_ld}</script>'
+    )
     page = stock.body.decode()
     page = page.replace("<html>", '<html lang="en" data-theme="dark">', 1)
-    page = page.replace(
-        "<head>",
-        f'<head>\n{DOCS_THEME}\n    <meta name="description" content="{DOCS_DESCRIPTION}">'
-        f'\n    <link rel="canonical" href="{SITE}/api/docs">',
-        1,
-    )
+    page = page.replace("<head>", docs_head, 1)
     page = page.replace(
         '<div id="swagger-ui">',
         # English only, so no FR · EN switch.

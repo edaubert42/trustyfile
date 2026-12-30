@@ -214,14 +214,44 @@ def footer(lang: str) -> str:
     return "    </main>\n" + footer_html(lang) + "</body>\n</html>\n"
 
 
+def key_points_html(lang: str, points: list[str]) -> list[str]:
+    """The "In short" box shown near the top of a guide or tool page.
+
+    Answer engines cut a page into passages and quote the ones that answer the
+    question on their own. Plain text, escaped here so `<` never opens a tag.
+    """
+    if not points:
+        return []
+    lines = [
+        '    <aside class="key-points">',
+        f"        <p>{html.escape(CHROME[lang]['key_points'])}</p>",
+        "        <ul>",
+    ]
+    for point in points:
+        lines.append(f"            <li>{html.escape(point)}</li>")
+    lines += ["        </ul>", "    </aside>"]
+    return lines
+
+
 def sections_html(sections: list[Section]) -> list[str]:
-    """Each section as an anchored <h2>, its paragraphs, then its bullets."""
+    """Each section as an anchored <h2>, its paragraphs, optional table and bullets."""
     parts = []
     for section in sections:
         anchor = slugify_heading(section.heading)
         parts.append(f'    <h2 id="{anchor}">{html.escape(section.heading)}</h2>')
         for paragraph in section.paragraphs:
             parts.append(f"    <p>{paragraph}</p>")
+        if section.table:
+            headers, rows = section.table
+            parts.append('    <div class="table-wrap"><table>')
+            head_cells = "".join(f"<th>{html.escape(h)}</th>" for h in headers)
+            parts.append(f"        <thead><tr>{head_cells}</tr></thead>")
+            parts.append("        <tbody>")
+            for row in rows:
+                row_cells = "".join(f"<td>{cell}</td>" for cell in row)
+                parts.append(f"            <tr>{row_cells}</tr>")
+            parts.append("        </tbody>")
+            parts.append("    </table></div>")
         if section.bullets:
             parts.append("    <ul>")
             for bullet in section.bullets:
@@ -297,7 +327,7 @@ def landing_head_args(lang: str) -> dict:
                 "@id": f"{SITE}/#organization",
                 "name": "trustyfile",
                 "url": SITE,
-                "logo": f"{SITE}/favicon-192x192.png",
+                "logo": f"{SITE}/logo-512.png",
                 "email": "contact@trustyfile.com",
                 "description": chrome["landing_webapp_description"],
                 # schema.org's slot for "how this organisation works": the
@@ -347,7 +377,7 @@ def landing_head_args(lang: str) -> dict:
         description=chrome["landing_description"],
         canonical=canonical,
         alternates=alternates,
-        json_ld=[graph_ld],
+        json_ld=[graph_ld, faq_ld(chrome["landing_faq"])],
         og_type="website",
         extra_head=extra_head,
         og_description=chrome["landing_og_description"],

@@ -35,11 +35,16 @@ TOOLS_LAUNCHED = "2026-09-03"
 
 @dataclass
 class Section:
-    """One <h2> block: a heading plus its paragraphs and optional bullets."""
+    """One <h2> block: a heading plus its paragraphs, optional table and bullets.
+
+    `table` is `(headers, rows)`: `headers` are plain strings (escaped on render),
+    each cell of `rows` is an HTML fragment like `paragraphs` and `bullets`.
+    """
 
     heading: str
     paragraphs: list[str] = field(default_factory=list)
     bullets: list[str] = field(default_factory=list)
+    table: tuple[tuple[str, ...], list[tuple[str, ...]]] | None = None
 
 
 @dataclass
@@ -94,6 +99,8 @@ class Guide:
     # Empty by default so a guide without them still builds (no box, no FAQ).
     key_points: list[str] = field(default_factory=list)
     faq: list[tuple[str, str]] = field(default_factory=list)
+    related: list[str] = field(default_factory=list)
+    document_type: str = ""
 
 
 AUDIENCES = ("individuals", "business", "method")  # hub section order
@@ -129,6 +136,8 @@ class Tool:
     counterpart: str | None = None
     modified: str = TOOLS_LAUNCHED
     guides: list[str] = field(default_factory=list)
+    key_points: list[str] = field(default_factory=list)
+    faq: list[tuple[str, str]] = field(default_factory=list)
 
 
 # --- Per-language chrome -----------------------------------------------------
@@ -169,6 +178,8 @@ CHROME = {
         "related": "Autres guides",
         "updated": "Mis à jour le {date}",
         "key_points": "En bref",
+        "guide_check_prompt": "Vous avez ce document en PDF ?",
+        "guide_check_cta": "Analyser le fichier gratuitement",
         # The method page (Organization.publishingPrinciples on the landing).
         "method_slug": "comment-fonctionne-trustyfile",
         # Landing page metadata (<head> only). The page itself is rendered by
@@ -323,6 +334,36 @@ CHROME = {
                 "Uniquement des fichiers PDF, jusqu'à 10 Mo et 20 pages.",
             ),
         ],
+        "landing_faq": [
+            (
+                "Quels documents PDF trustyfile permet-il de vérifier ?",
+                "trustyfile analyse les factures (y compris Factur-X), les bulletins de "
+                "salaire, les relevés bancaires, les RIB, les avis d'imposition, les "
+                "justificatifs de domicile, les extraits Kbis, les attestations Urssaf et "
+                "les copies numériques de pièces d'identité, jusqu'à 10 Mo et 20 pages.",
+            ),
+            (
+                "Comment trustyfile détecte-t-il qu'un PDF a été modifié ?",
+                "L'analyse combine dix-huit modules techniques : révisions incrémentales et "
+                "comparaison avant/après, empreinte du logiciel producteur, polices changées "
+                "en milieu de ligne, texte recouvert ou invisible, cohérence des calculs, "
+                "clés SIRET/TVA/IBAN, signatures électroniques PAdES et codes 2D-Doc.",
+            ),
+            (
+                "Mes documents sont-ils conservés après l'analyse ?",
+                "Non. Le PDF est analysé puis effacé, et la page de résultats expire en "
+                "mémoire après quinze minutes sans consultation (une heure au plus). Avec un "
+                "compte gratuit, seuls le rapport JSON chiffré et une vignette de 160 px sont "
+                "gardés 1 jour par défaut, ou 0 jour si vous désactivez l'historique.",
+            ),
+            (
+                "Combien d'analyses gratuites peut-on faire par jour ?",
+                f"{FREE_PER_DAY} PDF par jour est gratuit sans inscription, et {ACCOUNT_PER_DAY} PDF par jour "
+                "avec un compte gratuit sans mot de passe (sur le site comme via l'API ou le "
+                "serveur MCP). Les outils de vérification IBAN, SIRET, SIREN, TVA, NIR et MRZ "
+                "sont illimités dans le navigateur.",
+            ),
+        ],
     },
     "en": {
         "lang": "en",
@@ -358,6 +399,8 @@ CHROME = {
         "related": "More guides",
         "updated": "Updated {date}",
         "key_points": "In short",
+        "guide_check_prompt": "Have this document as a PDF?",
+        "guide_check_cta": "Analyse the file for free",
         "method_slug": "how-trustyfile-works",
         "landing_path": "/en",
         "landing_title": "Fake Document Detector: Free PDF Fraud Check | trustyfile",
@@ -502,6 +545,36 @@ CHROME = {
             (
                 "Which formats and limits?",
                 "PDF files only, up to 10 MB and 20 pages.",
+            ),
+        ],
+        "landing_faq": [
+            (
+                "Which PDF documents can trustyfile check?",
+                "trustyfile analyses invoices (including e-invoices with embedded XML), pay "
+                "slips, bank statements, bank-detail slips (RIB/IBAN), French tax notices, "
+                "proofs of address, Kbis company extracts, URSSAF certificates and digital ID "
+                "copies, up to 10 MB and 20 pages.",
+            ),
+            (
+                "How does trustyfile detect whether a PDF was edited?",
+                "Eighteen technical modules inspect the file itself: incremental revisions and "
+                "before/after diffs, producer software fingerprints, mid-line font switches, "
+                "covered or invisible text, arithmetic consistency, company and IBAN check "
+                "digits, offline PAdES signatures and French 2D-Doc barcodes.",
+            ),
+            (
+                "Are my uploaded documents kept after the check?",
+                "No. The PDF is analysed and deleted, and the results page expires from memory "
+                "after fifteen minutes unread (one hour at most). With a free account, only the "
+                "encrypted JSON report and a 160 px thumbnail are kept for 1 day by default, or "
+                "not at all if you switch history off.",
+            ),
+            (
+                "How many PDFs can I check for free each day?",
+                f"{FREE_PER_DAY} PDF a day is free with no sign-up, and {ACCOUNT_PER_DAY} PDFs a day with a "
+                "passwordless free account (shared across the website, the JSON API and the MCP "
+                "server). The browser-side IBAN, SIRET, SIREN, VAT, NIR and MRZ checkers have no "
+                "daily limit.",
             ),
         ],
     },
