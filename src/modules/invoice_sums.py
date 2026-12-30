@@ -549,7 +549,8 @@ def _adds_up_the_rows_above(rows: list[Row], total: float, slack: float) -> bool
 def _ways(row: Row, net: float, gross: float, whole: bool) -> list[set[int]]:
     """What each amount of a row may add or take off, in cents. Its rate may give the first one: "Remise 10 %".
 
-    An amount equal to the total is its payment: it explains nothing.
+    An amount equal to the total is left out: added, it cancels any other copy of the net.
+    _page_explains only takes it off.
 
     Example:
         "Frais de port   15,00" -> [{0, 1500, -1500}]
@@ -603,9 +604,9 @@ def _page_explains(rows: list[Row], net: float, gross: float, only_vat: bool) ->
         named, others = named + others, []
     if len(named) > MAX_COMBINED or len(others) > MAX_OTHERS:
         return True                     # so many that some always fit
-    # Instalments that are all equal: 1 200,00, less 400,00, less 400,00, 400,00 to pay
+    # A deposit or instalments equal to what is left, only taken off: 1 200,00, less 400,00, less 400,00, 400,00 to pay
     equal = sum(row.kind == "other" and gross in _printed_amounts(row, False) for row in rows)
-    known = {round((net - count * gross) * 100) for count in range(equal + 1) if count != 1}
+    known = {round((net - count * gross) * 100) for count in range(equal + 1)}
     for ways in named:
         known = {start + way for start in known for way in ways}
         if len(known) > MAX_SUMS:
