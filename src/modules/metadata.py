@@ -264,13 +264,19 @@ def check_producer(
             ))
             break
 
-    # LibreOffice names the part of it that made the file: "Writer", "Calc"...
-    # "Draw" is the one that opens an existing PDF to change it.
-    if (creator or "").strip() == "Draw" and "office" in (producer or "").lower():
+    # Two drawing programs open an existing PDF to change it. LibreOffice names the part
+    # of it that made the file ("Writer", "Calc"..., "Draw"); Inkscape names itself since 1.0
+    # ("Inkscape 1.4 (https://inkscape.org)"), before that the file only says "cairo".
+    drawn_by = None
+    if creator_lower.strip() == "draw" and "office" in producer_lower:
+        drawn_by = "LibreOffice Draw"
+    elif creator_lower.startswith("inkscape"):
+        drawn_by = "Inkscape"
+    if drawn_by:
         flags.append(Flag(
             severity="medium", code="META_REOPENED_IN_DRAW",
-            message="The file was exported by LibreOffice Draw, which opens and edits PDF files",
-            details={"producer": producer, "creator": creator}))
+            message=f"The file was exported by {drawn_by}, which opens and edits PDF files",
+            details={"producer": producer, "creator": creator, "detected_tool": drawn_by}))
 
     # Check for AI/LLM tools first (most suspicious for invoices).
     # MEDIUM, not critical (2026-07 judge panel): a bare substring match on a

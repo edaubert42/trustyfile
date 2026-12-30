@@ -24,6 +24,7 @@ from src.modules.metadata import (
     AI_LLM_PRODUCERS,
 )
 from src.scoring import proven_modification_codes
+from src.summary import SENTENCE_TEMPLATES
 
 
 # =============================================================================
@@ -614,7 +615,16 @@ class TestMalformedDates:
 @pytest.mark.parametrize("producer, creator, code", [
     ("PDFgear 2.1", "", "META_PDF_EDITOR"), ("UPDF", "", "META_PDF_EDITOR"), ("Stirling-PDF v0.30", "", "META_PDF_EDITOR"),
     ("LibreOffice 24.2", "Draw", "META_REOPENED_IN_DRAW"),
+    ("cairo 1.18.4 (https://cairographics.org)", "Inkscape 1.4 (https://inkscape.org)", "META_REOPENED_IN_DRAW"),
+    ("cairo 1.18.4 (https://cairographics.org)", "", None),
     ("MuPDF 1.24", "", None), ("LibreOffice 24.2", "Writer", None),         # "MuPDF" ends with "updf"
 ])
 def test_programs_that_change_a_finished_pdf(producer, creator, code):
     assert [flag.code for flag in check_producer(producer, creator)] == ([code] if code else [])
+
+
+@pytest.mark.parametrize("producer, creator, name", [
+    ("LibreOffice 24.2", "Draw", "LibreOffice Draw"), ("cairo 1.18.4", "Inkscape 1.4 (https://inkscape.org)", "Inkscape")])
+def test_the_sentence_names_the_drawing_program(producer, creator, name):
+    flag, = check_producer(producer, creator)
+    assert f"exported by {name}, which" in SENTENCE_TEMPLATES[flag.code](flag)

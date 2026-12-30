@@ -168,6 +168,15 @@ def test_acrobat_edit_on_unknown_genre_is_review_not_genuine():
     assert r.forced_codes == {"STRUCT_XMP_EDITOR_MISMATCH": "REVIEW"}
 
 
+@pytest.mark.parametrize("producer, creator", [
+    ("LibreOffice 24.2", "Draw"), ("cairo 1.18.4", "Inkscape 1.4 (https://inkscape.org)"), ("PDFgear 2.1", "")])
+def test_a_program_that_changes_pdf_files_asks_for_a_check(producer, creator):
+    flags = check_producer(producer, creator)
+    assert [_result(flags, kind).band for kind in ("invoice", "unknown", "scientific")] == ["REVIEW", "REVIEW", "GENUINE"]
+    signed = [*flags, _flag("TWOD_DOC_SIGNATURE_VALID", "low")]
+    assert _result(signed, "unknown").band == "GENUINE"       # the issuer signed what the page shows
+
+
 # --- a file that was only saved again -> REVIEW (only_saved_again) -----------
 
 SAVED_AGAIN = [_flag("META_DOCUMENT_MODIFIED"), _flag("STRUCT_XMP_EDITOR_MISMATCH")]

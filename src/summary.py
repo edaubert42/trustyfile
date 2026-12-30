@@ -467,7 +467,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"by {f.details['producer']}, a program that turns a PDF into another one."
     ),
     "META_REOPENED_IN_DRAW": lambda f: (
-        "The document was exported by LibreOffice Draw, which opens a PDF to change it."
+        f"The document was exported by {_get_converter_name(f)}, which opens a PDF to change it."
     ),
     "META_PDF_EDITOR": lambda f: (
         f"The document was saved by {_get_converter_name(f)}, a program made to change PDF files."
@@ -1338,7 +1338,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"par {f.details['producer']}, un programme qui transforme un PDF en un autre."
     ),
     "META_REOPENED_IN_DRAW": lambda f: (
-        "Le document a été exporté par LibreOffice Draw, qui ouvre un PDF pour le modifier."
+        f"Le document a été exporté par {_get_converter_name(f)}, qui ouvre un PDF pour le modifier."
     ),
     "META_PDF_EDITOR": lambda f: (
         f"Le document a été enregistré par {_get_converter_name(f)}, un logiciel fait pour modifier des PDF."
