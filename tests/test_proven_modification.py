@@ -8,6 +8,7 @@ import pytest
 
 from src.evidence import PROVEN_MODIFICATION_CEILING, aggregate_evidence, flag_to_evidence
 from src.models import Flag, ModuleResult
+from src.modules.metadata import check_producer
 from src.scoring import create_analysis_result, proven_modification_codes
 
 
@@ -189,6 +190,13 @@ def test_a_file_only_saved_again_is_to_check(flags, document_type):
     Flag("high", "STRUCT_XMP_EDITOR_MISMATCH", "", {"detected_editor": "Sejda", "online_editor": True})])
 def test_a_save_beside_another_finding_stays_suspicious(other):
     assert _result([SAVED_AGAIN[0], other]).band == "SUSPICIOUS", other.code
+
+
+@pytest.mark.parametrize("producer", ["SodaPDF", "Soda PDF 14"])
+def test_an_online_editor_named_in_info_stays_suspicious_beside_a_later_date(producer):
+    flags = check_producer(producer, None)
+    assert [f.code for f in flags] == ["META_ONLINE_CONVERTER"]
+    assert _result([SAVED_AGAIN[0], *flags]).band == "SUSPICIOUS"
 
 
 def test_online_converter_on_unknown_genre_is_review():
