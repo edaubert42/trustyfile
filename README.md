@@ -309,7 +309,7 @@ trustyfile/
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── layout/           # a value written apart: drawing_order.py, ink.py, typeface.py (chunks.py: the texts, in drawing order)
 │   │   ├── readings/         # the page as seen, against the file: seen_value.py (OCR), kept_value.py
-│   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
+│   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, card_statement.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
 │   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   │   ├── provenance.py     # producer structural fingerprints
 │   │   ├── page_dialect.py   # a page not written or compressed the way the named software does

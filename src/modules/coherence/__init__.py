@@ -13,12 +13,14 @@ caps the band at REVIEW (scoring.CONTRADICTION_CODES), never lower.
 """
 
 from src.models import ModuleResult
-from src.modules.coherence import balances, bank_details, calendar_days, identifiers, legal_dates, lists, products
+from src.modules.coherence import (
+    balances, bank_details, calendar_days, card_statement, identifiers, legal_dates, lists, products,
+)
 from src.modules.coherence.sheet import read_sheet
 from src.modules.run_checks import run_checks
 
-_CHECKS = (*bank_details.CHECKS, *identifiers.CHECKS, *lists.CHECKS, *balances.CHECKS, *products.CHECKS,
-           *legal_dates.CHECKS, *calendar_days.CHECKS)
+_CHECKS = (*bank_details.CHECKS, *identifiers.CHECKS, *lists.CHECKS, *balances.CHECKS, *card_statement.CHECKS,
+           *products.CHECKS, *legal_dates.CHECKS, *calendar_days.CHECKS)
 
 
 def analyze_coherence(pdf_data) -> ModuleResult:
