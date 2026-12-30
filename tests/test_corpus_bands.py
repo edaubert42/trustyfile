@@ -53,6 +53,9 @@ BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
         "law firm invoice from a Word template, re-saved by an unknown tool 26 h "
         "after export. Rule cost accepted (2026-11-12): 5 forged editor files "
         "have the same lone date signal, and they must stay SUSPICIOUS"),
+    "a3b700e2db9b": ({"SUSPICIOUS"},
+        "example of an e-invoice library: its printed total is wrong, its XML is of another "
+        "invoice, and it was changed after its creation"),
     "8dfb1192c9c0": ({"GENUINE", "SUSPICIOUS"},
         "ministry notice (DALO appeal), classified unknown: a high mid-line font "
         "change, an Acrobat XMP edit and a ModDate long after creation add up "

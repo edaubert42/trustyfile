@@ -147,11 +147,59 @@ def test_thousands_of_charges_are_read_fast():
 
 
 @pytest.mark.parametrize("beside", [
-    ["Remise 10 %"], ["Total remise (- 9 %)   910,00"],                       # what is taken off is not printed
     [f"Débours {n}   {n}0,00" for n in range(1, 9)],                          # so many sums that one always fits
-])
-def test_an_amount_that_may_be_missing_keeps_the_check_silent(beside):
+    [f"Article {n}   {n},07" for n in range(1, 200)],
+    ["Conditions   12,00   " + "x" * 300],                                     # too long to be read
+], ids=["charges", "amounts", "long row"])
+def test_too_much_to_know_what_explains_the_gap(beside):
     assert _code(between=beside, gross="Total TTC :   4 200,00 EUR") is None
+
+
+# What the page prints beside the net, the total it makes, and a code when the total is another one.
+@pytest.mark.parametrize("rows, total", [
+    (["TVA 20 %   200,00", "Remise 10 %"], "1 080,00"),                        # what is taken off is not printed
+    (["Total remise (- 8,5 %)   915,00", "TVA 20 %   183,00"], "1 098,00"),
+    (["TVA 20 %   183,00", "Total remisé (- 8,5 %)   915,00"], "1 200,00"),    # VAT and total before the discount
+    (["TVA 20 %"], "1 200,00"),                                                # the rate alone
+    (["Taxes   200,00", "Paiements   {}", "Solde   0,00"], "1 200,00"),        # paid: the total again
+    (["Frais de port   20,00"], "1 020,00"),                                   # no VAT at all
+    (["Caution   1 000,00", "TVA 20 %   200,00"], "2 200,00"),                 # as much as the net
+    (["TVA 20 %   200,00", "Frais de dossier   30,00", "Livraison   20,00", "Consigne   5,00"], "1 255,00"),
+    (["TVA 20 %   200,00", "Aide ville   100,00", "Aide région   50,00", "Aide État   30,00"], "1 020,00"),       # unknown words
+    (["TVA 20 %   200,00", "Échéance 1   400,00", "Échéance 2   400,00"], "400,00"),
+    (["TVA 20 %   200,00", *["Prélèvement   90,00"] * 4], "840,00"),
+    (["TVA 20 %   200,00", *(f"Prélèvement du 05/{month:02}   90,00" for month in range(1, 11))], "300,00"),
+    (["TVA 10 % sur 500,00", "TVA 20 % sur 500,00"], "1 150,00"),
+])
+def test_the_page_explains_the_gap_or_not(rows, total):
+    def code(gross):
+        return _sums("Total HT   1 000,00", *(row.format(gross) for row in rows), f"Total TTC   {gross}")
+    assert code(total) is None
+    assert code("7" + total[1:]) == TOTALS
+
+
+@pytest.mark.parametrize("beside", [["Remise 10 %", "TVA 20 %"], ["Acompte 30 %", "Retenue 5 %"]])
+def test_rates_of_an_unknown_amount_keep_the_check_silent(beside):
+    assert _sums("Total HT   1 000,00", *beside, "Total TTC   7 200,00") is None
+
+
+@pytest.mark.parametrize("row, total", [("Frais de port   20,00", "1 420,00"), ("Divers   500,00", "2 200,00")])
+def test_an_amount_counts_once(row, total):
+    """The VAT added twice, the 500,00 added twice."""
+    assert _sums("Total HT   1 000,00", "TVA 20 %   200,00", row, f"Total TTC   {total}") == TOTALS
+
+
+def test_a_part_billed_is_no_more_than_the_whole():
+    rows = ["Situation de travaux", "Total HT   1 000,00", "TVA 20 %   60,00", "Retenue de garantie   20,00"]
+    assert _sums(*rows, "Total TTC   340,00") is None
+    assert _sums(*rows, "Total TTC   4 200,00") == TOTALS
+
+
+def test_a_total_that_adds_up_the_rows_above_it():
+    """Four parts, the net of one of them only."""
+    rows = ["Sous-total   100,00", "Peinture   200,00", "Carrelage   310,00", "Toiture   423,00", "Total TTC   1 033,00"]
+    assert _sums(*rows) is None
+    assert _sums(*rows[:4], "Total TTC   7 033,00") == TOTALS
 
 
 BIG = {"net": "Total HT   3 000,00", "vat": "TVA 20 %   600,00", "gross": "Total TTC   3 600,00"}
@@ -414,7 +462,7 @@ def test_two_vat_rates_do_not_hide_a_net_changed_alone():
             "TVA 20 %   12,00", "Total TTC   82,55", "Taux   Base HT   Montant TVA", "5,5 %   10,00   0,55",
             "20 %   60,00   12,00"]
     assert _sums(*rows) is None
-    assert _sums(*rows[:2], "Total HT   90,00", *rows[3:]) == TOTALS
+    assert _sums(*rows[:2], "Total HT   90,00", *rows[3:]) == LINES
 
 
 @pytest.mark.parametrize("net, vat, gross", [
@@ -524,6 +572,13 @@ def test_honest_invoices_of_other_countries(rows):
 def test_too_many_amounts_to_know_what_explains_the_gap():
     lines = [f"Artikel {name}   {amount},00" for name, amount in zip("ABCDEFG", range(20, 90, 10))]
     assert _sums(*lines, "Versandkosten   4,50", "Nettobetrag   350,00", "MwSt. 19 %   66,50", "Gesamtbetrag   421,00") is None
+
+
+def test_other_amounts_do_not_hide_a_total_changed_abroad():
+    lines = [f"Artikel {name}   {amount},00" for name, amount in zip("ABCDEFGHI", range(20, 110, 10))]
+    rows = [*lines, "Nettobetrag   547,00", "MwSt. 19 %   103,93"]
+    assert _sums(*rows, "Gesamtbetrag   650,93") is None
+    assert _sums(*rows, "Gesamtbetrag   950,93") == TOTALS
 
 
 def test_a_total_changed_into_the_net_is_not_explained_by_the_vat():

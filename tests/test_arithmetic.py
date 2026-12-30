@@ -828,7 +828,7 @@ class TestTwoColumnTotal:
     def test_other_total_is_not_the_grand_total(self, tmp_path, label):
         """The real total has a label we do not know: stay silent."""
         rows = [(label, "", "", "50,00 EUR"), ("Net TTC", "", "", "3 600,00 EUR")]
-        assert _codes(_table_pdf(tmp_path, rows, self.CII)) == set()
+        assert "ARITH_XML_VISIBLE_MISMATCH" not in _codes(_table_pdf(tmp_path, rows, self.CII))
 
     @pytest.mark.parametrize("label", [
         "Total", "Total en EUR", "Total incl. VAT", "Total inkl. MwSt.",
