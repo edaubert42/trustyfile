@@ -250,7 +250,8 @@ def test_refused_and_failed_entries_carry_a_localised_reason():
         "file": {"name": "odd.pdf", "size_bytes": 1234},
         "error": {"code": "FAILED", "message": "L'analyse a échoué."},
     }
-    assert en[1]["error"]["message"] == "The file could not be opened as a PDF."
+    assert en[1]["error"]["message"] == ("The file could not be opened as a PDF. "
+                                             "Accepted formats: PDF, or a JPEG or PNG photo of a 2D-Doc.")
 
 
 def test_batch_report_serialises_and_round_trips():
