@@ -54,6 +54,7 @@ MAX_TOTAL_CMAP_BYTES = 20_000_000
 # An amount is written with ten digits, a few separators and a currency: a
 # string that needs more different codes is not one, its table is not read.
 MAX_AMOUNT_CODES = 64
+MAX_DECLARED = 20_000       # codes of one table, when all of them are read
 
 # Cross-line value: a label and its value share a baseline, a size and a small
 # gap (fractions of the font size; the size difference is in points).
@@ -136,6 +137,26 @@ def parse_to_unicode(cmap: bytes, codes: Collection[int]) -> dict[int, str]:
         for code in codes:
             if low <= code <= high and 0 < target + code - low <= 0xFFFF:
                 table[code] = chr(target + code - low)
+    return table
+
+
+def declared_characters(cmap: bytes) -> dict[int, str]:
+    """Everything the table declares: {code: character}, {} past MAX_DECLARED codes.
+
+    Codes that stand for several characters are left out, as in parse_to_unicode.
+
+    Example:
+        >>> declared_characters(b"beginbfrange <03> <04> <0031> endbfrange")
+        {3: '1', 4: '2'}
+    """
+    table: dict[int, str] = {}
+    left = MAX_DECLARED
+    for low, high, target in _cmap_ranges(cmap):
+        left -= max(0, high - low) + 1
+        if left < 0:
+            return {}
+        table.update((code, chr(target + code - low)) for code in range(low, high + 1)
+                     if 0 < target + code - low <= 0xFFFF)
     return table
 
 

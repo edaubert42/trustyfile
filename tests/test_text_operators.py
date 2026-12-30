@@ -131,3 +131,14 @@ def test_font_is_restored_by_the_q_operator():
     names = {xref: name for xref, _e, _t, _b, name, *_ in page.get_fonts()}
     assert [(names[o.font], o.text) for o in text_operations(doc, page)] == [
         ("helv", b"a"), ("tiro", b"b"), ("helv", b"c")]
+
+
+def test_an_operator_may_be_in_the_next_stream_of_the_page():
+    doc, page = _with_forms({0: ("", b"BT /helv 9 Tf (in) Tj ET")}, " /N Do BT /helv 9 Tf 1 0 0 1 9 9 Tm [(9 200")
+    contents = page.get_contents()[0]
+    doc.update_stream(contents, doc.xref_stream(contents) + b",00)")
+    last = doc.get_new_xref()
+    doc.update_object(last, "<<>>")
+    doc.update_stream(last, b"] TJ ET", new=1)
+    doc.xref_set_key(page.xref, "Contents", f"[{contents} 0 R {last} 0 R]")
+    assert [operation.text for operation in text_operations(doc, page)] == [b"x", b"in", b"9 200,00"]

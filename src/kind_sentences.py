@@ -39,6 +39,8 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                  "« {found} » n'est pas dans la police des textes voisins, et le fichier ne dit rien de la sienne : il a pu être retapé."),
         "added": ("\"{found}\" is written after the rest of the page, in a font added to the file after the others: it may have been retyped or added.",
                   "« {found} » est écrit après le reste de la page, dans une police ajoutée au fichier après les autres : il a pu être retapé ou ajouté."),
+        "letters": ("A font of the file keeps characters that no text uses any more ({found}): a text was changed or removed, or pages were taken out.",
+                    "Une police du fichier garde des caractères qu'aucun texte n'utilise plus ({found}) : un texte a été changé ou retiré, ou des pages ont été enlevées."),
     },
     "READINGS_DIFFER": {
         "seen": ("The page shows {found}, a value that is nowhere in its text: it was drawn separately.",

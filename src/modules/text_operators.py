@@ -137,9 +137,10 @@ def page_fonts(doc: "fitz.Document", page: "fitz.Page") -> dict[int, tuple[str, 
     return fonts
 
 
-def text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperation]:
+def text_operations(doc: "fitz.Document", page: "fitz.Page", hidden: bool = False) -> list[TextOperation]:
     """Every visible text operator of a page, in drawing order: the text of a form
-    comes where the page draws it, as many times as it does.
+    comes where the page draws it, as many times as it does. With `hidden`, the
+    invisible text too.
 
     Fonts and forms are named by the resources of the stream that uses them, so
     the same name can be two fonts. A form without a name uses the page's. The
@@ -160,12 +161,12 @@ def text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperati
     drawn: dict[int, list[TextOperation | int]] = defaultdict(list)
     state: tuple[int | None, int] = (None, 0)
     saved: list[tuple[int | None, int]] = []
+    operands: list[tuple[str, bytes]] = []      # the operator may be in the next stream of the page
 
     for xref, stream in content_streams(doc, page):
         owner = 0 if xref in page_streams else xref
         if owner:                           # a form starts afresh
-            state, saved = (None, 0), []
-        operands: list[tuple[str, bytes]] = []
+            state, saved, operands = (None, 0), [], []
         for token in tokenize(stream):
             word = stream[token.start:token.end]
             if token.kind != "operator" or _NUMBER.match(word):
@@ -179,7 +180,7 @@ def text_operations(doc: "fitz.Document", page: "fitz.Page") -> list[TextOperati
                 state = (find("Font", operands[-2][1], owner), state[1])
             elif word == b"Tr" and operands:
                 state = (state[0], int(operands[-1][1]) if operands[-1][1].isdigit() else 0)
-            elif word in _SHOW_OPERATORS and state[0] and state[1] != INVISIBLE:
+            elif word in _SHOW_OPERATORS and state[0] and (hidden or state[1] != INVISIBLE):
                 text = b"".join(string_bytes(w) for kind, w in operands if kind == "string")
                 drawn[owner].append(TextOperation(state[0], text))
             elif word == b"Do" and operands:

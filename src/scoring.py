@@ -198,6 +198,10 @@ SAVE_TRACE_CODES: frozenset[str] = frozenset({
     "META_DOCUMENT_MODIFIED", "STRUCT_XMP_EDITOR_MISMATCH",
 })
 
+# The kinds (details["kind"]) of finding that a save explains as well: whoever keeps
+# one page of an honest file leaves the letters of the others in its fonts.
+SAVE_TRACE_KINDS: frozenset[tuple[str, str]] = frozenset({("LAYOUT_VALUE_APART", "letters")})
+
 
 def only_saved_again(flags: list[Flag], proven: list[str]) -> bool:
     """Whether the file was saved again and nothing else is found.
@@ -225,7 +229,7 @@ def only_saved_again(flags: list[Flag], proven: list[str]) -> bool:
     return bool(proven) and SAVE_TRACE_CODES.issuperset(proven) and not any(
         f.code in UNVERIFIED_ORIGIN_CODES | {"MODULE_ERROR"}
         or f.severity != "low" and (f.code not in harmless or (f.details or {}).get("online_editor"))
-        for f in flags)
+        for f in flags if (f.code, (f.details or {}).get("kind")) not in SAVE_TRACE_KINDS)
 
 
 # The provenance codes that a legitimate re-save pipeline also produces
@@ -361,6 +365,7 @@ CONTRADICTION_CODES: frozenset[str] = frozenset({
 WEIGHTLESS_KINDS: frozenset[tuple[str, str]] = frozenset({
     ("LAYOUT_VALUE_APART", "font"),
     ("LAYOUT_VALUE_APART", "added"),
+    ("LAYOUT_VALUE_APART", "letters"),
     ("PROVENANCE_PAGE_APART", "recompressed"),
 })
 
