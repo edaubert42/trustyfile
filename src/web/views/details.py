@@ -56,9 +56,12 @@ def other_points_html(view: DocumentView, band: str, lang: str) -> str:
     t = translator(lang)
     # On an unverifiable scan, the reasons already say it is one (findings.reasons_html).
     scan_said = band == "UNVERIFIABLE" and any(f.code == "COVERAGE_NO_TEXT_LAYER" for f in view.all_flags)
+    # By sentence: one reason may stand for several findings (see top_reasons).
+    said = {get_flag_sentence(flag, lang) for flag in view.reasons}
     items = ""
     for flag in view.all_flags:
-        if flag in view.reasons or (scan_said and flag.code in SCAN_RESTATING_CODES):
+        sentence = get_flag_sentence(flag, lang)
+        if sentence in said or (scan_said and flag.code in SCAN_RESTATING_CODES):
             continue
         if flag.code in GENUINE_CODES:
             status, meaning = "ok", t("check_ok")
@@ -66,7 +69,7 @@ def other_points_html(view: DocumentView, band: str, lang: str) -> str:
             status = "bad" if flag.severity in ("critical", "high") else "warn"
             meaning = t(f"severity_{flag.severity}")
         items += (f'<li>{_dot(status)}<span><span class="tf-sr">{meaning} : </span>'
-                  f'{esc(get_flag_sentence(flag, lang))}</span></li>')
+                  f'{esc(sentence)}</span></li>')
     return f'<ul class="tf-points">{items}</ul>' if items else ""
 
 

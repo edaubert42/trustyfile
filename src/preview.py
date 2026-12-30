@@ -4,6 +4,7 @@ Pure PyMuPDF + dataclass code, no web framework involved, so every function
 here is directly unit-testable. The website draws its preview through
 src/web/documents.py, which calls this module.
 """
+import dataclasses
 from typing import Iterator
 
 from src.models import AnalysisResult, Flag
@@ -16,20 +17,26 @@ BBox = tuple[float, float, float, float]
 def _flag_geometry(flag: Flag) -> Iterator[tuple[int, BBox]]:
     """Yield (page_index, bbox) for every usable region ONE flag reports.
 
-    Flags carry geometry in one of two shapes (both display-only additions to
-    their modules, never consulted by scoring):
+    Flags carry geometry in one of three shapes (all display-only, never
+    consulted by scoring):
       - flat: details == {..., "page": int, "bbox": (x0,y0,x1,y1), ...}
         (overlay.py's 5 geometry-bearing flags)
       - instances: details == {..., "instances": [{"page": int,
         "bbox": (x0,y0,x1,y1), ...}, ...], ...} (invisible.py, one flag can
         cover several regions)
+      - regions: details == {..., "regions": [(page, (x0,y0,x1,y1)), ...]},
+        set by with_regions_of() on a reason that stands for several findings;
+        it then replaces the two other shapes
 
-    A flag with neither shape, or a malformed bbox, yields nothing — never
+    A flag with none of these shapes, or a malformed bbox, yields nothing — never
     raises. This is decoration over an untrusted-input tool's output; it
     must degrade silently, the same posture as every other display path.
     The shape-normalization logic exists exactly once, here.
     """
     details = flag.details or {}
+    if "regions" in details:
+        yield from details["regions"]
+        return
     candidates = details.get("instances")
     if candidates is None:
         candidates = [details] if "bbox" in details else []
@@ -43,6 +50,28 @@ def _flag_geometry(flag: Flag) -> Iterator[tuple[int, BBox]]:
         except (TypeError, ValueError):
             continue
         yield page, (x0, y0, x1, y1)
+
+
+def with_regions_of(flags: list[Flag]) -> Flag:
+    """One flag for several findings that say the same thing: the first, with the regions of all.
+
+    The regions go under their own key: the sentence of a finding may read
+    "instances", and must stay the same.
+
+    Args:
+        flags: At least one flag.
+
+    Returns:
+        The first flag itself when it stands alone or none has a region, else
+        a copy with details["regions"] (each region once, in order).
+
+    Example:
+        two flags, boxes A and B -> the first flag, regions [A, B]
+    """
+    regions = list(dict.fromkeys(region for flag in flags for region in _flag_geometry(flag)))
+    if len(flags) == 1 or not regions:
+        return flags[0]
+    return dataclasses.replace(flags[0], details={**(flags[0].details or {}), "regions": regions})
 
 
 def _iter_geometry(result: AnalysisResult) -> Iterator[tuple[int, BBox]]:
@@ -134,8 +163,6 @@ def with_located_regions(flags: list[Flag], pdf_path: str) -> list[Flag]:
         -> same flag + details["instances"] = [{"page": 0, "bbox": (190.9,
            141.2, 273.8, 154.9)}]
     """
-    import dataclasses
-
     import fitz
 
     # Which flags need a lookup: no region yet, and an identifier to find.
