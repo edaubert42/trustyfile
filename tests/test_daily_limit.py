@@ -217,7 +217,7 @@ def test_a_batch_without_an_account_analyses_one_pdf_and_offers_the_account(clie
     location = _upload(client, NOT_A_PDF, ("a.pdf", PDF), ("b.pdf", PDF)).headers["location"]
     assert problems(location) == ["not_a_pdf", None, "free_limit"]
     page = client.get(location).text
-    assert "la limite gratuite du jour est atteinte" in page
+    assert "La limite gratuite du jour est atteinte" in page
     assert '<a href="/compte">Créer un compte gratuit</a>' in page
     assert "FREE_LIMIT" in client.get(location.split("?")[0] + "/report.json?lang=fr").text
 
@@ -233,6 +233,13 @@ def test_a_batch_with_an_account_analyses_what_is_left(accounts):
 def test_a_batch_within_the_limit_offers_nothing(client):  # noqa: F811
     location = _upload(client, NOT_A_PDF, ("a.pdf", PDF)).headers["location"]
     assert "Créer un compte" not in client.get(location).text
+
+
+def test_a_file_that_is_not_a_pdf_says_so_when_nothing_is_left(client):  # noqa: F811
+    assert statuses(client, 1) == [303]
+    assert _upload(client, NOT_A_PDF).status_code == 415
+    location = _upload(client, NOT_A_PDF, ("a.pdf", PDF)).headers["location"]
+    assert problems(location) == ["not_a_pdf", "free_limit"]
 
 
 def test_a_batch_with_nothing_left_is_the_limit_page(client):  # noqa: F811

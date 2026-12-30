@@ -6,6 +6,7 @@ That is what these tests rely on: no Streamlit, no browser.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -249,10 +250,32 @@ def test_error_card_carries_title_message_and_way_back():
     assert translate("back_to_home", "en") in out
 
 
-def test_batch_row_of_a_refused_file_says_why():
-    item = BatchItem(name="notes.pdf", size_bytes=5, pages=0, problem="not_a_pdf")
-    band, score, finding = batch_views.row_cells_html(item, "en")
-    assert translate("batch_refused", "en") in band
-    assert "—" in score
-    assert translate("batch_problem_not_a_pdf", "en") in finding
-    assert "&lt;img" in batch_views.file_name_html(HOSTILE)
+def test_batch_card_of_a_refused_file_says_why():
+    item = BatchItem(name=HOSTILE, size_bytes=5, pages=0, problem="not_a_pdf")
+    card = batch_views.card_html(item, "/b/x/open/0", "en")
+    assert translate("batch_refused", "en") in card and translate("batch_problem_not_a_pdf", "en") in card
+    assert "href" not in card and "/ 100" not in card
+    assert "<img" not in card
+
+
+@pytest.mark.parametrize("lang", ["fr", "en"])
+def test_batch_card_uses_the_words_of_the_results_page(demo, lang):
+    result, view = demo
+    summary = generate_rich_summary(result, lang=lang)
+    card = batch_views.card_html(
+        BatchItem(name="a.pdf", size_bytes=5, pages=1, problem=None, result=result, summary=summary), "/b/x/open/0", lang)
+    page = verdict.hero_html(result, view, summary, [], lang)
+    title = re.search(r"<h1>(.*?)</h1>", page).group(1)
+    assert f"<strong>{title}</strong>" in card
+    assert f"<b>{result.trust_score}</b>" in card and 'data-tone="alert"' in card
+    # Under it, a reason the results page gives too.
+    detail = re.search(r"</strong><span>(.*?)</span>", card).group(1)
+    assert detail in findings.reasons_html(result, view, lang).replace("\u00a0", " ")
+
+
+def test_batch_card_without_a_score_shows_none():
+    result = AnalysisResult(file_hash="h", trust_score=0, risk_level="UNVERIFIABLE", modules=[], band="UNVERIFIABLE")
+    item = BatchItem(name="scan.pdf", size_bytes=5, pages=1, problem=None, result=result,
+                     summary=generate_rich_summary(result, lang="fr"))
+    card = batch_views.card_html(item, "/b/x/open/0", "fr")
+    assert "/ 100" not in card and 'data-tone="na"' in card

@@ -53,7 +53,7 @@ from src.feedback import MAX_COMMENT_CHARS, FeedbackRecord, add_comment, save_fe
 from src.history import HistoryStore
 from src.history import purge as purge_history
 from src.i18n import DEFAULT_LANG, SUPPORTED_LANGS, translator
-from src.intake import MAX_BYTES, NOT_A_PDF, TOO_MANY_PAGES, looks_like_photo
+from src.intake import MAX_BYTES, NOT_A_PDF, TOO_MANY_PAGES, check_pdf, looks_like_pdf, looks_like_photo
 from src.preview import first_flagged_page
 from src.report import (
     batch_report_filename,
@@ -413,6 +413,8 @@ def _analyse_free(
         today. A document that could not be analysed is given back here; the
         caller confirms the others, or releases them if there is nothing to show.
     """
+    if not looks_like_pdf(data):  # said even when nothing is left for today
+        return BatchItem(name=name, size_bytes=len(data), pages=0, problem=check_pdf(data)[0]), None
     count, who = day
     usage_id, _ = count.reserve(who)
     if usage_id is None:
@@ -831,32 +833,24 @@ def _items_in(batch: StoredBatch, lang: str) -> list[BatchItem]:
 
 @app.get("/b/{token}", response_class=HTMLResponse)
 def batch_page(request: Request, token: str) -> Response:
-    """Several files: one row per document, each opening its results page."""
+    """Several files: one card per document, each opening its results page."""
     lang = resolve_lang(request)
     batch = _stored_batch(token)
     if batch is None:
         return RedirectResponse(url_with("/", lang=lang), status_code=303)
-    rows = []
-    for index, item in enumerate(_items_in(batch, lang)):
-        band, score, finding = batch_views.row_cells_html(item, lang)
-        rows.append({
-            "name": Markup(batch_views.file_name_html(item.name)),
-            "band": Markup(band),
-            "score": Markup(score),
-            "finding": Markup(finding),
-            "open_url": url_with(f"/b/{token}/open/{index}", lang=lang) if item.ok else None,
-        })
-    total = sum(batch_views.COLUMN_WIDTHS)
+    cards = [Markup(batch_views.card_html(item, url_with(f"/b/{token}/open/{index}", lang=lang), lang))
+             for index, item in enumerate(_items_in(batch, lang))]
     return render_page(
         "batch.html",
         lang,
-        title=Markup(batch_views.title_html(len(rows), lang)),
-        too_many=Markup(batch_views.too_many_html(MAX_BATCH_FILES, lang)) if batch.truncated else None,
-        offer_account=Markup(batch_views.offer_account_html(lang)) if batch.offer_account else None,
-        headings=[Markup(batch_views.column_heading_html(key, lang)) for key in batch_views.COLUMN_KEYS],
-        # Column widths as percentages, the way Streamlit laid them out.
-        widths=[f"{100 * weight / total:.4f}%" for weight in batch_views.COLUMN_WIDTHS],
-        rows=rows,
+        head=app_head(lang, stylesheets=("results.css", "batch.css")),
+        themable=True,
+        title=Markup(batch_views.title_html(len(cards), lang)),
+        too_many=Markup(batch_views.too_many_html(MAX_BATCH_FILES, lang)) if batch.truncated else "",
+        offer_account=Markup(batch_views.offer_account_html(lang)) if batch.offer_account else "",
+        cards=cards,
+        icon_download=Markup(actions.ICON_DOWNLOAD),
+        icon_plus=Markup(actions.ICON_PLUS),
         report_url=url_with(f"/b/{token}/report.json", lang=lang),
     )
 
