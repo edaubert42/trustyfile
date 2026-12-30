@@ -8,10 +8,13 @@ from src.site.content import Tool
 from src.site.tools import (
     iban,
     mrz,
+    pdf_metadata,
     rib_key,
+    sepa_ics,
     siren,
     siret,
     social_security_number,
+    tax_number,
     vat_number,
 )
 
@@ -19,11 +22,14 @@ from src.site.tools import (
 _PAGES = (
     iban,
     rib_key,
+    sepa_ics,
     siret,
     siren,
     vat_number,
+    tax_number,
     social_security_number,
     mrz,
+    pdf_metadata,
 )
 
 TOOLS: dict[str, list[Tool]] = {

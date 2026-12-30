@@ -77,6 +77,25 @@
     {"kind": "mrz", "input": "I<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<\nD231458907UTO7408122F1204159<<<<<<<6", "valid": true, "note": "ICAO TD2 specimen"},
     {"kind": "mrz", "input": "I<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<\nD231458907UTO7408122F1204158<<<<<<<6", "valid": false, "note": "TD2, expiry edited"},
     {"kind": "mrz", "input": "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO74", "valid": false, "note": "truncated: no known length"},
-    {"kind": "mrz", "input": "", "valid": false, "note": "empty"}
+    {"kind": "mrz", "input": "", "valid": false, "note": "empty"},
+    {"kind": "nif", "input": "3023217600053", "valid": true, "note": "French NIF specimen: 3023217600 % 511 == 53 -> 053"},
+    {"kind": "nif", "input": "30 23 217 600 053", "valid": true, "note": "same, spaced the way tax notices print it"},
+    {"kind": "nif", "input": "0000000000000", "valid": true, "note": "starts with 0, remainder 0 -> 000"},
+    {"kind": "nif", "input": "1234567890066", "valid": true, "note": "1234567890 % 511 == 66 -> 066"},
+    {"kind": "nif", "input": "3023217600054", "valid": false, "note": "last check digit mutated"},
+    {"kind": "nif", "input": "4023217600053", "valid": false, "note": "invalid leading digit (must be 0..3)"},
+    {"kind": "nif", "input": "3023217600", "valid": false, "note": "10 digits only (calculator mode, not a valid 13-digit NIF)"},
+    {"kind": "nif", "input": "302321760005", "valid": false, "note": "12 digits"},
+    {"kind": "nif", "input": "", "valid": false, "note": "empty"},
+    {"kind": "ics", "input": "FR46ZZZ005002", "valid": true, "note": "French SEPA Creditor Identifier (13 chars)"},
+    {"kind": "ics", "input": "FR46 ZZZ 005002", "valid": true, "note": "same, spaced"},
+    {"kind": "ics", "input": "FR46000005002", "valid": true, "note": "business code 000 ignored by ISO 7064 Mod 97-10"},
+    {"kind": "ics", "input": "ES23ZZZ47690558N", "valid": true, "note": "Spanish ICS with letter in national ID"},
+    {"kind": "ics", "input": "DE98ZZZ09999999999", "valid": true, "note": "German ICS with check digits 98"},
+    {"kind": "ics", "input": "fr46zzz005002", "valid": true, "note": "lowercase normalised"},
+    {"kind": "ics", "input": "FR47ZZZ005002", "valid": false, "note": "wrong check digits (46 expected)"},
+    {"kind": "ics", "input": "ES24ZZZ47690558N", "valid": false, "note": "Spanish ICS with wrong check digits"},
+    {"kind": "ics", "input": "FR46ZZZ", "valid": false, "note": "missing national identifier"},
+    {"kind": "ics", "input": "", "valid": false, "note": "empty"}
   ]
 }

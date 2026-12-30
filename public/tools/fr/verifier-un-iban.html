@@ -96,6 +96,11 @@ form.tool input, form.tool textarea {
     font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
 }
 form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
 form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 form.tool button {
     padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
@@ -279,6 +284,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Calculez la clé d&#x27;un RIB à partir du code banque, du guichet et du compte, ou vérifiez un RIB complet et obtenez son IBAN. Gratuit, dans votre navigateur.</p>
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
+    <a class="card" href="/outils/verifier-un-ics-sepa">
+        <h3>Vérifier un ICS SEPA (Identifiant Créancier SEPA)</h3>
+        <p>Vérifiez gratuitement la clé ISO 7064 (mod 97) d&#x27;un Identifiant Créancier SEPA (ICS) français ou européen, code activité exclu, dans votre navigateur.</p>
+        <p class="more">Ouvrir l'outil &rarr;</p>
+    </a>
     <a class="card" href="/outils/verifier-un-siret">
         <h3>Vérifier un SIRET : clé de Luhn et exception La Poste</h3>
         <p>Vérifiez la clé d&#x27;un numéro SIRET (14 chiffres, formule de Luhn), y compris la règle spécifique aux établissements de La Poste. Calcul local, sans envoi.</p>
@@ -294,6 +304,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Vérifiez la clé d&#x27;un numéro de TVA français (FR + clé + SIREN) et sa cohérence avec le SIREN. Calcul local, sans envoi ; pour l&#x27;existence du numéro, VIES.</p>
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
+    <a class="card" href="/outils/verifier-un-numero-fiscal">
+        <h3>Vérifier un numéro fiscal (NIF / SPI) et sa clé</h3>
+        <p>Vérifiez gratuitement la clé de contrôle d&#x27;un numéro fiscal français à 13 chiffres (modulo 511), ou calculez-la sur 10 chiffres dans votre navigateur.</p>
+        <p class="more">Ouvrir l'outil &rarr;</p>
+    </a>
     <a class="card" href="/outils/verifier-un-numero-de-securite-sociale">
         <h3>Calcul et vérification de la clé NIR (sécurité sociale)</h3>
         <p>Calculez ou vérifiez la clé d&#x27;un numéro de sécurité sociale (NIR) : 13 chiffres, Corse 2A/2B comprise. Gratuit, le numéro reste dans votre navigateur.</p>
@@ -302,6 +317,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/outils/verifier-une-mrz">
         <h3>Vérifier et calculer la MRZ d&#x27;un passeport ou d&#x27;une carte</h3>
         <p>Contrôlez gratuitement chaque chiffre de contrôle de la MRZ d&#x27;un passeport ou d&#x27;une carte d&#x27;identité, ancienne ou nouvelle, et voyez celui attendu.</p>
+        <p class="more">Ouvrir l'outil &rarr;</p>
+    </a>
+    <a class="card" href="/outils/verifier-metadonnees-pdf">
+        <h3>Vérifier les métadonnées et révisions d&#x27;un PDF</h3>
+        <p>Inspectez gratuitement les métadonnées d&#x27;un PDF (Producer, Creator, dates, nombre de révisions %%EOF, signature) 100 % localement dans votre navigateur.</p>
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
@@ -316,7 +336,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Lire le guide &rarr;</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
-    <script type="application/json" id="tf-i18n">{"format_iban": "Format inattendu : un IBAN commence par deux lettres (pays) et deux chiffres (clé), suivis de 11 à 30 caractères.", "valid_iban": "Clé de contrôle valide (mod 97)", "invalid_iban": "Clé de contrôle invalide : ce numéro n'est pas un IBAN correctement formé — chiffre erroné, caractère manquant ou numéro inventé.", "country": "Pays : {country}", "length_ok": "Longueur conforme pour {country} ({n} caractères)", "length_ko": "Longueur inhabituelle pour {country} : {n} caractères au lieu de {expected}", "length_unknown": "Longueur non vérifiée : pays hors de la table de référence", "rib_ok": "Clé RIB valide (IBAN français)", "rib_ko": "Clé RIB invalide : les deux derniers chiffres ne correspondent pas au compte", "format_siret": "Un SIRET compte exactement 14 chiffres", "valid_siret": "Clé de contrôle valide", "invalid_siret": "Clé de contrôle invalide : ce numéro n'est pas un SIRET correctement formé", "siren_part": "SIREN {siren} · NIC {nic}", "la_poste": "Établissement La Poste : règle spécifique appliquée (somme des chiffres multiple de 5)", "format_siren": "Un SIREN compte exactement 9 chiffres", "valid_siren": "Clé de contrôle valide", "invalid_siren": "Clé de contrôle invalide : ce numéro n'est pas un SIREN correctement formé", "vat_hint": "Numéro de TVA intracommunautaire correspondant : FR{key} {siren}", "format_vat": "Format inattendu : un numéro de TVA français s'écrit FR, deux chiffres de clé, puis les 9 chiffres du SIREN. Les clés comportant des lettres (rares) ne sont pas vérifiées par cet outil.", "valid_vat": "Clé de contrôle valide : la clé correspond au SIREN", "invalid_vat": "Clé de contrôle invalide : ce numéro de TVA n'est pas cohérent", "vat_parts": "Clé {key} · SIREN {siren}", "vat_siren_ko": "Le SIREN contenu dans le numéro échoue lui-même à la formule de Luhn : le numéro est mal recopié ou inventé", "vat_key_expected": "Le SIREN est bien formé mais sa clé de TVA devrait être {expected}", "format_nir": "Format inattendu : un numéro de sécurité sociale compte 13 chiffres (le département peut s'écrire 2A ou 2B) suivis d'une clé à deux chiffres, soit 15 caractères (13 sans la clé pour la calculer).", "valid_nir": "Clé de contrôle valide", "invalid_nir": "Clé de contrôle invalide : ce numéro n'est pas un NIR correctement formé — chiffre erroné ou numéro inventé", "nir_parts": "{sex} · naissance {month}/{year} · département ou pays {dept}", "nir_male": "Homme", "nir_female": "Femme", "nir_temporary": "Numéro provisoire", "nir_key_expected": "Clé attendue pour ces 13 chiffres : {expected}", "format_rib": "Format inattendu : un RIB s'écrit code banque (5 chiffres), code guichet (5 chiffres), numéro de compte (11 chiffres ou lettres) et clé (2 chiffres). Sans la clé, l'outil la calcule.", "valid_rib": "Clé RIB valide", "invalid_rib": "Clé RIB invalide : le numéro de compte, le guichet ou la banque a été mal recopié ou modifié", "computed_rib": "Clé RIB calculée : {key}", "computed_nir": "Clé calculée pour ces 13 caractères : {key}", "rib_parts": "Banque {bank} · Guichet {branch} · Compte {account}", "rib_key_expected": "Clé attendue pour ce compte : {expected}", "rib_iban": "IBAN correspondant : {iban}", "reminder_rib": "Une clé valide prouve seulement que le RIB est bien formé — pas que le compte existe, ni qu'il appartient à la personne ou à l'entreprise qui vous l'a transmis.", "format_mrz": "Format non reconnu : collez les 2 lignes (passeport, 44 caractères chacune ; ancienne carte d'identité, 36) ou les 3 lignes (carte d'identité depuis 2021, 30 caractères), uniquement des lettres, des chiffres et des chevrons <.", "valid_mrz": "Tous les chiffres de contrôle sont valides", "invalid_mrz": "Au moins un chiffre de contrôle est faux : la MRZ a été mal recopiée, mal lue ou modifiée", "mrz_format_TD3": "Format : passeport (2 lignes de 44 caractères)", "mrz_format_TD1": "Format : carte d'identité au format carte bancaire (3 lignes de 30 caractères)", "mrz_format_TD2": "Format : document d'identité à 2 lignes de 36 caractères", "mrz_format_FR1988": "Format : carte d'identité française délivrée de 1988 à 2021 (2 lignes de 36 caractères)", "mrz_field_number": "Numéro du document", "mrz_field_birth": "Date de naissance", "mrz_field_expiry": "Date d'expiration", "mrz_field_personal": "Données complémentaires", "mrz_field_composite": "Contrôle global", "mrz_expected": "chiffre de contrôle attendu : {digit}", "reminder_mrz": "Des chiffres de contrôle valides prouvent seulement que la MRZ est cohérente : l'algorithme est public, un faussaire soigneux sait les recalculer. Comparez aussi la MRZ avec le nom et les dates imprimés sur le document.", "reminder_nir": "Une clé valide prouve seulement que le numéro est bien formé — pas qu'il a été attribué, ni qu'il appartient à la personne nommée sur le document.", "reminder": "Une clé valide prouve seulement que le numéro est bien formé — pas que le compte ou l'entreprise existe, ni qu'il appartient à l'émetteur du document.", "kind": "iban"}</script>
+    <script type="application/json" id="tf-i18n">{"format_iban": "Format inattendu : un IBAN commence par deux lettres (pays) et deux chiffres (clé), suivis de 11 à 30 caractères.", "valid_iban": "Clé de contrôle valide (mod 97)", "invalid_iban": "Clé de contrôle invalide : ce numéro n'est pas un IBAN correctement formé — chiffre erroné, caractère manquant ou numéro inventé.", "country": "Pays : {country}", "length_ok": "Longueur conforme pour {country} ({n} caractères)", "length_ko": "Longueur inhabituelle pour {country} : {n} caractères au lieu de {expected}", "length_unknown": "Longueur non vérifiée : pays hors de la table de référence", "rib_ok": "Clé RIB valide (IBAN français)", "rib_ko": "Clé RIB invalide : les deux derniers chiffres ne correspondent pas au compte", "format_siret": "Un SIRET compte exactement 14 chiffres", "valid_siret": "Clé de contrôle valide", "invalid_siret": "Clé de contrôle invalide : ce numéro n'est pas un SIRET correctement formé", "siren_part": "SIREN {siren} · NIC {nic}", "la_poste": "Établissement La Poste : règle spécifique appliquée (somme des chiffres multiple de 5)", "format_siren": "Un SIREN compte exactement 9 chiffres", "valid_siren": "Clé de contrôle valide", "invalid_siren": "Clé de contrôle invalide : ce numéro n'est pas un SIREN correctement formé", "vat_hint": "Numéro de TVA intracommunautaire correspondant : FR{key} {siren}", "format_vat": "Format inattendu : un numéro de TVA français s'écrit FR, deux chiffres de clé, puis les 9 chiffres du SIREN. Les clés comportant des lettres (rares) ne sont pas vérifiées par cet outil.", "valid_vat": "Clé de contrôle valide : la clé correspond au SIREN", "invalid_vat": "Clé de contrôle invalide : ce numéro de TVA n'est pas cohérent", "vat_parts": "Clé {key} · SIREN {siren}", "vat_siren_ko": "Le SIREN contenu dans le numéro échoue lui-même à la formule de Luhn : le numéro est mal recopié ou inventé", "vat_key_expected": "Le SIREN est bien formé mais sa clé de TVA devrait être {expected}", "format_nir": "Format inattendu : un numéro de sécurité sociale compte 13 chiffres (le département peut s'écrire 2A ou 2B) suivis d'une clé à deux chiffres, soit 15 caractères (13 sans la clé pour la calculer).", "valid_nir": "Clé de contrôle valide", "invalid_nir": "Clé de contrôle invalide : ce numéro n'est pas un NIR correctement formé — chiffre erroné ou numéro inventé", "nir_parts": "{sex} · naissance {month}/{year} · département ou pays {dept}", "nir_male": "Homme", "nir_female": "Femme", "nir_temporary": "Numéro provisoire", "nir_key_expected": "Clé attendue pour ces 13 chiffres : {expected}", "format_rib": "Format inattendu : un RIB s'écrit code banque (5 chiffres), code guichet (5 chiffres), numéro de compte (11 chiffres ou lettres) et clé (2 chiffres). Sans la clé, l'outil la calcule.", "valid_rib": "Clé RIB valide", "invalid_rib": "Clé RIB invalide : le numéro de compte, le guichet ou la banque a été mal recopié ou modifié", "computed_rib": "Clé RIB calculée : {key}", "computed_nir": "Clé calculée pour ces 13 caractères : {key}", "rib_parts": "Banque {bank} · Guichet {branch} · Compte {account}", "rib_key_expected": "Clé attendue pour ce compte : {expected}", "rib_iban": "IBAN correspondant : {iban}", "reminder_rib": "Une clé valide prouve seulement que le RIB est bien formé — pas que le compte existe, ni qu'il appartient à la personne ou à l'entreprise qui vous l'a transmis.", "format_mrz": "Format non reconnu : collez les 2 lignes (passeport, 44 caractères chacune ; ancienne carte d'identité, 36) ou les 3 lignes (carte d'identité depuis 2021, 30 caractères), uniquement des lettres, des chiffres et des chevrons <.", "valid_mrz": "Tous les chiffres de contrôle sont valides", "invalid_mrz": "Au moins un chiffre de contrôle est faux : la MRZ a été mal recopiée, mal lue ou modifiée", "mrz_format_TD3": "Format : passeport (2 lignes de 44 caractères)", "mrz_format_TD1": "Format : carte d'identité au format carte bancaire (3 lignes de 30 caractères)", "mrz_format_TD2": "Format : document d'identité à 2 lignes de 36 caractères", "mrz_format_FR1988": "Format : carte d'identité française délivrée de 1988 à 2021 (2 lignes de 36 caractères)", "mrz_field_number": "Numéro du document", "mrz_field_birth": "Date de naissance", "mrz_field_expiry": "Date d'expiration", "mrz_field_personal": "Données complémentaires", "mrz_field_composite": "Contrôle global", "mrz_expected": "chiffre de contrôle attendu : {digit}", "reminder_mrz": "Des chiffres de contrôle valides prouvent seulement que la MRZ est cohérente : l'algorithme est public, un faussaire soigneux sait les recalculer. Comparez aussi la MRZ avec le nom et les dates imprimés sur le document.", "reminder_nir": "Une clé valide prouve seulement que le numéro est bien formé — pas qu'il a été attribué, ni qu'il appartient à la personne nommée sur le document.", "format_nif": "Format inattendu : un numéro fiscal français compte 13 chiffres commençant par 0, 1, 2 ou 3 (ou les 10 premiers chiffres pour calculer la clé).", "valid_nif": "Clé de contrôle valide (modulo 511)", "invalid_nif": "Clé de contrôle invalide : les trois derniers chiffres ne correspondent pas aux dix premiers", "computed_nif": "Clé fiscale calculée : {key}", "nif_key_expected": "Clé attendue pour ces 10 chiffres : {expected}", "reminder_nif": "Une clé modulo 511 valide prouve seulement que le numéro fiscal est bien formé — pas que l'avis d'imposition est authentique. Contrôlez-le sur le service SVAIR d'impots.gouv.fr ou via son code 2D-Doc.", "format_ics": "Format inattendu : un ICS SEPA commence par 2 lettres (pays), 2 chiffres (clé), 3 caractères de code activité (souvent ZZZ) et 1 à 28 caractères d'identifiant national.", "valid_ics": "Clé de contrôle valide (ISO 7064 mod 97)", "invalid_ics": "Clé de contrôle invalide : cet Identifiant Créancier SEPA comporte une erreur ou a été inventé", "ics_parts": "Pays {country} · Code activité {code} · Identifiant national {id}", "ics_key_expected": "Clé attendue pour cet identifiant : {expected}", "reminder_ics": "Une clé valide prouve seulement que l'ICS est bien formé — pas que le créancier existe ni que le prélèvement SEPA est autorisé.", "format_pdfmeta": "Fichier non reconnu : sélectionnez un véritable fichier PDF (en-tête %PDF-1.x ou %PDF-2.x).", "valid_pdfmeta": "Métadonnées lues — aucune alerte basique détectée", "invalid_pdfmeta": "Impossible de lire les métadonnées de ce fichier PDF", "warn_pdfmeta": "Points d'attention détectés dans les métadonnées ou révisions", "pdfmeta_no_file": "Sélectionnez d'abord un fichier PDF sur votre appareil.", "pdfmeta_file": "Fichier : {name} · PDF {version} · {kb} Ko", "pdfmeta_revisions_ok": "Révisions (%%EOF) : {n} (enregistrement unique)", "pdfmeta_revisions_warn": "Révisions (%%EOF) : {n} — le PDF contient des mises à jour incrémentales", "pdfmeta_producer": "Logiciel producteur (Producer) : {value}", "pdfmeta_creator": "Application créatrice (Creator) : {value}", "pdfmeta_editor_warn": "Éditeur ou convertisseur en ligne détecté : {editor}", "pdfmeta_created": "Date de création : {value}", "pdfmeta_modified": "Date de modification : {value}", "pdfmeta_dates_warn": "Écart supérieur à 1 heure entre création et modification", "pdfmeta_author": "Auteur : {value}", "pdfmeta_title": "Titre : {value}", "pdfmeta_empty_meta": "Aucun champ Info ou XMP non compressé trouvé dans ce fichier", "pdfmeta_signed_yes": "Signature numérique détectée (/ByteRange + /Sig)", "pdfmeta_signed_no": "Aucune signature numérique détectée", "pdfmeta_encrypted": "Fichier chiffré (/Encrypt) : certains champs peuvent être illisibles localement", "reminder_pdfmeta": "Cet inspecteur lit uniquement les métadonnées brutes dans votre navigateur. Pour détecter texte recouvert, changements de police, révisions avant/après et 2D-Doc, lancez une analyse complète avec trustyfile.", "reminder": "Une clé valide prouve seulement que le numéro est bien formé — pas que le compte ou l'entreprise existe, ni qu'il appartient à l'émetteur du document.", "kind": "iban"}</script>
     <script>
 // trustyfile checksum validators. Generated by scripts/build_guides.py —
 // mirrors src/modules/content/check_digits.py; both are held to tests/fixtures/checksum_vectors.json.
@@ -512,8 +532,204 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
              birth: birth, expiry: expiry };
   }
 
+  // French tax number (NIF / SPI): 13 digits starting with 0..3; last 3 digits =
+  // first 10 digits mod 511. 10 digits (no key yet) computes the key. Mirrors stdnum.fr.nif.
+  function nifCheck(text) {
+    var nif = stripSeparators(text);
+    var m = /^([0-3]\d{9})(\d{3})?$/.exec(nif);
+    if (!m) { return { ok: false, reason: 'format', value: nif }; }
+    var expected = ('00' + (parseInt(m[1], 10) % 511)).slice(-3);
+    var formatted = (m[1] + expected).replace(/^(..)(..)(...)(...)(...)$/, '$1 $2 $3 $4 $5');
+    if (!m[2]) { return { ok: false, reason: 'compute', value: nif, expectedKey: expected, formatted: formatted }; }
+    var ok = m[2] === expected;
+    return { ok: ok, reason: ok ? null : 'checksum', value: nif, key: m[2], expectedKey: expected, formatted: formatted };
+  }
+
+  function alphaToDigits(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      out += c >= 65 ? String(c - 55) : str.charAt(i);
+    }
+    return out;
+  }
+
+  // SEPA Creditor Identifier (ICS / AT-02): country (2) + check (2) + business code (3,
+  // excluded from checksum) + national ID (1..28). ISO 7064 Mod 97-10. Mirrors stdnum.eu.at_02.
+  function icsCheck(text) {
+    var ics = stripSeparators(text).toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(ics)) {
+      return { ok: false, reason: 'format', value: ics };
+    }
+    var country = ics.slice(0, 2), key = ics.slice(2, 4), code = ics.slice(4, 7), id = ics.slice(7);
+    var ok = mod97(alphaToDigits(id + country + key)) === 1;
+    var exp = 98 - mod97(alphaToDigits(id + country + '00'));
+    var expectedKey = (exp < 10 ? '0' : '') + exp;
+    var expectedLength = country === 'FR' ? 13 : null;
+    return {
+      ok: ok, reason: ok ? null : 'checksum', value: ics,
+      country: country, key: key, businessCode: code, nationalId: id,
+      expectedKey: expectedKey, expectedLength: expectedLength,
+      lengthOk: expectedLength ? ics.length === expectedLength : null,
+      formatted: country + key + ' ' + code + ' ' + id
+    };
+  }
+
+  // Browser-side raw PDF metadata & revisions inspector (zero upload, pure JS).
+  var PDF_EDITORS_RE = /(ilovepdf|smallpdf|sejda|pdf24|canva|nitro|pdffiller|sodapdf|foxit phantompdf)/i;
+
+  function bytesToLatin1(u8) {
+    var parts = [], step = 32768;
+    for (var i = 0; i < u8.length; i += step) {
+      parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + step)));
+    }
+    return parts.join('');
+  }
+  function decodeUtf16Be(raw, offset) {
+    var out = '';
+    for (var i = offset; i + 1 < raw.length; i += 2) {
+      var code = (raw.charCodeAt(i) << 8) | raw.charCodeAt(i + 1);
+      if (code !== 0) { out += String.fromCharCode(code); }
+    }
+    return out;
+  }
+  function readPdfLiteral(text, start) {
+    var out = '', depth = 1, i = start + 1;
+    while (i < text.length && depth > 0) {
+      var ch = text.charAt(i);
+      if (ch === '\\') {
+        var next = text.charAt(i + 1);
+        if (next === 'n') { out += '\n'; i += 2; }
+        else if (next === 'r') { out += '\r'; i += 2; }
+        else if (next === 't') { out += '\t'; i += 2; }
+        else if (next === 'b') { out += '\b'; i += 2; }
+        else if (next === 'f') { out += '\f'; i += 2; }
+        else if (next === '\r' && text.charAt(i + 2) === '\n') { i += 3; }
+        else if (next === '\n' || next === '\r') { i += 2; }
+        else if (/[0-7]/.test(next)) {
+          var oct = next;
+          if (/[0-7]/.test(text.charAt(i + 2))) { oct += text.charAt(i + 2); }
+          if (oct.length === 2 && /[0-7]/.test(text.charAt(i + 3))) { oct += text.charAt(i + 3); }
+          out += String.fromCharCode(parseInt(oct, 8) & 255);
+          i += 1 + oct.length;
+        } else { out += next; i += 2; }
+      } else if (ch === '(') { depth++; out += '('; i++; }
+      else if (ch === ')') { depth--; if (depth > 0) { out += ')'; } i++; }
+      else { out += ch; i++; }
+    }
+    if (out.length >= 2 && out.charCodeAt(0) === 0xFE && out.charCodeAt(1) === 0xFF) {
+      return decodeUtf16Be(out, 2);
+    }
+    return out;
+  }
+  function readPdfHex(text, start) {
+    if (text.charAt(start + 1) === '<') { return null; }
+    var end = text.indexOf('>', start + 1);
+    if (end === -1) { return null; }
+    var hex = text.slice(start + 1, end).replace(/\s+/g, '');
+    if (!/^[0-9A-Fa-f]*$/.test(hex)) { return null; }
+    if (hex.length % 2 === 1) { hex += '0'; }
+    var raw = '';
+    for (var i = 0; i < hex.length; i += 2) {
+      raw += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+    }
+    if (raw.length >= 2 && raw.charCodeAt(0) === 0xFE && raw.charCodeAt(1) === 0xFF) {
+      return decodeUtf16Be(raw, 2);
+    }
+    return raw;
+  }
+  function extractInfoField(text, key) {
+    var re = new RegExp('/' + key + '(?=[\\s(<])\\s*([(<])', 'g');
+    var m, found = null;
+    while ((m = re.exec(text)) !== null) {
+      var openPos = m.index + m[0].length - 1;
+      var val = m[1] === '(' ? readPdfLiteral(text, openPos) : readPdfHex(text, openPos);
+      if (val !== null) {
+        val = val.replace(/\0/g, '').trim();
+        if (val) { found = val; }
+      }
+    }
+    return found;
+  }
+  function unescapeXml(str) {
+    return str.replace(/&(amp|lt|gt|quot|apos);/g, function (_, e) {
+      return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[e];
+    }).trim();
+  }
+  function extractXmpField(text, tag) {
+    var reTag = new RegExp('<' + tag + '(?:\\s[^>]*)?>([^<]+)</' + tag + '>', 'g');
+    var m, found = null;
+    while ((m = reTag.exec(text)) !== null) {
+      var v = unescapeXml(m[1]);
+      if (v) { found = v; }
+    }
+    if (found) { return found; }
+    var reAttr = new RegExp(tag + '="([^"]+)"', 'g');
+    while ((m = reAttr.exec(text)) !== null) {
+      var a = unescapeXml(m[1]);
+      if (a) { found = a; }
+    }
+    return found;
+  }
+  function parsePdfDate(raw) {
+    if (!raw) { return null; }
+    var s = raw.trim();
+    var m = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(?:([Zz])|([+-])(\d{2})'?(\d{2})?'?)?/.exec(s);
+    if (m && !/^\d{4}-/.test(s)) {
+      var y = m[1], mo = m[2] || '01', d = m[3] || '01', h = m[4] || '00', mi = m[5] || '00', sec = m[6] || '00';
+      var off = 0;
+      if (m[8]) { off = (m[8] === '+' ? 1 : -1) * (parseInt(m[9], 10) * 60 + parseInt(m[10] || '0', 10)) * 60000; }
+      return { formatted: y + '-' + mo + '-' + d + ' ' + h + ':' + mi,
+               ms: Date.UTC(+y, +mo - 1, +d, +h, +mi, +sec) - off };
+    }
+    var iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:([Zz])|([+-])(\d{2}):?(\d{2}))?)?/.exec(s);
+    if (iso) {
+      var iy = iso[1], imo = iso[2], id = iso[3], ih = iso[4] || '00', imi = iso[5] || '00', isec = iso[6] || '00';
+      var ioff = 0;
+      if (iso[8]) { ioff = (iso[8] === '+' ? 1 : -1) * (parseInt(iso[9], 10) * 60 + parseInt(iso[10], 10)) * 60000; }
+      return { formatted: iy + '-' + imo + '-' + id + ' ' + ih + ':' + imi,
+               ms: Date.UTC(+iy, +imo - 1, +id, +ih, +imi, +isec) - ioff };
+    }
+    return { formatted: s, ms: null };
+  }
+  function inspectPdfBytes(inputBytes) {
+    var u8 = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || 0);
+    var head = bytesToLatin1(u8.subarray(0, Math.min(u8.length, 1024)));
+    var hm = /%PDF-([12]\.\d+)/.exec(head);
+    if (!hm) { return { ok: false, reason: 'format', size: u8.length }; }
+    var text = bytesToLatin1(u8);
+    var revisions = (text.match(/(?:^|[\r\n])%%EOF(?=$|[\r\n\s])/g) || []).length;
+    var producer = extractInfoField(text, 'Producer') || extractXmpField(text, 'pdf:Producer');
+    var creator = extractInfoField(text, 'Creator') || extractXmpField(text, 'xmp:CreatorTool');
+    var rawCreationDate = extractInfoField(text, 'CreationDate') || extractXmpField(text, 'xmp:CreateDate');
+    var rawModDate = extractInfoField(text, 'ModDate') || extractXmpField(text, 'xmp:ModifyDate');
+    var author = extractInfoField(text, 'Author');
+    var title = extractInfoField(text, 'Title');
+    var signed = /\/ByteRange\b/.test(text) && /\/Sig\b/.test(text);
+    var encrypted = /\/Encrypt\b/.test(text);
+    var cDate = parsePdfDate(rawCreationDate), mDate = parsePdfDate(rawModDate);
+    var ed = PDF_EDITORS_RE.exec((producer || '') + ' ' + (creator || ''));
+    var editorMatch = ed ? ed[1] : null;
+    var warnings = [];
+    if (editorMatch) { warnings.push('editor'); }
+    if (revisions > 1) { warnings.push('revisions'); }
+    if (cDate && mDate && cDate.ms !== null && mDate.ms !== null && (mDate.ms - cDate.ms > 3600000)) {
+      warnings.push('dates');
+    }
+    return {
+      ok: true, reason: null, version: hm[1], size: u8.length, revisions: revisions,
+      producer: producer, creator: creator,
+      creationDate: cDate ? cDate.formatted : null,
+      modDate: mDate ? mDate.formatted : null,
+      author: author, title: title,
+      signed: signed, encrypted: encrypted,
+      editorMatch: editorMatch, warnings: warnings
+    };
+  }
+
   var api = { ibanCheck: ibanCheck, siretCheck: siretCheck, sirenCheck: sirenCheck, vatCheck: vatCheck,
-              nirCheck: nirCheck, ribCheck: ribCheck, mrzCheck: mrzCheck };
+              nirCheck: nirCheck, ribCheck: ribCheck, mrzCheck: mrzCheck,
+              nifCheck: nifCheck, icsCheck: icsCheck, inspectPdfBytes: inspectPdfBytes };
   root.TFChecks = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
 })(typeof window !== 'undefined' ? window : this);
@@ -526,8 +742,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
   var out = document.getElementById('tf-result');
   var check = { iban: TFChecks.ibanCheck, siret: TFChecks.siretCheck, siren: TFChecks.sirenCheck,
                 vat: TFChecks.vatCheck, nir: TFChecks.nirCheck, rib: TFChecks.ribCheck,
-                mrz: TFChecks.mrzCheck }[kind];
-  var minLength = { iban: 15, siret: 14, siren: 9, vat: 13, nir: 13, rib: 21, mrz: 72 }[kind];
+                mrz: TFChecks.mrzCheck, nif: TFChecks.nifCheck, ics: TFChecks.icsCheck }[kind];
+  var minLength = { iban: 15, siret: 14, siren: 9, vat: 13, nir: 13, rib: 21, mrz: 72, nif: 10, ics: 8 }[kind];
   // YYMMDD -> DD/MM/YY, as the MRZ stores dates.
   function mrzDate(d) { return d.slice(4, 6) + '/' + d.slice(2, 4) + '/' + d.slice(0, 2); }
 
@@ -538,6 +754,56 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
   }
   function fmt(template, values) {
     return template.replace(/\{(\w+)\}/g, function (_, k) { return values[k] == null ? '' : values[k]; });
+  }
+  if (kind === 'pdfmeta') {
+    function renderPdf(r, fileName) {
+      var cls, title, lines = [];
+      if (!r.ok) {
+        cls = 'ko';
+        title = r.reason === 'format' ? M.format_pdfmeta : M.invalid_pdfmeta;
+      } else {
+        cls = r.warnings.length ? 'warn' : 'ok';
+        title = r.warnings.length ? M.warn_pdfmeta : M.valid_pdfmeta;
+        lines.push(fmt(M.pdfmeta_file, { name: fileName, version: r.version, kb: Math.max(1, Math.round(r.size / 1024)) }));
+        lines.push(fmt(r.revisions > 1 ? M.pdfmeta_revisions_warn : M.pdfmeta_revisions_ok, { n: r.revisions }));
+        if (r.producer) { lines.push(fmt(M.pdfmeta_producer, { value: r.producer })); }
+        if (r.creator) { lines.push(fmt(M.pdfmeta_creator, { value: r.creator })); }
+        if (r.editorMatch) { lines.push(fmt(M.pdfmeta_editor_warn, { editor: r.editorMatch })); }
+        if (r.creationDate) { lines.push(fmt(M.pdfmeta_created, { value: r.creationDate })); }
+        if (r.modDate) { lines.push(fmt(M.pdfmeta_modified, { value: r.modDate })); }
+        if (r.warnings.indexOf('dates') !== -1) { lines.push(M.pdfmeta_dates_warn); }
+        if (r.author) { lines.push(fmt(M.pdfmeta_author, { value: r.author })); }
+        if (r.title) { lines.push(fmt(M.pdfmeta_title, { value: r.title })); }
+        if (!r.producer && !r.creator && !r.creationDate && !r.modDate && !r.author && !r.title) {
+          lines.push(M.pdfmeta_empty_meta);
+        }
+        lines.push(r.signed ? M.pdfmeta_signed_yes : M.pdfmeta_signed_no);
+        if (r.encrypted) { lines.push(M.pdfmeta_encrypted); }
+      }
+      var items = lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+      out.className = 'result show ' + cls;
+      out.innerHTML = '<p class="verdict">' + esc(title) + '</p>' + (items ? '<ul>' + items + '</ul>' : '') +
+                      '<p class="fine">' + esc(M.reminder_pdfmeta) + '</p>';
+    }
+    function inspectSelected(showEmpty) {
+      var file = input.files && input.files[0];
+      if (!file) {
+        if (showEmpty) {
+          out.className = 'result show ko';
+          out.innerHTML = '<p class="verdict">' + esc(M.pdfmeta_no_file) + '</p>';
+        } else {
+          out.className = 'result';
+          out.innerHTML = '';
+        }
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () { renderPdf(TFChecks.inspectPdfBytes(new Uint8Array(reader.result)), file.name); };
+      reader.readAsArrayBuffer(file);
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); inspectSelected(true); });
+    input.addEventListener('change', function () { inspectSelected(false); });
+    return;
   }
   function render(r) {
     if (!r.value) { out.className = 'result'; out.innerHTML = ''; return; }
@@ -587,6 +853,20 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         if (c.field === 'expiry') { label += ' (' + mrzDate(r.expiry) + ')'; }
         lines.push(c.ok ? '✓ ' + label : '✗ ' + label + ' — ' + fmt(M.mrz_expected, { digit: c.expected }));
       });
+    }
+    if (kind === 'nif' && r.reason !== 'format') {
+      lines.push(r.formatted);
+      if (r.reason === 'checksum') { lines.push(fmt(M.nif_key_expected, { expected: r.expectedKey })); }
+    }
+    if (kind === 'ics' && r.reason !== 'format') {
+      lines.push(r.formatted);
+      lines.push(fmt(M.ics_parts, { country: r.country, code: r.businessCode, id: r.nationalId }));
+      if (r.expectedLength) {
+        lines.push(fmt(r.lengthOk ? M.length_ok : M.length_ko,
+                       { country: r.country, n: r.value.length, expected: r.expectedLength }));
+        if (r.ok && !r.lengthOk) { cls = 'warn'; }
+      }
+      if (!r.ok) { lines.push(fmt(M.ics_key_expected, { expected: r.expectedKey })); }
     }
     var items = lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
     out.className = 'result show ' + cls;

@@ -21,6 +21,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from stdnum.eu import at_02
+from stdnum.fr import nif
 
 from src.modules.content import (
     is_valid_french_vat,
@@ -47,6 +49,8 @@ PYTHON_VALIDATORS = {
     "nir": is_valid_nir,
     "rib": is_valid_rib,
     "mrz": is_valid_mrz,
+    "nif": nif.is_valid,
+    "ics": at_02.is_valid,
 }
 
 
@@ -121,7 +125,7 @@ def test_javascript_validator_agrees_with_the_contract(tmp_path):
     harness = """
         const checks = require(process.argv[1]);
         const vectors = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8')).vectors;
-        const fn = { iban: checks.ibanCheck, siret: checks.siretCheck, siren: checks.sirenCheck, vat: checks.vatCheck, nir: checks.nirCheck, rib: checks.ribCheck, mrz: checks.mrzCheck };
+        const fn = { iban: checks.ibanCheck, siret: checks.siretCheck, siren: checks.sirenCheck, vat: checks.vatCheck, nir: checks.nirCheck, rib: checks.ribCheck, mrz: checks.mrzCheck, nif: checks.nifCheck, ics: checks.icsCheck };
         const out = vectors.map(v => {
           const r = fn[v.kind](v.input);
           return { kind: v.kind, input: v.input, valid: r.ok, rib_ok: r.ribKeyOk === undefined ? 'absent' : r.ribKeyOk };
@@ -199,3 +203,131 @@ def test_javascript_rib_and_mrz_details_are_consistent(tmp_path):
     # 13 characters, no key: the NIR page computes it (the placeholder's key is 91).
     assert out["nir13"]["reason"] == "compute" and out["nir13"]["expectedKey"] == "91"
     assert out["nir13"]["formatted"] == "1 85 05 78 006 084 91"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_javascript_nif_and_ics_details_are_consistent(tmp_path):
+    """Calculator mode on 10-digit NIF and expectedKey / FR length on SEPA ICS."""
+    harness = """
+        const c = require(process.argv[1]);
+        const nifCalc = c.nifCheck('30 23 217 600');
+        const nifBad = c.nifCheck('3023217600054');
+        const icsOk = c.icsCheck('FR46 ZZZ 005002');
+        const icsBad = c.icsCheck('FR47ZZZ005002');
+        const icsLongFr = c.icsCheck('FR30ZZZ0050021');
+        process.stdout.write(JSON.stringify({nifCalc, nifBad, icsOk, icsBad, icsLongFr}));
+    """
+    out = json.loads(subprocess.run(
+        ["node", "-e", harness, str(_checksums_as_commonjs(tmp_path))], capture_output=True, text=True, timeout=30, check=True,
+    ).stdout)
+    assert out["nifCalc"]["reason"] == "compute" and out["nifCalc"]["expectedKey"] == "053"
+    assert out["nifCalc"]["formatted"] == "30 23 217 600 053"
+    assert out["nifBad"]["ok"] is False and out["nifBad"]["reason"] == "checksum" and out["nifBad"]["expectedKey"] == "053"
+    assert out["icsOk"]["ok"] is True and out["icsOk"]["lengthOk"] is True and out["icsOk"]["formatted"] == "FR46 ZZZ 005002"
+    assert out["icsBad"]["ok"] is False and out["icsBad"]["reason"] == "checksum" and out["icsBad"]["expectedKey"] == "46"
+    assert out["icsLongFr"]["expectedLength"] == 13 and out["icsLongFr"]["lengthOk"] is False
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_javascript_pdf_metadata_inspector_on_real_pdfs(tmp_path):
+    """inspectPdfBytes handles clean PDFs, incremental updates, online editors and non-PDFs."""
+    import fitz
+
+    clean_path = tmp_path / "clean.pdf"
+    doc = fitz.open()
+    doc.new_page().insert_text((72, 72), "Clean invoice")
+    doc.set_metadata({
+        "producer": "LibreOffice 24.8",
+        "creator": "Writer (test)",
+        "author": "Alice",
+        "title": "Facture 2026",
+        "creationDate": "D:20260601100000Z",
+        "modDate": "D:20260601100500Z",
+    })
+    doc.save(clean_path)
+    doc.close()
+
+    incr_path = tmp_path / "incr.pdf"
+    incr_path.write_bytes(clean_path.read_bytes())
+    doc2 = fitz.open(incr_path)
+    doc2[0].insert_text((72, 100), "Added line")
+    doc2.saveIncr()
+    doc2.close()
+
+    editor_path = tmp_path / "editor.pdf"
+    doc3 = fitz.open()
+    doc3.new_page().insert_text((72, 72), "Edited invoice")
+    doc3.set_metadata({
+        "producer": "iLovePDF",
+        "creationDate": "D:20260601100000Z",
+        "modDate": "D:20260602143000Z",
+    })
+    doc3.save(editor_path)
+    doc3.close()
+
+    not_pdf_path = tmp_path / "not.pdf"
+    not_pdf_path.write_bytes(b"Hello, this is plain text, not a PDF.")
+
+    # Synthetic PDF exercising UTF-16BE hex Info field, XMP fallback, /ByteRange + /Sig and /Encrypt.
+    xmp_hex_path = tmp_path / "xmp_hex.pdf"
+    xmp_hex_path.write_bytes(
+        b"%PDF-1.7\n"
+        b"1 0 obj <</Title <FEFF0046006100630074007500720065> /ByteRange [0 1 2 3] /Sig 1 /Encrypt 2 0 R>> endobj\n"
+        b"<pdf:Producer>Canva</pdf:Producer>"
+        b"<xmp:CreatorTool>Canva Web</xmp:CreatorTool>"
+        b"<xmp:CreateDate>2026-06-01T10:00:00Z</xmp:CreateDate>"
+        b"<xmp:ModifyDate>2026-06-01T12:00:00Z</xmp:ModifyDate>\n"
+        b"%%EOF\n"
+    )
+
+    harness = """
+        const fs = require('fs');
+        const c = require(process.argv[1]);
+        const inspect = p => c.inspectPdfBytes(fs.readFileSync(p));
+        process.stdout.write(JSON.stringify({
+          clean: inspect(process.argv[2]),
+          incr: inspect(process.argv[3]),
+          editor: inspect(process.argv[4]),
+          notPdf: inspect(process.argv[5]),
+          xmpHex: inspect(process.argv[6]),
+        }));
+    """
+    out = json.loads(subprocess.run(
+        [
+            "node", "-e", harness, str(_checksums_as_commonjs(tmp_path)),
+            str(clean_path), str(incr_path), str(editor_path), str(not_pdf_path), str(xmp_hex_path),
+        ],
+        capture_output=True, text=True, timeout=30, check=True,
+    ).stdout)
+
+    assert out["clean"]["ok"] is True
+    assert out["clean"]["revisions"] == 1
+    assert out["clean"]["producer"] == "LibreOffice 24.8"
+    assert out["clean"]["creator"] == "Writer (test)"
+    assert out["clean"]["author"] == "Alice"
+    assert out["clean"]["title"] == "Facture 2026"
+    assert out["clean"]["creationDate"] == "2026-06-01 10:00"
+    assert out["clean"]["modDate"] == "2026-06-01 10:05"
+    assert out["clean"]["warnings"] == []
+
+    assert out["incr"]["ok"] is True
+    assert out["incr"]["revisions"] == 2
+    assert "revisions" in out["incr"]["warnings"]
+
+    assert out["editor"]["ok"] is True
+    assert out["editor"]["producer"] == "iLovePDF"
+    assert out["editor"]["editorMatch"].lower() == "ilovepdf"
+    assert "editor" in out["editor"]["warnings"]
+    assert "dates" in out["editor"]["warnings"]
+
+    assert out["notPdf"]["ok"] is False
+    assert out["notPdf"]["reason"] == "format"
+
+    assert out["xmpHex"]["ok"] is True
+    assert out["xmpHex"]["title"] == "Facture"
+    assert out["xmpHex"]["producer"] == "Canva"
+    assert out["xmpHex"]["creator"] == "Canva Web"
+    assert out["xmpHex"]["signed"] is True
+    assert out["xmpHex"]["encrypted"] is True
+    assert "editor" in out["xmpHex"]["warnings"]
+    assert "dates" in out["xmpHex"]["warnings"]

@@ -96,6 +96,11 @@ form.tool input, form.tool textarea {
     font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
 }
 form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
 form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 form.tool button {
     padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
@@ -388,6 +393,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Compute the key of a French RIB from its bank, branch and account codes, or check a full RIB and get its IBAN. Free; the calculation stays in your browser.</p>
         <p class="more">Open the tool &rarr;</p>
     </a>
+    <a class="card" href="/en/tools/sepa-creditor-identifier-checker">
+        <h3>SEPA Creditor Identifier Checker (ICS / AT-02 Mod 97)</h3>
+        <p>Validate the ISO 7064 mod-97 check digits of a French or European SEPA Creditor Identifier (ICS / AT-02), ignoring the business code, in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
     <a class="card" href="/en/tools/siret-checker">
         <h3>SIRET checker: Luhn check digit and the La Poste rule</h3>
         <p>Free SIRET checker: validates the 14-digit French establishment number with the Luhn formula, including the rule for La Poste establishments. Runs locally.</p>
@@ -403,6 +413,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Free French VAT number checker: validates the two-digit key against the SIREN and the SIREN&#x27;s own Luhn digit. Runs in your browser; use VIES for registration.</p>
         <p class="more">Open the tool &rarr;</p>
     </a>
+    <a class="card" href="/en/tools/french-tax-number-checker">
+        <h3>French Tax Number Checker (NIF / SPI Modulo 511)</h3>
+        <p>Check the 3-digit modulo-511 control key of a 13-digit French tax number (NIF / SPI), or compute it from the first 10 digits right in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
     <a class="card" href="/en/tools/french-social-security-number-checker">
         <h3>French NIR Key Calculator and Checker (Social Security)</h3>
         <p>Compute or check the two-digit key of a French social security number (NIR), Corsica&#x27;s 2A/2B included. Free; the number stays in your browser.</p>
@@ -411,6 +426,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/en/tools/mrz-checker">
         <h3>MRZ Checker and Check Digit Calculator (Passport, ID)</h3>
         <p>Free MRZ checker for passports and ID cards: each check digit is recomputed and the expected one shown. Nothing leaves your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/pdf-metadata-checker">
+        <h3>PDF Metadata &amp; Revisions Checker (100% In-Browser)</h3>
+        <p>Inspect a PDF&#x27;s metadata (Producer, Creator, dates, %%EOF revision count, signature flag) locally in your browser with zero file upload.</p>
         <p class="more">Open the tool &rarr;</p>
     </a>
     <h2>Frequently asked questions</h2>
