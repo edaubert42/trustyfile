@@ -635,6 +635,18 @@ def test_known_writer_matches_whole_words_only():
     assert _named_known_writer("pymupdf 1.26") is None          # the engine is not "another tool"
 
 
+@pytest.mark.parametrize("producer, rewritten", [
+    ("Powered By Crystal", True), ("DynaPDF 3.0.25.68", True), ("Corel PDF Engine Version 21.0", True),
+    ("PDF Printer / www.bullzip.com / FPG", True), ("PrimoPDF", True),
+    ("EO.Pdf 20.1", False),                  # it ships PDFium
+    ("Crystal Clear Invoicing 2.0", False),  # a name that proves nothing
+])
+def test_a_report_generator_or_a_pdf_printer_does_not_write_with_pdfium(producer, rewritten):
+    pdfium = Classification("pdfium", "native_generator", 1.0, ("header_magic",))
+    codes = [f.code for f in build_rewrite_flags(pdfium, producer, None)]
+    assert codes == (["PROVENANCE_FILE_REWRITTEN"] if rewritten else [])
+
+
 def test_real_pymupdf_rewrite_of_a_word_file_is_flagged(tmp_path):
     """End to end on real bytes: a file that says Microsoft Word, saved again
     by PyMuPDF the way a forger wipes its history."""

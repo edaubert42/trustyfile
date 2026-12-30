@@ -112,6 +112,14 @@ KNOWN_WRITERS: tuple[str, ...] = (
     "smallpdf", "sejda",
     # E-invoice toolkits and business suites
     "intarsys", "mustangproject", "sap", "sage", "oracle", "quickbooks", "xero",
+    # Report generators, layout software and PDF printers. Each measured on 14,240
+    # honest public files (2026-12-30): 8 files or more under its name, and at most
+    # one with the bytes of a rewrite engine. Left out: EO.Pdf (it ships PDFium)
+    # and the scanners (PFU, Ricoh, Konica Minolta), which write with PDFium.
+    "crystal reports", "powered by crystal", "activereports", "developer express",
+    "dynapdf", "amyuni", "quarkxpress", "corel", "antenna house", "prawn", "pdfplot",
+    "pdfcreator", "bullzip", "dopdf", "primopdf", "pdffactory", "pdf architect",
+    "nuance", "scansoft",
 )
 # One regex, whole words only: "sage" must not match inside "message".
 _KNOWN_WRITER_RE = re.compile(
