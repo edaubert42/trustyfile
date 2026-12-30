@@ -271,9 +271,10 @@ def _added_row(last: list[_Text], before: list[_Text]) -> _Text | None:
         if len(above) < 2:
             continue
         line = [text for text in last if text is not amount and abs(text.base - amount.base) < SAME_LINE]
-        if any(SAID.search(text.text) or _STAMP.search(text.text) for text in line):
+        if any(SAID.match(text.text) or _STAMP.search(text.text) for text in line):      # "Virement reçu" is a row
             continue
-        beside = [text for text in before if text not in above and any(abs(text.base - row.base) < SAME_LINE for row in above)]
+        rows = {round(text.base) + step for text in above for step in (-1, 0, 1)}
+        beside = [text for text in before if round(text.base) in rows and not _same_column(amount, text)]
         if any(_same_column(text, other) for text in line for other in beside):
             return next((text for text in line if not _CELL.fullmatch(text.text)), amount)
     return None

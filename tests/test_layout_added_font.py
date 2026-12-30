@@ -120,6 +120,7 @@ def _row(*texts, y=354, lefts=(60, 330, 450)) -> list:
     (_row("Fauteuil en velours", "3", "412,60") + _row("Lampe en verre", "1", "32,90", y=372), "Fauteuil en velours"),
     ([((60, 354), "Livraison"), ((450, 354), "12,00")], "Livraison"),
     ([((60, 354), "Avoir"), ((450, 354), "(412,60)")], "Avoir"),
+    ([((60, 354), "Virement reçu"), ((450, 354), "412,60")], "Virement reçu"),
     ([((330, 354), "3"), ((450, 354), "412,60")], "412,60"),
     ([((60, 354), "4"), ((90, 354), "Fauteuil en velours"), ((450, 354), "412,60")], "Fauteuil en velours"),
 ])
@@ -346,6 +347,15 @@ def test_hostile_page_is_read_fast():
     doc.update_stream(page.get_contents()[0], f"BT {texts} ET".encode())
     start = time.perf_counter()
     typeface.check_added_font(doc)
+    assert time.perf_counter() - start < 5
+
+
+def test_thousands_of_amounts_are_read_fast():
+    text = typeface._Text("317,40", 450, 480, 0, 11, "Tiro", (False, False, False), 5)
+    before = [typeface.replace(text, left=left, right=left + 30, base=float(base)) for base in range(6_000) for left in (60, 450)]
+    last = [typeface.replace(text, base=base) for base in range(7_000, 7_012)]
+    start = time.perf_counter()
+    assert typeface._added_row(last, before) is None
     assert time.perf_counter() - start < 5
 
 
