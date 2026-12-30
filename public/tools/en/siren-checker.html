@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "What is the difference between a SIREN number and a SIRET number?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "A SIREN has 9 digits and identifies the legal business entity itself (company, association or sole trader) throughout its lifetime, even when it relocates. A SIRET has 14 digits: it appends a 5-digit establishment code (NIC) to the 9-digit SIREN to identify one specific office, shop or warehouse."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How is a French intra-EU VAT number calculated from a SIREN?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Standard French intra-EU VAT numbers combine the country prefix FR, a two-digit numeric check key, and the 9-digit SIREN. The two-digit key is calculated with the formula (12 + 3 × (SIREN mod 97)) mod 97, padded with a leading zero whenever the result is less than 10."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How do I check whether a company SIREN is active in France?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Passing the Luhn check only rules out typing errors; it never queries official company registers. To verify that a French company exists, check its registered legal name and confirm that it has not been dissolved, search its 9-digit SIREN for free on annuaire-entreprises.data.gouv.fr, powered by INSEE's Sirene database."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Check a SIREN</h1>
-    <p class="updated"><time datetime="2026-09-03">Updated 3 September 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Paste a SIREN: the tool validates its 9 digits with the Luhn formula and derives the intra-EU VAT number to expect (FR, key, SIREN). The number stays in your browser.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="552 081 317" aria-label="Check a SIREN">
@@ -198,12 +230,23 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The tool validates the 9-digit French SIREN company identifier with the Luhn algorithm and computes the expected two-digit French intra-EU VAT key.</li>
+            <li>Validation runs entirely in your browser: no company number is transmitted to or logged by any server.</li>
+            <li>A valid Luhn check digit confirms only that the SIREN is properly formatted, never that the company exists or remains active in the official register.</li>
+        </ul>
+    </aside>
     <h2 id="what-this-check-proves">What this check proves</h2>
-    <p>That the number is well-formed: the ninth digit is a Luhn check digit computed from the other eight. A typo or a made-up number fails.</p>
+    <p>That the <a href="https://www.insee.fr/fr/metadonnee/definition/c1898">SIREN number defined by INSEE</a> is well-formed: the ninth digit is a Luhn check digit computed from the other eight. A typo or a made-up number fails. If you have a 14-digit establishment number instead, use the <a href="/en/tools/siret-checker">SIRET checker</a>.</p>
     <h2 id="what-it-does-not-prove">What it does not prove</h2>
     <p>That the company exists or bears the name shown. The <a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des entreprises</a> answers that for free; trustyfile queries it automatically while analysing a document.</p>
+    <ul>
+        <li><a href="/en/guides/how-to-verify-a-kbis-extract">How to verify a Kbis extract</a>: checking legal registration, officers and active company status.</li>
+    </ul>
     <h2 id="from-siren-to-vat-number">From SIREN to VAT number</h2>
-    <p>In France the intra-EU VAT number derives from the SIREN: FR, a two-digit key, then the SIREN. The key is (12 + 3 × (SIREN mod 97)) mod 97. A VAT number whose key does not match the SIREN printed next to it is a strong warning sign — one of the inconsistencies trustyfile looks for in an invoice.</p>
+    <p>In France the intra-EU VAT number derives from the SIREN: FR, a two-digit key, then the SIREN. The key is (12 + 3 × (SIREN mod 97)) mod 97. You can validate a full printed VAT number with the <a href="/en/tools/vat-number-checker">French VAT number checker</a>. A VAT number whose key does not match the SIREN printed next to it is a strong warning sign — one of the inconsistencies trustyfile looks for in an invoice.</p>
     <h2 id="the-luhn-formula">The Luhn formula</h2>
     <ul>
         <li>Double every other digit, starting with the second.</li>
@@ -211,6 +254,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Add up the 9 resulting digits.</li>
         <li>The total must be a multiple of 10.</li>
     </ul>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>What is the difference between a SIREN number and a SIRET number?</dt>
+        <dd>A SIREN has 9 digits and identifies the legal business entity itself (company, association or sole trader) throughout its lifetime, even when it relocates. A SIRET has 14 digits: it appends a 5-digit establishment code (NIC) to the 9-digit SIREN to identify one specific office, shop or warehouse.</dd>
+        <dt>How is a French intra-EU VAT number calculated from a SIREN?</dt>
+        <dd>Standard French intra-EU VAT numbers combine the country prefix FR, a two-digit numeric check key, and the 9-digit SIREN. The two-digit key is calculated with the formula (12 + 3 × (SIREN mod 97)) mod 97, padded with a leading zero whenever the result is less than 10.</dd>
+        <dt>How do I check whether a company SIREN is active in France?</dt>
+        <dd>Passing the Luhn check only rules out typing errors; it never queries official company registers. To verify that a French company exists, check its registered legal name and confirm that it has not been dissolved, search its 9-digit SIREN for free on annuaire-entreprises.data.gouv.fr, powered by INSEE&#x27;s Sirene database.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>

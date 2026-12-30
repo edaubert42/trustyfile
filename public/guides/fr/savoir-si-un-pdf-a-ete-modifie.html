@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Révisions, dates, logiciel, objets fantômes : les traces qu'un PDF retouché garde dans le fichier, comment les lire vous-même et les vérifier gratuitement.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment voir si un PDF a été modifié ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Comptez ses révisions incrémentales, comparez les dates de création et de modification, confrontez les métadonnées Info et XMP, et cherchez les objets orphelins. trustyfile le fait automatiquement et montre ce qui a changé entre les révisions."
+                                "text": "Comptez ses révisions incrémentales, comparez les dates de création et de modification, confrontez le dictionnaire Info au flux XMP et cherchez d'éventuels objets orphelins ou du texte recouvert. trustyfile réalise ces vérifications gratuitement en quelques secondes et affiche précisément les zones modifiées entre deux révisions du document."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Peut-on retrouver la version d'origine d'un PDF modifié ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Quand la modification a été enregistrée en mise à jour incrémentale, oui : en tronquant le fichier à la fin de la première révision, on obtient son état d'origine."
+                                "text": "Oui, lorsque l'éditeur a enregistré ses changements par mise à jour incrémentale plutôt qu'en réécrivant tout le fichier. Chaque enregistrement ajoute une couche à la fin du PDF sans effacer la précédente : tronquer le fichier à la fin de la première révision restitue la page d'origine."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Une signature électronique rend-elle un PDF suspect ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. Une signature ajoute légitimement une révision. Ce sont plusieurs révisions sans signature, sur un document censé sortir d'une chaîne automatisée, qui méritent l'attention."
+                                "text": "Non, une signature électronique PAdES ajoute légitimement une révision incrémentale à la fin du PDF pour sceller le document sans invalider son contenu. Ce qui mérite un examen approfondi, c'est la présence de plusieurs révisions sans aucune signature sur une facture ou une attestation censée être automatisée."
                         }
                 }
         ]
@@ -228,7 +228,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment savoir si un PDF a été modifié</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Un PDF n'est pas une image figée : c'est un format documenté, qui conserve beaucoup plus d'informations sur son propre passé que ce que la page affiche. Voici ce qu'il garde, et ce qu'on peut en déduire.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -252,28 +252,37 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Un fichier à trois révisions a donc été enregistré trois fois. On peut le tronquer à la fin de la première pour obtenir l'état d'origine, puis comparer.</p>
     <ul>
         <li>Une révision unique : le fichier n'a été écrit qu'une fois.</li>
-        <li>Plusieurs révisions <strong>avec</strong> signature électronique : normal, la signature en ajoute une.</li>
+        <li>Plusieurs révisions <strong>avec</strong> signature électronique qualifiée (<a href="https://eidas.ec.europa.eu/efda/tl-browser/">listes de confiance eIDAS</a>) : normal, la signature en ajoute une.</li>
         <li>Plusieurs révisions <strong>sans</strong> signature sur un document censé sortir d'une chaîne automatisée : anormal.</li>
     </ul>
     <h2 id="les-objets-fantomes">Les objets fantômes</h2>
-    <p>Supprimer un élément dans un éditeur PDF le retire de l'affichage, pas nécessairement du fichier. L'objet devient orphelin : plus référencé, toujours présent. Retrouver dans les octets un ancien montant, une ancienne adresse ou un logo qui n'apparaît plus est un indice fort.</p>
+    <p>Supprimer un élément dans un éditeur PDF le retire de l'affichage, pas nécessairement du fichier. L'objet devient orphelin : plus référencé, toujours présent. Retrouver dans les octets un ancien montant, une ancienne adresse ou un logo qui n'apparaît plus est un indice fort, fréquent sur <a href="/guides/verifier-une-facture-falsifiee">une facture falsifiée</a>.</p>
     <h2 id="les-deux-jeux-de-metadonnees">Les deux jeux de métadonnées</h2>
     <p>Un PDF peut porter ses métadonnées à deux endroits : le dictionnaire <em>Info</em>, historique, et un flux <em>XMP</em> en XML. Beaucoup d'outils mettent à jour l'un et oublient l'autre.</p>
     <p>Une divergence entre les deux — dates différentes, producteurs différents — révèle un traitement par un outil qui n'a pas nettoyé derrière lui. XMP conserve parfois un <em>DocumentID</em> et un historique de versions plus bavards que le champ Producer.</p>
     <h2 id="ce-que-les-metadonnees-ne-prouvent-pas">Ce que les métadonnées ne prouvent pas</h2>
     <p>Les champs de métadonnées sont du texte libre : n'importe qui peut écrire le producteur de son choix. Un fraudeur averti remet la bonne valeur après modification.</p>
-    <p>C'est pourquoi les indices <em>structurels</em> comptent davantage : l'ordre des objets, le style de compression, la façon dont la table de références croisées est écrite. Ces détails-là sont produits par le code de la bibliothèque qui a écrit le fichier, et un fraudeur ne les reproduit pas en changeant une chaîne de caractères. Un fichier qui annonce un producteur mais dont la structure correspond à un autre est un cas intéressant.</p>
+    <p>C'est pourquoi les indices <em>structurels</em> définis par la <a href="https://www.iso.org/standard/75839.html">norme ISO 32000-2 (PDF 2.0)</a> comptent davantage : l'ordre des objets, le style de compression, la façon dont la table de références croisées est écrite. Ces détails-là sont produits par le code de la bibliothèque qui a écrit le fichier, et un fraudeur ne les reproduit pas en changeant une chaîne de caractères. La page <a href="/guides/comment-fonctionne-trustyfile">comment fonctionne trustyfile</a> détaille comment cette empreinte binaire est comparée au producteur déclaré.</p>
     <h2 id="une-modification-n-est-pas-une-fraude">Une modification n&#x27;est pas une fraude</h2>
     <p>Il faut le dire clairement : la plupart des PDF modifiés le sont pour des raisons parfaitement banales — compression avant envoi, ajout d'une signature, fusion de plusieurs documents, aplatissement d'un formulaire, passage par un outil d'archivage.</p>
-    <p>Détecter une modification ne fait donc que déplacer la question : <em>qu'est-ce qui</em> a été modifié, et est-ce que cela porte sur une donnée qui compte ? C'est la conjonction de plusieurs signaux sur la même zone du document qui fait un dossier, pas un signal isolé.</p>
+    <p>Détecter une modification ne fait donc que déplacer la question : <em>qu'est-ce qui</em> a été modifié, et est-ce que cela porte sur une donnée qui compte ? Quand le document porte <a href="/guides/2d-doc-verifier-un-document-officiel">un code 2D-Doc signé</a>, la cryptographie tranche ; sinon, c'est la conjonction de plusieurs signaux sur la même zone qui fait un dossier.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Trace dans le PDF</th><th>Explication bénigne fréquente</th><th>Indice de falsification</th></tr></thead>
+        <tbody>
+            <tr><td>Plusieurs révisions incrémentales</td><td>Signature électronique PAdES ou remplissage d'un formulaire officiel</td><td>Montant, nom ou IBAN qui change entre la première et la dernière révision</td></tr>
+            <tr><td>Divergence entre <code>Info</code> et <code>XMP</code></td><td>Outil d'archivage ou de fusion n'ayant mis à jour qu'un seul bloc</td><td>Champ <code>Producer</code> remis au nom d'un ERP alors que XMP cite un éditeur</td></tr>
+            <tr><td>Objets orphelins non référencés</td><td>Nettoyage partiel par un logiciel de mise en page bureautique</td><td>Ancien montant, ancien logo ou ancienne adresse encore présents dans les octets</td></tr>
+            <tr><td>Réécriture complète par un convertisseur en ligne</td><td>Compression d'une pièce jointe lourde avant envoi par e-mail</td><td>Historique effacé combiné à une police substituée sur une ligne sensible</td></tr>
+        </tbody>
+    </table></div>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment voir si un PDF a été modifié ?</dt>
-        <dd>Comptez ses révisions incrémentales, comparez les dates de création et de modification, confrontez les métadonnées Info et XMP, et cherchez les objets orphelins. trustyfile le fait automatiquement et montre ce qui a changé entre les révisions.</dd>
+        <dd>Comptez ses révisions incrémentales, comparez les dates de création et de modification, confrontez le dictionnaire Info au flux XMP et cherchez d&#x27;éventuels objets orphelins ou du texte recouvert. trustyfile réalise ces vérifications gratuitement en quelques secondes et affiche précisément les zones modifiées entre deux révisions du document.</dd>
         <dt>Peut-on retrouver la version d&#x27;origine d&#x27;un PDF modifié ?</dt>
-        <dd>Quand la modification a été enregistrée en mise à jour incrémentale, oui : en tronquant le fichier à la fin de la première révision, on obtient son état d&#x27;origine.</dd>
+        <dd>Oui, lorsque l&#x27;éditeur a enregistré ses changements par mise à jour incrémentale plutôt qu&#x27;en réécrivant tout le fichier. Chaque enregistrement ajoute une couche à la fin du PDF sans effacer la précédente : tronquer le fichier à la fin de la première révision restitue la page d&#x27;origine.</dd>
         <dt>Une signature électronique rend-elle un PDF suspect ?</dt>
-        <dd>Non. Une signature ajoute légitimement une révision. Ce sont plusieurs révisions sans signature, sur un document censé sortir d&#x27;une chaîne automatisée, qui méritent l&#x27;attention.</dd>
+        <dd>Non, une signature électronique PAdES ajoute légitimement une révision incrémentale à la fin du PDF pour sceller le document sans invalider son contenu. Ce qui mérite un examen approfondi, c&#x27;est la présence de plusieurs révisions sans aucune signature sur une facture ou une attestation censée être automatisée.</dd>
     </dl>
     <h2>Autres guides</h2>
     <a class="card" href="/guides/2d-doc-verifier-un-document-officiel">

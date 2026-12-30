@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Fake pay slips in rental files and loan applications: payroll software fingerprints, arithmetic checks and the 2D-Doc barcode that expose an edited document.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How can I tell if a pay slip is fake?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Check the 2D-Doc code if there is one, the software that produced the PDF, the arithmetic and year-to-date totals, and that the employer exists, through its SIRET. Edits concentrate on the name and the net pay."
+                                "text": "Start by decoding the 2D-Doc barcode if the slip carries one, then check that the PDF metadata points to a payroll system rather than an office editor or online converter. Recompute gross minus contributions, social net and year-to-date cumulative totals across consecutive months, and confirm that the employer's SIRET is active in the business register."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Do all French pay slips carry a 2D-Doc code?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. Not every payroll package generates one: its absence proves nothing, its presence allows a check that comes close to proof."
+                                "text": "No. Printing a 2D-Doc barcode depends on the payroll software the employer uses, so a pay slip without one is completely normal and never suspicious on its own. When a 2D-Doc square is present, however, its cryptographic signature lets you compare the encoded employee name and net pay directly against the printed figures."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Can a scanned pay slip be verified?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Barely: a scan loses the text layer, the fonts and the metadata. Ask for the PDF the employee downloads from their HR portal."
+                                "text": "Only the visible arithmetic and the employer's SIRET registration can still be checked on a scan or smartphone photo. Scanning flattens the page into a single image and erases the text layer, embedded fonts and payroll producer metadata, so ask for the original PDF downloaded from the employee's HR portal or digital vault."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How do I cross-check a pay slip against a French tax notice?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Match the year-to-date taxable net total on the December pay slip of year N-1 against the wage income reported on the tax notice issued in year N. For an employee with no outside income, the reference taxable income should sit close to that annual taxable net minus the standard ten percent deduction for professional expenses."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to verify a pay slip</h1>
-    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">The forged pay slip has become a staple of rental files and loan applications: an inflated salary on one's own slip, or a swapped name on somebody else's. Like every edit it leaves traces — and the French pay slip has one feature that makes it more verifiable than most documents.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Check the employer&#x27;s SIRET in the public company directory, and ask for the original PDF rather than a scan.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Have this document as a PDF? <a href="/en?type=payslip">Analyse the file for free &rarr;</a></p>
     <h2>Contents</h2>
     <ol class="toc">
         <li><a href="#look-for-the-2d-doc-code-first">Look for the 2D-Doc code first</a></li>
@@ -249,26 +258,36 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#scans-once-again-unverifiable">Scans, once again: unverifiable</a></li>
     </ol>
     <h2 id="look-for-the-2d-doc-code-first">Look for the 2D-Doc code first</h2>
-    <p>Many French payroll systems print a 2D-Doc code on the slip: a small DataMatrix square, usually near the top or bottom of the page. It holds the key data — name, period, net amount — cryptographically signed by the issuer.</p>
+    <p>Many French payroll systems print a barcode following the <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">ANTS 2D-Doc standard</a> on the slip: a small DataMatrix square, usually near the top or bottom of the page. It holds the key data — name, period, net amount — cryptographically signed by the issuer.</p>
     <p>Its presence changes everything: if the salary printed on the page does not match the one encoded in the square, somebody edited the visual without being able to touch the code. It is one of the few checks close to proof. The details are in <a href="/en/guides/2d-doc-verifying-official-documents">our 2D-Doc guide</a>.</p>
     <p>Its absence, on the other hand, proves nothing: not every employer uses software that generates one.</p>
     <h2 id="identify-the-software-that-produced-the-slip">Identify the software that produced the slip</h2>
     <p>Pay slips come out of industrial payroll pipelines — Silae, PayFit, ADP, Sage, Cegid — whose technical fingerprint is very stable: same PDF producer, same embedded fonts, same structure month after month.</p>
-    <p>A slip whose metadata announces a word processor, an online converter or a screenshot tool contradicts what it claims to be. Employers do not type pay slips in Word.</p>
+    <p>A slip whose metadata announces a word processor, an online converter or a screenshot tool contradicts what it claims to be (<a href="/en/guides/how-to-tell-if-a-pdf-was-modified">see how modified PDFs betray themselves</a>). Employers do not type pay slips in Word.</p>
     <h2 id="redo-the-arithmetic">Redo the arithmetic</h2>
     <p>A pay slip is a public addition. A forger who inflates the net pay almost always forgets to fix everything that depends on it:</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Check on the pay slip</th><th>What a quick edit misses</th><th>Signal strength</th></tr></thead>
+        <tbody>
+            <tr><td>Signed 2D-Doc barcode</td><td>The net pay encoded inside the DataMatrix keeps its original value while the printed net was inflated</td><td>Very strong: direct mismatch with signed data</td></tr>
+            <tr><td>Payroll software fingerprint</td><td>Exporting from Word, Canva or a PDF editor replaces the Silae, PayFit, ADP, Sage or Cegid producer</td><td>Strong: incompatible with a real payroll pipeline</td></tr>
+            <tr><td>Gross, contributions and social net</td><td>Net pay is raised without recomputing individual contribution lines or taxable net</td><td>Strong: internal arithmetic no longer adds up</td></tr>
+            <tr><td>Year-to-date cumulative totals</td><td>Cumulative taxable pay fails to grow by the monthly amount or contradicts declared annual income</td><td>Strong when comparing three consecutive slips</td></tr>
+            <tr><td>SIRET, APE code and collective agreement</td><td>Invalid SIRET checksum, closed establishment or collective agreement unrelated to the business</td><td>Medium to strong depending on the mismatch</td></tr>
+        </tbody>
+    </table></div>
     <ul>
         <li><strong>Gross minus contributions = net</strong>: each contribution line applies a rate to a base; a net edited without recomputing the lines breaks the sum.</li>
         <li><strong>The taxable and social net amounts</strong> must stay consistent with the net pay.</li>
-        <li><strong>Year-to-date totals</strong>: a cumulative figure lower than the month's amount, or one that does not grow from one slip to the next, betrays an isolated edit.</li>
+        <li><strong>Year-to-date totals</strong>: a cumulative figure lower than the month's amount, one that does not grow from one slip to the next, or one that contradicts the <a href="/en/guides/how-to-verify-a-french-tax-notice">French tax notice</a> betrays an isolated edit.</li>
         <li><strong>Salary versus job title</strong>: an amount out of proportion with the position and grade deserves a question.</li>
     </ul>
     <h2 id="examine-the-name-and-amount-areas">Examine the name and amount areas</h2>
-    <p>As with proof of address, the common fraud does not build a slip from scratch: it swaps a name or an amount on a genuine one. The evidence therefore concentrates on those areas: a font change mid-line, a white rectangle covering the old value, a pasted image block whose resolution does not match the rest of the page.</p>
+    <p>As with proof of address, the common fraud does not build a slip from scratch: it swaps a name or an amount on a genuine one. The evidence therefore concentrates on those areas: a font change mid-line, a white rectangle covering the old value, or a pasted image block laid over the text layer.</p>
     <h2 id="verify-the-employer">Verify the employer</h2>
-    <p>A French pay slip <a href="https://www.service-public.fr/particuliers/vosdroits/F559?lang=en">must state</a> the employer's company registration number (SIRET), activity code and collective agreement. All of it can be checked from outside:</p>
+    <p>A French pay slip <a href="https://www.service-public.fr/particuliers/vosdroits/F559?lang=en">must state</a> the employer's company registration number (SIRET), activity code (APE) and applicable collective agreement. All of it can be checked from outside:</p>
     <ul>
-        <li>Does the <strong>SIRET</strong> exist in the public registry, and does it match the displayed name?</li>
+        <li>Does the <strong>SIRET</strong> pass its checksum (<a href="/en/tools/siret-checker">check a SIRET</a>), exist in the <a href="https://annuaire-entreprises.data.gouv.fr">French public company directory</a>, and match the displayed name?</li>
         <li>Is the <strong>activity code</strong> plausible for the job held?</li>
         <li>Is the <strong>collective agreement</strong> the one for that sector?</li>
         <li>Was the company still active during the slip's period?</li>
@@ -278,11 +297,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How can I tell if a pay slip is fake?</dt>
-        <dd>Check the 2D-Doc code if there is one, the software that produced the PDF, the arithmetic and year-to-date totals, and that the employer exists, through its SIRET. Edits concentrate on the name and the net pay.</dd>
+        <dd>Start by decoding the 2D-Doc barcode if the slip carries one, then check that the PDF metadata points to a payroll system rather than an office editor or online converter. Recompute gross minus contributions, social net and year-to-date cumulative totals across consecutive months, and confirm that the employer&#x27;s SIRET is active in the business register.</dd>
         <dt>Do all French pay slips carry a 2D-Doc code?</dt>
-        <dd>No. Not every payroll package generates one: its absence proves nothing, its presence allows a check that comes close to proof.</dd>
+        <dd>No. Printing a 2D-Doc barcode depends on the payroll software the employer uses, so a pay slip without one is completely normal and never suspicious on its own. When a 2D-Doc square is present, however, its cryptographic signature lets you compare the encoded employee name and net pay directly against the printed figures.</dd>
         <dt>Can a scanned pay slip be verified?</dt>
-        <dd>Barely: a scan loses the text layer, the fonts and the metadata. Ask for the PDF the employee downloads from their HR portal.</dd>
+        <dd>Only the visible arithmetic and the employer&#x27;s SIRET registration can still be checked on a scan or smartphone photo. Scanning flattens the page into a single image and erases the text layer, embedded fonts and payroll producer metadata, so ask for the original PDF downloaded from the employee&#x27;s HR portal or digital vault.</dd>
+        <dt>How do I cross-check a pay slip against a French tax notice?</dt>
+        <dd>Match the year-to-date taxable net total on the December pay slip of year N-1 against the wage income reported on the tax notice issued in year N. For an employee with no outside income, the reference taxable income should sit close to that annual taxable net minus the standard ten percent deduction for professional expenses.</dd>
     </dl>
     <h2>Free tools</h2>
     <a class="card" href="/en/tools/french-social-security-number-checker">
@@ -295,17 +316,17 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <h3>How to Spot a Fake Rental Application in France</h3>
         <p>Pay slips, tax notice, ID: how to check a French rental application document by document, and the papers a landlord is not allowed to ask for.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-verify-a-proof-of-address">
-        <h3>How to verify a proof of address</h3>
-        <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
+    <a class="card" href="/en/guides/how-to-verify-a-french-tax-notice">
+        <h3>How to verify a French tax notice (avis d&#x27;imposition)</h3>
+        <p>Landlord or agency: verify a tenant&#x27;s French income-tax notice with the tax office&#x27;s online service (SVAIR), the signed 2D-Doc code and the rest of the file.</p>
     </a>
     <a class="card" href="/en/guides/how-to-verify-a-bank-statement">
         <h3>How to Verify a Bank Statement and Spot a Fake</h3>
         <p>Fake bank statements in loan files and private sales: balances, the software that made the PDF, the IBAN, salary credits — the checks that expose an edit.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-spot-a-fake-payment-proof">
-        <h3>Fake Bank Transfer Proof: How to Spot It</h3>
-        <p>Selling to a stranger: a transfer screenshot, a fake bank email, a payment &quot;on hold&quot;. Why a payment proof proves nothing, and the one check that counts.</p>
+    <a class="card" href="/en/guides/how-to-verify-a-proof-of-address">
+        <h3>How to verify a proof of address</h3>
+        <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

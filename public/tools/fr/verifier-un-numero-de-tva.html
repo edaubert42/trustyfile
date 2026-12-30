@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Comment fonctionne la clé numérique de TVA française et pourquoi existe-t-il des clés avec lettres ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Les numéros standards portent une clé à deux chiffres égale à (12 + 3 × (SIREN mod 97)) mod 97. Pour certaines nouvelles immatriculations à la TVA, l'administration fiscale attribue une clé alphanumérique comportant une ou deux lettres (hors O et I) selon un calcul distinct, signalée hors périmètre ici."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Quelle différence entre ce contrôle de clé local et la vérification sur la base VIES ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Le contrôle local vérifie hors ligne que la clé mathématique correspond au SIREN et repère aussitôt une faute de frappe ou un numéro inventé. Le portail européen VIES interroge en direct l'administration fiscale nationale pour confirmer que le numéro est réellement attribué et actif pour les échanges intracommunautaires."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment recouper le numéro de TVA avec le SIRET sur une facture fournisseur ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Sur toute facture française, les neuf derniers chiffres du numéro de TVA doivent correspondre exactement aux neuf premiers chiffres du SIRET imprimé sur le document. Une discordance entre ces deux identifiants révèle une erreur de facturation ou une fausse facture assemblée à partir des numéros de deux sociétés."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Vérifier un numéro de TVA intracommunautaire</h1>
-    <p class="updated"><time datetime="2026-09-03">Mis à jour le 3 septembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Collez un numéro de TVA français : l'outil vérifie que la clé à deux chiffres correspond bien au SIREN qui la suit, et que ce SIREN est lui-même bien formé. Tout se calcule dans votre navigateur : le numéro n'est envoyé nulle part.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="FR03 552 081 317" aria-label="Vérifier un numéro de TVA intracommunautaire">
@@ -198,11 +230,19 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil vérifie la cohérence d&#x27;un numéro de TVA intracommunautaire français (FR suivi de 2 chiffres de clé et des 9 chiffres du SIREN) via la formule modulo 97 et le contrôle de Luhn du SIREN.</li>
+            <li>La vérification s&#x27;exécute intégralement dans votre navigateur : aucun identifiant fiscal n&#x27;est transmis à un serveur.</li>
+            <li>Une clé de TVA cohérente ne prouve pas que l&#x27;entreprise est assujettie ni active pour les échanges intracommunautaires ; seule la base européenne VIES l&#x27;atteste.</li>
+        </ul>
+    </aside>
     <h2 id="ce-que-ce-controle-prouve">Ce que ce contrôle prouve</h2>
     <p>Qu'un numéro de TVA français est cohérent avec lui-même : la clé se calcule à partir du SIREN — (12 + 3 × (SIREN modulo 97)) modulo 97 — et le SIREN porte sa propre clé de Luhn. Un numéro recopié avec une faute, ou inventé pour habiller une fausse facture, échoue presque toujours.</p>
-    <p>Sur une facture, le numéro de TVA doit correspondre au SIRET imprimé à côté : les neuf premiers chiffres du SIRET sont le SIREN qui suit la clé. Un écart entre les deux est l'une des incohérences les plus parlantes, et l'une de celles que trustyfile recherche dans un document.</p>
+    <p>Sur une facture, le numéro de TVA doit correspondre au <a href="/outils/verifier-un-siret">SIRET</a> imprimé à côté : les neuf premiers chiffres du SIRET sont le <a href="/outils/verifier-un-siren">SIREN</a> qui suit la clé. Un écart entre les deux est l'une des incohérences les plus parlantes, et l'une de celles que trustyfile recherche dans un document.</p>
     <h2 id="ce-qu-il-ne-prouve-pas">Ce qu&#x27;il ne prouve pas</h2>
-    <p>Que le numéro est attribué, actif et enregistré pour les échanges intracommunautaires. Seule la base <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a> de la Commission européenne répond à cette question, en interrogeant l'administration fiscale du pays. Une entreprise française en franchise en base de TVA peut n'avoir aucun numéro intracommunautaire tout en étant parfaitement réelle.</p>
+    <p>Que le numéro est attribué, actif et enregistré pour les échanges intracommunautaires. Seule la base <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a> de la Commission européenne répond à cette question, en interrogeant l'administration fiscale du pays, tandis que l'<a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des entreprises</a> permet de vérifier l'existence légale du SIREN en France. Une entreprise française en franchise en base de TVA peut n'avoir aucun numéro intracommunautaire tout en étant parfaitement réelle.</p>
     <p>Certains numéros français ont une clé qui contient des lettres, calculée selon un autre algorithme : cet outil les signale comme hors de son périmètre plutôt que de les valider ou de les rejeter à tort.</p>
     <h2 id="comment-lire-le-resultat">Comment lire le résultat</h2>
     <ul>
@@ -212,6 +252,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="verifier-toute-la-facture-pas-seulement-le-numero-de-tva">Vérifier toute la facture, pas seulement le numéro de TVA</h2>
     <p>trustyfile fait ce contrôle sur les numéros trouvés dans un PDF, confronte la TVA au SIRET, interroge le registre des entreprises, puis cherche ce qu'un numéro cohérent ne dira jamais : un montant recouvert, une révision ajoutée après coup, un texte masqué.</p>
+    <ul>
+        <li><a href="/guides/verifier-une-facture-falsifiee">Vérifier une facture falsifiée</a> : tous les points de contrôle techniques sur une facture PDF.</li>
+    </ul>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Comment fonctionne la clé numérique de TVA française et pourquoi existe-t-il des clés avec lettres ?</dt>
+        <dd>Les numéros standards portent une clé à deux chiffres égale à (12 + 3 × (SIREN mod 97)) mod 97. Pour certaines nouvelles immatriculations à la TVA, l&#x27;administration fiscale attribue une clé alphanumérique comportant une ou deux lettres (hors O et I) selon un calcul distinct, signalée hors périmètre ici.</dd>
+        <dt>Quelle différence entre ce contrôle de clé local et la vérification sur la base VIES ?</dt>
+        <dd>Le contrôle local vérifie hors ligne que la clé mathématique correspond au SIREN et repère aussitôt une faute de frappe ou un numéro inventé. Le portail européen VIES interroge en direct l&#x27;administration fiscale nationale pour confirmer que le numéro est réellement attribué et actif pour les échanges intracommunautaires.</dd>
+        <dt>Comment recouper le numéro de TVA avec le SIRET sur une facture fournisseur ?</dt>
+        <dd>Sur toute facture française, les neuf derniers chiffres du numéro de TVA doivent correspondre exactement aux neuf premiers chiffres du SIRET imprimé sur le document. Une discordance entre ces deux identifiants révèle une erreur de facturation ou une fausse facture assemblée à partir des numéros de deux sociétés.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/verifier-un-iban">
         <h3>Vérifier un IBAN : clé de contrôle et clé RIB</h3>

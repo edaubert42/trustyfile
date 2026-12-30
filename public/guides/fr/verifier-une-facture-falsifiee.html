@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-une-facture-falsifiee"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment savoir si une facture PDF a été modifiée ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Regardez le logiciel qui a produit le fichier (champ Producer), le nombre de révisions, les changements de police sur une même ligne et le texte caché sous un rectangle blanc. trustyfile fait ces contrôles automatiquement sur le PDF déposé."
+                                "text": "Examinez le logiciel indiqué dans le champ Producer, comptez les révisions incrémentales du fichier, repérez les changements de police au milieu d'une ligne et cherchez un ancien montant caché sous un rectangle blanc. trustyfile exécute ces contrôles techniques automatiquement sur le PDF déposé et entoure les zones suspectes."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Une facture passée par iLovePDF ou Smallpdf est-elle forcément fausse ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. Beaucoup de gens compressent une pièce jointe avant de l'envoyer. C'est un signal à croiser avec les autres : révisions, polices, texte recouvert, cohérence des montants."
+                                "text": "Non, le passage par iLovePDF ou Smallpdf ne prouve pas une fraude à lui seul, car de nombreux fournisseurs compressent ou fusionnent leurs pièces jointes avant envoi. C'est un signal d'alerte qu'il faut croiser avec les polices, les révisions du PDF, la cohérence des totaux et les coordonnées bancaires."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Peut-on retrouver le montant d'origine d'une facture retouchée ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Souvent, oui. Si la retouche a été enregistrée en mise à jour incrémentale, la version précédente reste dans le fichier. Si l'ancien montant a été masqué par un rectangle blanc, il est toujours dessous et réapparaît parfois par un simple copier-coller du texte."
+                                "text": "On retrouve souvent le montant d'origine d'une facture PDF mal retouchée. Si l'éditeur a enregistré une mise à jour incrémentale, l'état initial reste stocké dans le fichier. Si le fraudeur a simplement posé un rectangle blanc sur le total, le chiffre initial demeure dans la couche texte sous le cache."
                         }
                 }
         ]
@@ -227,8 +227,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </header>
     <main class="guide">
 
-    <h1>Comment vérifier qu&#x27;une facture n&#x27;a pas été falsifiée</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <h1>Comment vérifier qu&#x27;une facture n&#x27;est pas falsifiée</h1>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">La fraude à la facture ne demande plus de compétences particulières : un éditeur PDF gratuit suffit pour changer un montant ou un IBAN. En revanche, ces modifications laissent presque toujours des traces dans le fichier — à condition de savoir où regarder.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +239,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Le SIRET, le numéro de TVA et la clé de l&#x27;IBAN se vérifient hors du fichier ; en cas de doute sur un RIB, appelez le fournisseur sur un numéro que vous connaissez déjà.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=invoice">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#1-regarder-qui-a-produit-le-fichier">1. Regarder qui a produit le fichier</a></li>
@@ -246,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#3-examiner-les-polices-ligne-par-ligne">3. Examiner les polices ligne par ligne</a></li>
         <li><a href="#4-chercher-le-texte-recouvert">4. Chercher le texte recouvert</a></li>
         <li><a href="#5-verifier-ce-qui-est-verifiable-de-l-exterieur">5. Vérifier ce qui est vérifiable de l&#x27;extérieur</a></li>
+        <li><a href="#synthese-signal-faible-ou-indice-fort">Synthèse : signal faible ou indice fort ?</a></li>
         <li><a href="#le-reflexe-qui-prime-sur-tous-les-autres">Le réflexe qui prime sur tous les autres</a></li>
     </ol>
     <h2 id="1-regarder-qui-a-produit-le-fichier">1. Regarder qui a produit le fichier</h2>
@@ -257,7 +259,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Métadonnées vides</strong> sur un document prétendument émis par une grande entreprise : les chaînes de facturation industrielles remplissent ces champs.</li>
     </ul>
     <h2 id="2-compter-les-revisions-du-pdf">2. Compter les révisions du PDF</h2>
-    <p>Le format PDF permet d'enregistrer une modification <em>en ajoutant</em> des données à la fin du fichier plutôt qu'en le réécrivant : c'est <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">la mise à jour incrémentale</a>. L'état précédent reste physiquement présent dans le fichier.</p>
+    <p>Le format PDF permet d'enregistrer une modification <em>en ajoutant</em> des données à la fin du fichier plutôt qu'en le réécrivant : c'est <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">la mise à jour incrémentale</a>. L'état précédent reste physiquement présent dans le fichier, comme l'explique le guide pour <a href="/guides/savoir-si-un-pdf-a-ete-modifie">savoir si un PDF a été modifié</a>.</p>
     <p>Conséquence directe : sur un document à plusieurs révisions, on peut souvent afficher la version antérieure et comparer. Un montant qui change entre deux révisions est l'un des rares indices proches de la preuve.</p>
     <p>Attention aux faux positifs : une signature électronique ajoute légitimement une révision, et certains formulaires administratifs en ajoutent une à chaque remplissage.</p>
     <h2 id="3-examiner-les-polices-ligne-par-ligne">3. Examiner les polices ligne par ligne</h2>
@@ -273,21 +275,32 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="5-verifier-ce-qui-est-verifiable-de-l-exterieur">5. Vérifier ce qui est vérifiable de l&#x27;extérieur</h2>
     <p>Certaines données d'une facture se contrôlent hors du fichier, et c'est ce qui rend cette étape utile : elle ne dépend pas de la bonne foi de l'émetteur.</p>
     <ul>
-        <li><strong>SIREN / SIRET</strong> : l'INSEE expose un annuaire public. Un numéro inexistant, ou rattaché à une entreprise sans rapport, est décisif.</li>
-        <li><strong>Numéro de TVA intracommunautaire</strong> : il possède une clé de contrôle calculable, et se vérifie auprès de VIES.</li>
-        <li><strong>IBAN</strong> : sa clé de contrôle (modulo 97) se vérifie sans réseau. Un IBAN retouché à la main échoue presque toujours ce test.</li>
+        <li><strong>SIREN / SIRET</strong> : l'<a href="https://annuaire-entreprises.data.gouv.fr">Annuaire des entreprises</a> expose gratuitement les données publiques de l'INSEE. Un numéro inexistant, radié ou rattaché à une entreprise sans rapport est décisif.</li>
+        <li><strong>Numéro de TVA intracommunautaire</strong> : il possède une clé de contrôle calculable, et se vérifie auprès du portail européen <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a>.</li>
+        <li><strong>IBAN</strong> : sa clé de contrôle modulo 97 (<a href="https://www.iso.org/standard/81090.html">norme ISO 13616</a>) se contrôle sans réseau avec le <a href="/outils/verifier-un-iban">vérificateur d'IBAN</a>. Un IBAN retouché à la main échoue presque toujours ce test.</li>
         <li><strong>Cohérence arithmétique</strong> : total HT + TVA = total TTC. Une retouche partielle casse l'addition.</li>
     </ul>
+    <h2 id="synthese-signal-faible-ou-indice-fort">Synthèse : signal faible ou indice fort ?</h2>
+    <p>Tous les indices n'ont pas le même poids. Un signal isolé invite à vérifier ; la convergence de plusieurs signaux sur le montant ou le RIB commande de bloquer le paiement.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Indice observé</th><th>Portée technique</th><th>Conduite à tenir</th></tr></thead>
+        <tbody>
+            <tr><td>Éditeur ou compresseur dans <code>Producer</code> (iLovePDF, Canva…)</td><td>Signal faible : fichier réenregistré après émission, parfois pour réduire sa taille</td><td>Croiser avec les polices, les révisions et l'addition HT + TVA</td></tr>
+            <tr><td>Changement de police au milieu d'une ligne ou d'un montant</td><td>Indice fort : police système substituée lors d'une retouche localisée</td><td>Exiger le PDF natif exporté directement du logiciel de facturation</td></tr>
+            <tr><td>Texte caché sous un rectangle blanc ou montant modifié entre deux révisions</td><td>Quasi-preuve : l'ancienne valeur coexiste encore dans les octets du PDF</td><td>Suspendre le règlement et contacter l'émetteur par un canal déjà connu</td></tr>
+            <tr><td>SIRET radié, clé TVA ou IBAN invalide, total HT + TVA différent du TTC</td><td>Anomalie objective vérifiable hors du fichier PDF</td><td>Refuser la pièce et appeler le fournisseur sur son numéro habituel</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="le-reflexe-qui-prime-sur-tous-les-autres">Le réflexe qui prime sur tous les autres</h2>
-    <p>En cas de doute sur un RIB, aucune analyse de fichier ne remplace un appel au fournisseur, sur un numéro que vous connaissez déjà — jamais celui inscrit sur la facture suspecte. La fraude au faux RIB fonctionne parce que la victime vérifie l'information avec l'information elle-même.</p>
+    <p>En cas de doute sur un RIB, aucune analyse de fichier ne remplace un appel au fournisseur, sur un numéro que vous connaissez déjà — jamais celui inscrit sur la facture suspecte. La <a href="/guides/detecter-un-faux-rib">fraude au faux RIB</a> et la <a href="/guides/fraude-au-faux-fournisseur-changement-de-rib">fraude au faux fournisseur</a> fonctionnent parce que la victime vérifie l'information avec l'information elle-même.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment savoir si une facture PDF a été modifiée ?</dt>
-        <dd>Regardez le logiciel qui a produit le fichier (champ Producer), le nombre de révisions, les changements de police sur une même ligne et le texte caché sous un rectangle blanc. trustyfile fait ces contrôles automatiquement sur le PDF déposé.</dd>
+        <dd>Examinez le logiciel indiqué dans le champ Producer, comptez les révisions incrémentales du fichier, repérez les changements de police au milieu d&#x27;une ligne et cherchez un ancien montant caché sous un rectangle blanc. trustyfile exécute ces contrôles techniques automatiquement sur le PDF déposé et entoure les zones suspectes.</dd>
         <dt>Une facture passée par iLovePDF ou Smallpdf est-elle forcément fausse ?</dt>
-        <dd>Non. Beaucoup de gens compressent une pièce jointe avant de l&#x27;envoyer. C&#x27;est un signal à croiser avec les autres : révisions, polices, texte recouvert, cohérence des montants.</dd>
+        <dd>Non, le passage par iLovePDF ou Smallpdf ne prouve pas une fraude à lui seul, car de nombreux fournisseurs compressent ou fusionnent leurs pièces jointes avant envoi. C&#x27;est un signal d&#x27;alerte qu&#x27;il faut croiser avec les polices, les révisions du PDF, la cohérence des totaux et les coordonnées bancaires.</dd>
         <dt>Peut-on retrouver le montant d&#x27;origine d&#x27;une facture retouchée ?</dt>
-        <dd>Souvent, oui. Si la retouche a été enregistrée en mise à jour incrémentale, la version précédente reste dans le fichier. Si l&#x27;ancien montant a été masqué par un rectangle blanc, il est toujours dessous et réapparaît parfois par un simple copier-coller du texte.</dd>
+        <dd>On retrouve souvent le montant d&#x27;origine d&#x27;une facture PDF mal retouchée. Si l&#x27;éditeur a enregistré une mise à jour incrémentale, l&#x27;état initial reste stocké dans le fichier. Si le fraudeur a simplement posé un rectangle blanc sur le total, le chiffre initial demeure dans la couche texte sous le cache.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-un-siret">

@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "How is the French numeric VAT key calculated, and why do some keys contain letters?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Most French VAT numbers carry a two-digit numeric key computed as (12 + 3 × (SIREN mod 97)) mod 97. For certain newer VAT registrations, the French tax authority issues an alphanumeric key containing letters (excluding O and I) under a separate formula, which this numeric checker flags as out of scope."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "What is the difference between a local VAT checksum check and an EU VIES lookup?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "A local checksum test instantly verifies offline whether the two-digit key matches the embedded SIREN, catching typos and crudely invented numbers. The European Commission's VIES portal queries the national tax authority in real time to confirm that the business holds an active VAT registration valid for intra-EU trade."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How do I cross-check a French VAT number against the SIRET on an invoice?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "On any genuine French invoice, the final nine digits of the intra-EU VAT number must match the first nine digits of the 14-digit SIRET printed on the same page. Whenever those two nine-digit SIREN blocks differ, the invoice often combines identifiers copied from two unrelated companies."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Check a French VAT number</h1>
-    <p class="updated"><time datetime="2026-09-03">Updated 3 September 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Paste a French intra-EU VAT number: the tool checks that its two-digit key matches the SIREN that follows, and that the SIREN is itself well-formed. Everything runs in your browser: the number is not sent anywhere.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="FR03 552 081 317" aria-label="Check a French VAT number">
@@ -198,11 +230,19 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The checker verifies that a French VAT number (FR plus a 2-digit numeric key and 9-digit SIREN) satisfies both the modulo-97 VAT key formula and the SIREN&#x27;s own Luhn checksum.</li>
+            <li>All checks run locally in your browser: the tax identifier you paste is never sent to any external server.</li>
+            <li>Mathematical consistency does not prove active VAT registration; only the European Commission&#x27;s VIES portal confirms whether a number is valid for intra-EU trade.</li>
+        </ul>
+    </aside>
     <h2 id="what-this-check-proves">What this check proves</h2>
     <p>That a French VAT number is self-consistent: the key is computed from the SIREN — (12 + 3 × (SIREN mod 97)) mod 97 — and the SIREN carries its own Luhn digit. A number copied with a typo, or invented to dress up a fake invoice, almost always fails.</p>
-    <p>On an invoice the VAT number must match the SIRET printed next to it: the first nine digits of the SIRET are the SIREN that follows the key. A gap between the two is one of the most telling inconsistencies, and one trustyfile looks for in a document.</p>
+    <p>On an invoice the VAT number must match the <a href="/en/tools/siret-checker">SIRET</a> printed next to it: the first nine digits of the SIRET are the <a href="/en/tools/siren-checker">SIREN</a> that follows the key. A gap between the two is one of the most telling inconsistencies, and one trustyfile looks for in a document.</p>
     <h2 id="what-it-does-not-prove">What it does not prove</h2>
-    <p>That the number is assigned, active and registered for intra-EU trade. Only the European Commission's <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a> database answers that, by querying the country's tax administration. A French business under the VAT exemption threshold may have no intra-EU number at all and still be perfectly real.</p>
+    <p>That the number is assigned, active and registered for intra-EU trade. Only the European Commission's <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a> database answers that, by querying the country's tax administration, while the official <a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des entreprises</a> confirms the underlying French company record. A French business under the VAT exemption threshold may have no intra-EU number at all and still be perfectly real.</p>
     <p>Some French numbers have a key containing letters, computed with a different algorithm: this tool reports them as out of scope rather than validating or rejecting them wrongly.</p>
     <h2 id="how-to-read-the-result">How to read the result</h2>
     <ul>
@@ -212,6 +252,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="check-the-whole-invoice-not-just-the-vat-number">Check the whole invoice, not just the VAT number</h2>
     <p>trustyfile runs this check on the numbers found in a PDF, matches the VAT number against the SIRET, queries the company register, then looks for what a consistent number will never reveal: a covered amount, a revision added afterwards, hidden text.</p>
+    <ul>
+        <li><a href="/en/guides/how-to-spot-a-tampered-invoice">How to spot a tampered invoice</a>: every technical check to run on a PDF invoice.</li>
+    </ul>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>How is the French numeric VAT key calculated, and why do some keys contain letters?</dt>
+        <dd>Most French VAT numbers carry a two-digit numeric key computed as (12 + 3 × (SIREN mod 97)) mod 97. For certain newer VAT registrations, the French tax authority issues an alphanumeric key containing letters (excluding O and I) under a separate formula, which this numeric checker flags as out of scope.</dd>
+        <dt>What is the difference between a local VAT checksum check and an EU VIES lookup?</dt>
+        <dd>A local checksum test instantly verifies offline whether the two-digit key matches the embedded SIREN, catching typos and crudely invented numbers. The European Commission&#x27;s VIES portal queries the national tax authority in real time to confirm that the business holds an active VAT registration valid for intra-EU trade.</dd>
+        <dt>How do I cross-check a French VAT number against the SIRET on an invoice?</dt>
+        <dd>On any genuine French invoice, the final nine digits of the intra-EU VAT number must match the first nine digits of the 14-digit SIRET printed on the same page. Whenever those two nine-digit SIREN blocks differ, the invoice often combines identifiers copied from two unrelated companies.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>

@@ -6,8 +6,15 @@ FR = Guide(
     slug="faux-justificatif-de-virement",
     audience="individuals",
     published="2026-11-11",
-    modified="2026-12-14",
+    modified="2026-12-30",
+    document_type="bank_statement",
     tools=["verifier-un-iban"],
+    related=[
+        "verifier-un-releve-bancaire",
+        "verifier-une-carte-d-identite",
+        "verifier-un-justificatif-de-domicile",
+        "reperer-un-faux-dossier-de-location",
+    ],
     counterpart="how-to-spot-a-fake-payment-proof",
     title="Faux justificatif de virement : comment le repérer",
     description=(
@@ -58,6 +65,35 @@ FR = Guide(
                 "La seule preuve de paiement est le crédit sur votre "
                 "compte, constaté par vous.",
             ],
+            table=(
+                (
+                    "Ce que montre l'acheteur",
+                    "Délai réel d'encaissement",
+                    "Valeur de preuve pour le vendeur",
+                ),
+                [
+                    (
+                        "Virement SEPA instantané crédité sur votre compte",
+                        "Moins de 10 secondes, 24h/24 et 7j/7",
+                        "Preuve fiable : fonds reçus et virement irrévocable",
+                    ),
+                    (
+                        "Avis PDF ou capture d'un virement SEPA standard",
+                        "1 jour ouvré en général (davantage le week-end)",
+                        "Aucune garantie : document falsifiable et ordre parfois encore annulable",
+                    ),
+                    (
+                        "Ordre de virement programmé à une date future",
+                        "Exécuté seulement à l'échéance s'il est maintenu",
+                        "Nulle : l'acheteur peut supprimer l'ordre dès son départ",
+                    ),
+                    (
+                        "E-mail ou SMS annonçant des fonds « en attente »",
+                        "Jamais : aucune banque ne bloque un virement contre un numéro de colis",
+                        "Arnaque caractérisée visant l'objet ou vos identifiants bancaires",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Les scénarios les plus courants",
@@ -98,8 +134,9 @@ FR = Guide(
             ],
             bullets=[
                 "<strong>L'IBAN du bénéficiaire</strong> n'est pas "
-                "exactement le vôtre, ou il est tronqué là où il devrait "
-                "apparaître en entier.",
+                "exactement le vôtre, comporte une clé invalide "
+                "(<a href=\"/outils/verifier-un-iban\">vérifier un IBAN</a>) "
+                "ou est tronqué là où il devrait apparaître en entier.",
                 "<strong>Le montant ou le nom</strong> sont dans une police "
                 "légèrement différente du reste, mal alignés, ou posés sur "
                 "un fond qui ne correspond pas.",
@@ -116,12 +153,16 @@ FR = Guide(
         Section(
             heading="Ce que change la vérification du bénéficiaire",
             paragraphs=[
-                "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement\">Depuis le 9 octobre 2025</a>, la banque de celui qui paie "
-                "vérifie, avant chaque virement en euros, que le nom saisi "
+                "En application du <a href=\"https://eur-lex.europa.eu/eli/reg/2024/886/oj\">"
+                "règlement européen (UE) 2024/886</a> sur les virements "
+                "instantanés, <a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement\">"
+                "depuis le 9 octobre 2025</a>, la banque de celui qui paie "
+                "vérifie avant chaque virement en euros que le nom saisi "
                 "correspond bien au titulaire de l'IBAN. Ce contrôle "
-                "protège celui qui envoie l'argent contre une erreur ou un "
-                "faux RIB. Il ne protège pas le vendeur contre un faux "
-                "justificatif : là encore, seul votre compte fait foi.",
+                "protège celui qui envoie l'argent contre une erreur ou "
+                "<a href=\"/guides/detecter-un-faux-rib\">un faux RIB</a>. "
+                "Il ne protège pas le vendeur contre un faux justificatif : "
+                "là encore, seul votre compte fait foi.",
             ],
         ),
         Section(
@@ -133,8 +174,9 @@ FR = Guide(
                 "Signalez le compte de l'acheteur à la plateforme de "
                 "petites annonces.",
                 "Portez plainte. Pour une escroquerie commise sur internet, "
-                "la plainte peut se déposer en ligne (plateforme THESEE, "
-                "accessible depuis service-public.fr).",
+                "la plainte peut se déposer en ligne via le téléservice "
+                "THESEE présenté sur <a href=\"https://www.service-public.fr/particuliers/vosdroits/N31138\">"
+                "service-public.fr</a>.",
                 "Si vous avez saisi vos identifiants bancaires ou votre "
                 "carte sur une fausse page, appelez votre banque "
                 "immédiatement.",
@@ -144,21 +186,39 @@ FR = Guide(
     faq=[
         (
             "Une capture d'écran de virement est-elle une preuve de paiement ?",
-            "Non. Elle sort de l'application de l'acheteur et peut être modifiée "
-            "ou fabriquée en quelques minutes. La seule preuve est le crédit "
-            "visible sur votre propre compte.",
+            "Non, jamais. Une capture d'écran ou un avis d'opération PDF "
+            "provient du téléphone ou de l'ordinateur de l'acheteur : il se "
+            "retouche en quelques minutes et, même authentique, ne montre "
+            "au mieux qu'un ordre saisi. Seul l'encaissement effectif "
+            "visible au crédit de votre propre compte bancaire prouve que "
+            "vous avez été payé.",
         ),
         (
             "Comment être sûr qu'un virement est bien arrivé ?",
-            "Ouvrez vous-même l'application de votre banque, sans passer par un "
-            "lien reçu, et vérifiez que l'opération figure au crédit de votre "
-            "compte. Un virement instantané arrive en quelques secondes.",
+            "Ouvrez vous-même l'application officielle ou le site habituel "
+            "de votre banque, sans jamais cliquer sur un lien reçu par SMS "
+            "ou par e-mail, puis constatez que la somme figure au crédit de "
+            "votre compte. Pour une vente en main propre, demandez un "
+            "virement SEPA instantané : les fonds arrivent en quelques "
+            "secondes.",
         ),
         (
             "Un virement peut-il être annulé après l'envoi du justificatif ?",
-            "Oui, s'il est programmé ou différé : il peut être annulé tant qu'il "
-            "n'est pas exécuté. Un virement instantané est en revanche définitif "
-            "en quelques secondes.",
+            "Oui, lorsqu'il s'agit d'un virement programmé à une date "
+            "ultérieure : le donneur d'ordre peut l'annuler dans son espace "
+            "client tant qu'il n'a pas été exécuté par sa banque. À "
+            "l'inverse, un virement SEPA instantané exécuté et crédité sur "
+            "votre compte est irrévocable en quelques secondes, ce qui "
+            "sécurise la remise du bien.",
+        ),
+        (
+            "La vérification du bénéficiaire protège-t-elle le vendeur contre un faux virement ?",
+            "Non. Obligatoire dans la zone euro depuis le 9 octobre 2025, "
+            "la vérification du bénéficiaire alerte uniquement celui qui "
+            "émet un virement lorsque le nom saisi ne correspond pas au "
+            "titulaire de l'IBAN visé. Elle évite de payer le mauvais "
+            "compte, mais n'empêche aucun escroc de vous montrer un faux "
+            "avis de virement.",
         ),
     ],
 )
@@ -167,8 +227,15 @@ EN = Guide(
     slug="how-to-spot-a-fake-payment-proof",
     audience="individuals",
     published="2026-11-11",
-    modified="2026-12-14",
+    modified="2026-12-30",
+    document_type="bank_statement",
     tools=["iban-checker"],
+    related=[
+        "how-to-verify-a-bank-statement",
+        "how-to-verify-an-id-card-or-passport",
+        "how-to-verify-a-proof-of-address",
+        "how-to-spot-a-fake-rental-application",
+    ],
     counterpart="faux-justificatif-de-virement",
     title="Fake Bank Transfer Proof: How to Spot It",
     description=(
@@ -217,6 +284,35 @@ EN = Guide(
                 "The only proof of payment is the credit on your account, "
                 "seen by you.",
             ],
+            table=(
+                (
+                    "What the buyer shows you",
+                    "Actual settlement time",
+                    "Proof value for the seller",
+                ),
+                [
+                    (
+                        "SEPA instant transfer credited to your account",
+                        "Under 10 seconds, 24/7 including weekends",
+                        "Reliable proof: settled funds and irrevocable transfer",
+                    ),
+                    (
+                        "PDF receipt or screenshot of a regular SEPA transfer",
+                        "Typically 1 business day (longer over weekends)",
+                        "No guarantee: easy to forge and queued orders may be cancelled",
+                    ),
+                    (
+                        "Transfer scheduled for a future execution date",
+                        "Runs only on the future date if left untouched",
+                        "None: the buyer can delete the order right after leaving",
+                    ),
+                    (
+                        "Email or text claiming funds are \"on hold\"",
+                        "Never: banks never hold transfers waiting for a parcel number",
+                        "Outright scam aimed at stealing the item or your bank login",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="The most common scenarios",
@@ -255,8 +351,10 @@ EN = Guide(
                 "account:",
             ],
             bullets=[
-                "<strong>The payee IBAN</strong> is not exactly yours, or "
-                "it is cut short where it should appear in full.",
+                "<strong>The payee IBAN</strong> is not exactly yours, "
+                "fails its checksum (<a href=\"/en/tools/iban-checker\">"
+                "check an IBAN</a>), or is cut short where it should appear "
+                "in full.",
                 "<strong>The amount or the name</strong> is in a slightly "
                 "different font, misaligned, or laid on a background that "
                 "does not match.",
@@ -273,12 +371,16 @@ EN = Guide(
         Section(
             heading="What Verification of Payee changes",
             paragraphs=[
-                "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement\">Since 9 October 2025</a>, the payer's bank checks, before "
-                "every euro transfer, that the name entered matches the "
+                "Under <a href=\"https://eur-lex.europa.eu/eli/reg/2024/886/oj\">"
+                "EU Regulation 2024/886</a> on instant euro payments, "
+                "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement\">"
+                "since 9 October 2025</a>, the payer's bank checks before "
+                "every euro transfer that the name entered matches the "
                 "IBAN's holder. That protects whoever sends the money "
-                "against a mistake or fake bank details. It does not "
-                "protect the seller against a fake proof: again, only your "
-                "account counts.",
+                "against a mistake or <a href=\"/en/guides/how-to-spot-a-"
+                "fake-iban\">fake bank details</a>. It does not protect the "
+                "seller against a fake proof: again, only your account "
+                "counts.",
             ],
         ),
         Section(
@@ -289,8 +391,9 @@ EN = Guide(
                 "item was shipped.",
                 "Report the buyer's account to the listings platform.",
                 "File a police report. In France, a complaint about an "
-                "online scam can be filed online (the THESEE platform, "
-                "reached from service-public.fr).",
+                "online scam can be filed online through the THESEE portal "
+                "on <a href=\"https://www.service-public.fr/particuliers/vosdroits/N31138\">"
+                "service-public.fr</a>.",
                 "If you typed your bank login or card details on a fake "
                 "page, call your bank at once.",
             ],
@@ -299,21 +402,37 @@ EN = Guide(
     faq=[
         (
             "Is a screenshot of a bank transfer proof of payment?",
-            "No. It comes out of the buyer's app and can be edited or made up "
-            "in minutes. The only proof is the credit showing on your own "
-            "account.",
+            "No, never. A screenshot or PDF transfer confirmation comes "
+            "from the buyer's own device, can be fabricated or altered in "
+            "minutes, and even when genuine shows at most that an order was "
+            "typed in. The only reliable proof of payment is seeing the "
+            "funds actually credited to your own bank account.",
         ),
         (
             "How can I be sure a bank transfer has arrived?",
-            "Open your bank's app yourself, not through a link you received, "
-            "and check that the transaction appears as a credit on your "
-            "account. An instant transfer arrives in seconds.",
+            "Open your own bank's mobile app or bookmarked website "
+            "directly — never follow a link sent by text message or email — "
+            "and verify that the amount appears as a settled credit in your "
+            "balance. For in-person sales in the euro area, insist on a "
+            "SEPA instant transfer so the money settles in seconds.",
         ),
         (
             "Can a transfer be cancelled after the proof was sent?",
-            "Yes, if it was scheduled or deferred: it can be cancelled until it "
-            "runs. An instant transfer, on the other hand, is final within "
-            "seconds.",
+            "Yes, whenever the transfer was scheduled for a future date or "
+            "is still queued before execution: the payer can cancel a "
+            "scheduled order in their banking app right after walking away "
+            "with your item. By contrast, a SEPA instant transfer is final "
+            "and irrevocable within seconds once it lands as a credit on "
+            "your account.",
+        ),
+        (
+            "Does Verification of Payee protect a seller against a fake transfer proof?",
+            "No. Mandatory across euro-area banks since 9 October 2025, "
+            "Verification of Payee checks that the recipient name entered "
+            "by the payer matches the legal holder of the destination IBAN "
+            "before money leaves. That protects a payer against misdirected "
+            "funds or fake bank details, not a seller shown a forged "
+            "transfer receipt.",
         ),
     ],
 )

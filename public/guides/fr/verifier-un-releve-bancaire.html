@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d'origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-un-releve-bancaire"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment savoir si un relevé bancaire est faux ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Refaites le calcul des soldes, vérifiez le logiciel qui a produit le PDF, la clé de l'IBAN et la cohérence du code banque, puis cherchez les retouches sur le nom, le salaire et les soldes."
+                                "text": "Vérifiez au centime près que le solde initial augmenté des crédits et diminué des débits donne le nouveau solde, et que les soldes s'enchaînent d'un mois sur l'autre. Inspectez ensuite le logiciel producteur du PDF, les révisions du fichier, la clé de l'IBAN, le code banque et la concordance avec les bulletins de paie."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un propriétaire peut-il demander des relevés bancaires ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. En France, le relevé de compte et l'attestation de bonne tenue de compte font partie des pièces qu'un bailleur ne peut pas exiger d'un candidat locataire ni de sa caution."
+                                "text": "Non. En France, l'article 22-2 de la loi du 6 juillet 1989 et le décret n° 2015-1437 interdisent au bailleur d'exiger un relevé de compte bancaire ou une attestation de bonne tenue de compte, tant au candidat qu'à sa caution. La solvabilité locative se vérifie avec les bulletins de salaire et l'avis d'imposition."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Peut-on vérifier une capture d'écran de relevé ou de virement ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Presque pas : une image ne garde ni métadonnées ni polices. Seule la cohérence des chiffres se contrôle. Demandez le PDF de l'espace client."
+                                "text": "Très partiellement. Une capture d'écran ou une photo ne conserve ni métadonnées bancaires, ni polices embarquées, ni historique de modifications PDF : seule l'addition des chiffres visibles reste vérifiable. Pour un contrôle technique sérieux, demandez les relevés PDF natifs téléchargés depuis l'espace client ou passez par un service d'agrégation agréé DSP2."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment vérifier que l'IBAN d'un relevé correspond bien à la banque affichée ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Contrôlez d'abord la clé modulo 97 des vingt-sept caractères de l'IBAN français, puis isolez les cinq chiffres situés juste après le préfixe FR et ses deux chiffres de contrôle. Ce code établissement identifie une banque précise au registre bancaire : s'il désigne un autre réseau que le logo du relevé, le document est incohérent."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment vérifier un relevé bancaire</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Un relevé de compte retouché sert à gonfler des revenus, à masquer un découvert ou à prouver un paiement qui n'a jamais eu lieu. C'est un document facile à imiter visuellement, mais difficile à falsifier proprement : il est fait de chiffres qui doivent tous tomber juste les uns par rapport aux autres.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>En France, un bailleur n&#x27;a pas le droit de demander un relevé bancaire à un candidat locataire ou à sa caution (loi du 6 juillet 1989, article 22-2).</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=bank_statement">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#qui-peut-demander-un-releve-bancaire">Qui peut demander un relevé bancaire ?</a></li>
@@ -250,9 +259,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ol>
     <h2 id="qui-peut-demander-un-releve-bancaire">Qui peut demander un relevé bancaire ?</h2>
     <p>Les relevés de compte circulent surtout dans les demandes de crédit, chez les courtiers, entre professionnels qui vérifient une capacité de paiement, et dans les ventes entre particuliers où l'acheteur « prouve » un virement.</p>
-    <p>Pour une location, c'est différent : le relevé de compte et l'attestation de bonne tenue de compte figurent parmi les pièces qu'un bailleur ne peut pas exiger d'un candidat ni de sa caution (loi du 6 juillet 1989, article 22-2, et <a href="https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs">décret n° 2015-1437</a>). Pour vérifier les revenus d'un locataire, ce sont les <a href="/guides/verifier-un-bulletin-de-salaire">bulletins de salaire</a> et l'<a href="/guides/verifier-un-avis-d-imposition">avis d'imposition</a> qui comptent.</p>
+    <p>Pour une location, c'est différent : le relevé de compte et l'attestation de bonne tenue de compte sont absents de la liste fermée du <a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493">décret n° 2015-1437</a> et figurent parmi les pièces qu'un bailleur ne peut pas exiger d'un candidat ni de sa caution, comme le rappelle la <a href="https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs">CNIL</a> (loi du 6 juillet 1989, article 22-2). Pour vérifier les revenus d'un locataire, ce sont les <a href="/guides/verifier-un-bulletin-de-salaire">bulletins de salaire</a> et l'<a href="/guides/verifier-un-avis-d-imposition">avis d'imposition</a> qui comptent.</p>
     <h2 id="refaire-les-comptes">Refaire les comptes</h2>
     <p>Un relevé est une suite d'additions. Le faussaire qui modifie un montant oublie souvent de corriger tout ce qui en dépend :</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Contrôle sur le relevé</th><th>Ce qu&#x27;une retouche rapide oublie</th><th>Comment le vérifier</th></tr></thead>
+        <tbody>
+            <tr><td>Équation du solde mensuel</td><td>Un virement ajouté ou un découvert effacé sans ajuster le nouveau solde au centime</td><td>Solde précédent + total crédits − total débits = nouveau solde</td></tr>
+            <tr><td>Enchaînement sur trois mois</td><td>Le solde final d'un mois ne correspond plus au solde initial du mois suivant</td><td>Exiger deux ou trois relevés mensuels consécutifs</td></tr>
+            <tr><td>Empreinte PDF de la banque</td><td>Métadonnées de bureautique, police remplacée sur une ligne ou révision ajoutée</td><td>Analyser le PDF natif téléchargé depuis l'espace client</td></tr>
+            <tr><td>IBAN et code établissement</td><td>Clé modulo 97 erronée ou code banque à 5 chiffres appartenant à un autre réseau</td><td>Vérifier la clé de l'IBAN et la concordance du code banque avec le logo</td></tr>
+        </tbody>
+    </table></div>
     <ul>
         <li><strong>Solde précédent + crédits − débits = nouveau solde</strong> : la règle de base, à vérifier au centime.</li>
         <li><strong>Les totaux de colonnes</strong> : le total des débits et celui des crédits, en bas de page, doivent correspondre à la somme des lignes.</li>
@@ -266,7 +284,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>La fraude courante ne fabrique pas un relevé entier : elle retouche un relevé authentique. Les indices se concentrent sur le nom du titulaire, l'adresse, la ligne du salaire et les soldes : police différente au milieu d'une colonne, chiffres mal alignés, rectangle blanc posé sur l'ancienne valeur, révision ajoutée au fichier après sa création.</p>
     <h2 id="croiser-avec-les-autres-pieces">Croiser avec les autres pièces</h2>
     <ul>
-        <li><strong>L'IBAN</strong> : sa clé doit être valide, et le code banque doit désigner la banque dont le logo figure sur le relevé (<a href="/outils/verifier-un-iban">vérifier un IBAN</a>).</li>
+        <li><strong>L'IBAN</strong> : sa structure suit les règles rappelées par la <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement">Banque de France</a> ; sa clé doit être valide et le code banque doit désigner l'établissement dont le logo figure sur le relevé (<a href="/outils/verifier-un-iban">vérifier un IBAN</a>).</li>
         <li><strong>Le virement de salaire</strong> : son montant doit correspondre au net à payer du bulletin du même mois, et le libellé à l'employeur qui y figure.</li>
         <li><strong>Le titulaire et l'adresse</strong> : identiques à ceux des autres pièces du dossier.</li>
     </ul>
@@ -276,11 +294,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment savoir si un relevé bancaire est faux ?</dt>
-        <dd>Refaites le calcul des soldes, vérifiez le logiciel qui a produit le PDF, la clé de l&#x27;IBAN et la cohérence du code banque, puis cherchez les retouches sur le nom, le salaire et les soldes.</dd>
+        <dd>Vérifiez au centime près que le solde initial augmenté des crédits et diminué des débits donne le nouveau solde, et que les soldes s&#x27;enchaînent d&#x27;un mois sur l&#x27;autre. Inspectez ensuite le logiciel producteur du PDF, les révisions du fichier, la clé de l&#x27;IBAN, le code banque et la concordance avec les bulletins de paie.</dd>
         <dt>Un propriétaire peut-il demander des relevés bancaires ?</dt>
-        <dd>Non. En France, le relevé de compte et l&#x27;attestation de bonne tenue de compte font partie des pièces qu&#x27;un bailleur ne peut pas exiger d&#x27;un candidat locataire ni de sa caution.</dd>
+        <dd>Non. En France, l&#x27;article 22-2 de la loi du 6 juillet 1989 et le décret n° 2015-1437 interdisent au bailleur d&#x27;exiger un relevé de compte bancaire ou une attestation de bonne tenue de compte, tant au candidat qu&#x27;à sa caution. La solvabilité locative se vérifie avec les bulletins de salaire et l&#x27;avis d&#x27;imposition.</dd>
         <dt>Peut-on vérifier une capture d&#x27;écran de relevé ou de virement ?</dt>
-        <dd>Presque pas : une image ne garde ni métadonnées ni polices. Seule la cohérence des chiffres se contrôle. Demandez le PDF de l&#x27;espace client.</dd>
+        <dd>Très partiellement. Une capture d&#x27;écran ou une photo ne conserve ni métadonnées bancaires, ni polices embarquées, ni historique de modifications PDF : seule l&#x27;addition des chiffres visibles reste vérifiable. Pour un contrôle technique sérieux, demandez les relevés PDF natifs téléchargés depuis l&#x27;espace client ou passez par un service d&#x27;agrégation agréé DSP2.</dd>
+        <dt>Comment vérifier que l&#x27;IBAN d&#x27;un relevé correspond bien à la banque affichée ?</dt>
+        <dd>Contrôlez d&#x27;abord la clé modulo 97 des vingt-sept caractères de l&#x27;IBAN français, puis isolez les cinq chiffres situés juste après le préfixe FR et ses deux chiffres de contrôle. Ce code établissement identifie une banque précise au registre bancaire : s&#x27;il désigne un autre réseau que le logo du relevé, le document est incohérent.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-un-iban">
@@ -289,21 +309,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
-        <h3>Repérer un faux dossier de location</h3>
-        <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
-    </a>
-    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
-        <h3>Vérifier un justificatif de domicile</h3>
-        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
+    <a class="card" href="/guides/faux-justificatif-de-virement">
+        <h3>Faux justificatif de virement : comment le repérer</h3>
+        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
     </a>
     <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
         <h3>Vérifier un bulletin de salaire</h3>
         <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
     </a>
-    <a class="card" href="/guides/faux-justificatif-de-virement">
-        <h3>Faux justificatif de virement : comment le repérer</h3>
-        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
+    <a class="card" href="/guides/verifier-un-avis-d-imposition">
+        <h3>Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence</h3>
+        <p>Propriétaire ou agence : vérifier l&#x27;avis d&#x27;imposition d&#x27;un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.</p>
+    </a>
+    <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
+        <h3>Repérer un faux dossier de location</h3>
+        <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

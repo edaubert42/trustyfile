@@ -12,7 +12,7 @@ FR = Guide(
     audience="method",
     counterpart="how-trustyfile-works",
     published="2026-11-11",
-    modified="2026-12-28",
+    modified="2026-12-30",
     title="Comment fonctionne trustyfile : méthode et limites",
     description=(
         "Ce que trustyfile vérifie dans un PDF, comment les indices "
@@ -29,41 +29,44 @@ FR = Guide(
     ),
     key_points=[
         (
-            "trustyfile examine un PDF avec plus d'une dizaine de modules : "
+            "trustyfile examine chaque PDF avec 18 modules d'analyse : "
             "métadonnées, révisions, polices, texte recouvert ou invisible, "
-            "images, empreinte du logiciel producteur, calculs, identifiants "
-            "d'entreprise et codes 2D-Doc."
+            "images, empreinte binaire du logiciel producteur, calculs, "
+            "identifiants d'entreprise, signatures PAdES et codes 2D-Doc."
         ),
         (
             "Chaque anomalie devient un indice pondéré ; leur combinaison donne "
-            "un score de 0 à 100 et un niveau de risque, avec l'explication de "
-            "chaque indice."
+            "un score de 0 à 100 et un niveau de risque, et chaque livraison "
+            "passe près de 1 900 tests automatisés dans l'image Docker de "
+            "production."
         ),
         (
             "Un document qui ne contient rien d'examinable, comme un scan "
-            "aplati, est déclaré « non vérifiable » au lieu de recevoir un bon "
-            "score par défaut."
+            "aplati sans couche texte, est déclaré « non vérifiable » au lieu "
+            "de recevoir un bon score par défaut."
         ),
         (
             "Un score élevé signale peu de traces de manipulation, pas une "
-            "authenticité certaine ; seule une signature 2D-Doc valide prouve "
-            "que les données qu'elle couvre sont authentiques."
+            "authenticité certaine ; seules une signature PDF PAdES qualifiée "
+            "intacte de l'émetteur ou une signature 2D-Doc ECDSA valide "
+            "apportent une preuve cryptographique."
         ),
     ],
     sections=[
         Section(
             heading="Ce qui est examiné",
             paragraphs=[
-                "Le fichier déposé passe par plus d'une dizaine de modules de "
-                "détection, chacun spécialisé dans un type de trace :",
+                "Le fichier déposé traverse <strong>18 modules d'analyse</strong>, "
+                "chacun spécialisé dans une famille de traces techniques :",
             ],
             bullets=[
                 "<strong>Métadonnées</strong> : logiciel producteur, dates de "
-                "création et de modification, passage par un convertisseur en "
-                "ligne.",
-                "<strong>Structure du PDF</strong> : révisions incrémentales, "
+                "création et de modification, divergence entre Info et XMP, "
+                "passage par un convertisseur en ligne.",
+                "<strong>Structure du PDF</strong> (<a href=\"https://www.iso.org/standard/75839.html\">norme ISO 32000-2</a>) : "
+                '<a href="/guides/savoir-si-un-pdf-a-ete-modifie">révisions incrémentales</a>, '
                 "objets supprimés mais toujours présents, JavaScript, "
-                "signatures électroniques.",
+                "signatures électroniques PAdES.",
                 "<strong>Empreinte du producteur</strong> : la façon dont le "
                 "fichier est écrit, octet par octet, qui trahit un champ "
                 "Producer falsifié ou effacé.",
@@ -81,8 +84,9 @@ FR = Guide(
                 "<strong>Identifiants</strong> : clés de contrôle SIREN, SIRET, "
                 "TVA et IBAN, accord entre le RIB, l'IBAN et le BIC, "
                 "existence de l'entreprise auprès de l'INSEE.",
-                "<strong>Codes officiels</strong> : 2D-Doc décodé et signature "
-                "vérifiée, bande MRZ des pièces d'identité numériques.",
+                "<strong>Preuves cryptographiques et codes officiels</strong> : "
+                "signatures PDF PAdES vérifiées hors ligne, code 2D-Doc décodé "
+                "et signature ECDSA vérifiée, bande MRZ des pièces d'identité.",
             ],
         ),
         Section(
@@ -93,13 +97,44 @@ FR = Guide(
                 "qu'un passage par un compresseur en ligne. Les indices sont "
                 "combinés en un score de 0 à 100 et un niveau de risque "
                 "(faible, moyen, élevé ou critique).",
-                "Le type de document compte aussi. trustyfile reconnaît une "
-                "facture, un bulletin de salaire, une pièce d'identité, et "
-                "n'interprète pas un indice de la même façon partout : ce qui "
-                "est normal pour un genre de document ne doit pas le pénaliser.",
+                "Le type de document compte aussi. trustyfile reconnaît "
+                '<a href="/guides/verifier-une-facture-falsifiee">une facture</a>, '
+                "un bulletin de salaire, une pièce d'identité ou une "
+                "attestation, et n'interprète pas un indice de la même façon "
+                "partout : ce qui est normal pour un genre de document ne doit "
+                "pas le pénaliser.",
                 "La page de résultats explique chaque indice en une phrase et "
-                "entoure, sur l'aperçu du document, la zone concernée.",
+                "entoure, sur l'aperçu du document, la zone concernée. Pour "
+                "éviter les régressions silencieuses, chaque version exécutée "
+                "en production passe <strong>près de 1 900 tests automatisés "
+                "en intégration continue</strong> directement dans l'image "
+                "Docker de production.",
             ],
+            table=(
+                ("Niveau de signal", "Ce qui est vérifié", "Portée de la conclusion"),
+                [
+                    (
+                        "<strong>Preuves cryptographiques (PAdES qualifié, 2D-Doc ANTS)</strong>",
+                        "Signature PDF vérifiée hors ligne avec pyHanko (770 AC eIDAS), signature ECDSA 2D-Doc (certificats ANTS) et comparaison au texte",
+                        "Prouve l'intégrité des octets signés (PAdES) ou des champs encodés (2D-Doc) ; toute modification casse la signature ou contredit le code",
+                    ),
+                    (
+                        "<strong>Preuves structurelles (révisions, texte recouvert)</strong>",
+                        "Montant modifié entre deux révisions incrémentales, ancien IBAN masqué sous un rectangle blanc, objet supprimé encore lisible",
+                        "Montre matériellement deux versions contradictoires à l'intérieur du même fichier PDF",
+                    ),
+                    (
+                        "<strong>Indices heuristiques (éditeur en ligne, polices)</strong>",
+                        "Réécriture par un convertisseur grand public, substitution de police sur un chiffre, empreinte binaire incohérente avec <code>Producer</code>",
+                        "Signal pondéré selon le type de pièce : indicatif seul, fort lorsque plusieurs convergent sur une même zone",
+                    ),
+                    (
+                        "<strong>Scan sans couche texte (Non vérifiable)</strong>",
+                        "Image aplatie ou photo dépourvue de couche texte, de polices, d'historique d'objets et de code officiel lisible",
+                        "Aucun score attribué : faute de matière analysable, l'outil affiche « non vérifiable » et invite à demander le PDF natif",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Savoir dire « non vérifiable »",
@@ -113,15 +148,23 @@ FR = Guide(
             ],
         ),
         Section(
-            heading="Le seul contrôle qui prouve : la signature 2D-Doc",
+            heading="Les deux contrôles cryptographiques : PAdES qualifié et 2D-Doc",
             paragraphs=[
-                "Tous les indices ci-dessus rendent une falsification plus ou "
-                "moins probable. Une signature cryptographique est d'une autre "
-                "nature : quand un document porte un code 2D-Doc, trustyfile "
-                "vérifie sa signature ECDSA hors ligne, avec les certificats "
-                "publiés par <a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">l'ANTS</a>. Une signature valide établit que les "
-                "données du code sont celles de l'émetteur. Le "
-                '<a href="/guides/2d-doc-verifier-un-document-officiel">guide '
+                "Les indices structurels et heuristiques rendent une "
+                "falsification plus ou moins probable. Deux contrôles reposent "
+                "en revanche sur la cryptographie à clé publique et sont "
+                "exécutés entièrement hors ligne :",
+                "D'une part, lorsqu'un PDF porte une <strong>signature "
+                "électronique PAdES</strong> de son émetteur, trustyfile la "
+                "vérifie hors ligne avec pyHanko à partir de <strong>770 "
+                "autorités de certification embarquées</strong> issues des "
+                "<a href=\"https://eidas.ec.europa.eu/efda/tl-browser/\">listes de confiance européennes (EU Trusted Lists)</a> : "
+                "une signature qualifiée intacte garantit que le fichier n'a "
+                "pas changé d'un octet depuis son scellement. D'autre part, "
+                "lorsqu'un document porte un code 2D-Doc, trustyfile vérifie "
+                "sa signature ECDSA hors ligne avec les certificats publiés par "
+                "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">l'ANTS</a>. "
+                "Le <a href=\"/guides/2d-doc-verifier-un-document-officiel\">guide "
                 "sur le 2D-Doc</a> détaille ce que cela prouve, et ce que cela "
                 "ne prouve pas.",
             ],
@@ -129,8 +172,8 @@ FR = Guide(
         Section(
             heading="Ce que trustyfile ne peut pas faire",
             bullets=[
-                "Certifier qu'un document est authentique : un score élevé "
-                "signale peu de traces de manipulation, rien de plus.",
+                "Certifier qu'un document non signé est authentique : un score "
+                "élevé signale peu de traces de manipulation, rien de plus.",
                 "Détecter à coup sûr un faux fabriqué de bout en bout avec le "
                 "logiciel d'origine : il peut ne laisser aucune trace d'édition.",
                 "Savoir à qui appartient un compte bancaire, ou si la personne "
@@ -151,7 +194,8 @@ FR = Guide(
                 "(jamais le PDF) y sont aussi gardés, chiffrés, pendant 1 jour ou "
                 "le temps que vous choisissez : rien, 7 ou 30 jours. Seuls l'empreinte du "
                 "fichier et les identifiants d'entreprise (SIRET, TVA) peuvent "
-                "être envoyés à des services externes (VirusTotal, INSEE, VIES) "
+                "être envoyés à des services externes (VirusTotal, INSEE, "
+                "<a href=\"https://ec.europa.eu/taxation_customs/vies/\">VIES</a>) "
                 "pour les vérifier.",
                 f"L'analyse est gratuite : {FREE_PER_DAY} PDF par jour sans inscription, "
                 f"{ACCOUNT_PER_DAY} avec un compte gratuit. Elle "
@@ -164,29 +208,29 @@ FR = Guide(
     faq=[
         (
             "trustyfile est-il fiable ?",
-            "trustyfile repère les traces techniques d'une retouche et "
-            "explique chacune. Il ne certifie rien : un score élevé signale peu "
-            "d'indices de manipulation, un score bas mérite une vérification "
-            "manuelle, et un document sans signal exploitable est déclaré non "
-            "vérifiable. Une signature 2D-Doc valide est le seul résultat qui "
-            "prouve l'authenticité des données qu'elle couvre.",
+            "trustyfile inspecte le PDF avec 18 modules techniques et explique "
+            "chaque anomalie détectée, mais il n'est pas un tiers certificateur. "
+            "Un score élevé indique peu de traces d'édition et un scan aplati "
+            "est déclaré non vérifiable. Seules une signature PAdES qualifiée "
+            "intacte ou une signature 2D-Doc valide prouvent cryptographiquement "
+            "l'intégrité des données signées.",
         ),
         (
             "trustyfile conserve-t-il mes documents ?",
-            "Non. Le fichier est analysé puis supprimé ; le résultat reste en "
-            "mémoire quinze minutes sans consultation, une heure au plus. Avec "
-            "un compte, le rapport et une petite image de la première page "
-            "sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous "
-            "choisissez.",
+            "Non, le fichier PDF déposé est supprimé sitôt l'analyse terminée "
+            "et le rapport temporaire en mémoire expire après quinze minutes "
+            "sans lecture, une heure au maximum. Si vous utilisez un compte, "
+            "seuls le rapport chiffré et une miniature de la première page "
+            "sont gardés selon la durée choisie : zéro, un, sept ou trente "
+            "jours.",
         ),
         (
             "Peut-on utiliser trustyfile par API ?",
-            f"Oui, avec une clé d'API : elle se crée dans « Mon compte », et donne {ACCOUNT_PER_DAY} PDF par jour, "
-            "site et API ensemble. Pour plus, écrivez à contact@trustyfile.com. "
-            "POST /api/v1/analyze reçoit un PDF et renvoie le rapport "
-            "d'analyse en JSON, le même que le téléchargement de la page de "
-            "résultats. La "
-            "documentation est sur trustyfile.com/api/docs.",
+            f"Oui, vous pouvez créer une clé dans « Mon compte » pour analyser "
+            f"jusqu'à {ACCOUNT_PER_DAY} PDF par jour gratuitement, répartis entre "
+            "le site web, le serveur MCP et l'API REST. L'endpoint "
+            "POST /api/v1/analyze accepte un PDF et renvoie le rapport "
+            "complet en JSON, documenté sur trustyfile.com/api/docs.",
         ),
     ],
 )
@@ -197,7 +241,7 @@ EN = Guide(
     audience="method",
     counterpart="comment-fonctionne-trustyfile",
     published="2026-11-11",
-    modified="2026-12-28",
+    modified="2026-12-30",
     title="How trustyfile works: method and limits",
     description=(
         "What trustyfile checks in a PDF, how the evidence becomes a trust "
@@ -212,39 +256,44 @@ EN = Guide(
     ),
     key_points=[
         (
-            "trustyfile examines a PDF with more than a dozen modules: "
+            "trustyfile examines every PDF across 18 analysis modules: "
             "metadata, revisions, fonts, covered or invisible text, images, "
-            "the producing software's fingerprint, arithmetic, company "
-            "identifiers and 2D-Doc codes."
+            "the producing software's binary fingerprint, arithmetic, company "
+            "identifiers, PAdES signatures and 2D-Doc codes."
         ),
         (
-            "Every anomaly becomes a weighted piece of evidence; together they "
-            "give a score from 0 to 100 and a risk level, with an explanation "
-            "for each finding."
+            "Every anomaly becomes a weighted piece of evidence combined into "
+            "a 0 to 100 score and risk level, backed by around 1,900 automated "
+            "CI tests run inside the production Docker image on every release."
         ),
         (
-            "A document with nothing to examine, such as a flattened scan, is "
-            "marked \"unverifiable\" instead of receiving a good score by "
-            "default."
+            "A document with nothing to examine, such as a flattened scan "
+            "without a text layer, is marked \"unverifiable\" instead of "
+            "receiving a good score by default."
         ),
         (
             "A high score means few signs of manipulation, not certain "
-            "authenticity; only a valid 2D-Doc signature proves the data it "
-            "covers is genuine."
+            "authenticity; only an intact qualified PAdES PDF signature from "
+            "the issuer or a valid 2D-Doc ECDSA signature provides "
+            "cryptographic proof."
         ),
     ],
     sections=[
         Section(
             heading="What gets examined",
             paragraphs=[
-                "The uploaded file goes through more than a dozen detection "
-                "modules, each one specialised in one kind of trace:",
+                "The uploaded file runs through <strong>18 analysis "
+                "modules</strong>, each one specialised in one family of "
+                "technical traces:",
             ],
             bullets=[
                 "<strong>Metadata</strong>: producing software, creation and "
-                "modification dates, a pass through an online converter.",
-                "<strong>PDF structure</strong>: incremental revisions, deleted "
-                "objects still present, JavaScript, digital signatures.",
+                "modification dates, Info versus XMP mismatches, a pass "
+                "through an online converter.",
+                "<strong>PDF structure</strong> (<a href=\"https://www.iso.org/standard/75839.html\">ISO 32000-2</a>): "
+                '<a href="/en/guides/how-to-tell-if-a-pdf-was-modified">incremental revisions</a>, '
+                "deleted objects still present, JavaScript, PAdES digital "
+                "signatures.",
                 "<strong>Producer fingerprint</strong>: the way the file is "
                 "written, byte by byte, which gives away a forged or stripped "
                 "Producer field.",
@@ -260,8 +309,9 @@ EN = Guide(
                 "<strong>Identifiers</strong>: SIREN, SIRET, VAT and IBAN check "
                 "digits, bank details and BIC that match the IBAN, the "
                 "company's existence in the French INSEE register.",
-                "<strong>Official codes</strong>: 2D-Doc decoded and its "
-                "signature verified, the MRZ of digital identity documents.",
+                "<strong>Cryptographic proofs and official codes</strong>: "
+                "offline PAdES signature verification, 2D-Doc decoding and "
+                "ECDSA signature checks, and MRZ lines on identity documents.",
             ],
         ),
         Section(
@@ -272,13 +322,42 @@ EN = Guide(
                 "than a pass through an online compressor. The evidence is "
                 "combined into a score from 0 to 100 and a risk level (low, "
                 "medium, high or critical).",
-                "The type of document matters too. trustyfile recognises an "
-                "invoice, a pay slip, an identity document, and does not read "
-                "a clue the same way everywhere: what is normal for a kind of "
-                "document must not count against it.",
+                "The type of document matters too. trustyfile recognises "
+                '<a href="/en/guides/how-to-spot-a-tampered-invoice">an invoice</a>, '
+                "a pay slip, an identity document or an official certificate, "
+                "and does not read a clue the same way everywhere: what is "
+                "normal for one kind of document must not count against it.",
                 "The results page explains each finding in one sentence and "
-                "outlines, on the document preview, the area it concerns.",
+                "outlines, on the document preview, the area it concerns. To "
+                "guard against regressions, every release runs <strong>around "
+                "1,900 automated CI tests</strong> directly inside the "
+                "production Docker image.",
             ],
+            table=(
+                ("Signal tier", "What is checked", "Scope of conclusion"),
+                [
+                    (
+                        "<strong>Cryptographic proofs (qualified PAdES, ANTS 2D-Doc)</strong>",
+                        "Offline PDF signature check with pyHanko (770 EU Trusted List CAs), offline 2D-Doc ECDSA check (ANTS certificates) and text comparison",
+                        "Proves integrity of signed PDF bytes (PAdES) or encoded barcode fields (2D-Doc); any edit breaks the signature or contradicts the page",
+                    ),
+                    (
+                        "<strong>Structural evidence (revisions, covered text)</strong>",
+                        "Amount altered across incremental revisions, old IBAN hidden under a white rectangle, deleted object still readable in bytes",
+                        "Shows two contradictory states physically coexisting inside the same PDF file",
+                    ),
+                    (
+                        "<strong>Heuristic clues (online editor, fonts)</strong>",
+                        "Rewrite by a consumer converter, mid-line font substitution on a figure, binary fingerprint mismatching <code>Producer</code>",
+                        "Weighted by document type: a prompt to check when isolated, strong when several clues converge on one field",
+                    ),
+                    (
+                        "<strong>Scan without a text layer (Unverifiable)</strong>",
+                        "Flattened image or photo lacking a text layer, embedded fonts, object history and any readable official barcode",
+                        "No score awarded: with nothing to inspect, trustyfile reports \"unverifiable\" and advises requesting the native PDF",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Knowing when to say \"unverifiable\"",
@@ -292,23 +371,30 @@ EN = Guide(
             ],
         ),
         Section(
-            heading="The one check that proves: the 2D-Doc signature",
+            heading="The two cryptographic checks: qualified PAdES and 2D-Doc",
             paragraphs=[
-                "All the clues above make forgery more or less likely. A "
-                "cryptographic signature is different in kind: when a document "
-                "carries a 2D-Doc code, trustyfile verifies its ECDSA "
-                "signature offline, with the certificates published by the "
-                "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">French ANTS</a>. A valid signature establishes that the data in "
-                "the code is the issuer's. The "
-                '<a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc '
+                "Structural and heuristic clues make forgery more or less "
+                "likely. Two checks, however, rest on public-key cryptography "
+                "and run completely offline:",
+                "First, when a PDF carries an issuer's <strong>PAdES digital "
+                "signature</strong>, trustyfile verifies it offline with "
+                "pyHanko against <strong>770 bundled certificate "
+                "authorities</strong> from the "
+                "<a href=\"https://eidas.ec.europa.eu/efda/tl-browser/\">EU Trusted Lists</a>: "
+                "an intact qualified signature proves not a single signed byte "
+                "was altered after sealing. Second, when a document carries a "
+                "2D-Doc barcode, trustyfile verifies its ECDSA signature "
+                "offline against the certificates published by the "
+                "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">French ANTS</a>. "
+                "The <a href=\"/en/guides/2d-doc-verifying-official-documents\">2D-Doc "
                 "guide</a> details what that proves, and what it does not.",
             ],
         ),
         Section(
             heading="What trustyfile cannot do",
             bullets=[
-                "Certify that a document is genuine: a high score means few "
-                "signs of manipulation, nothing more.",
+                "Certify that an unsigned document is genuine: a high score "
+                "means few signs of manipulation, nothing more.",
                 "Reliably detect a forgery built from scratch with the "
                 "original software: it may leave no editing trace at all.",
                 "Tell who owns a bank account, or whether the person sending "
@@ -329,7 +415,9 @@ EN = Guide(
                 "encrypted, for 1 day or the time you choose: nothing, 7 or "
                 "30 days. Only the file's hash and the "
                 "company identifiers (SIRET, VAT) may be sent to outside "
-                "services (VirusTotal, INSEE, VIES) to check them.",
+                "services (VirusTotal, INSEE, "
+                "<a href=\"https://ec.europa.eu/taxation_customs/vies/\">VIES</a>) "
+                "to check them.",
                 f"The analysis is free: {FREE_PER_DAY} PDF a day with no sign-up, "
                 f"{ACCOUNT_PER_DAY} with a free account. It is also "
                 'available <a href="/api/docs">from Claude and through the API</a>: '
@@ -341,27 +429,28 @@ EN = Guide(
     faq=[
         (
             "Is trustyfile reliable?",
-            "trustyfile finds the technical traces of editing and explains "
-            "each one. It certifies nothing: a high score means few signs of "
-            "manipulation, a low score deserves a manual check, and a document "
-            "with no usable signal is marked unverifiable. A valid 2D-Doc "
-            "signature is the only result that proves the data it covers is "
-            "genuine.",
+            "trustyfile inspects each PDF across 18 technical modules and "
+            "explains every anomaly it finds, acting as decision support "
+            "rather than a certification authority. A high score signals few "
+            "editing traces and a flat scan is marked unverifiable. Only an "
+            "intact qualified PAdES signature or a valid 2D-Doc signature "
+            "cryptographically proves signed data integrity.",
         ),
         (
             "Does trustyfile keep my documents?",
-            "No. The file is analysed, then deleted; the result stays in "
-            "memory for fifteen minutes without being viewed, one hour at most. "
-            "With an account, the report and a small image of the first "
-            "page are also kept, encrypted, for 1 day or "
-            "the time you choose.",
+            "No, the uploaded PDF file is deleted immediately after analysis "
+            "and the in-memory results page expires after fifteen minutes "
+            "without viewing, or one hour at most. When signed in to an "
+            "account, only the encrypted report and a first-page thumbnail "
+            "are stored for your chosen retention period: zero, one, seven or "
+            "thirty days.",
         ),
         (
             "Can trustyfile be used through an API?",
-            f"Yes, with an API key: create it in “My account”. It gives {ACCOUNT_PER_DAY} PDFs a day, "
-            "website and API together. For more, write to contact@trustyfile.com. "
-            "POST /api/v1/analyze takes a PDF and returns the analysis "
-            "report as JSON, the same as the results-page download. The documentation is at "
+            f"Yes, you can generate an API key in My account to analyse up to "
+            f"{ACCOUNT_PER_DAY} PDFs per day for free across the web app, local "
+            "MCP server and REST API combined. Sending a file to "
+            "POST /api/v1/analyze returns the full JSON report documented at "
             "trustyfile.com/api/docs.",
         ),
     ],

@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Quelle est la formule mathématique officielle de la clé RIB ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Après conversion des éventuelles lettres du compte en chiffres, la clé RIB se calcule par la formule 97 - ((89×banque + 15×guichet + 3×compte) mod 97). Les coefficients 89, 15 et 3 correspondent aux restes modulo 97 des puissances de dix du numéro de 21 chiffres multiplié par 100."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment convertir les lettres d'un numéro de compte bancaire pour calculer la clé RIB ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Chaque lettre du numéro de compte est remplacée par un chiffre de 1 à 9 selon une grille fixe en trois lignes alphabétiques où A et J valent 1, B, K et S valent 2, C, L et T valent 3, D, M et U valent 4, jusqu'à I, R et Z qui valent 9."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment transformer un RIB français en numéro IBAN ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Un IBAN français reprend les 23 caractères du RIB précédés de FR et de deux chiffres de contrôle modulo 97. Pour obtenir ces deux chiffres, on ajoute FR00 à la fin du RIB, on convertit les lettres selon la table ISO (A=10 à Z=35), puis on calcule 98 moins le reste modulo 97."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Calculer une clé RIB</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Saisissez le code banque, le code guichet et le numéro de compte pour obtenir la clé RIB, ou un RIB complet pour la vérifier. L'outil donne aussi l'IBAN français correspondant. Tout se calcule dans votre navigateur : le numéro n'est envoyé nulle part.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="30006 00001 12345678901 89" aria-label="Calculer une clé RIB">
@@ -198,7 +230,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil calcule ou vérifie la clé RIB à deux chiffres modulo 97 à partir du code banque (5 chiffres), du code guichet (5 chiffres) et du numéro de compte (11 caractères), puis génère l&#x27;IBAN français correspondant.</li>
+            <li>Tout le calcul s&#x27;effectue localement dans votre navigateur, sans transmettre vos coordonnées bancaires à un serveur.</li>
+            <li>Une clé RIB exacte garantit uniquement l&#x27;absence d&#x27;erreur de saisie dans le numéro, jamais l&#x27;existence du compte ni l&#x27;identité de son titulaire.</li>
+        </ul>
+    </aside>
     <h2 id="les-quatre-parties-d-un-rib">Les quatre parties d&#x27;un RIB</h2>
+    <p>Le format du <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">relevé d'identité bancaire (Banque de France)</a> rassemble vingt-trois caractères répartis en quatre champs :</p>
     <ul>
         <li><strong>Code banque</strong> (5 chiffres) : l'établissement, par exemple 30006 pour l'exemple ci-dessus.</li>
         <li><strong>Code guichet</strong> (5 chiffres) : l'agence qui tient le compte.</li>
@@ -220,7 +261,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="/outils/verifier-un-iban">Vérifier un IBAN</a> : si vous avez l'IBAN plutôt que le RIB.</li>
     </ul>
     <h2 id="rib-et-iban-le-meme-compte">RIB et IBAN : le même compte</h2>
-    <p>L'IBAN français reprend le RIB en entier, précédé de FR et de deux chiffres de contrôle propres à l'IBAN : FR76 3000 6000 0112 3456 7890 189 contient le RIB 30006 00001 12345678901 89. Les deux contrôles sont indépendants : un IBAN peut avoir une clé IBAN juste et une clé RIB fausse.</p>
+    <p>L'IBAN français reprend le RIB en entier, précédé de FR et de deux chiffres de contrôle propres à l'IBAN (<a href="https://www.iso.org/standard/81090.html">norme ISO 13616</a>) : FR76 3000 6000 0112 3456 7890 189 contient le RIB 30006 00001 12345678901 89. Les deux contrôles sont indépendants : un IBAN peut avoir une clé IBAN juste et une clé RIB fausse.</p>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Quelle est la formule mathématique officielle de la clé RIB ?</dt>
+        <dd>Après conversion des éventuelles lettres du compte en chiffres, la clé RIB se calcule par la formule 97 - ((89×banque + 15×guichet + 3×compte) mod 97). Les coefficients 89, 15 et 3 correspondent aux restes modulo 97 des puissances de dix du numéro de 21 chiffres multiplié par 100.</dd>
+        <dt>Comment convertir les lettres d&#x27;un numéro de compte bancaire pour calculer la clé RIB ?</dt>
+        <dd>Chaque lettre du numéro de compte est remplacée par un chiffre de 1 à 9 selon une grille fixe en trois lignes alphabétiques où A et J valent 1, B, K et S valent 2, C, L et T valent 3, D, M et U valent 4, jusqu&#x27;à I, R et Z qui valent 9.</dd>
+        <dt>Comment transformer un RIB français en numéro IBAN ?</dt>
+        <dd>Un IBAN français reprend les 23 caractères du RIB précédés de FR et de deux chiffres de contrôle modulo 97. Pour obtenir ces deux chiffres, on ajoute FR00 à la fin du RIB, on convertit les lettres selon la table ISO (A=10 à Z=35), puis on calcule 98 moins le reste modulo 97.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/verifier-un-iban">
         <h3>Vérifier un IBAN : clé de contrôle et clé RIB</h3>

@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "An ID card or passport copy in an application: the MRZ and its check digits, consistency with the printed data, validity dates, edits to the file.",
         "inLanguage": "en",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-verify-an-id-card-or-passport"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How do I verify an ID card from a copy?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Check the MRZ check digits, compare the MRZ with the printed name, date of birth and number, check the validity date, then the file's origin if it is a PDF."
+                                "text": "Start by validating every check digit in the Machine Readable Zone under ICAO Doc 9303, then confirm that the encoded surname, given names, birth date, document number and expiry date match the printed fields letter for letter. Check the legal validity period next, and inspect a PDF copy for added revisions or overlaid images."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Is an expired French ID card necessarily invalid?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Not always. A card issued to an adult between 2 January 2004 and 31 December 2013 stays valid for 15 years, even though the printed date says 10."
+                                "text": "Not always within France. An older-format French national identity card issued to an adult aged eighteen or over between 2 January 2004 and 31 December 2013 automatically gained five extra years of validity, bringing the total to fifteen years even though the expiry date printed on the back still shows ten years."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does a valid MRZ prove the ID is genuine?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. The check-digit algorithm is public. A valid MRZ only proves it is internally consistent; it must also match the printed data."
+                                "text": "No. The modulo-10 weighting formula used for MRZ check digits is publicly documented in ICAO Doc 9303, meaning a careful forger can compute valid digits for invented data. A valid MRZ only proves internal mathematical consistency, whereas a failed check digit on a clear file or a mismatch with the printed face is a strong warning."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How can I send a copy of my ID without risking identity theft?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Before sending any ID scan or PDF for a rental file or contract, stamp a visible watermark across the document using the French government's free FiligraneFacile tool. State the recipient's name, the date and the sole purpose of the copy so it cannot easily be recycled to open a bank account or take out credit."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to verify an ID card or passport</h1>
-    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">In a rental application, an account opening or a sale, what you receive is almost always a copy of the ID, as a photo or a PDF. A copy does not let you check the physical security features (hologram, inks, laser engraving). Three things remain to check: the MRZ, the consistency of the data and the origin of the file.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>To protect your own ID, add a watermark with the French state&#x27;s free FiligraneFacile service before sending it.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Have this document as a PDF? <a href="/en?type=identity">Analyse the file for free &rarr;</a></p>
     <h2>Contents</h2>
     <ol class="toc">
         <li><a href="#read-and-check-the-mrz">Read and check the MRZ</a></li>
@@ -249,10 +258,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#what-trustyfile-does">What trustyfile does</a></li>
     </ol>
     <h2 id="read-and-check-the-mrz">Read and check the MRZ</h2>
-    <p>The MRZ is the band of characters ending in chevrons (&lt;&lt;&lt;), at the bottom of a passport's photo page or on the back of an ID card. It repeats the document type, country, name, number, date of birth, sex and expiry date, and several fields are followed by a check digit (ICAO 9303).</p>
+    <p>The MRZ is the band of characters ending in chevrons (&lt;&lt;&lt;), at the bottom of a passport's photo page or on the back of an ID card. It repeats the document type, country, name, number, date of birth, sex and expiry date, and several fields are followed by a check digit specified in <a href="https://www.icao.int/publications/pages/publication.aspx?docnum=9303">ICAO Doc 9303</a>.</p>
     <p>Copy the lines into our <a href="/en/tools/mrz-checker">MRZ checker</a>: it recognises the format (passport, new card, old French card) and checks every digit. On a photo, re-read the ambiguous characters: 0 and O, 8 and B, 1 and I.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>MRZ format</th><th>Lines × characters</th><th>Check digits verified</th></tr></thead>
+        <tbody>
+            <tr><td>TD1 — New French ID card (since 2021, credit-card size)</td><td>3 lines × 30 characters</td><td>Document number, date of birth, expiry date and overall composite check digit</td></tr>
+            <tr><td>Old French national ID card (1988-2021)</td><td>2 lines × 36 characters</td><td>Document number, date of birth and composite check digit (no expiry date in the MRZ)</td></tr>
+            <tr><td>TD3 — Biometric or machine-readable passport</td><td>2 lines × 44 characters</td><td>Passport number, date of birth, expiry date, optional data field and composite digit</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="compare-the-mrz-with-the-printed-data">Compare the MRZ with the printed data</h2>
-    <p>This is the most telling check. A forger who changes the name or date of birth in the visible part often forgets to redo the MRZ, or redoes it without recomputing the check digits. Make sure these match:</p>
+    <p>This is the most telling check, and should then be cross-checked against the rest of a <a href="/en/guides/how-to-spot-a-fake-rental-application">rental application</a>. A forger who changes the name or date of birth in the visible part often forgets to redo the MRZ, or redoes it without recomputing the check digits. Make sure these match:</p>
     <ul>
         <li>surname and given names (without accents in the MRZ);</li>
         <li>the date of birth, written YYMMDD in the MRZ;</li>
@@ -262,19 +279,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="check-the-validity-dates">Check the validity dates</h2>
     <p>An adult passport is valid for 10 years, and so is the new French ID card. Beware of the old card: if it was issued to an adult between 2 January 2004 and 31 December 2013, it <a href="https://www.service-public.fr/particuliers/vosdroits/F35005?lang=en">stays valid for 15 years</a>, even though the printed date says 10. A card "expired" for less than five years is therefore not necessarily fake.</p>
     <h2 id="look-at-the-file-itself">Look at the file itself</h2>
-    <p>When the copy is a PDF, its origin shows in its metadata and structure: a file run through an image or PDF editor, a pasted ID photo whose resolution differs from the rest, a font that changes on the name or the date, a revision added afterwards. The tells are covered in <a href="/en/guides/how-to-tell-if-a-pdf-was-modified">our guide to modified PDFs</a>.</p>
+    <p>When the copy is a PDF, its origin shows in its metadata and structure: a file run through an image or PDF editor, a pasted ID photo stored as a separate overlaid image object, a font that changes on the name or the date, a revision added afterwards. The tells are covered in <a href="/en/guides/how-to-tell-if-a-pdf-was-modified">our guide to modified PDFs</a>.</p>
     <h2 id="protect-your-own-id">Protect your own ID</h2>
-    <p>A copy sent for a rental can be reused for identity theft. The French state's free FiligraneFacile service (filigrane.beta.gouv.fr) adds a watermark naming who the document is for and why, for example "For a rental application only".</p>
+    <p>A copy sent for a rental can be reused for identity theft. The French state's free <a href="https://filigrane.beta.gouv.fr">FiligraneFacile</a> service adds a watermark naming who the document is for and why, for example "For a rental application only".</p>
     <h2 id="what-trustyfile-does">What trustyfile does</h2>
     <p>On a digital ID document, trustyfile reads the MRZ and checks its check digits. On a scan or a photo, where automatic reading introduces errors, it checks only the MRZ's structure, so as not to wrongly accuse a genuine document.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How do I verify an ID card from a copy?</dt>
-        <dd>Check the MRZ check digits, compare the MRZ with the printed name, date of birth and number, check the validity date, then the file&#x27;s origin if it is a PDF.</dd>
+        <dd>Start by validating every check digit in the Machine Readable Zone under ICAO Doc 9303, then confirm that the encoded surname, given names, birth date, document number and expiry date match the printed fields letter for letter. Check the legal validity period next, and inspect a PDF copy for added revisions or overlaid images.</dd>
         <dt>Is an expired French ID card necessarily invalid?</dt>
-        <dd>Not always. A card issued to an adult between 2 January 2004 and 31 December 2013 stays valid for 15 years, even though the printed date says 10.</dd>
+        <dd>Not always within France. An older-format French national identity card issued to an adult aged eighteen or over between 2 January 2004 and 31 December 2013 automatically gained five extra years of validity, bringing the total to fifteen years even though the expiry date printed on the back still shows ten years.</dd>
         <dt>Does a valid MRZ prove the ID is genuine?</dt>
-        <dd>No. The check-digit algorithm is public. A valid MRZ only proves it is internally consistent; it must also match the printed data.</dd>
+        <dd>No. The modulo-10 weighting formula used for MRZ check digits is publicly documented in ICAO Doc 9303, meaning a careful forger can compute valid digits for invented data. A valid MRZ only proves internal mathematical consistency, whereas a failed check digit on a clear file or a mismatch with the printed face is a strong warning.</dd>
+        <dt>How can I send a copy of my ID without risking identity theft?</dt>
+        <dd>Before sending any ID scan or PDF for a rental file or contract, stamp a visible watermark across the document using the French government&#x27;s free FiligraneFacile tool. State the recipient&#x27;s name, the date and the sole purpose of the copy so it cannot easily be recycled to open a bank account or take out credit.</dd>
     </dl>
     <h2>Free tools</h2>
     <a class="card" href="/en/tools/mrz-checker">
@@ -291,13 +310,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <h3>How to verify a proof of address</h3>
         <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-verify-a-pay-slip">
-        <h3>How to verify a pay slip</h3>
-        <p>Fake pay slips in rental files and loan applications: payroll software fingerprints, arithmetic checks and the 2D-Doc barcode that expose an edited document.</p>
+    <a class="card" href="/en/guides/how-to-verify-a-french-tax-notice">
+        <h3>How to verify a French tax notice (avis d&#x27;imposition)</h3>
+        <p>Landlord or agency: verify a tenant&#x27;s French income-tax notice with the tax office&#x27;s online service (SVAIR), the signed 2D-Doc code and the rest of the file.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-verify-a-bank-statement">
-        <h3>How to Verify a Bank Statement and Spot a Fake</h3>
-        <p>Fake bank statements in loan files and private sales: balances, the software that made the PDF, the IBAN, salary credits — the checks that expose an edit.</p>
+    <a class="card" href="/en/guides/how-to-spot-a-fake-payment-proof">
+        <h3>Fake Bank Transfer Proof: How to Spot It</h3>
+        <p>Selling to a stranger: a transfer screenshot, a fake bank email, a payment &quot;on hold&quot;. Why a payment proof proves nothing, and the one check that counts.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

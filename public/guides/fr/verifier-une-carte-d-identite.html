@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Copie de carte d'identité ou de passeport : MRZ et chiffres de contrôle, cohérence avec la partie imprimée, dates de validité, retouches du fichier.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-une-carte-d-identite"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment vérifier une carte d'identité à partir d'une copie ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Vérifiez les chiffres de contrôle de la MRZ, comparez la MRZ avec le nom, la date de naissance et le numéro imprimés, contrôlez la date de validité, puis l'origine du fichier s'il s'agit d'un PDF."
+                                "text": "Contrôlez d'abord les chiffres de contrôle de la bande MRZ selon la norme OACI 9303, puis vérifiez que le nom, la date de naissance, le numéro du titre et la date d'expiration encodés correspondent exactement aux mentions imprimées. Examinez ensuite la cohérence des dates de validité et, sur un PDF, l'historique et les objets du fichier."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Une carte d'identité périmée est-elle forcément invalide ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Pas toujours. Une carte délivrée à un majeur entre le 2 janvier 2004 et le 31 décembre 2013 reste valable 15 ans, même si la date imprimée indique 10 ans."
+                                "text": "Pas nécessairement en France. Une ancienne carte nationale d'identité délivrée à une personne majeure entre le 2 janvier 2004 et le 31 décembre 2013 bénéficie d'une prolongation automatique de cinq ans, soit quinze ans de validité au total sur le territoire français, même si la date d'expiration imprimée au verso n'indique que dix ans."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Une MRZ valide prouve-t-elle que la pièce est authentique ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. L'algorithme des chiffres de contrôle est public. Une MRZ valide prouve seulement sa cohérence interne ; elle doit aussi correspondre à la partie imprimée."
+                                "text": "Non. La formule de calcul modulo 10 des chiffres de contrôle de la MRZ est publique et décrite dans la norme OACI 9303 : un faussaire soigneux peut donc générer une bande mathématiquement valide. En revanche, une clé erronée sur un fichier numérique ou un écart entre la MRZ et le recto constitue une alerte sérieuse."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment envoyer une copie de sa pièce d'identité sans risquer l'usurpation ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Avant tout envoi pour une location ou une démarche en ligne, apposez un filigrane traversant le document à l'aide du service gratuit de l'État FiligraneFacile. Mentionnez explicitement la date, le nom du destinataire et l'usage unique autorisé afin de rendre la copie inutilisable pour ouvrir un compte ou souscrire un crédit frauduleux."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment vérifier une carte d&#x27;identité ou un passeport</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Dans un dossier de location, une ouverture de compte ou une vente, on reçoit presque toujours une copie de la pièce d'identité, en photo ou en PDF. Une copie ne laisse pas contrôler les sécurités physiques (hologramme, encres, gravure laser). Il reste trois choses à vérifier : la MRZ, la cohérence des informations et l'origine du fichier.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Pour protéger votre propre pièce, ajoutez un filigrane avec le service gratuit de l&#x27;État FiligraneFacile avant de l&#x27;envoyer.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=identity">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#lire-et-verifier-la-mrz">Lire et vérifier la MRZ</a></li>
@@ -249,10 +258,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#ce-que-fait-trustyfile">Ce que fait trustyfile</a></li>
     </ol>
     <h2 id="lire-et-verifier-la-mrz">Lire et vérifier la MRZ</h2>
-    <p>La MRZ est la bande de caractères terminée par des chevrons (&lt;&lt;&lt;), en bas de la page photo d'un passeport ou au dos de la carte d'identité. Elle reprend le type de document, le pays, le nom, le numéro, la date de naissance, le sexe et la date d'expiration, et plusieurs champs sont suivis d'un chiffre de contrôle (norme OACI 9303).</p>
+    <p>La MRZ est la bande de caractères terminée par des chevrons (&lt;&lt;&lt;), en bas de la page photo d'un passeport ou au dos de la carte d'identité. Elle reprend le type de document, le pays, le nom, le numéro, la date de naissance, le sexe et la date d'expiration, et plusieurs champs sont suivis d'un chiffre de contrôle défini par la <a href="https://www.icao.int/publications/pages/publication.aspx?docnum=9303">norme OACI Doc 9303</a>.</p>
     <p>Recopiez les lignes dans notre <a href="/outils/verifier-une-mrz">vérificateur de MRZ</a> : il reconnaît le format (passeport, nouvelle carte, ancienne carte française) et contrôle chaque chiffre. Sur une photo, relisez les caractères ambigus : 0 et O, 8 et B, 1 et I.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Format MRZ</th><th>Lignes × caractères</th><th>Chiffres de contrôle vérifiés</th></tr></thead>
+        <tbody>
+            <tr><td>TD1 — Carte d'identité format carte bancaire (depuis 2021)</td><td>3 lignes × 30 caractères</td><td>Numéro du titre, date de naissance, date d'expiration et clé composite globale</td></tr>
+            <tr><td>CNI française ancien modèle (1988-2021)</td><td>2 lignes × 36 caractères</td><td>Numéro du document, date de naissance et clé composite (sans date d'expiration en MRZ)</td></tr>
+            <tr><td>TD3 — Passeport biométrique ou électronique</td><td>2 lignes × 44 caractères</td><td>Numéro de passeport, date de naissance, date d'expiration, zone optionnelle et clé composite</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="comparer-la-mrz-et-la-partie-imprimee">Comparer la MRZ et la partie imprimée</h2>
-    <p>C'est le contrôle le plus révélateur. Le faussaire qui change le nom ou la date de naissance dans la partie visible oublie souvent de refaire la MRZ, ou la refait sans recalculer les chiffres de contrôle. Vérifiez que correspondent :</p>
+    <p>C'est le contrôle le plus révélateur, à croiser ensuite avec les autres pièces d'un <a href="/guides/reperer-un-faux-dossier-de-location">dossier de location</a>. Le faussaire qui change le nom ou la date de naissance dans la partie visible oublie souvent de refaire la MRZ, ou la refait sans recalculer les chiffres de contrôle. Vérifiez que correspondent :</p>
     <ul>
         <li>le nom et les prénoms (sans accents dans la MRZ) ;</li>
         <li>la date de naissance, notée AAMMJJ dans la MRZ ;</li>
@@ -262,19 +279,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="verifier-les-dates-de-validite">Vérifier les dates de validité</h2>
     <p>Un passeport d'adulte est valable 10 ans, la nouvelle carte d'identité aussi. Attention à l'ancienne carte : si elle a été délivrée à un majeur entre le 2 janvier 2004 et le 31 décembre 2013, elle <a href="https://www.service-public.fr/particuliers/vosdroits/F35005">reste valable 15 ans</a>, même si la date imprimée n'en indique que 10. Une carte « périmée » de moins de cinq ans n'est donc pas forcément un faux.</p>
     <h2 id="examiner-le-fichier-lui-meme">Examiner le fichier lui-même</h2>
-    <p>Quand la copie est un PDF, son origine se lit dans ses métadonnées et sa structure : un fichier passé par un éditeur d'image ou de PDF, une photo d'identité collée dont la résolution diffère du reste, une police qui change sur le nom ou la date, une révision ajoutée après coup. Les indices sont détaillés dans <a href="/guides/savoir-si-un-pdf-a-ete-modifie">notre guide sur les PDF modifiés</a>.</p>
+    <p>Quand la copie est un PDF, son origine se lit dans ses métadonnées et sa structure : un fichier passé par un éditeur d'image ou de PDF, une photo d'identité recollée dans un objet image superposé, une police qui change sur le nom ou la date, une révision ajoutée après coup. Les indices sont détaillés dans <a href="/guides/savoir-si-un-pdf-a-ete-modifie">notre guide sur les PDF modifiés</a>.</p>
     <h2 id="proteger-votre-propre-piece-d-identite">Protéger votre propre pièce d&#x27;identité</h2>
-    <p>Une copie envoyée pour une location peut resservir à une usurpation d'identité. Le service gratuit de l'État FiligraneFacile (filigrane.beta.gouv.fr) ajoute sur le document un filigrane précisant son destinataire et son usage, par exemple « Document exclusivement destiné à la location immobilière ».</p>
+    <p>Une copie envoyée pour une location peut resservir à une usurpation d'identité. Le service gratuit de l'État <a href="https://filigrane.beta.gouv.fr">FiligraneFacile</a> ajoute sur le document un filigrane précisant son destinataire et son usage, par exemple « Document exclusivement destiné à la location immobilière ».</p>
     <h2 id="ce-que-fait-trustyfile">Ce que fait trustyfile</h2>
     <p>Sur une pièce d'identité au format numérique, trustyfile lit la MRZ et vérifie ses chiffres de contrôle. Sur un scan ou une photo, où la lecture automatique introduit des erreurs, il ne contrôle que la structure de la MRZ, et cela pour ne pas accuser à tort un document authentique.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment vérifier une carte d&#x27;identité à partir d&#x27;une copie ?</dt>
-        <dd>Vérifiez les chiffres de contrôle de la MRZ, comparez la MRZ avec le nom, la date de naissance et le numéro imprimés, contrôlez la date de validité, puis l&#x27;origine du fichier s&#x27;il s&#x27;agit d&#x27;un PDF.</dd>
+        <dd>Contrôlez d&#x27;abord les chiffres de contrôle de la bande MRZ selon la norme OACI 9303, puis vérifiez que le nom, la date de naissance, le numéro du titre et la date d&#x27;expiration encodés correspondent exactement aux mentions imprimées. Examinez ensuite la cohérence des dates de validité et, sur un PDF, l&#x27;historique et les objets du fichier.</dd>
         <dt>Une carte d&#x27;identité périmée est-elle forcément invalide ?</dt>
-        <dd>Pas toujours. Une carte délivrée à un majeur entre le 2 janvier 2004 et le 31 décembre 2013 reste valable 15 ans, même si la date imprimée indique 10 ans.</dd>
+        <dd>Pas nécessairement en France. Une ancienne carte nationale d&#x27;identité délivrée à une personne majeure entre le 2 janvier 2004 et le 31 décembre 2013 bénéficie d&#x27;une prolongation automatique de cinq ans, soit quinze ans de validité au total sur le territoire français, même si la date d&#x27;expiration imprimée au verso n&#x27;indique que dix ans.</dd>
         <dt>Une MRZ valide prouve-t-elle que la pièce est authentique ?</dt>
-        <dd>Non. L&#x27;algorithme des chiffres de contrôle est public. Une MRZ valide prouve seulement sa cohérence interne ; elle doit aussi correspondre à la partie imprimée.</dd>
+        <dd>Non. La formule de calcul modulo 10 des chiffres de contrôle de la MRZ est publique et décrite dans la norme OACI 9303 : un faussaire soigneux peut donc générer une bande mathématiquement valide. En revanche, une clé erronée sur un fichier numérique ou un écart entre la MRZ et le recto constitue une alerte sérieuse.</dd>
+        <dt>Comment envoyer une copie de sa pièce d&#x27;identité sans risquer l&#x27;usurpation ?</dt>
+        <dd>Avant tout envoi pour une location ou une démarche en ligne, apposez un filigrane traversant le document à l&#x27;aide du service gratuit de l&#x27;État FiligraneFacile. Mentionnez explicitement la date, le nom du destinataire et l&#x27;usage unique autorisé afin de rendre la copie inutilisable pour ouvrir un compte ou souscrire un crédit frauduleux.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-une-mrz">
@@ -291,13 +310,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <h3>Vérifier un justificatif de domicile</h3>
         <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
-        <h3>Vérifier un bulletin de salaire</h3>
-        <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
+    <a class="card" href="/guides/verifier-un-avis-d-imposition">
+        <h3>Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence</h3>
+        <p>Propriétaire ou agence : vérifier l&#x27;avis d&#x27;imposition d&#x27;un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-releve-bancaire">
-        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
-        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
+    <a class="card" href="/guides/faux-justificatif-de-virement">
+        <h3>Faux justificatif de virement : comment le repérer</h3>
+        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

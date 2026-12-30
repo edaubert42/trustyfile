@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "How does the ICAO 7-3-1 modulo 10 check-digit calculation work?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Under ICAO Doc 9303, each MRZ character converts to an integer: digits 0 to 9 keep their face value, letters A through Z map to 10 through 35, and filler chevrons count as 0. Values are multiplied cyclically by the weights 7, 3, 1, and the sum modulo 10 gives the check digit."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "What is the difference between TD3 passport, TD1 2021 ID card and 1988-2021 French ID MRZ formats?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Passports worldwide follow the ICAO TD3 layout of 2 lines of 44 characters (88 total). Credit-card-sized European IDs, including the French ID card issued since 2021, use the TD1 layout of 3 lines of 30 characters. Older laminated French ID cards (1988-2021) use a national 2-by-36 layout starting with IDFRA."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Why does a valid MRZ not rule out a forged ID PDF?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Because the ICAO 9303 checksum formula is public, careful forgers and automated template generators recompute every check digit whenever they alter a name, birth date or document number. Always cross-check the decoded MRZ fields against the printed visual inspection zone and inspect the PDF file structure for signs of tampering."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>MRZ checker</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Paste the lines of the MRZ, the band of <code>&lt;&lt;&lt;</code> characters at the bottom of a passport or on the back of an ID card. The tool recognises the format and checks every check digit. Everything runs in your browser: nothing is sent anywhere.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <textarea id="tf-input" rows="3" spellcheck="false" placeholder="P&lt;UTOERIKSSON&lt;&lt;ANNA&lt;MARIA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
@@ -199,8 +231,16 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="MRZ che
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The checker recomputes every field and composite MRZ check digit using the ICAO 9303 7-3-1 weights modulo 10 across TD3 passports, TD1/TD2 cards and 1988-2021 French ID cards.</li>
+            <li>All checks run locally inside your browser: document numbers, names and birth dates never leave your device.</li>
+            <li>Valid MRZ check digits confirm only internal consistency of the machine-readable lines, never that an ID document is genuine or unedited.</li>
+        </ul>
+    </aside>
     <h2 id="what-is-the-mrz">What is the MRZ?</h2>
-    <p>The MRZ (machine readable zone) repeats the document's key data in a form machines can read: document type, country, name, number, date of birth, sex, expiry date. Its format is set by the international standard ICAO 9303.</p>
+    <p>The MRZ (machine readable zone) repeats the document's key data in a form machines can read: document type, country, name, number, date of birth, sex, expiry date. Its format is set by the international standard <a href="https://www.icao.int/publications/pages/publication.aspx?docnum=9303">ICAO 9303</a>.</p>
     <p>Several fields are followed by a check digit computed from that field, and a final digit checks the whole. A copying mistake or a clumsy edit breaks them.</p>
     <h2 id="supported-formats">Supported formats</h2>
     <ul>
@@ -220,7 +260,17 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="MRZ che
     <p>Right digits do not prove the document is genuine: the algorithm is public. The most useful check is to compare the MRZ with the printed part: name, date of birth and expiry date must match. A forger who edits the printed name or date often forgets the MRZ.</p>
     <ul>
         <li><a href="/en/guides/how-to-verify-an-id-card-or-passport">How to verify an ID card or passport</a>: every check, the MRZ included.</li>
+        <li><a href="/en/guides/how-to-tell-if-a-pdf-was-modified">How to tell if a PDF was modified</a>: spotting digital edits on an ID PDF.</li>
     </ul>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>How does the ICAO 7-3-1 modulo 10 check-digit calculation work?</dt>
+        <dd>Under ICAO Doc 9303, each MRZ character converts to an integer: digits 0 to 9 keep their face value, letters A through Z map to 10 through 35, and filler chevrons count as 0. Values are multiplied cyclically by the weights 7, 3, 1, and the sum modulo 10 gives the check digit.</dd>
+        <dt>What is the difference between TD3 passport, TD1 2021 ID card and 1988-2021 French ID MRZ formats?</dt>
+        <dd>Passports worldwide follow the ICAO TD3 layout of 2 lines of 44 characters (88 total). Credit-card-sized European IDs, including the French ID card issued since 2021, use the TD1 layout of 3 lines of 30 characters. Older laminated French ID cards (1988-2021) use a national 2-by-36 layout starting with IDFRA.</dd>
+        <dt>Why does a valid MRZ not rule out a forged ID PDF?</dt>
+        <dd>Because the ICAO 9303 checksum formula is public, careful forgers and automated template generators recompute every check digit whenever they alter a name, birth date or document number. Always cross-check the decoded MRZ fields against the printed visual inspection zone and inspect the PDF file structure for signs of tampering.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>

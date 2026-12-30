@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Lisez et vérifiez gratuitement le 2D-Doc d'un avis d'imposition, d'un bulletin de salaire ou d'une attestation, depuis le PDF ou une photo, sans application.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment vérifier un code 2D-Doc ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l'émetteur. trustyfile fait ces trois étapes sur un PDF déposé ou sur une photo du code."
+                                "text": "Il faut décoder le code DataMatrix, comparer chaque champ extrait avec le texte imprimé sur la page, puis contrôler la signature cryptographique ECDSA à l'aide du certificat public de l'émetteur référencé par l'ANTS. trustyfile effectue ces trois étapes gratuitement sur un PDF déposé ou par lecture caméra."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un 2D-Doc est-il un QR code ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non : c'est un DataMatrix, un autre code-barres carré. Certains lecteurs de codes-barres l'affichent, mais comme une simple suite de caractères, sans vérifier la signature ni comparer les données au document."
+                                "text": "Non, un 2D-Doc n'est pas un QR code mais un code-barres DataMatrix obéissant au standard français de l'ANTS. Une application générique affiche parfois une chaîne brute de caractères, mais elle ne vérifie pas la signature ECDSA de l'organisme émetteur et ne compare pas ces champs au document."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un 2D-Doc valide prouve-t-il que le document est authentique ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Il prouve que les données contenues dans le code sont authentiques. Il ne dit rien des informations que le code ne reprend pas, ni de l'identité de la personne qui présente le document."
+                                "text": "Une signature 2D-Doc valide prouve avec certitude mathématique que les données inscrites dans le code ont été signées par l'émetteur officiel sans modification ultérieure. En revanche, elle ne garantit pas les zones de la page absentes du code, ni que la personne qui présente le justificatif en est le titulaire."
                         }
                 },
                 {
@@ -206,7 +206,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Que conclure si un document n'a pas de 2D-Doc ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Rien. Beaucoup d'émetteurs n'en impriment pas. Les autres contrôles du fichier, et la vérification auprès de l'émetteur, restent alors la référence."
+                                "text": "L'absence de code 2D-Doc ne rend pas un document suspect en soi, car beaucoup d'entreprises, de banques et d'employeurs n'en apposent pas encore sur leurs PDF. Il faut alors analyser la structure technique du fichier PDF et vérifier la pièce directement auprès de l'organisme supposé l'avoir émise."
                         }
                 }
         ]
@@ -236,59 +236,77 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Code 2D-Doc : le lire, et vérifier qu&#x27;il est authentique</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
-    <p class="intro">Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et trustyfile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée.</p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
+    <p class="intro">Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et trustyfile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée. Pour contrôler un document immédiatement, vous pouvez <a href="/">déposer un PDF ou scanner un 2D-Doc avec la caméra</a>.</p>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
-            <li>Le 2D-Doc est un code DataMatrix défini par l&#x27;ANTS, imprimé sur les avis d&#x27;imposition, bulletins de salaire et attestations, qui contient les données clés du document et leur signature.</li>
+            <li>Le 2D-Doc est un code DataMatrix défini par l&#x27;ANTS, imprimé sur les avis d&#x27;imposition, justificatifs de domicile, bulletins de paie, cartes d&#x27;identité CNIe et attestations.</li>
             <li>Si les données du code diffèrent du texte imprimé, le visuel du document a été retouché.</li>
-            <li>Une signature valide prouve que les données du code ont été émises par l&#x27;organisme signataire et n&#x27;ont pas été modifiées ; elle ne couvre pas le reste de la page.</li>
-            <li>trustyfile décode le 2D-Doc et vérifie sa signature hors ligne, avec les certificats publiés par l&#x27;ANTS.</li>
+            <li>Une signature ECDSA valide prouve que les données du code ont été émises par l&#x27;organisme signataire et n&#x27;ont pas été modifiées ; elle ne couvre pas le reste de la page.</li>
+            <li>trustyfile décode le 2D-Doc depuis un PDF ou la caméra et vérifie sa signature hors ligne avec les certificats publiés par l&#x27;ANTS.</li>
         </ul>
     </aside>
     <h2>Sommaire</h2>
     <ol class="toc">
-        <li><a href="#ce-qu-est-un-2d-doc">Ce qu&#x27;est un 2D-Doc</a></li>
+        <li><a href="#ce-qu-est-un-2d-doc-et-quels-documents-en-portent">Ce qu&#x27;est un 2D-Doc et quels documents en portent</a></li>
         <li><a href="#pourquoi-c-est-plus-fort-que-tout-le-reste">Pourquoi c&#x27;est plus fort que tout le reste</a></li>
+        <li><a href="#2d-doc-qr-code-classique-ou-portail-emetteur">2D-Doc, QR code classique ou portail émetteur</a></li>
         <li><a href="#ou-en-est-trustyfile">Où en est trustyfile</a></li>
         <li><a href="#le-controle-officiel-en-parallele">Le contrôle officiel en parallèle</a></li>
     </ol>
-    <h2 id="ce-qu-est-un-2d-doc">Ce qu&#x27;est un 2D-Doc</h2>
-    <p>Le 2D-Doc est un code-barres bidimensionnel, au format DataMatrix, <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">défini par l'ANTS</a> (Agence nationale des titres sécurisés). On le trouve sur les avis d'imposition, les bulletins de salaire, les attestations de la Sécurité sociale, les justificatifs de domicile de certains fournisseurs, et divers documents administratifs.</p>
-    <p>Il contient deux choses : les données clés du document en clair (nom, montant, date, référence), et une <strong>signature cryptographique</strong> de ces données, produite par la clé privée de l'émetteur.</p>
+    <h2 id="ce-qu-est-un-2d-doc-et-quels-documents-en-portent">Ce qu&#x27;est un 2D-Doc et quels documents en portent</h2>
+    <p>Le 2D-Doc est un code-barres bidimensionnel, au format DataMatrix, <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">spécifié par l'ANTS</a> (Agence nationale des titres sécurisés). Il contient deux éléments : les données clés du document en clair (nom, montant, date, référence), et une <strong>signature cryptographique ECDSA</strong> de ces données, produite avec la clé privée de l'émetteur.</p>
+    <p>La spécification technique de l'ANTS couvre aujourd'hui les principales familles de justificatifs français :</p>
+    <ul>
+        <li><strong>Avis d'impôt</strong> (impôt sur le revenu, ASDIR, taxe foncière) : numéro fiscal, référence de l'avis, revenu fiscal de référence et nombre de parts — voir comment <a href="/guides/verifier-un-avis-d-imposition">vérifier un avis d'imposition</a>.</li>
+        <li><strong>Justificatifs de domicile</strong> (factures et attestations de contrat d'électricité, de gaz, d'eau ou de télécoms) : nom du titulaire, adresse du point de livraison et date d'émission — voir comment <a href="/guides/verifier-un-justificatif-de-domicile">vérifier un justificatif de domicile</a>.</li>
+        <li><strong>Bulletins de paie</strong> et relevés de prestations sociales : identité du salarié, employeur, période et net fiscal ou net à payer — voir comment <a href="/guides/verifier-un-bulletin-de-salaire">vérifier un bulletin de salaire</a>.</li>
+        <li><strong>Cartes nationales d'identité électroniques (CNIe)</strong>, titres de séjour et récépissés : état civil, numéro de titre et date de délivrance imprimés au verso en complément de la bande MRZ — voir comment <a href="/guides/verifier-une-carte-d-identite">vérifier une carte d'identité</a>.</li>
+        <li><strong>Attestations administratives et professionnelles</strong> : attestations de droits Assurance Maladie ou France Travail, cartes professionnelles, relevés de points et certificats d'immatriculation.</li>
+    </ul>
     <h2 id="pourquoi-c-est-plus-fort-que-tout-le-reste">Pourquoi c&#x27;est plus fort que tout le reste</h2>
     <p>Les métadonnées se réécrivent, les polices se réimitent, un scan efface les traces. Une signature cryptographique, non : sans la clé privée de l'émetteur, on ne peut pas produire une signature valide pour des données modifiées.</p>
     <p>Cela donne deux contrôles distincts, et il faut les distinguer :</p>
     <ul>
         <li><strong>Le code est-il lisible et cohérent ?</strong> Les données encodées correspondent-elles au texte imprimé sur le document ? Si le PDF affiche un montant et que le code en contient un autre, quelqu'un a retouché le visuel sans pouvoir toucher au code.</li>
-        <li><strong>La signature est-elle valide ?</strong> Cela demande le certificat de l'émetteur et une vérification ECDSA. C'est le seul contrôle qui permet d'affirmer qu'un document est authentique, et non simplement "sans anomalie détectée".</li>
+        <li><strong>La signature est-elle valide ?</strong> Cela demande le certificat de l'émetteur et une vérification ECDSA. C'est le contrôle qui permet d'affirmer que les données signées sont authentiques, et non simplement "sans anomalie détectée".</li>
     </ul>
+    <h2 id="2d-doc-qr-code-classique-ou-portail-emetteur">2D-Doc, QR code classique ou portail émetteur</h2>
+    <p>On confond souvent le DataMatrix 2D-Doc avec un QR code ordinaire, ou avec la vérification sur le portail web de l'administration. Ces trois mécanismes n'offrent pas du tout la même garantie :</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Mécanisme</th><th>Ce qu&#x27;il prouve</th><th>Fonctionne hors ligne</th><th>Limite principale</th></tr></thead>
+        <tbody>
+            <tr><td><strong>2D-Doc (ANTS DataMatrix signé ECDSA)</strong></td><td>Authenticité et intégrité cryptographique des champs encodés (nom, montant, date, référence)</td><td>Oui, avec la liste de certificats publics ANTS</td><td>Ne couvre pas le reste de la mise en page ni l'identité de la personne qui remet le fichier</td></tr>
+            <tr><td><strong>QR code classique</strong></td><td>Simple texte ou lien URL encodé sans signature standardisée</td><td>Lecture oui, aucune preuve d'origine</td><td>N'importe qui peut générer un QR code renvoyant vers un domaine sosie frauduleux</td></tr>
+            <tr><td><strong>Portail émetteur (SVAIR / Urssaf)</strong></td><td>Existence et validité actuelle de l'acte dans la base officielle de l'organisme</td><td>Non, interrogation en direct du guichet officiel</td><td>Disponible uniquement pour les organismes qui proposent un service public de contrôle</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="ou-en-est-trustyfile">Où en est trustyfile</h2>
-    <p>trustyfile fait les deux contrôles. Il décode le 2D-Doc et compare les données encodées au texte visible, ce qui attrape les retouches visuelles. Il vérifie ensuite la signature ECDSA, hors ligne, avec les certificats publiés par l'ANTS.</p>
+    <p>trustyfile fait les deux contrôles, sur un PDF déposé comme via la caméra. Il décode le 2D-Doc et compare les données encodées au texte visible, ce qui attrape les retouches visuelles. Il vérifie ensuite la signature ECDSA, hors ligne, avec les certificats publiés par l'ANTS.</p>
     <p>Une signature valide prouve une chose précise : les données contenues dans le code ont bien été émises par l'organisme signataire et n'ont pas été modifiées. Elle ne dit rien des parties de la page que le code ne reprend pas, ni de l'identité de la personne qui vous transmet le document. Et quand le certificat de l'émetteur est introuvable, ou le code illisible, trustyfile le dit plutôt que de conclure.</p>
     <h2 id="le-controle-officiel-en-parallele">Le contrôle officiel en parallèle</h2>
-    <p>Pour un avis d'imposition, l'administration fiscale propose un service de vérification en ligne (SVAIR) où saisir le numéro fiscal et la référence de l'avis. La réponse vient de la source elle-même, ce qui est plus fort que n'importe quelle analyse de fichier.</p>
-    <p>Règle générale : quand l'émetteur offre un moyen de vérifier directement auprès de lui, c'est toujours ce moyen-là qu'il faut privilégier.</p>
+    <p>Pour un avis d'imposition, l'administration fiscale propose le service <a href="https://cfsmsp.impots.gouv.fr/secavis/">SVAIR</a> où saisir le numéro fiscal et la référence de l'avis ; pour un sous-traitant, l'Urssaf propose la <a href="https://www.urssaf.fr/accueil/outils-documentation/outils/verification-attestation.html">vérification d'attestation en ligne</a>. La réponse vient de la source elle-même, ce qui complète idéalement la preuve cryptographique.</p>
+    <p>Règle générale : quand l'émetteur offre un moyen de vérifier directement auprès de lui, croisez toujours le 2D-Doc avec ce guichet officiel.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment vérifier un code 2D-Doc ?</dt>
-        <dd>Décodez-le, comparez ses données au texte imprimé, puis vérifiez sa signature avec le certificat de l&#x27;émetteur. trustyfile fait ces trois étapes sur un PDF déposé ou sur une photo du code.</dd>
+        <dd>Il faut décoder le code DataMatrix, comparer chaque champ extrait avec le texte imprimé sur la page, puis contrôler la signature cryptographique ECDSA à l&#x27;aide du certificat public de l&#x27;émetteur référencé par l&#x27;ANTS. trustyfile effectue ces trois étapes gratuitement sur un PDF déposé ou par lecture caméra.</dd>
         <dt>Un 2D-Doc est-il un QR code ?</dt>
-        <dd>Non : c&#x27;est un DataMatrix, un autre code-barres carré. Certains lecteurs de codes-barres l&#x27;affichent, mais comme une simple suite de caractères, sans vérifier la signature ni comparer les données au document.</dd>
+        <dd>Non, un 2D-Doc n&#x27;est pas un QR code mais un code-barres DataMatrix obéissant au standard français de l&#x27;ANTS. Une application générique affiche parfois une chaîne brute de caractères, mais elle ne vérifie pas la signature ECDSA de l&#x27;organisme émetteur et ne compare pas ces champs au document.</dd>
         <dt>Un 2D-Doc valide prouve-t-il que le document est authentique ?</dt>
-        <dd>Il prouve que les données contenues dans le code sont authentiques. Il ne dit rien des informations que le code ne reprend pas, ni de l&#x27;identité de la personne qui présente le document.</dd>
+        <dd>Une signature 2D-Doc valide prouve avec certitude mathématique que les données inscrites dans le code ont été signées par l&#x27;émetteur officiel sans modification ultérieure. En revanche, elle ne garantit pas les zones de la page absentes du code, ni que la personne qui présente le justificatif en est le titulaire.</dd>
         <dt>Que conclure si un document n&#x27;a pas de 2D-Doc ?</dt>
-        <dd>Rien. Beaucoup d&#x27;émetteurs n&#x27;en impriment pas. Les autres contrôles du fichier, et la vérification auprès de l&#x27;émetteur, restent alors la référence.</dd>
+        <dd>L&#x27;absence de code 2D-Doc ne rend pas un document suspect en soi, car beaucoup d&#x27;entreprises, de banques et d&#x27;employeurs n&#x27;en apposent pas encore sur leurs PDF. Il faut alors analyser la structure technique du fichier PDF et vérifier la pièce directement auprès de l&#x27;organisme supposé l&#x27;avoir émise.</dd>
     </dl>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/savoir-si-un-pdf-a-ete-modifie">
-        <h3>Comment savoir si un PDF a été modifié : les traces à lire</h3>
-        <p>Révisions, dates, logiciel, objets fantômes : les traces qu&#x27;un PDF retouché garde dans le fichier, comment les lire vous-même et les vérifier gratuitement.</p>
-    </a>
     <a class="card" href="/guides/comment-fonctionne-trustyfile">
         <h3>Comment fonctionne trustyfile : méthode et limites</h3>
         <p>Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu&#x27;il ne peut pas prouver et ce que deviennent vos documents.</p>
+    </a>
+    <a class="card" href="/guides/savoir-si-un-pdf-a-ete-modifie">
+        <h3>Comment savoir si un PDF a été modifié : les traces à lire</h3>
+        <p>Révisions, dates, logiciel, objets fantômes : les traces qu&#x27;un PDF retouché garde dans le fichier, comment les lire vous-même et les vérifier gratuitement.</p>
     </a>
     <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
         <h3>Repérer un faux dossier de location</h3>

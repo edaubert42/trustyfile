@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Propriétaire ou agence : vérifier l'avis d'imposition d'un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.",
         "inLanguage": "fr",
         "datePublished": "2026-09-03",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-un-avis-d-imposition"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment vérifier l'avis d'imposition d'un locataire ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Saisissez le numéro fiscal et la référence de l'avis sur le service de vérification des avis (SVAIR) d'impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit ce code et vérifie sa signature sur le PDF déposé."
+                                "text": "Combinez deux contrôles complémentaires : saisissez d'abord les treize chiffres du numéro fiscal et de la référence de l'avis sur le service officiel SVAIR d'impots.gouv.fr pour confirmer que l'avis existe et qu'il est le dernier émis, puis vérifiez le code 2D-Doc signé sur le PDF d'origine afin de certifier le revenu fiscal de référence."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Que signifie « non conforme » sur SVAIR ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Que le couple numéro fiscal et référence est inconnu (document fabriqué, identifiant retouché ou mal saisi), ou qu'un avis plus récent a été émis depuis."
+                                "text": "La mention « non conforme » indique soit que le couple numéro fiscal et référence de l'avis n'existe pas dans les bases de la DGFiP — faute de frappe, identifiant retouché ou faux document — soit qu'un avis plus récent, par exemple rectificatif, a remplacé celui que le candidat vous présente comme son dernier avis."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un avis « conforme » sur SVAIR peut-il être falsifié ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Oui : SVAIR ne compare pas les montants. Un revenu fiscal de référence gonflé sur un avis authentique et à jour passe ce contrôle ; c'est le code 2D-Doc qui l'attrape."
+                                "text": "Oui. Par respect du secret fiscal, le service SVAIR confirme uniquement que les identifiants correspondent au dernier avis connu de l'administration, sans afficher aucun chiffre. Un candidat qui gonfle son revenu fiscal de référence sur son vrai PDF obtient donc un verdict « conforme » : seule la lecture du code 2D-Doc signé révèle l'écart."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "L'avis de situation déclarative (ASDIR) se vérifie-t-il comme un avis d'imposition ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Oui. Délivré immédiatement après la déclaration en ligne au printemps en attendant l'avis définitif d'été, l'ASDIR comporte lui aussi un numéro fiscal à treize chiffres, une référence d'avis à treize chiffres et un code 2D-Doc signé par l'administration fiscale. Il se contrôle donc exactement de la même manière sur SVAIR et par lecture du 2D-Doc."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment vérifier un avis d&#x27;imposition</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">L'avis d'impôt sur le revenu est la pièce maîtresse d'un dossier de location et de nombreuses demandes d'aide ou de crédit : il fixe le revenu fiscal de référence du foyer. C'est aussi le justificatif le plus retouché des dossiers locatifs, parce qu'un revenu gonflé ouvre des portes que le vrai revenu ferme. Il se vérifie pourtant mieux que presque tout autre document : l'administration fiscale met à disposition un service de contrôle en ligne, et l'avis porte un code 2D-Doc signé.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Recoupez l&#x27;avis avec les bulletins de salaire, le justificatif de domicile et la situation de famille annoncée.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=tax_document">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#ce-que-dit-un-avis-et-ce-qui-se-falsifie">Ce que dit un avis, et ce qui se falsifie</a></li>
@@ -251,11 +260,19 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="ce-que-dit-un-avis-et-ce-qui-se-falsifie">Ce que dit un avis, et ce qui se falsifie</h2>
     <p>L'avis indique le numéro fiscal du déclarant (13 chiffres), la référence de l'avis (13 chiffres), le revenu fiscal de référence, le nombre de parts, le montant de l'impôt, l'adresse et la situation de famille. Il porte deux années : celle des revenus déclarés et celle de l'émission, qui la suit. Juste après la déclaration, l'« avis de situation déclarative » (ASDIR) en tient lieu, avec les mêmes identifiants.</p>
     <p>Les fraudes suivent quatre schémas : un revenu fiscal de référence gonflé sur un avis authentique ; un vieil avis dont on a changé l'année ; l'avis d'une autre personne dont on a remplacé le nom et l'adresse ; un document entièrement fabriqué à partir d'un modèle. Les deux premiers sont les plus courants, et les deux contrôles ci-dessous, pris ensemble, les attrapent tous : le premier établit que l'avis existe et qu'il est le dernier émis, le second que ses chiffres n'ont pas été touchés.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Canal de contrôle</th><th>Ce qu&#x27;il vérifie</th><th>Limite</th></tr></thead>
+        <tbody>
+            <tr><td>Service officiel SVAIR (impots.gouv.fr)</td><td>Existence du couple numéro fiscal / référence d'avis et fait qu'il s'agit du dernier avis émis</td><td>N'affiche aucun montant : un revenu gonflé sur un vrai avis reste marqué « conforme »</td></tr>
+            <tr><td>Code 2D-Doc signé</td><td>Revenu fiscal de référence, nombre de parts, identifiants, nom et année signés par la DGFiP</td><td>Souvent illisible sur une photo floue ou un scan trop compressé</td></tr>
+            <tr><td>Analyse technique du PDF</td><td>Logiciel producteur, révisions ajoutées, polices remplacées et anciens chiffres masqués</td><td>Exige le PDF natif téléchargé depuis impots.gouv.fr, non une copie scannée</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="le-service-de-verification-des-avis-svair">Le service de vérification des avis (SVAIR)</h2>
     <p>La Direction générale des Finances publiques propose un <a href="https://www.impots.gouv.fr/verifavis2-api/front">service de vérification des avis</a> (SVAIR), accessible sans compte depuis impots.gouv.fr, rubrique « Vérifier un avis d'impôt », et destiné précisément aux tiers à qui l'avis est présenté : bailleurs, agences, administrations. Saisissez les deux identifiants imprimés sur le document — le numéro fiscal (13 chiffres) et la référence de l'avis (13 chiffres) — et le service répond d'un mot : <em>conforme</em> si ce couple correspond au dernier avis connu de l'administration pour cet usager, <em>non conforme</em> sinon. Il n'affiche aucun montant : la confidentialité des données fiscales l'interdit.</p>
     <p>Lisez ce verdict pour ce qu'il est. « Non conforme » signifie que le couple est inconnu — document fabriqué, identifiant retouché ou mal saisi — ou qu'un avis plus récent a été émis depuis : le candidat montre un ancien avis, peut-être remplacé par une déclaration rectificative. « Conforme » prouve qu'un avis authentique porte bien ces identifiants et qu'il est le dernier en date ; il ne prouve pas que les chiffres imprimés sont ceux d'origine, puisque le service ne les compare pas. Un revenu gonflé sur un avis authentique et à jour passe ce contrôle : c'est le code 2D-Doc qui l'attrape.</p>
     <h2 id="le-code-2d-doc">Le code 2D-Doc</h2>
-    <p>Les avis portent un code 2D-Doc : un DataMatrix signé électroniquement par l'administration fiscale, qui reprend les données clés du document (revenu fiscal de référence, nombre de parts, référence de l'avis, numéro fiscal, année). Un lecteur 2D-Doc le décode et vérifie la signature ; trustyfile le fait pour tout PDF déposé, hors ligne, avec les certificats publiés par l'autorité.</p>
+    <p>Les avis portent un code conforme au standard <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">2D-Doc de l'ANTS</a> : un DataMatrix signé électroniquement par l'administration fiscale, qui reprend les données clés du document (revenu fiscal de référence, nombre de parts, référence de l'avis, numéro fiscal, année). Un lecteur 2D-Doc le décode et vérifie la signature ; trustyfile le fait pour tout PDF déposé, hors ligne, avec les certificats publiés par l'autorité.</p>
     <p>Si les données décodées diffèrent de celles imprimées, le texte visible a été retouché et le code, lui, dit la vérité. Si la signature est invalide, le code a été recomposé — ce qu'un faussaire ne peut pas faire correctement sans la clé privée de l'administration. Un code illisible (scan flou, photo) n'est en revanche pas une preuve : il vous laisse avec le contrôle SVAIR — qui atteste l'existence de l'avis, pas ses chiffres — et les recoupements ci-dessous. Le guide <a href="/guides/2d-doc-verifier-un-document-officiel">sur le 2D-Doc</a> détaille le mécanisme.</p>
     <h2 id="les-recoupements-avec-le-reste-du-dossier">Les recoupements avec le reste du dossier</h2>
     <p>Un avis cohérent avec lui-même peut ne pas l'être avec le dossier :</p>
@@ -270,33 +287,35 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Un avis téléchargé depuis l'espace particulier d'impots.gouv.fr est un PDF numérique natif, produit d'un bloc par la chaîne de l'administration. Un avis modifié dans un éditeur PDF garde des traces : une révision ajoutée après la création, une police légèrement différente sur le montant retouché, l'ancien chiffre encore présent sous un rectangle blanc, des métadonnées d'éditeur ou de convertisseur en ligne. Le guide <a href="/guides/savoir-si-un-pdf-a-ete-modifie">sur les PDF modifiés</a> passe ces indices en revue.</p>
     <p>Un avis scanné ou photographié perd tout cela : ni structure PDF exploitable, ni code 2D-Doc souvent lisible. Ce n'est pas un signe de fraude — beaucoup de gens n'ont qu'une version papier — mais c'est un document non vérifiable par lui-même. Demandez le PDF d'origine : lui seul permet de lire le code 2D-Doc et de contrôler les montants.</p>
     <h2 id="cadre-legal-et-bons-reflexes">Cadre légal et bons réflexes</h2>
-    <p>Un bailleur peut demander à un candidat son dernier ou avant-dernier avis d'imposition ou de non-imposition : la pièce figure dans la liste limitative fixée par le décret du 5 novembre 2015, qui interdit d'exiger d'autres documents que ceux qu'il énumère. Présenter un avis falsifié relève du faux et de l'usage de faux (article 441-1 du code pénal, jusqu'à trois ans d'emprisonnement et 45 000 euros d'amende).</p>
+    <p>Un bailleur peut demander à un candidat son dernier ou avant-dernier avis d'imposition ou de non-imposition : la pièce figure dans la liste limitative fixée par le <a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493">décret n° 2015-1437 du 5 novembre 2015</a>, qui interdit d'exiger d'autres documents que ceux qu'il énumère. Présenter un avis falsifié relève du faux et de l'usage de faux (article 441-1 du code pénal, jusqu'à trois ans d'emprisonnement et 45 000 euros d'amende).</p>
     <p>Face à un avis douteux : ne concluez pas, conservez le document et les échanges, et gardez à l'esprit que les pièces d'un candidat non retenu ne doivent pas être conservées au-delà du nécessaire. trustyfile n'archive rien : le fichier est analysé, puis supprimé.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment vérifier l&#x27;avis d&#x27;imposition d&#x27;un locataire ?</dt>
-        <dd>Saisissez le numéro fiscal et la référence de l&#x27;avis sur le service de vérification des avis (SVAIR) d&#x27;impots.gouv.fr, puis contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit ce code et vérifie sa signature sur le PDF déposé.</dd>
+        <dd>Combinez deux contrôles complémentaires : saisissez d&#x27;abord les treize chiffres du numéro fiscal et de la référence de l&#x27;avis sur le service officiel SVAIR d&#x27;impots.gouv.fr pour confirmer que l&#x27;avis existe et qu&#x27;il est le dernier émis, puis vérifiez le code 2D-Doc signé sur le PDF d&#x27;origine afin de certifier le revenu fiscal de référence.</dd>
         <dt>Que signifie « non conforme » sur SVAIR ?</dt>
-        <dd>Que le couple numéro fiscal et référence est inconnu (document fabriqué, identifiant retouché ou mal saisi), ou qu&#x27;un avis plus récent a été émis depuis.</dd>
+        <dd>La mention « non conforme » indique soit que le couple numéro fiscal et référence de l&#x27;avis n&#x27;existe pas dans les bases de la DGFiP — faute de frappe, identifiant retouché ou faux document — soit qu&#x27;un avis plus récent, par exemple rectificatif, a remplacé celui que le candidat vous présente comme son dernier avis.</dd>
         <dt>Un avis « conforme » sur SVAIR peut-il être falsifié ?</dt>
-        <dd>Oui : SVAIR ne compare pas les montants. Un revenu fiscal de référence gonflé sur un avis authentique et à jour passe ce contrôle ; c&#x27;est le code 2D-Doc qui l&#x27;attrape.</dd>
+        <dd>Oui. Par respect du secret fiscal, le service SVAIR confirme uniquement que les identifiants correspondent au dernier avis connu de l&#x27;administration, sans afficher aucun chiffre. Un candidat qui gonfle son revenu fiscal de référence sur son vrai PDF obtient donc un verdict « conforme » : seule la lecture du code 2D-Doc signé révèle l&#x27;écart.</dd>
+        <dt>L&#x27;avis de situation déclarative (ASDIR) se vérifie-t-il comme un avis d&#x27;imposition ?</dt>
+        <dd>Oui. Délivré immédiatement après la déclaration en ligne au printemps en attendant l&#x27;avis définitif d&#x27;été, l&#x27;ASDIR comporte lui aussi un numéro fiscal à treize chiffres, une référence d&#x27;avis à treize chiffres et un code 2D-Doc signé par l&#x27;administration fiscale. Il se contrôle donc exactement de la même manière sur SVAIR et par lecture du 2D-Doc.</dd>
     </dl>
     <h2>Autres guides</h2>
     <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
         <h3>Repérer un faux dossier de location</h3>
         <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
-        <h3>Vérifier un justificatif de domicile</h3>
-        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
-    </a>
     <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
         <h3>Vérifier un bulletin de salaire</h3>
         <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-releve-bancaire">
-        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
-        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
+    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
+        <h3>Vérifier un justificatif de domicile</h3>
+        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
+    </a>
+    <a class="card" href="/guides/verifier-une-carte-d-identite">
+        <h3>Vérifier une carte d&#x27;identité ou un passeport</h3>
+        <p>Copie de carte d&#x27;identité ou de passeport : MRZ et chiffres de contrôle, cohérence avec la partie imprimée, dates de validité, retouches du fichier.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

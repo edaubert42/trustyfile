@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Quelle est la différence entre un numéro SIREN et un numéro SIRET ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Le SIREN compte 9 chiffres et identifie l'unité légale (société, association ou entrepreneur individuel) de manière unique auprès de l'INSEE, même en cas de déménagement. Le SIRET compte 14 chiffres et désigne un établissement géographique précis en ajoutant un code NIC de 5 chiffres à la suite du SIREN."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment calculer le numéro de TVA intracommunautaire à partir du SIREN ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Pour la majorité des entreprises françaises, le numéro de TVA intracommunautaire associe le préfixe FR, une clé numérique à deux chiffres et les 9 chiffres du SIREN. Cette clé s'obtient par la formule (12 + 3 × (SIREN mod 97)) mod 97, complétée d'un zéro initial en dessous de 10."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Où vérifier l'existence légale et le statut d'une entreprise à partir de son SIREN ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Le contrôle de Luhn filtre les erreurs de frappe mais n'interroge aucun registre officiel. Pour confirmer qu'une société existe réellement, vérifier sa dénomination sociale et s'assurer qu'elle n'est pas radiée, recherchez gratuitement son SIREN sur annuaire-entreprises.data.gouv.fr, le portail public connecté au répertoire Sirene de l'INSEE."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Vérifier un SIREN</h1>
-    <p class="updated"><time datetime="2026-09-03">Mis à jour le 3 septembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Collez un SIREN : l'outil contrôle ses 9 chiffres avec la formule de Luhn et calcule le numéro de TVA intracommunautaire attendu (FR, clé, SIREN). Le numéro reste dans votre navigateur.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="552 081 317" aria-label="Vérifier un SIREN">
@@ -198,12 +230,23 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil contrôle la clé de Luhn d&#x27;un numéro SIREN à 9 chiffres et calcule la clé à deux chiffres du numéro de TVA intracommunautaire français correspondant.</li>
+            <li>Le calcul se fait localement dans votre navigateur : le numéro saisi n&#x27;est transmis à aucun serveur extérieur.</li>
+            <li>Un SIREN mathématiquement valide prouve que l&#x27;identifiant est bien formé, mais ne confirme ni l&#x27;immatriculation réelle de la société ni son activité actuelle.</li>
+        </ul>
+    </aside>
     <h2 id="ce-que-ce-controle-prouve">Ce que ce contrôle prouve</h2>
-    <p>Que le numéro est bien formé : le neuvième chiffre est une clé de Luhn calculée sur les huit autres. Une faute de frappe ou un numéro inventé échouent.</p>
+    <p>Que le <a href="https://www.insee.fr/fr/metadonnee/definition/c1898">numéro SIREN défini par l'INSEE</a> est bien formé : le neuvième chiffre est une clé de Luhn calculée sur les huit autres. Une faute de frappe ou un numéro inventé échouent. Si vous disposez d'un numéro à 14 chiffres identifiant un établissement, utilisez plutôt l'outil pour <a href="/outils/verifier-un-siret">vérifier un SIRET</a>.</p>
     <h2 id="ce-qu-il-ne-prouve-pas">Ce qu&#x27;il ne prouve pas</h2>
     <p>Que l'entreprise existe ou qu'elle porte le nom indiqué. L'<a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des entreprises</a> répond à cette question gratuitement ; trustyfile l'interroge automatiquement pendant l'analyse d'un document.</p>
+    <ul>
+        <li><a href="/guides/verifier-un-extrait-kbis">Vérifier un extrait Kbis</a> : contrôler l'existence légale, les dirigeants et l'état de la société.</li>
+    </ul>
     <h2 id="du-siren-au-numero-de-tva">Du SIREN au numéro de TVA</h2>
-    <p>En France, le numéro de TVA intracommunautaire dérive du SIREN : FR, une clé à deux chiffres, puis le SIREN. La clé vaut (12 + 3 × (SIREN modulo 97)) modulo 97. Un numéro de TVA dont la clé ne correspond pas au SIREN imprimé à côté est un signal d'alerte fort — l'une des incohérences que trustyfile recherche dans une facture.</p>
+    <p>En France, le numéro de TVA intracommunautaire dérive du SIREN : FR, une clé à deux chiffres, puis le SIREN. La clé vaut (12 + 3 × (SIREN modulo 97)) modulo 97. Vous pouvez aussi contrôler directement une mention fiscale existante avec l'outil pour <a href="/outils/verifier-un-numero-de-tva">vérifier un numéro de TVA intracommunautaire</a>. Un numéro de TVA dont la clé ne correspond pas au SIREN imprimé à côté est un signal d'alerte fort — l'une des incohérences que trustyfile recherche dans une facture.</p>
     <h2 id="la-formule-de-luhn">La formule de Luhn</h2>
     <ul>
         <li>Doubler un chiffre sur deux, en commençant par le deuxième.</li>
@@ -211,6 +254,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Additionner les 9 chiffres obtenus.</li>
         <li>Le total doit être un multiple de 10.</li>
     </ul>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Quelle est la différence entre un numéro SIREN et un numéro SIRET ?</dt>
+        <dd>Le SIREN compte 9 chiffres et identifie l&#x27;unité légale (société, association ou entrepreneur individuel) de manière unique auprès de l&#x27;INSEE, même en cas de déménagement. Le SIRET compte 14 chiffres et désigne un établissement géographique précis en ajoutant un code NIC de 5 chiffres à la suite du SIREN.</dd>
+        <dt>Comment calculer le numéro de TVA intracommunautaire à partir du SIREN ?</dt>
+        <dd>Pour la majorité des entreprises françaises, le numéro de TVA intracommunautaire associe le préfixe FR, une clé numérique à deux chiffres et les 9 chiffres du SIREN. Cette clé s&#x27;obtient par la formule (12 + 3 × (SIREN mod 97)) mod 97, complétée d&#x27;un zéro initial en dessous de 10.</dd>
+        <dt>Où vérifier l&#x27;existence légale et le statut d&#x27;une entreprise à partir de son SIREN ?</dt>
+        <dd>Le contrôle de Luhn filtre les erreurs de frappe mais n&#x27;interroge aucun registre officiel. Pour confirmer qu&#x27;une société existe réellement, vérifier sa dénomination sociale et s&#x27;assurer qu&#x27;elle n&#x27;est pas radiée, recherchez gratuitement son SIREN sur annuaire-entreprises.data.gouv.fr, le portail public connecté au répertoire Sirene de l&#x27;INSEE.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/verifier-un-iban">
         <h3>Vérifier un IBAN : clé de contrôle et clé RIB</h3>

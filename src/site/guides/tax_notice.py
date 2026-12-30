@@ -7,7 +7,14 @@ FR = Guide(
     audience="individuals",
     counterpart="how-to-verify-a-french-tax-notice",
     published="2026-09-03",
-    modified="2026-11-11",
+    modified="2026-12-30",
+    document_type="tax_document",
+    related=[
+        "reperer-un-faux-dossier-de-location",
+        "verifier-un-bulletin-de-salaire",
+        "verifier-un-justificatif-de-domicile",
+        "verifier-une-carte-d-identite",
+    ],
     title="Vérifier un avis d'imposition : SVAIR, 2D-Doc et cohérence",
     description=(
         "Propriétaire ou agence : vérifier l'avis d'imposition d'un candidat "
@@ -64,6 +71,30 @@ FR = Guide(
                 "tous : le premier établit que l'avis existe et qu'il est le "
                 "dernier émis, le second que ses chiffres n'ont pas été touchés.",
             ],
+            table=(
+                (
+                    "Canal de contrôle",
+                    "Ce qu'il vérifie",
+                    "Limite",
+                ),
+                [
+                    (
+                        "Service officiel SVAIR (impots.gouv.fr)",
+                        "Existence du couple numéro fiscal / référence d'avis et fait qu'il s'agit du dernier avis émis",
+                        "N'affiche aucun montant : un revenu gonflé sur un vrai avis reste marqué « conforme »",
+                    ),
+                    (
+                        "Code 2D-Doc signé",
+                        "Revenu fiscal de référence, nombre de parts, identifiants, nom et année signés par la DGFiP",
+                        "Souvent illisible sur une photo floue ou un scan trop compressé",
+                    ),
+                    (
+                        "Analyse technique du PDF",
+                        "Logiciel producteur, révisions ajoutées, polices remplacées et anciens chiffres masqués",
+                        "Exige le PDF natif téléchargé depuis impots.gouv.fr, non une copie scannée",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Le service de vérification des avis (SVAIR)",
@@ -95,10 +126,12 @@ FR = Guide(
         Section(
             heading="Le code 2D-Doc",
             paragraphs=[
-                "Les avis portent un code 2D-Doc : un DataMatrix signé "
-                "électroniquement par l'administration fiscale, qui reprend les "
-                "données clés du document (revenu fiscal de référence, nombre de "
-                "parts, référence de l'avis, numéro fiscal, année). Un lecteur "
+                "Les avis portent un code conforme au standard "
+                "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">2D-Doc "
+                "de l'ANTS</a> : un DataMatrix signé électroniquement par "
+                "l'administration fiscale, qui reprend les données clés du "
+                "document (revenu fiscal de référence, nombre de parts, "
+                "référence de l'avis, numéro fiscal, année). Un lecteur "
                 "2D-Doc le décode et vérifie la signature ; trustyfile le fait "
                 "pour tout PDF déposé, hors ligne, avec les certificats publiés "
                 "par l'autorité.",
@@ -167,10 +200,12 @@ FR = Guide(
             paragraphs=[
                 "Un bailleur peut demander à un candidat son dernier ou "
                 "avant-dernier avis d'imposition ou de non-imposition : la "
-                "pièce figure dans la liste limitative fixée par le décret du 5 "
-                "novembre 2015, qui interdit d'exiger d'autres documents que ceux "
-                "qu'il énumère. Présenter un avis falsifié relève du faux et de "
-                "l'usage de faux (article 441-1 du code pénal, jusqu'à trois ans "
+                "pièce figure dans la liste limitative fixée par le "
+                "<a href=\"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493\">"
+                "décret n° 2015-1437 du 5 novembre 2015</a>, qui interdit "
+                "d'exiger d'autres documents que ceux qu'il énumère. Présenter "
+                "un avis falsifié relève du faux et de l'usage de faux "
+                "(article 441-1 du code pénal, jusqu'à trois ans "
                 "d'emprisonnement et 45 000 euros d'amende).",
                 "Face à un avis douteux : ne concluez pas, conservez le document "
                 "et les échanges, et gardez à l'esprit que les pièces d'un "
@@ -183,22 +218,39 @@ FR = Guide(
     faq=[
         (
             "Comment vérifier l'avis d'imposition d'un locataire ?",
-            "Saisissez le numéro fiscal et la référence de l'avis sur le "
-            "service de vérification des avis (SVAIR) d'impots.gouv.fr, puis "
-            "contrôlez le code 2D-Doc, qui atteste les montants. trustyfile lit "
-            "ce code et vérifie sa signature sur le PDF déposé.",
+            "Combinez deux contrôles complémentaires : saisissez d'abord les "
+            "treize chiffres du numéro fiscal et de la référence de l'avis "
+            "sur le service officiel SVAIR d'impots.gouv.fr pour confirmer "
+            "que l'avis existe et qu'il est le dernier émis, puis vérifiez le "
+            "code 2D-Doc signé sur le PDF d'origine afin de certifier le "
+            "revenu fiscal de référence.",
         ),
         (
             "Que signifie « non conforme » sur SVAIR ?",
-            "Que le couple numéro fiscal et référence est inconnu (document "
-            "fabriqué, identifiant retouché ou mal saisi), ou qu'un avis plus "
-            "récent a été émis depuis.",
+            "La mention « non conforme » indique soit que le couple numéro "
+            "fiscal et référence de l'avis n'existe pas dans les bases de la "
+            "DGFiP — faute de frappe, identifiant retouché ou faux document — "
+            "soit qu'un avis plus récent, par exemple rectificatif, a "
+            "remplacé celui que le candidat vous présente comme son dernier "
+            "avis.",
         ),
         (
             "Un avis « conforme » sur SVAIR peut-il être falsifié ?",
-            "Oui : SVAIR ne compare pas les montants. Un revenu fiscal de "
-            "référence gonflé sur un avis authentique et à jour passe ce "
-            "contrôle ; c'est le code 2D-Doc qui l'attrape.",
+            "Oui. Par respect du secret fiscal, le service SVAIR confirme "
+            "uniquement que les identifiants correspondent au dernier avis "
+            "connu de l'administration, sans afficher aucun chiffre. Un "
+            "candidat qui gonfle son revenu fiscal de référence sur son vrai "
+            "PDF obtient donc un verdict « conforme » : seule la lecture du "
+            "code 2D-Doc signé révèle l'écart.",
+        ),
+        (
+            "L'avis de situation déclarative (ASDIR) se vérifie-t-il comme un avis d'imposition ?",
+            "Oui. Délivré immédiatement après la déclaration en ligne au "
+            "printemps en attendant l'avis définitif d'été, l'ASDIR comporte "
+            "lui aussi un numéro fiscal à treize chiffres, une référence "
+            "d'avis à treize chiffres et un code 2D-Doc signé par "
+            "l'administration fiscale. Il se contrôle donc exactement de la "
+            "même manière sur SVAIR et par lecture du 2D-Doc.",
         ),
     ],
 )
@@ -208,7 +260,14 @@ EN = Guide(
     audience="individuals",
     counterpart="verifier-un-avis-d-imposition",
     published="2026-09-03",
-    modified="2026-11-11",
+    modified="2026-12-30",
+    document_type="tax_document",
+    related=[
+        "how-to-spot-a-fake-rental-application",
+        "how-to-verify-a-pay-slip",
+        "how-to-verify-a-proof-of-address",
+        "how-to-verify-an-id-card-or-passport",
+    ],
     title="How to verify a French tax notice (avis d'imposition)",
     description=(
         "Landlord or agency: verify a tenant's French income-tax notice with "
@@ -265,6 +324,30 @@ EN = Guide(
                 "and is the latest issued, the second that its figures were not "
                 "touched.",
             ],
+            table=(
+                (
+                    "Verification channel",
+                    "What it checks",
+                    "Limitation",
+                ),
+                [
+                    (
+                        "Official SVAIR portal (impots.gouv.fr)",
+                        "Confirms the tax-number / notice-reference pair exists and is the latest notice on record",
+                        "Displays no euro figures: an inflated income on a real notice still returns \"conforme\"",
+                    ),
+                    (
+                        "Signed 2D-Doc barcode",
+                        "Reference taxable income, household shares, identifiers, name and year signed by the tax office",
+                        "Often unreadable on a blurry smartphone photo or degraded paper scan",
+                    ),
+                    (
+                        "Technical PDF inspection",
+                        "Producing software, incremental revisions, substituted fonts and masked original figures",
+                        "Requires the born-digital PDF downloaded from impots.gouv.fr rather than a scan",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="The tax office's verification service (SVAIR)",
@@ -296,7 +379,9 @@ EN = Guide(
         Section(
             heading="The 2D-Doc code",
             paragraphs=[
-                "Notices carry a 2D-Doc code: a DataMatrix electronically signed "
+                "Notices carry a barcode under the official "
+                "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">ANTS "
+                "2D-Doc standard</a>: a DataMatrix electronically signed "
                 "by the tax administration that repeats the document's key data "
                 "(reference income, number of shares, notice reference, tax "
                 "number, year). A 2D-Doc reader decodes it and verifies the "
@@ -366,7 +451,8 @@ EN = Guide(
             paragraphs=[
                 "A landlord may ask an applicant for their latest or "
                 "previous-year tax notice: it is on the exhaustive list of "
-                "documents set by the decree of 5 November 2015, which forbids "
+                "documents set by <a href=\"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493\">"
+                "decree no. 2015-1437 of 5 November 2015</a>, which forbids "
                 "demanding anything not listed. Presenting a forged notice is "
                 "forgery and use of forged documents (article 441-1 of the "
                 "French criminal code, up to three years' imprisonment and a "
@@ -382,22 +468,39 @@ EN = Guide(
     faq=[
         (
             "How do I verify a tenant's French tax notice?",
-            "Enter the tax number and the notice reference in the tax office's "
-            "verification service (SVAIR) on impots.gouv.fr, then check the "
-            "2D-Doc code, which vouches for the amounts. trustyfile reads that "
-            "code and verifies its signature on the uploaded PDF.",
+            "Combine two complementary checks: first enter the "
+            "thirteen-digit tax number and thirteen-digit notice reference "
+            "into the official SVAIR portal on impots.gouv.fr to confirm the "
+            "notice exists and is the latest issued, then verify the signed "
+            "2D-Doc barcode on the original PDF to confirm the printed "
+            "reference taxable income and household shares.",
         ),
         (
             "What does \"non conforme\" mean on SVAIR?",
-            "That the pair of tax number and reference is unknown (fabricated "
-            "document, edited or mistyped identifier), or that a more recent "
-            "notice has been issued since.",
+            "A \"non conforme\" answer means either that the tax number and "
+            "notice reference pair does not exist in the tax "
+            "administration's records — because of a typo, an altered "
+            "identifier or a fabricated document — or that a newer notice, "
+            "such as a corrective assessment, has superseded the document "
+            "being shown to you.",
         ),
         (
             "Can a notice marked \"conforme\" on SVAIR still be forged?",
-            "Yes: SVAIR does not compare amounts. An inflated reference taxable "
-            "income on a genuine, up-to-date notice passes that check; the "
-            "2D-Doc code is what catches it.",
+            "Yes. Because of French tax-secrecy rules, SVAIR only confirms "
+            "that the two thirteen-digit identifiers match the taxpayer's "
+            "latest notice on record and never displays any euro amounts. "
+            "If someone inflates the reference taxable income on their own "
+            "genuine PDF, SVAIR still answers \"conforme\" — decoding the "
+            "signed 2D-Doc barcode is what exposes the edit.",
+        ),
+        (
+            "Can a declarative tax status notice (ASDIR) be verified the same way?",
+            "Yes. Issued right after online filing in spring while taxpayers "
+            "wait for the final summer assessment, the ASDIR carries the "
+            "same thirteen-digit tax number, thirteen-digit notice reference "
+            "and tax-authority-signed 2D-Doc barcode. You can therefore "
+            "verify an ASDIR both on the official SVAIR portal and by "
+            "checking its signed 2D-Doc payload on the original PDF.",
         ),
     ],
 )

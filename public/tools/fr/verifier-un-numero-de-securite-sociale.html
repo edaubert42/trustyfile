@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Que signifient les 13 caractères et la clé d'un numéro de sécurité sociale (NIR) ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Les 13 caractères du NIR indiquent le sexe ou le statut provisoire (1 chiffre), l'année et le mois de naissance (4 chiffres), le département ou 99 pour l'étranger (2 caractères), la commune ou le pays (3 chiffres) et le numéro d'ordre (3 chiffres), suivis de la clé 97 - (NIR mod 97)."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment calculer la clé d'un numéro de sécurité sociale pour la Corse (2A et 2B) ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Les départements de Corse-du-Sud et de Haute-Corse s'écrivent 2A et 2B aux positions 6 et 7 du NIR, ce qui empêche une division directe. Selon la règle officielle de l'INSEE, on remplace 2A par 19 et 2B par 18 pour reconstituer 13 chiffres avant de calculer 97 - (nombre mod 97)."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Une clé NIR valide prouve-t-elle qu'un bulletin de salaire est authentique ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Non. Le répertoire national d'identification (RNIPP) géré par l'INSEE n'est pas accessible au public, et les générateurs de fausses fiches de paie calculent tous une clé valide. Recoupez le sexe et l'année de naissance décodés avec la pièce d'identité, puis inspectez le fichier PDF pour repérer d'éventuelles retouches."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Vérifier un numéro de sécurité sociale</h1>
-    <p class="updated"><time datetime="2026-09-03">Mis à jour le 3 septembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Collez un numéro de sécurité sociale tel qu'il figure sur un bulletin de salaire ou une attestation : l'outil recalcule sa clé à deux chiffres et décode ce que les 13 premiers chiffres disent. Sans la clé, il la calcule à partir des 13 premiers caractères. Il s'agit d'une donnée personnelle : tout se calcule dans votre navigateur, le numéro n'est envoyé nulle part.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="1 85 05 78 006 084 91" aria-label="Vérifier un numéro de sécurité sociale">
@@ -198,10 +230,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil calcule ou vérifie la clé NIR à deux chiffres selon la formule 97 - (NIR mod 97) sur les 13 premiers caractères, en remplaçant les codes corses 2A par 19 et 2B par 18.</li>
+            <li>S&#x27;agissant d&#x27;une donnée personnelle sensible, tout le calcul reste confiné dans votre navigateur sans aucun envoi réseau.</li>
+            <li>Une clé NIR valide prouve uniquement que les 15 caractères sont cohérents entre eux, jamais que le numéro figure au RNIPP ni qu&#x27;il appartient au salarié nommé.</li>
+        </ul>
+    </aside>
     <h2 id="ce-que-ce-controle-prouve">Ce que ce contrôle prouve</h2>
     <p>Que le numéro est bien formé. Les deux derniers chiffres sont une clé calculée sur les treize autres : 97 moins le reste de leur division par 97 — pour la Corse, 2A compte pour 19 et 2B pour 18. Un chiffre mal recopié, deux chiffres inversés ou un numéro tapé au hasard échouent dans la quasi-totalité des cas.</p>
     <h2 id="ce-qu-il-ne-prouve-pas">Ce qu&#x27;il ne prouve pas</h2>
-    <p>Que le numéro a été attribué, ni qu'il appartient à la personne nommée sur le document. Le répertoire national (RNIPP, tenu par l'Insee) n'est pas consultable par le public ; seuls les organismes de protection sociale et, via la déclaration sociale nominative, les employeurs y ont accès. Les générateurs de faux bulletins de salaire calculent une clé correcte : une clé valide ne vaut donc pas authentification. Ce sont les autres indices du <a href="/guides/verifier-un-bulletin-de-salaire">guide sur les bulletins de salaire</a> qui font la différence.</p>
+    <p>Que le <a href="https://www.insee.fr/fr/metadonnee/definition/c1409">NIR défini par l'Insee</a> a été attribué, ni qu'il appartient à la personne nommée sur le document. Le répertoire national (RNIPP, tenu par l'Insee) n'est pas consultable par le public ; seuls les organismes de protection sociale et, via la déclaration sociale nominative, les employeurs y ont accès. Les générateurs de faux bulletins de salaire calculent une clé correcte : une clé valide ne vaut donc pas authentification. Ce sont les autres indices du <a href="/guides/verifier-un-bulletin-de-salaire">guide sur les bulletins de salaire</a> qui font la différence.</p>
     <h2 id="comment-lire-le-numero">Comment lire le numéro</h2>
     <ul>
         <li><strong>1er chiffre</strong> : sexe (1 homme, 2 femme). 3, 4, 7 ou 8 signalent un numéro provisoire.</li>
@@ -214,6 +254,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Sur un bulletin de salaire, le sexe et l'année de naissance décodés doivent correspondre à la personne ; un numéro « féminin » sur le bulletin d'un homme, ou une année de naissance incompatible avec l'âge annoncé, trahit un modèle rempli à la hâte. Le numéro doit aussi être identique d'un bulletin à l'autre et sur l'attestation employeur.</p>
     <h2 id="verifier-tout-le-bulletin-pas-seulement-le-numero">Vérifier tout le bulletin, pas seulement le numéro</h2>
     <p>trustyfile examine le fichier PDF dans son ensemble : révisions successives, texte recouvert, polices incohérentes, métadonnées de générateur en ligne, cohérence des montants. Un faux bulletin moderne a presque toujours une clé NIR valide et presque toujours l'un de ces autres défauts.</p>
+    <ul>
+        <li><a href="/guides/savoir-si-un-pdf-a-ete-modifie">Savoir si un PDF a été modifié</a> : comment repérer une retouche dans la structure interne d'un fichier.</li>
+    </ul>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Que signifient les 13 caractères et la clé d&#x27;un numéro de sécurité sociale (NIR) ?</dt>
+        <dd>Les 13 caractères du NIR indiquent le sexe ou le statut provisoire (1 chiffre), l&#x27;année et le mois de naissance (4 chiffres), le département ou 99 pour l&#x27;étranger (2 caractères), la commune ou le pays (3 chiffres) et le numéro d&#x27;ordre (3 chiffres), suivis de la clé 97 - (NIR mod 97).</dd>
+        <dt>Comment calculer la clé d&#x27;un numéro de sécurité sociale pour la Corse (2A et 2B) ?</dt>
+        <dd>Les départements de Corse-du-Sud et de Haute-Corse s&#x27;écrivent 2A et 2B aux positions 6 et 7 du NIR, ce qui empêche une division directe. Selon la règle officielle de l&#x27;INSEE, on remplace 2A par 19 et 2B par 18 pour reconstituer 13 chiffres avant de calculer 97 - (nombre mod 97).</dd>
+        <dt>Une clé NIR valide prouve-t-elle qu&#x27;un bulletin de salaire est authentique ?</dt>
+        <dd>Non. Le répertoire national d&#x27;identification (RNIPP) géré par l&#x27;INSEE n&#x27;est pas accessible au public, et les générateurs de fausses fiches de paie calculent tous une clé valide. Recoupez le sexe et l&#x27;année de naissance décodés avec la pièce d&#x27;identité, puis inspectez le fichier PDF pour repérer d&#x27;éventuelles retouches.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/verifier-un-iban">
         <h3>Vérifier un IBAN : clé de contrôle et clé RIB</h3>

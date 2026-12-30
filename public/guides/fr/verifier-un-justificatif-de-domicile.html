@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Facture d'énergie, de téléphonie ou d'accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment savoir si un justificatif de domicile est faux ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Comparez le logiciel qui a produit le PDF au fournisseur annoncé, cherchez les traces de collage autour du nom et de l'adresse, et contrôlez la cohérence : date dans la fenêtre exigée, période de consommation antérieure à l'émission, numéro client au format du fournisseur."
+                                "text": "Vérifiez d'abord le code 2D-Doc signé s'il est présent sur la facture. Sur le PDF d'origine, comparez le logiciel producteur et les polices au fournisseur annoncé, puis cherchez les traces de retouche autour du nom et de l'adresse. Contrôlez enfin la date d'émission, l'antériorité de la période facturée et le format du numéro client."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un justificatif de domicile scanné peut-il être vérifié ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Pas techniquement. Un scan aplati ne contient plus ni texte, ni polices, ni historique : l'absence d'anomalie ne veut alors rien dire. trustyfile le classe non vérifiable plutôt que de lui donner un bon score."
+                                "text": "Pas sur le plan technique. Un justificatif imprimé puis scanné ou photographié perd sa couche texte, ses polices embarquées, ses métadonnées et son historique de révisions. L'absence d'anomalie visible ne prouve alors rien, puisqu'il ne reste aucun signal interne à analyser : trustyfile classe donc ces copies aplaties comme non vérifiables."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Que demander pour pouvoir vérifier un justificatif de domicile ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Le PDF original, téléchargé depuis l'espace client du fournisseur, plutôt qu'un scan ou une photo."
+                                "text": "Exigez le fichier PDF original tel qu'il est téléchargé depuis l'espace client du fournisseur d'énergie, d'eau, de téléphonie ou d'accès Internet, sans réimpression ni capture d'écran. Ce fichier natif conserve l'empreinte technique de la chaîne de facturation et, chez de nombreux grands opérateurs français, un code 2D-Doc signé vérifiable hors ligne."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Quels documents valent justificatif de domicile pour une location ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Dans un dossier de location régi par le décret n° 2015-1437, le bailleur peut demander les trois dernières quittances de loyer, une attestation sur l'honneur d'hébergement, le dernier avis de taxe foncière ou un titre de propriété. En pratique administrative courante, une facture d'énergie ou de télécom de moins de trois mois est également acceptée."
                         }
                 }
         ]
@@ -228,17 +236,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment vérifier un justificatif de domicile</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Le justificatif de domicile est l'un des documents les plus falsifiés, parce qu'il est demandé partout et vérifié presque nulle part. Dans la majorité des cas, il s'agit d'une facture authentique appartenant à quelqu'un d'autre, dont on a remplacé le nom et l'adresse.</p>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
             <li>Un faux justificatif de domicile est le plus souvent la vraie facture d&#x27;un tiers dont on a remplacé le nom et l&#x27;adresse.</li>
             <li>Une facture d&#x27;énergie ou de télécom produite par un traitement de texte, un convertisseur en ligne ou une capture d&#x27;écran contredit le fournisseur qu&#x27;elle annonce.</li>
-            <li>Un collage laisse des traces mesurables : rupture de résolution, blanc différent du fond, bruit ou compression concentrés sur un seul bloc.</li>
+            <li>Un collage laisse des traces mesurables : rectangle image posé sur le texte, blanc différent du fond, bruit ou compression concentrés sur un seul bloc.</li>
             <li>Un justificatif scanné ou photographié n&#x27;est pas vérifiable techniquement : demandez le PDF d&#x27;origine.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=attestation">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#le-scenario-dominant-substitution-de-nom">Le scénario dominant : substitution de nom</a></li>
@@ -248,15 +257,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#controles-de-coherence-non-techniques">Contrôles de cohérence non techniques</a></li>
     </ol>
     <h2 id="le-scenario-dominant-substitution-de-nom">Le scénario dominant : substitution de nom</h2>
-    <p>Contrairement à la facture frauduleuse, le justificatif falsifié part rarement de zéro. Le fraudeur reprend une vraie facture — la sienne, ou une trouvée en ligne — et remplace les seuls champs qui l'intéressent : nom, prénom, adresse.</p>
+    <p>Contrairement à une <a href="/guides/verifier-une-facture-falsifiee">facture commerciale falsifiée</a>, le justificatif retouché part rarement de zéro. Le fraudeur reprend une vraie facture — la sienne, ou une trouvée en ligne — et remplace les seuls champs qui l'intéressent : nom, prénom, adresse.</p>
     <p>Cette retouche très localisée est justement ce qui la rend détectable : le reste du document est authentique, donc toute incohérence se concentre sur la zone modifiée.</p>
     <h2 id="comparer-le-logiciel-emetteur-au-fournisseur-annonce">Comparer le logiciel émetteur au fournisseur annoncé</h2>
     <p>Les grands fournisseurs d'énergie et opérateurs télécoms génèrent leurs factures par des chaînes industrielles, avec des empreintes techniques très stables : même producteur PDF, mêmes polices embarquées, même structure interne d'un mois sur l'autre.</p>
-    <p>Un document qui se présente comme émis par un grand fournisseur mais dont le producteur est un éditeur de bureautique, un convertisseur en ligne ou un outil de capture d'écran, contredit ce qu'il prétend être.</p>
+    <p>Un document qui se présente comme émis par un grand fournisseur mais dont le producteur est un éditeur de bureautique, un convertisseur en ligne ou un outil de capture d'écran contredit ce qu'il prétend être. Les contrôles de structure et de révisions sont détaillés dans <a href="/guides/savoir-si-un-pdf-a-ete-modifie">notre guide sur les PDF modifiés</a>.</p>
     <h2 id="chercher-les-traces-d-un-collage">Chercher les traces d&#x27;un collage</h2>
     <p>Quand le nom est remplacé par une image plutôt que par du texte, le collage laisse des traces mesurables.</p>
     <ul>
-        <li><strong>Rupture de résolution</strong> : un bloc à 96 dpi posé sur une page à 300 dpi.</li>
+        <li><strong>Bloc image superposé</strong> : un rectangle bitmap posé par-dessus une page vectorielle pour masquer l'ancien titulaire.</li>
         <li><strong>Blanc qui n'est pas le même blanc</strong> : le fond du document est rarement du blanc pur, celui d'un rectangle collé l'est souvent.</li>
         <li><strong>Bruit local incohérent</strong> : un scan possède un bruit homogène sur toute la page ; une zone recollée est anormalement lisse ou anormalement bruitée.</li>
         <li><strong>Artefacts de compression JPEG</strong> concentrés autour d'un seul bloc de texte.</li>
@@ -265,8 +274,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Un justificatif scanné puis aplati en image ne contient plus ni couche texte, ni polices, ni historique de révisions. La quasi-totalité des contrôles décrits ici deviennent inapplicables.</p>
     <p>C'est un point de méthode important : dans ce cas, l'absence d'anomalie ne veut rien dire, puisqu'il n'y avait rien à examiner. trustyfile classe alors le document comme <strong>non vérifiable</strong> plutôt que de lui attribuer un bon score par défaut. Beaucoup d'outils font l'inverse, ce qui est trompeur.</p>
     <p>Demander l'original numérique, plutôt qu'un scan ou une photo, transforme une vérification impossible en vérification possible. C'est la meilleure chose à faire quand on est en position de l'exiger.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Format reçu</th><th>Ce qui est vérifiable</th><th>Limite principale</th></tr></thead>
+        <tbody>
+            <tr><td>PDF natif avec code 2D-Doc</td><td>Signature cryptographique du nom, de l'adresse et de la date d'émission, plus structure PDF</td><td>Tous les fournisseurs n'apposent pas encore de code 2D-Doc</td></tr>
+            <tr><td>PDF natif sans code 2D-Doc</td><td>Logiciel producteur, polices embarquées, historique de révisions, textes couverts et collages</td><td>Ne prouve pas l'existence effective du contrat chez le fournisseur</td></tr>
+            <tr><td>Scan ou photo aplatie</td><td>Cohérence visuelle des dates, du montant, de l'adresse et du numéro client</td><td>Aucune couche texte ni métadonnée d'origine : document techniquement non vérifiable</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="controles-de-coherence-non-techniques">Contrôles de cohérence non techniques</h2>
-    <p>Pour une demande de carte d'identité ou de passeport, un justificatif sécurisé par un code 2D-Doc ne peut pas être refusé : voir la fiche <a href="https://www.service-public.fr/particuliers/vosdroits/F14807">service-public.fr</a>.</p>
+    <p>De nombreux grands fournisseurs d'énergie et opérateurs apposent désormais un cachet conforme au standard officiel <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">2D-Doc de l'ANTS</a> (<a href="/guides/2d-doc-verifier-un-document-officiel">comment le lire</a>). Pour une demande de titre d'identité, un justificatif sécurisé par 2D-Doc ne peut d'ailleurs pas être refusé selon la fiche <a href="https://www.service-public.fr/particuliers/vosdroits/F14807">service-public.fr</a>, et dans un <a href="/guides/reperer-un-faux-dossier-de-location">dossier de location</a> les pièces recevables sont encadrées par le <a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493">décret n° 2015-1437</a>.</p>
     <ul>
         <li>La date de facture est-elle bien dans la fenêtre exigée (souvent trois mois) ?</li>
         <li>La période de consommation est-elle antérieure à la date d'émission ? Une facture qui facture le futur est une anomalie.</li>
@@ -276,28 +293,30 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment savoir si un justificatif de domicile est faux ?</dt>
-        <dd>Comparez le logiciel qui a produit le PDF au fournisseur annoncé, cherchez les traces de collage autour du nom et de l&#x27;adresse, et contrôlez la cohérence : date dans la fenêtre exigée, période de consommation antérieure à l&#x27;émission, numéro client au format du fournisseur.</dd>
+        <dd>Vérifiez d&#x27;abord le code 2D-Doc signé s&#x27;il est présent sur la facture. Sur le PDF d&#x27;origine, comparez le logiciel producteur et les polices au fournisseur annoncé, puis cherchez les traces de retouche autour du nom et de l&#x27;adresse. Contrôlez enfin la date d&#x27;émission, l&#x27;antériorité de la période facturée et le format du numéro client.</dd>
         <dt>Un justificatif de domicile scanné peut-il être vérifié ?</dt>
-        <dd>Pas techniquement. Un scan aplati ne contient plus ni texte, ni polices, ni historique : l&#x27;absence d&#x27;anomalie ne veut alors rien dire. trustyfile le classe non vérifiable plutôt que de lui donner un bon score.</dd>
+        <dd>Pas sur le plan technique. Un justificatif imprimé puis scanné ou photographié perd sa couche texte, ses polices embarquées, ses métadonnées et son historique de révisions. L&#x27;absence d&#x27;anomalie visible ne prouve alors rien, puisqu&#x27;il ne reste aucun signal interne à analyser : trustyfile classe donc ces copies aplaties comme non vérifiables.</dd>
         <dt>Que demander pour pouvoir vérifier un justificatif de domicile ?</dt>
-        <dd>Le PDF original, téléchargé depuis l&#x27;espace client du fournisseur, plutôt qu&#x27;un scan ou une photo.</dd>
+        <dd>Exigez le fichier PDF original tel qu&#x27;il est téléchargé depuis l&#x27;espace client du fournisseur d&#x27;énergie, d&#x27;eau, de téléphonie ou d&#x27;accès Internet, sans réimpression ni capture d&#x27;écran. Ce fichier natif conserve l&#x27;empreinte technique de la chaîne de facturation et, chez de nombreux grands opérateurs français, un code 2D-Doc signé vérifiable hors ligne.</dd>
+        <dt>Quels documents valent justificatif de domicile pour une location ?</dt>
+        <dd>Dans un dossier de location régi par le décret n° 2015-1437, le bailleur peut demander les trois dernières quittances de loyer, une attestation sur l&#x27;honneur d&#x27;hébergement, le dernier avis de taxe foncière ou un titre de propriété. En pratique administrative courante, une facture d&#x27;énergie ou de télécom de moins de trois mois est également acceptée.</dd>
     </dl>
     <h2>Autres guides</h2>
     <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
         <h3>Repérer un faux dossier de location</h3>
         <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
     </a>
+    <a class="card" href="/guides/verifier-un-avis-d-imposition">
+        <h3>Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence</h3>
+        <p>Propriétaire ou agence : vérifier l&#x27;avis d&#x27;imposition d&#x27;un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.</p>
+    </a>
     <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
         <h3>Vérifier un bulletin de salaire</h3>
         <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-releve-bancaire">
-        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
-        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
-    </a>
-    <a class="card" href="/guides/faux-justificatif-de-virement">
-        <h3>Faux justificatif de virement : comment le repérer</h3>
-        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
+    <a class="card" href="/guides/verifier-une-carte-d-identite">
+        <h3>Vérifier une carte d&#x27;identité ou un passeport</h3>
+        <p>Copie de carte d&#x27;identité ou de passeport : MRZ et chiffres de contrôle, cohérence avec la partie imprimée, dates de validité, retouches du fichier.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

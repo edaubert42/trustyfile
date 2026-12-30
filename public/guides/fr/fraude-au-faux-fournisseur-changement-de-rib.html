@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Un fournisseur annonce un nouveau RIB ? Le scénario de la fraude, les signaux d'alerte dans le message et le RIB, et la procédure à suivre avant de payer.",
         "inLanguage": "fr",
         "datePublished": "2026-09-03",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/fraude-au-faux-fournisseur-changement-de-rib"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Que faire quand un fournisseur annonce un changement de RIB ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Ne modifiez rien sur la seule foi du message. Rappelez le fournisseur sur un numéro que vous possédiez déjà, faites-lui lire l'IBAN, et faites valider le changement par une deuxième personne avant tout paiement."
+                                "text": "Ne modifiez jamais la fiche fournisseur sur la seule foi d'un e-mail, même dans un fil de discussion réel. Appelez votre interlocuteur habituel sur un numéro déjà enregistré dans vos contrats, faites-lui relire l'IBAN complet et exigez une double validation interne avant tout règlement."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Que faire si on a payé un faux fournisseur ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Appelez votre banque tout de suite pour demander un rappel de fonds, prévenez le vrai fournisseur, déposez plainte en conservant e-mails et RIB, déclarez le sinistre à votre assureur et signalez l'attaque sur cybermalveillance.gouv.fr."
+                                "text": "Contactez votre banque sans attendre pour lancer une procédure de rappel de fonds (recall), puis alertez le fournisseur réel afin qu'il sécurise sa messagerie. Déposez plainte en conservant les e-mails avec leurs en-têtes techniques, déclarez le sinistre à votre assureur et signalez l'incident sur cybermalveillance.gouv.fr."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un logiciel peut-il détecter un faux RIB ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Il peut repérer un RIB fabriqué ou retouché : clé IBAN fausse, incohérence bancaire, traces d'édition dans le PDF. Il ne peut pas savoir à qui appartient un compte réel : cela demande un appel au fournisseur."
+                                "text": "Un outil d'analyse comme trustyfile détecte un RIB ou une facture falsifiée : clé IBAN invalide, incohérence entre code banque, BIC et logo affiché, changement de police ou ancien numéro masqué dans le PDF. En revanche, aucun logiciel ne sait à qui appartient un compte réel sans appel téléphonique."
                         }
                 }
         ]
@@ -228,7 +228,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Fraude au faux fournisseur : que faire face à un changement de RIB</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">La fraude au faux fournisseur consiste à se faire passer pour un fournisseur habituel afin de détourner ses paiements : un message annonce un « changement de coordonnées bancaires », la comptabilité met la fiche à jour, et le règlement suivant part sur le compte de l'escroc. Le vrai fournisseur ne s'en aperçoit qu'en relançant sa facture impayée, souvent des semaines plus tard. Ce guide s'adresse à ceux qui traitent les paiements : reconnaître l'attaque, contrôler le document reçu, et surtout appliquer la procédure qui la neutralise.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +239,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Si le virement est parti, appelez votre banque immédiatement pour demander un rappel de fonds, puis déposez plainte.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=invoice">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#comment-se-deroule-l-attaque">Comment se déroule l&#x27;attaque</a></li>
@@ -265,8 +266,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="ce-que-revele-le-rib-joint">Ce que révèle le RIB joint</h2>
     <p>Le document est le seul élément tangible que vous tenez. Trois contrôles se font en quelques minutes :</p>
     <ul>
-        <li>La <strong>clé de l'IBAN</strong> (et la clé RIB pour un compte français) : une clé fausse condamne le document. Une clé valide ne l'innocente pas — les fraudeurs ouvrent de vrais comptes.</li>
-        <li>La <strong>cohérence bancaire</strong> : le code établissement dans l'IBAN, le BIC et le nom de banque imprimé doivent désigner le même établissement ; un logo de grande banque sur un IBAN d'établissement de paiement se contredit.</li>
+        <li>La <strong>clé de l'IBAN</strong> (<a href="https://www.iso.org/standard/81090.html">norme ISO 13616</a>, testable avec le <a href="/outils/verifier-un-iban">vérificateur d'IBAN</a>) et la clé RIB pour un compte français : une clé fausse condamne le document. Une clé valide ne l'innocente pas — les fraudeurs ouvrent de vrais comptes.</li>
+        <li>La <strong>cohérence bancaire</strong> : selon la structure <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">décrite par la Banque de France</a>, le code établissement dans l'IBAN, le BIC et le nom de banque imprimé doivent désigner le même établissement ; un logo de grande banque sur un IBAN d'établissement de paiement se contredit.</li>
         <li>Les <strong>traces de retouche</strong> : changement de police sur la ligne de l'IBAN, rectangle blanc recouvrant l'ancien numéro, révision du PDF postérieure à sa création, métadonnées d'un éditeur PDF sur un document censé sortir de la banque. Le guide <a href="/guides/verifier-une-facture-falsifiee">sur les factures falsifiées</a> détaille chacun de ces indices.</li>
     </ul>
     <h2 id="la-procedure-qui-protege-vraiment-le-rappel">La procédure qui protège vraiment : le rappel</h2>
@@ -281,18 +282,26 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Prévenez le vrai fournisseur</strong> : si sa messagerie est compromise, il doit la sécuriser et alerter ses autres clients.</li>
         <li><strong>Déposez plainte</strong> et conservez tout : e-mails avec leurs en-têtes complets, RIB reçu, ordres de virement, relevés d'appels.</li>
         <li><strong>Déclarez le sinistre</strong> à votre assureur si vous avez une garantie fraude ou cyber, dans les délais du contrat.</li>
-        <li><strong>Signalez</strong> l'attaque sur cybermalveillance.gouv.fr et revoyez la procédure interne qui a laissé passer le changement.</li>
+        <li><strong>Signalez</strong> l'attaque sur <a href="https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur">cybermalveillance.gouv.fr</a> et revoyez la procédure interne qui a laissé passer le changement.</li>
     </ul>
     <h2 id="ce-qu-un-controle-automatique-peut-et-ne-peut-pas-faire">Ce qu&#x27;un contrôle automatique peut et ne peut pas faire</h2>
-    <p>trustyfile vérifie le document : clé de l'IBAN, cohérence des identifiants d'entreprise (SIRET, TVA), traces de retouche, révisions, texte recouvert. Il repère le RIB fabriqué ou modifié, cas le plus fréquent. Il ne peut pas savoir à qui appartient un compte parfaitement réel : ce dernier maillon reste le coup de téléphone — et il n'est pas remplaçable.</p>
+    <p>trustyfile vérifie le document : clé de l'IBAN, cohérence des identifiants d'entreprise (SIRET, TVA) avec <a href="/guides/verifier-un-extrait-kbis">l'extrait Kbis</a>, traces de retouche, révisions et texte recouvert. Il repère le RIB fabriqué ou modifié, cas le plus fréquent. Il ne peut pas savoir à qui appartient un compte parfaitement réel : ce dernier maillon reste le coup de téléphone — et il n'est pas remplaçable.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Verrou de protection</th><th>Ce qu&#x27;il arrête</th><th>Ce qui lui échappe</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Analyse du PDF et clé IBAN</strong></td><td>Facture ou RIB retouché, ancien IBAN sous rectangle blanc, clé modulo 97 invalide, code banque contredisant le logo</td><td>Un vrai RIB natif édité directement depuis le compte bancaire ouvert par l'escroc</td></tr>
+            <tr><td><strong>Vérification du bénéficiaire (VoP bancaire)</strong></td><td>Écart net entre la raison sociale saisie et le titulaire du compte en zone euro</td><td>Compte situé hors zone euro, société écran homonyme ou alerte validée trop vite lors d'un lot</td></tr>
+            <tr><td><strong>Contre-appel sur numéro connu + double validation</strong></td><td>Aussi bien le domaine sosie que la boîte mail du fournisseur réellement piratée</td><td>Un contournement de la procédure interne sous pression d'urgence ou d'autorité</td></tr>
+        </tbody>
+    </table></div>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Que faire quand un fournisseur annonce un changement de RIB ?</dt>
-        <dd>Ne modifiez rien sur la seule foi du message. Rappelez le fournisseur sur un numéro que vous possédiez déjà, faites-lui lire l&#x27;IBAN, et faites valider le changement par une deuxième personne avant tout paiement.</dd>
+        <dd>Ne modifiez jamais la fiche fournisseur sur la seule foi d&#x27;un e-mail, même dans un fil de discussion réel. Appelez votre interlocuteur habituel sur un numéro déjà enregistré dans vos contrats, faites-lui relire l&#x27;IBAN complet et exigez une double validation interne avant tout règlement.</dd>
         <dt>Que faire si on a payé un faux fournisseur ?</dt>
-        <dd>Appelez votre banque tout de suite pour demander un rappel de fonds, prévenez le vrai fournisseur, déposez plainte en conservant e-mails et RIB, déclarez le sinistre à votre assureur et signalez l&#x27;attaque sur cybermalveillance.gouv.fr.</dd>
+        <dd>Contactez votre banque sans attendre pour lancer une procédure de rappel de fonds (recall), puis alertez le fournisseur réel afin qu&#x27;il sécurise sa messagerie. Déposez plainte en conservant les e-mails avec leurs en-têtes techniques, déclarez le sinistre à votre assureur et signalez l&#x27;incident sur cybermalveillance.gouv.fr.</dd>
         <dt>Un logiciel peut-il détecter un faux RIB ?</dt>
-        <dd>Il peut repérer un RIB fabriqué ou retouché : clé IBAN fausse, incohérence bancaire, traces d&#x27;édition dans le PDF. Il ne peut pas savoir à qui appartient un compte réel : cela demande un appel au fournisseur.</dd>
+        <dd>Un outil d&#x27;analyse comme trustyfile détecte un RIB ou une facture falsifiée : clé IBAN invalide, incohérence entre code banque, BIC et logo affiché, changement de police ou ancien numéro masqué dans le PDF. En revanche, aucun logiciel ne sait à qui appartient un compte réel sans appel téléphonique.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-un-iban">
@@ -306,14 +315,6 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/verifier-une-facture-falsifiee">
-        <h3>Vérifier si une facture a été falsifiée</h3>
-        <p>Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.</p>
-    </a>
-    <a class="card" href="/guides/detecter-un-faux-rib">
-        <h3>Détecter un faux RIB ou un IBAN falsifié</h3>
-        <p>La fraude au faux RIB détourne les virements vers l&#x27;escroc. Clé IBAN, cohérence bancaire, traces de retouche : comment vérifier un RIB reçu par e-mail.</p>
-    </a>
     <a class="card" href="/guides/verifier-un-extrait-kbis">
         <h3>Vérifier un extrait Kbis : authenticité et cohérence</h3>
         <p>Confronter un Kbis au registre (SIREN, dirigeants, siège, état de la société), repérer un faux dans le PDF, et savoir ce qu&#x27;un Kbis authentique ne prouve pas.</p>
@@ -321,6 +322,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/guides/verifier-une-attestation-de-vigilance-urssaf">
         <h3>Vérifier une attestation de vigilance Urssaf</h3>
         <p>Vérifier l&#x27;attestation de vigilance d&#x27;un sous-traitant : code de sécurité à 15 caractères sur urssaf.fr, validité de six mois, obligations du donneur d&#x27;ordre.</p>
+    </a>
+    <a class="card" href="/guides/verifier-une-facture-falsifiee">
+        <h3>Vérifier si une facture a été falsifiée</h3>
+        <p>Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.</p>
+    </a>
+    <a class="card" href="/guides/detecter-un-faux-rib">
+        <h3>Détecter un faux RIB ou un IBAN falsifié</h3>
+        <p>La fraude au faux RIB détourne les virements vers l&#x27;escroc. Clé IBAN, cohérence bancaire, traces de retouche : comment vérifier un RIB reçu par e-mail.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

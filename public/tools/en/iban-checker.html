@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "What is the difference between the IBAN mod-97 check digits and the French RIB key?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "The IBAN check digits sit in positions 3 and 4 right after the two-letter country code (such as 76 in FR76) and validate the entire international string modulo 97. The French RIB key forms the last two digits of a French IBAN and independently checks the domestic bank, branch and account codes."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Does a valid IBAN prove that the account belongs to the named beneficiary?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "No. Modulo-97 validation catches typos, transposed characters and randomly invented numbers, but it never queries a bank directory. In supplier payment-redirection fraud, the attacker supplies a genuine, mathematically valid IBAN for an account they control. Always confirm new bank details by calling the supplier on a previously verified phone number."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How many characters should an IBAN have across European countries?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "ISO 13616 allows up to 34 alphanumeric characters, yet each participating country enforces a single fixed length. An IBAN contains 27 characters in France, Italy and Monaco, 24 in Spain, 22 in Germany, Ireland and the United Kingdom, 21 in Switzerland, 20 in Austria and Luxembourg, 18 in the Netherlands and 16 in Belgium."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Check an IBAN</h1>
-    <p class="updated"><time datetime="2026-09-03">Updated 3 September 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Paste an IBAN to validate its check digits (mod 97), its length for the country and, for a French IBAN, the RIB key. Everything is computed in your browser: the number is sent nowhere.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="GB82 WEST 1234 5698 7654 32" aria-label="Check an IBAN">
@@ -198,14 +230,23 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The checker validates the ISO 13616 modulo-97 check digits, the fixed character length for the country code and, on 27-character French IBANs, the trailing RIB key.</li>
+            <li>All calculations run locally in your browser: no bank account number is ever sent to or stored on a server.</li>
+            <li>A valid IBAN checksum only proves that the number is syntactically well-formed, never that the account exists or belongs to the payee named on an invoice.</li>
+        </ul>
+    </aside>
     <h2 id="what-this-check-proves">What this check proves</h2>
     <p>An IBAN carries two check digits (positions 3 and 4) computed from everything else. If they validate, the number is well-formed: a typo, two swapped digits or a number made up at random fail almost every time.</p>
-    <p>For a French IBAN the tool also verifies the RIB key (the last two digits), a second, independent check inherited from the French bank account statement.</p>
+    <p>For a French IBAN the tool also verifies the <a href="/en/tools/rib-key-calculator">RIB key</a> (the last two digits), a second, independent check inherited from the <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">French bank account statement</a>.</p>
     <h2 id="what-it-does-not-prove">What it does not prove</h2>
     <p>That the account exists, is open, or belongs to the company named on the invoice. Vendor-impersonation fraud — an e-mail announcing “new bank details” — uses perfectly valid IBANs: the account simply belongs to the fraudster.</p>
     <p>The only check that matters before paying a new IBAN: call the supplier on a number you already had, never the one in the message.</p>
     <ul>
         <li><a href="/en/guides/how-to-spot-a-fake-iban">How to spot a fake IBAN on an invoice</a>: the signals to look for in the document itself.</li>
+        <li><a href="/en/guides/supplier-bank-detail-change-fraud">Supplier bank-detail change fraud</a>: the callback verification procedure before paying.</li>
     </ul>
     <h2 id="how-to-read-the-result">How to read the result</h2>
     <ul>
@@ -214,6 +255,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Unusual length: every country fixes one (27 characters in France, 22 in Germany and the UK, 16 in Belgium); a mismatch means a character was lost or added.</li>
     </ul>
     <h2 id="the-algorithm-in-four-steps-iso-13616">The algorithm in four steps (ISO 13616)</h2>
+    <p>IBAN structure and check-digit validation are specified by the international standard <a href="https://www.iso.org/standard/81090.html">ISO 13616</a>:</p>
     <ul>
         <li>Move the first four characters (country and check digits) to the end.</li>
         <li>Replace every letter with a number: A = 10, B = 11 … Z = 35.</li>
@@ -222,6 +264,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="check-the-whole-invoice-not-only-the-iban">Check the whole invoice, not only the IBAN</h2>
     <p>trustyfile runs this check on the IBANs found in a PDF, then looks for what a valid IBAN will never tell you: a covered amount, a revision added afterwards, hidden text, a company identifier the registry does not know.</p>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>What is the difference between the IBAN mod-97 check digits and the French RIB key?</dt>
+        <dd>The IBAN check digits sit in positions 3 and 4 right after the two-letter country code (such as 76 in FR76) and validate the entire international string modulo 97. The French RIB key forms the last two digits of a French IBAN and independently checks the domestic bank, branch and account codes.</dd>
+        <dt>Does a valid IBAN prove that the account belongs to the named beneficiary?</dt>
+        <dd>No. Modulo-97 validation catches typos, transposed characters and randomly invented numbers, but it never queries a bank directory. In supplier payment-redirection fraud, the attacker supplies a genuine, mathematically valid IBAN for an account they control. Always confirm new bank details by calling the supplier on a previously verified phone number.</dd>
+        <dt>How many characters should an IBAN have across European countries?</dt>
+        <dd>ISO 13616 allows up to 34 alphanumeric characters, yet each participating country enforces a single fixed length. An IBAN contains 27 characters in France, Italy and Monaco, 24 in Spain, 22 in Germany, Ireland and the United Kingdom, 21 in Switzerland, 20 in Austria and Luxembourg, 18 in the Netherlands and 16 in Belgium.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/rib-key-calculator">
         <h3>French RIB Key Calculator and RIB Checker</h3>

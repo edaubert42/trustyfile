@@ -5,9 +5,10 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="verifier-un-extrait-kbis",
     audience="business",
+    document_type="attestation",
     counterpart="how-to-verify-a-kbis-extract",
     published="2026-09-03",
-    modified="2026-12-14",
+    modified="2026-12-30",
     tools=["verifier-un-siret", "verifier-un-siren", "verifier-un-numero-de-tva"],
     title="Vérifier un extrait Kbis : authenticité et cohérence",
     description=(
@@ -78,7 +79,7 @@ FR = Guide(
                 "de l'INPI et des greffes : état administratif (active ou "
                 "cessée), siège, dirigeants, établissements, date de création. "
                 "Infogreffe donne la fiche du RCS et délivre l'extrait officiel ; "
-                "le BODACC publie les annonces légales — immatriculation, "
+                "le <a href=\"https://www.bodacc.fr\">BODACC</a> publie les annonces légales — immatriculation, "
                 "modifications, procédures collectives, radiation.",
                 "Reprenez le Kbis ligne à ligne et comparez : même SIREN, même "
                 "dénomination, même forme, même siège, mêmes dirigeants, même "
@@ -97,8 +98,9 @@ FR = Guide(
             ],
             bullets=[
                 "Un <strong>SIREN dont la clé est fausse</strong> : les neuf "
-                "chiffres obéissent à la formule de Luhn ; un numéro inventé ou "
-                "modifié échoue presque toujours à ce test.",
+                "chiffres obéissent à la formule de Luhn (vérifiable avec le "
+                '<a href="/outils/verifier-un-siren">vérificateur de SIREN</a>) ; '
+                "un numéro inventé ou modifié échoue presque toujours à ce test.",
                 "Un <strong>greffe incohérent avec le siège</strong> : une "
                 "société immatriculée « RCS Paris » dont le siège est à Lyon. "
                 "Les transferts de siège existent, mais le décalage doit "
@@ -139,14 +141,17 @@ FR = Guide(
         Section(
             heading="Vérifier l'ensemble du dossier",
             paragraphs=[
-                "Le Kbis n'arrive jamais seul. Le RIB doit être au nom exact de "
-                "la dénomination ; la facture doit porter un SIRET dont les neuf "
-                "premiers chiffres sont le SIREN du Kbis et un numéro de TVA "
-                "intracommunautaire cohérent avec lui (FR, une clé à deux "
-                "chiffres, puis le SIREN) ; pour la sous-traitance, "
-                "l'attestation de vigilance URSSAF complète l'obligation de "
-                "vigilance. Toute incohérence entre ces pièces pèse plus lourd "
-                "que la qualité de chacune prise isolément.",
+                "Le Kbis n'arrive jamais seul. Il faut aussi contrôler "
+                '<a href="/guides/detecter-un-faux-rib">le RIB</a>, qui doit '
+                "être au nom exact de la dénomination ; la facture doit porter "
+                "un SIRET dont les neuf premiers chiffres sont le SIREN du Kbis "
+                "et un numéro de TVA intracommunautaire cohérent avec lui "
+                "(vérifiable sur le portail européen <a href=\"https://ec.europa.eu/taxation_customs/vies/\">VIES</a>) ; "
+                "pour la sous-traitance, "
+                '<a href="/guides/verifier-une-attestation-de-vigilance-urssaf">l\'attestation de vigilance Urssaf</a> '
+                "complète l'obligation légale. Toute incohérence entre ces "
+                "pièces pèse plus lourd que la qualité de chacune prise "
+                "isolément.",
                 "trustyfile fait ces recoupements sur les PDF que vous déposez : "
                 "clés SIREN, SIRET et TVA, existence de l'entreprise auprès de "
                 "l'INSEE, et traces de retouche dans le fichier. La confrontation "
@@ -157,22 +162,29 @@ FR = Guide(
     faq=[
         (
             "Comment vérifier qu'un Kbis est authentique ?",
-            "Comparez le SIREN, la dénomination, le siège, les dirigeants et "
-            "l'état de la société avec l'Annuaire des entreprises (service "
-            "public) ou Infogreffe. Tout écart vaut refus jusqu'à explication.",
+            "Recherchez le numéro SIREN gratuitement sur l'Annuaire des "
+            "entreprises ou Infogreffe, puis comparez ligne à ligne la "
+            "dénomination sociale, l'adresse du siège, l'identité des "
+            "dirigeants, le greffe d'immatriculation et l'absence de "
+            "procédure collective au BODACC. Tout écart entre le PDF et le "
+            "registre impose de suspendre le dossier.",
         ),
         (
             "Pourquoi exiger un Kbis de moins de trois mois ?",
-            "Parce qu'un Kbis est une photographie datée du jour de sa "
-            "délivrance : un extrait récent garantit que le siège, les "
-            "dirigeants et l'état de la société sont à jour.",
+            "Un extrait Kbis n'a pas de durée légale de validité fixe, mais "
+            "il reflète uniquement l'état du registre du commerce au jour "
+            "précis de sa délivrance. Exiger un extrait daté de moins de "
+            "trois mois permet de vérifier que les dirigeants, le siège et "
+            "la solvabilité n'ont pas changé récemment.",
         ),
         (
             "Comment vérifier une entreprise qui n'a pas de Kbis ?",
-            "Un micro-entrepreneur justifie de son existence par un avis de "
-            "situation au répertoire SIRENE (INSEE) ou un extrait du Registre "
-            "national des entreprises (INPI). Son SIREN se vérifie à l'Annuaire "
-            "des entreprises.",
+            "Les micro-entrepreneurs, artisans non commerçants et professions "
+            "libérales ne sont pas inscrits au RCS et ne disposent donc pas "
+            "d'extrait Kbis. Demandez-leur un avis de situation au répertoire "
+            "SIRENE de l'INSEE ou un extrait du Registre national des "
+            "entreprises (INPI), puis vérifiez leur SIREN sur l'Annuaire des "
+            "entreprises.",
         ),
     ],
 )
@@ -180,9 +192,10 @@ FR = Guide(
 EN = Guide(
     slug="how-to-verify-a-kbis-extract",
     audience="business",
+    document_type="attestation",
     counterpart="verifier-un-extrait-kbis",
     published="2026-09-03",
-    modified="2026-12-14",
+    modified="2026-12-30",
     tools=["siret-checker", "siren-checker", "vat-number-checker"],
     title="How to verify a Kbis extract (French company registration)",
     description=(
@@ -250,7 +263,7 @@ EN = Guide(
                 "court clerks: administrative status (active or ceased), "
                 "registered office, directors, establishments, creation date. "
                 "Infogreffe shows the RCS record and issues the official "
-                "extract; the BODACC publishes legal notices — registration, "
+                "extract; the <a href=\"https://www.bodacc.fr\">BODACC</a> publishes legal notices — registration, "
                 "amendments, insolvency proceedings, deregistration.",
                 "Go through the Kbis line by line and compare: same SIREN, same "
                 "name, same legal form, same office, same directors, same "
@@ -270,8 +283,9 @@ EN = Guide(
             ],
             bullets=[
                 "A <strong>SIREN with a wrong check digit</strong>: the nine "
-                "digits follow the Luhn formula; an invented or altered number "
-                "almost always fails it.",
+                "digits follow the Luhn formula (testable in our "
+                '<a href="/en/tools/siren-checker">SIREN checker</a>); '
+                "an invented or altered number almost always fails it.",
                 "A <strong>court inconsistent with the office</strong>: a company "
                 "registered \"RCS Paris\" whose office is in Lyon. Office "
                 "transfers happen, but the gap must be explained.",
@@ -306,13 +320,17 @@ EN = Guide(
         Section(
             heading="Check the whole file",
             paragraphs=[
-                "A Kbis never comes alone. The bank-detail document must be in "
-                "the exact company name; the invoice must carry a SIRET whose "
-                "first nine digits are the Kbis SIREN and an intra-EU VAT number "
-                "consistent with it (FR, a two-digit key, then the SIREN); for "
-                "subcontracting, the URSSAF compliance certificate completes the "
-                "statutory due-diligence file. Any inconsistency between these "
-                "documents weighs more than the quality of each taken alone.",
+                "A Kbis never comes alone. You should also check "
+                '<a href="/en/guides/how-to-spot-a-fake-iban">the bank-detail document</a>, '
+                "which must be in the exact company name; the invoice must "
+                "carry a SIRET whose first nine digits are the Kbis SIREN and "
+                "an intra-EU VAT number consistent with it (verifiable on the "
+                "European Commission's <a href=\"https://ec.europa.eu/taxation_customs/vies/\">VIES portal</a>); "
+                "for subcontracting, "
+                '<a href="/en/guides/how-to-verify-an-urssaf-vigilance-certificate">the URSSAF vigilance certificate</a> '
+                "completes the statutory due-diligence file. Any inconsistency "
+                "between these documents weighs more than the quality of each "
+                "taken alone.",
                 "trustyfile runs these cross-checks on the PDFs you upload: "
                 "SIREN, SIRET and VAT check digits, the company's existence in "
                 "the INSEE register, and traces of editing in the file. "
@@ -324,23 +342,29 @@ EN = Guide(
     faq=[
         (
             "How do I check that a Kbis is genuine?",
-            "Compare the SIREN, company name, registered office, directors and "
-            "company status with the Annuaire des entreprises (a French public "
-            "service) or Infogreffe. Any mismatch means refusal until "
-            "explained.",
+            "Look up the nine-digit SIREN number for free on the French "
+            "Annuaire des entreprises or Infogreffe, then compare the company "
+            "name, registered office address, listed directors, registering "
+            "commercial court and BODACC insolvency notices line by line. Any "
+            "discrepancy between the PDF and the public register warrants "
+            "holding the onboarding.",
         ),
         (
             "Why ask for a Kbis less than three months old?",
-            "Because a Kbis is a snapshot dated the day it was issued: a recent "
-            "extract makes sure the registered office, directors and company "
-            "status are current.",
+            "A Kbis extract has no fixed statutory expiry date, because it is "
+            "simply an official snapshot of the commercial register on the "
+            "exact day it was issued. Requesting an extract issued within the "
+            "past three months ensures that directors, registered address and "
+            "solvency status remain up to date.",
         ),
         (
             "How do I check a French business that has no Kbis?",
-            "A micro-entrepreneur proves their existence with a SIRENE "
-            "situation notice (INSEE) or an extract from the national business "
-            "register (INPI). Their SIREN can be checked in the Annuaire des "
-            "entreprises.",
+            "French micro-entrepreneurs, non-commercial craftspeople and "
+            "liberal professionals are not registered with the commercial "
+            "court and therefore never receive a Kbis extract. Ask them for "
+            "an INSEE SIRENE status notice or an INPI National Business "
+            "Register extract instead, and verify their SIREN on the Annuaire "
+            "des entreprises.",
         ),
     ],
 )

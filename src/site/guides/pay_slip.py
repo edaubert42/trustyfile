@@ -5,8 +5,15 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="verifier-un-bulletin-de-salaire",
     audience="individuals",
-    modified="2026-12-14",
+    modified="2026-12-30",
+    document_type="payslip",
     tools=["verifier-un-numero-de-securite-sociale"],
+    related=[
+        "reperer-un-faux-dossier-de-location",
+        "verifier-un-avis-d-imposition",
+        "verifier-un-releve-bancaire",
+        "verifier-un-justificatif-de-domicile",
+    ],
     counterpart="how-to-verify-a-pay-slip",
     title="Vérifier un bulletin de salaire",
     description=(
@@ -47,8 +54,9 @@ FR = Guide(
             heading="Chercher d'abord le code 2D-Doc",
             paragraphs=[
                 "Beaucoup de logiciels de paie français impriment un code "
-                "2D-Doc sur le bulletin : un petit carré de type "
-                "DataMatrix, généralement en haut ou en bas de page. Il "
+                "conforme au standard <a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">"
+                "2D-Doc de l'ANTS</a> sur le bulletin : un petit carré de "
+                "type DataMatrix, généralement en haut ou en bas de page. Il "
                 "contient les données clés — nom, période, montant net — "
                 "signées cryptographiquement par l'émetteur.",
                 "Sa présence change tout : si le salaire affiché sur la "
@@ -72,8 +80,10 @@ FR = Guide(
                 "sur l'autre.",
                 "Un bulletin dont les métadonnées annoncent un traitement "
                 "de texte, un convertisseur en ligne ou un outil de "
-                "capture d'écran contredit ce qu'il prétend être. Un "
-                "employeur ne rédige pas les fiches de paie dans Word.",
+                "capture d'écran contredit ce qu'il prétend être "
+                "(<a href=\"/guides/savoir-si-un-pdf-a-ete-modifie\">voir "
+                "les traces d'un PDF modifié</a>). Un employeur ne rédige "
+                "pas les fiches de paie dans Word.",
             ],
         ),
         Section(
@@ -83,6 +93,40 @@ FR = Guide(
                 "qui gonfle le net à payer oublie presque toujours de "
                 "corriger tout ce qui en dépend :",
             ],
+            table=(
+                (
+                    "Contrôle sur la fiche de paie",
+                    "Ce qu'une retouche rapide oublie",
+                    "Niveau d'indice",
+                ),
+                [
+                    (
+                        "Code 2D-Doc signé",
+                        "Le net encodé dans le DataMatrix reste celui d'origine alors que le net imprimé a été gonflé",
+                        "Très fort : écart direct avec la donnée signée",
+                    ),
+                    (
+                        "Empreinte du logiciel de paie",
+                        "L'export depuis Word, Canva ou un éditeur PDF remplace le producteur Silae, PayFit, ADP, Sage ou Cegid",
+                        "Fort : incompatible avec une chaîne de paie",
+                    ),
+                    (
+                        "Brut, cotisations et montant net social",
+                        "Le net à payer est augmenté sans recalculer les lignes de cotisations ni le net imposable",
+                        "Fort : l'addition interne ne tombe plus juste",
+                    ),
+                    (
+                        "Cumuls annuels sur plusieurs mois",
+                        "Le cumul imposable n'augmente pas du montant du mois ou contredit le revenu déclaré",
+                        "Fort lorsqu'on compare trois bulletins consécutifs",
+                    ),
+                    (
+                        "SIRET, code APE et convention collective",
+                        "Numéro SIRET invalide, établissement fermé ou convention sans rapport avec l'activité",
+                        "Moyen à fort selon l'incohérence relevée",
+                    ),
+                ],
+            ),
             bullets=[
                 "<strong>Brut moins cotisations = net</strong> : chaque "
                 "ligne de cotisation applique un taux à une base ; un net "
@@ -90,8 +134,10 @@ FR = Guide(
                 "<strong>Le montant net social</strong> et le net "
                 "imposable doivent rester cohérents avec le net à payer.",
                 "<strong>Les cumuls annuels</strong> : un cumul inférieur "
-                "au montant du mois, ou qui ne progresse pas d'un bulletin "
-                "à l'autre, trahit une retouche isolée.",
+                "au montant du mois, qui ne progresse pas d'un bulletin à "
+                "l'autre, ou qui contredit l'<a href=\"/guides/verifier-un-"
+                "avis-d-imposition\">avis d'imposition</a> trahit une "
+                "retouche isolée.",
                 "<strong>Le salaire et le poste</strong> : un montant "
                 "hors de proportion avec l'intitulé et la classification "
                 "mérite une question.",
@@ -105,20 +151,26 @@ FR = Guide(
                 "remplace un nom ou un montant sur une fiche authentique. "
                 "Les indices se concentrent donc sur ces zones : "
                 "changement de police au milieu d'une ligne, rectangle "
-                "blanc recouvrant l'ancienne valeur, bloc d'image collé "
-                "dont la résolution ne correspond pas au reste de la page.",
+                "blanc recouvrant l'ancienne valeur, ou bloc d'image collé "
+                "par-dessus la couche texte.",
             ],
         ),
         Section(
             heading="Vérifier l'employeur",
             paragraphs=[
-                "Le bulletin <a href=\"https://www.service-public.fr/particuliers/vosdroits/F559\">mentionne obligatoirement</a> le SIRET de "
-                "l'employeur, le code APE et la convention collective. "
-                "Tout cela se contrôle de l'extérieur :",
+                "Le bulletin <a href=\"https://www.service-public.fr/particuliers/vosdroits/F559\">"
+                "mentionne obligatoirement</a> l'identification de "
+                "l'employeur (SIRET et code APE) et la convention "
+                "collective applicable. Tout cela se contrôle de "
+                "l'extérieur :",
             ],
             bullets=[
-                "Le <strong>SIRET</strong> existe-t-il à l'annuaire des "
-                "entreprises (INSEE), et correspond-il au nom affiché ?",
+                "Le <strong>SIRET</strong> a-t-il une clé valide "
+                "(<a href=\"/outils/verifier-un-siret\">vérifier un "
+                "SIRET</a>), existe-t-il sur l'"
+                "<a href=\"https://annuaire-entreprises.data.gouv.fr\">"
+                "Annuaire des entreprises</a>, et correspond-il au nom "
+                "affiché ?",
                 "Le <strong>code APE</strong> est-il plausible pour le "
                 "poste occupé ?",
                 "La <strong>convention collective</strong> mentionnée "
@@ -143,21 +195,39 @@ FR = Guide(
     faq=[
         (
             "Comment savoir si une fiche de paie est fausse ?",
-            "Contrôlez le code 2D-Doc s'il existe, le logiciel qui a produit le "
-            "PDF, la cohérence des calculs et des cumuls, et l'existence de "
-            "l'employeur via son SIRET. Les retouches se concentrent sur le nom "
-            "et le net à payer.",
+            "Commencez par lire le code 2D-Doc s'il figure sur le bulletin, "
+            "puis vérifiez que les métadonnées du PDF désignent bien une "
+            "chaîne de paie et non un éditeur bureautique. Recalculez "
+            "ensuite le passage du brut au net, le montant net social et la "
+            "progression des cumuls annuels, avant de contrôler le SIRET de "
+            "l'employeur.",
         ),
         (
             "Tous les bulletins de salaire ont-ils un code 2D-Doc ?",
-            "Non. Tous les logiciels de paie n'en génèrent pas : son absence ne "
-            "prouve rien, sa présence permet un contrôle proche de la preuve.",
+            "Non. L'apposition d'un code 2D-Doc dépend du logiciel de paie "
+            "choisi par l'entreprise : son absence sur un bulletin n'est "
+            "donc jamais un indice de fraude en soi. En revanche, lorsqu'il "
+            "est présent, sa signature cryptographique permet de comparer "
+            "instantanément le salaire net et le nom encodés avec ceux "
+            "imprimés sur la page.",
         ),
         (
             "Peut-on vérifier un bulletin de salaire scanné ?",
-            "Très peu : un scan perd la couche texte, les polices et les "
-            "métadonnées. Demandez le PDF téléchargé depuis l'espace RH du "
-            "salarié.",
+            "Seuls les calculs visibles et l'existence du SIRET employeur "
+            "restent contrôlables sur un scan ou une photo. La couche texte, "
+            "les polices embarquées et l'empreinte du logiciel de paie "
+            "disparaissent à la numérisation, si bien que l'absence d'alerte "
+            "technique ne prouve rien : demandez toujours le PDF téléchargé "
+            "depuis le coffre-fort ou l'espace RH.",
+        ),
+        (
+            "Comment recouper un bulletin de salaire avec l'avis d'imposition ?",
+            "Comparez le cumul annuel du net imposable inscrit sur le "
+            "bulletin de décembre de l'année N-1 avec les salaires déclarés "
+            "sur l'avis d'imposition émis l'année N. Pour un salarié sans "
+            "autres revenus, le revenu fiscal de référence correspond "
+            "approximativement à ce cumul annuel diminué de l'abattement "
+            "forfaitaire de dix pour cent pour frais professionnels.",
         ),
     ],
 )
@@ -165,8 +235,15 @@ FR = Guide(
 EN = Guide(
     slug="how-to-verify-a-pay-slip",
     audience="individuals",
-    modified="2026-12-14",
+    modified="2026-12-30",
+    document_type="payslip",
     tools=["french-social-security-number-checker"],
+    related=[
+        "how-to-spot-a-fake-rental-application",
+        "how-to-verify-a-french-tax-notice",
+        "how-to-verify-a-bank-statement",
+        "how-to-verify-a-proof-of-address",
+    ],
     counterpart="verifier-un-bulletin-de-salaire",
     title="How to verify a pay slip",
     description=(
@@ -206,11 +283,12 @@ EN = Guide(
         Section(
             heading="Look for the 2D-Doc code first",
             paragraphs=[
-                "Many French payroll systems print a 2D-Doc code on the "
-                "slip: a small DataMatrix square, usually near the top or "
-                "bottom of the page. It holds the key data — name, "
-                "period, net amount — cryptographically signed by the "
-                "issuer.",
+                "Many French payroll systems print a barcode following the "
+                "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">ANTS "
+                "2D-Doc standard</a> on the slip: a small DataMatrix square, "
+                "usually near the top or bottom of the page. It holds the "
+                "key data — name, period, net amount — cryptographically "
+                "signed by the issuer.",
                 "Its presence changes everything: if the salary printed "
                 "on the page does not match the one encoded in the "
                 "square, somebody edited the visual without being able "
@@ -231,8 +309,9 @@ EN = Guide(
                 "embedded fonts, same structure month after month.",
                 "A slip whose metadata announces a word processor, an "
                 "online converter or a screenshot tool contradicts what "
-                "it claims to be. Employers do not type pay slips in "
-                "Word.",
+                "it claims to be (<a href=\"/en/guides/how-to-tell-if-a-"
+                "pdf-was-modified\">see how modified PDFs betray "
+                "themselves</a>). Employers do not type pay slips in Word.",
             ],
         ),
         Section(
@@ -242,6 +321,40 @@ EN = Guide(
                 "the net pay almost always forgets to fix everything "
                 "that depends on it:",
             ],
+            table=(
+                (
+                    "Check on the pay slip",
+                    "What a quick edit misses",
+                    "Signal strength",
+                ),
+                [
+                    (
+                        "Signed 2D-Doc barcode",
+                        "The net pay encoded inside the DataMatrix keeps its original value while the printed net was inflated",
+                        "Very strong: direct mismatch with signed data",
+                    ),
+                    (
+                        "Payroll software fingerprint",
+                        "Exporting from Word, Canva or a PDF editor replaces the Silae, PayFit, ADP, Sage or Cegid producer",
+                        "Strong: incompatible with a real payroll pipeline",
+                    ),
+                    (
+                        "Gross, contributions and social net",
+                        "Net pay is raised without recomputing individual contribution lines or taxable net",
+                        "Strong: internal arithmetic no longer adds up",
+                    ),
+                    (
+                        "Year-to-date cumulative totals",
+                        "Cumulative taxable pay fails to grow by the monthly amount or contradicts declared annual income",
+                        "Strong when comparing three consecutive slips",
+                    ),
+                    (
+                        "SIRET, APE code and collective agreement",
+                        "Invalid SIRET checksum, closed establishment or collective agreement unrelated to the business",
+                        "Medium to strong depending on the mismatch",
+                    ),
+                ],
+            ),
             bullets=[
                 "<strong>Gross minus contributions = net</strong>: each "
                 "contribution line applies a rate to a base; a net "
@@ -249,9 +362,10 @@ EN = Guide(
                 "<strong>The taxable and social net amounts</strong> "
                 "must stay consistent with the net pay.",
                 "<strong>Year-to-date totals</strong>: a cumulative "
-                "figure lower than the month's amount, or one that does "
-                "not grow from one slip to the next, betrays an isolated "
-                "edit.",
+                "figure lower than the month's amount, one that does not "
+                "grow from one slip to the next, or one that contradicts "
+                "the <a href=\"/en/guides/how-to-verify-a-french-tax-"
+                "notice\">French tax notice</a> betrays an isolated edit.",
                 "<strong>Salary versus job title</strong>: an amount out "
                 "of proportion with the position and grade deserves a "
                 "question.",
@@ -264,21 +378,24 @@ EN = Guide(
                 "build a slip from scratch: it swaps a name or an amount "
                 "on a genuine one. The evidence therefore concentrates "
                 "on those areas: a font change mid-line, a white "
-                "rectangle covering the old value, a pasted image block "
-                "whose resolution does not match the rest of the page.",
+                "rectangle covering the old value, or a pasted image block "
+                "laid over the text layer.",
             ],
         ),
         Section(
             heading="Verify the employer",
             paragraphs=[
-                "A French pay slip <a href=\"https://www.service-public.fr/particuliers/vosdroits/F559?lang=en\">must state</a> the employer's company "
-                "registration number (SIRET), activity code and "
-                "collective agreement. All of it can be checked from "
-                "outside:",
+                "A French pay slip <a href=\"https://www.service-public.fr/particuliers/vosdroits/F559?lang=en\">"
+                "must state</a> the employer's company registration number "
+                "(SIRET), activity code (APE) and applicable collective "
+                "agreement. All of it can be checked from outside:",
             ],
             bullets=[
-                "Does the <strong>SIRET</strong> exist in the public "
-                "registry, and does it match the displayed name?",
+                "Does the <strong>SIRET</strong> pass its checksum "
+                "(<a href=\"/en/tools/siret-checker\">check a SIRET</a>), "
+                "exist in the <a href=\"https://annuaire-entreprises.data.gouv.fr\">"
+                "French public company directory</a>, and match the "
+                "displayed name?",
                 "Is the <strong>activity code</strong> plausible for the "
                 "job held?",
                 "Is the <strong>collective agreement</strong> the one "
@@ -302,20 +419,39 @@ EN = Guide(
     faq=[
         (
             "How can I tell if a pay slip is fake?",
-            "Check the 2D-Doc code if there is one, the software that produced "
-            "the PDF, the arithmetic and year-to-date totals, and that the "
-            "employer exists, through its SIRET. Edits concentrate on the name "
-            "and the net pay.",
+            "Start by decoding the 2D-Doc barcode if the slip carries one, "
+            "then check that the PDF metadata points to a payroll system "
+            "rather than an office editor or online converter. Recompute "
+            "gross minus contributions, social net and year-to-date "
+            "cumulative totals across consecutive months, and confirm that "
+            "the employer's SIRET is active in the business register.",
         ),
         (
             "Do all French pay slips carry a 2D-Doc code?",
-            "No. Not every payroll package generates one: its absence proves "
-            "nothing, its presence allows a check that comes close to proof.",
+            "No. Printing a 2D-Doc barcode depends on the payroll software "
+            "the employer uses, so a pay slip without one is completely "
+            "normal and never suspicious on its own. When a 2D-Doc square "
+            "is present, however, its cryptographic signature lets you "
+            "compare the encoded employee name and net pay directly against "
+            "the printed figures.",
         ),
         (
             "Can a scanned pay slip be verified?",
-            "Barely: a scan loses the text layer, the fonts and the metadata. "
-            "Ask for the PDF the employee downloads from their HR portal.",
+            "Only the visible arithmetic and the employer's SIRET "
+            "registration can still be checked on a scan or smartphone "
+            "photo. Scanning flattens the page into a single image and "
+            "erases the text layer, embedded fonts and payroll producer "
+            "metadata, so ask for the original PDF downloaded from the "
+            "employee's HR portal or digital vault.",
+        ),
+        (
+            "How do I cross-check a pay slip against a French tax notice?",
+            "Match the year-to-date taxable net total on the December pay "
+            "slip of year N-1 against the wage income reported on the tax "
+            "notice issued in year N. For an employee with no outside "
+            "income, the reference taxable income should sit close to that "
+            "annual taxable net minus the standard ten percent deduction "
+            "for professional expenses.",
         ),
     ],
 )
