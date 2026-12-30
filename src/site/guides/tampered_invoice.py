@@ -5,7 +5,8 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="verifier-une-facture-falsifiee",
     audience="business",
-    modified="2026-12-14",
+    document_type="invoice",
+    modified="2026-12-30",
     counterpart="how-to-spot-a-tampered-invoice",
     tools=["verifier-un-siret", "verifier-un-numero-de-tva", "verifier-un-siren"],
     title="Vérifier si une facture a été falsifiée",
@@ -14,7 +15,7 @@ FR = Guide(
         "techniques qui trahissent une facture falsifiée dans un PDF, et "
         "comment les contrôler."
     ),
-    heading="Comment vérifier qu'une facture n'a pas été falsifiée",
+    heading="Comment vérifier qu'une facture n'est pas falsifiée",
     intro=(
         "La fraude à la facture ne demande plus de compétences "
         "particulières : un éditeur PDF gratuit suffit pour changer un "
@@ -76,7 +77,8 @@ FR = Guide(
                 "<em>en ajoutant</em> des données à la fin du fichier plutôt "
                 "qu'en le réécrivant : c'est <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">la mise à jour incrémentale</a>. "
                 "L'état précédent reste physiquement présent dans le "
-                "fichier.",
+                "fichier, comme l'explique le guide pour "
+                '<a href="/guides/savoir-si-un-pdf-a-ete-modifie">savoir si un PDF a été modifié</a>.',
                 "Conséquence directe : sur un document à plusieurs "
                 "révisions, on peut souvent afficher la version antérieure "
                 "et comparer. Un montant qui change entre deux révisions "
@@ -127,18 +129,52 @@ FR = Guide(
                 "dépend pas de la bonne foi de l'émetteur.",
             ],
             bullets=[
-                "<strong>SIREN / SIRET</strong> : l'INSEE expose un annuaire "
-                "public. Un numéro inexistant, ou rattaché à une entreprise "
-                "sans rapport, est décisif.",
+                "<strong>SIREN / SIRET</strong> : l'<a href=\"https://annuaire-entreprises.data.gouv.fr\">Annuaire des entreprises</a> "
+                "expose gratuitement les données publiques de l'INSEE. Un numéro "
+                "inexistant, radié ou rattaché à une entreprise sans rapport "
+                "est décisif.",
                 "<strong>Numéro de TVA intracommunautaire</strong> : il "
                 "possède une clé de contrôle calculable, et se vérifie "
-                "auprès de VIES.",
-                "<strong>IBAN</strong> : sa clé de contrôle (modulo 97) se "
-                "vérifie sans réseau. Un IBAN retouché à la main échoue "
-                "presque toujours ce test.",
+                "auprès du portail européen <a href=\"https://ec.europa.eu/taxation_customs/vies/\">VIES</a>.",
+                "<strong>IBAN</strong> : sa clé de contrôle modulo 97 (<a href=\"https://www.iso.org/standard/81090.html\">norme ISO 13616</a>) se "
+                'contrôle sans réseau avec le <a href="/outils/verifier-un-iban">vérificateur d\'IBAN</a>. '
+                "Un IBAN retouché à la main échoue presque toujours ce test.",
                 "<strong>Cohérence arithmétique</strong> : total HT + TVA = "
                 "total TTC. Une retouche partielle casse l'addition.",
             ],
+        ),
+        Section(
+            heading="Synthèse : signal faible ou indice fort ?",
+            paragraphs=[
+                "Tous les indices n'ont pas le même poids. Un signal isolé "
+                "invite à vérifier ; la convergence de plusieurs signaux sur "
+                "le montant ou le RIB commande de bloquer le paiement.",
+            ],
+            table=(
+                ("Indice observé", "Portée technique", "Conduite à tenir"),
+                [
+                    (
+                        "Éditeur ou compresseur dans <code>Producer</code> (iLovePDF, Canva…)",
+                        "Signal faible : fichier réenregistré après émission, parfois pour réduire sa taille",
+                        "Croiser avec les polices, les révisions et l'addition HT + TVA",
+                    ),
+                    (
+                        "Changement de police au milieu d'une ligne ou d'un montant",
+                        "Indice fort : police système substituée lors d'une retouche localisée",
+                        "Exiger le PDF natif exporté directement du logiciel de facturation",
+                    ),
+                    (
+                        "Texte caché sous un rectangle blanc ou montant modifié entre deux révisions",
+                        "Quasi-preuve : l'ancienne valeur coexiste encore dans les octets du PDF",
+                        "Suspendre le règlement et contacter l'émetteur par un canal déjà connu",
+                    ),
+                    (
+                        "SIRET radié, clé TVA ou IBAN invalide, total HT + TVA différent du TTC",
+                        "Anomalie objective vérifiable hors du fichier PDF",
+                        "Refuser la pièce et appeler le fournisseur sur son numéro habituel",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Le réflexe qui prime sur tous les autres",
@@ -146,34 +182,39 @@ FR = Guide(
                 "En cas de doute sur un RIB, aucune analyse de fichier ne "
                 "remplace un appel au fournisseur, sur un numéro que vous "
                 "connaissez déjà — jamais celui inscrit sur la facture "
-                "suspecte. La fraude au faux RIB fonctionne parce que la "
-                "victime vérifie l'information avec l'information "
-                "elle-même.",
+                "suspecte. La <a href=\"/guides/detecter-un-faux-rib\">fraude au faux RIB</a> "
+                "et la <a href=\"/guides/fraude-au-faux-fournisseur-changement-de-rib\">fraude au faux fournisseur</a> "
+                "fonctionnent parce que la victime vérifie l'information "
+                "avec l'information elle-même.",
             ],
         ),
     ],
     faq=[
         (
             "Comment savoir si une facture PDF a été modifiée ?",
-            "Regardez le logiciel qui a produit le fichier (champ Producer), le "
-            "nombre de révisions, les changements de police sur une même ligne "
-            "et le texte caché sous un rectangle blanc. trustyfile fait ces "
-            "contrôles automatiquement sur le PDF déposé.",
+            "Examinez le logiciel indiqué dans le champ Producer, comptez les "
+            "révisions incrémentales du fichier, repérez les changements de "
+            "police au milieu d'une ligne et cherchez un ancien montant caché "
+            "sous un rectangle blanc. trustyfile exécute ces contrôles "
+            "techniques automatiquement sur le PDF déposé et entoure les "
+            "zones suspectes.",
         ),
         (
             "Une facture passée par iLovePDF ou Smallpdf est-elle forcément "
             "fausse ?",
-            "Non. Beaucoup de gens compressent une pièce jointe avant de "
-            "l'envoyer. C'est un signal à croiser avec les autres : révisions, "
-            "polices, texte recouvert, cohérence des montants.",
+            "Non, le passage par iLovePDF ou Smallpdf ne prouve pas une "
+            "fraude à lui seul, car de nombreux fournisseurs compressent ou "
+            "fusionnent leurs pièces jointes avant envoi. C'est un signal "
+            "d'alerte qu'il faut croiser avec les polices, les révisions du "
+            "PDF, la cohérence des totaux et les coordonnées bancaires.",
         ),
         (
             "Peut-on retrouver le montant d'origine d'une facture retouchée ?",
-            "Souvent, oui. Si la retouche a été enregistrée en mise à jour "
-            "incrémentale, la version précédente reste dans le fichier. Si "
-            "l'ancien montant a été masqué par un rectangle blanc, il est "
-            "toujours dessous et réapparaît parfois par un simple copier-coller "
-            "du texte.",
+            "On retrouve souvent le montant d'origine d'une facture PDF mal "
+            "retouchée. Si l'éditeur a enregistré une mise à jour "
+            "incrémentale, l'état initial reste stocké dans le fichier. Si le "
+            "fraudeur a simplement posé un rectangle blanc sur le total, le "
+            "chiffre initial demeure dans la couche texte sous le cache.",
         ),
     ],
 )
@@ -181,7 +222,8 @@ FR = Guide(
 EN = Guide(
     slug="how-to-spot-a-tampered-invoice",
     audience="business",
-    modified="2026-12-14",
+    document_type="invoice",
+    modified="2026-12-30",
     counterpart="verifier-une-facture-falsifiee",
     tools=["siret-checker", "vat-number-checker", "siren-checker"],
     title="How to spot a tampered invoice",
@@ -248,7 +290,9 @@ EN = Guide(
                 "The PDF format lets a program save a change by "
                 "<em>appending</em> data to the end of the file instead of "
                 "rewriting it. This is <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">an incremental update</a>, and the "
-                "previous state stays physically present in the file.",
+                "previous state stays physically present in the file, as "
+                "explained in our guide on "
+                '<a href="/en/guides/how-to-tell-if-a-pdf-was-modified">how to tell if a PDF was modified</a>.',
                 "The practical consequence: on a multi-revision document you "
                 "can often render the earlier version and compare. An amount "
                 "that changes between two revisions is one of the few pieces "
@@ -298,49 +342,93 @@ EN = Guide(
             ],
             bullets=[
                 "<strong>Company registration number</strong> (SIREN/SIRET "
-                "in France): the public registry answers directly. A number "
-                "that does not exist, or belongs to an unrelated company, is "
-                "decisive.",
+                "in France): the public <a href=\"https://annuaire-entreprises.data.gouv.fr\">Annuaire des entreprises</a> answers directly. A number "
+                "that does not exist, is struck off, or belongs to an "
+                "unrelated company is decisive.",
                 "<strong>EU VAT number</strong>: it has a computable check "
-                "digit and can be validated against VIES.",
-                "<strong>IBAN</strong>: its mod-97 checksum can be verified "
-                "offline. A hand-edited IBAN almost always fails it.",
+                "digit and can be validated against the European Commission's "
+                "<a href=\"https://ec.europa.eu/taxation_customs/vies/\">VIES portal</a>.",
+                "<strong>IBAN</strong>: its modulo-97 checksum (<a href=\"https://www.iso.org/standard/81090.html\">ISO 13616</a>) can be verified "
+                'offline with the <a href="/en/tools/iban-checker">IBAN checker</a>. '
+                "A hand-edited IBAN almost always fails it.",
                 "<strong>Arithmetic consistency</strong>: net + tax = gross. "
                 "A partial edit breaks the sum.",
             ],
+        ),
+        Section(
+            heading="Summary: weak signal or strong evidence?",
+            paragraphs=[
+                "Not every anomaly carries the same weight. A single weak "
+                "signal warrants a closer look; multiple clues converging on "
+                "the total or bank account call for freezing the payment.",
+            ],
+            table=(
+                ("Observed clue", "Technical meaning", "Recommended action"),
+                [
+                    (
+                        "Editor or compressor in <code>Producer</code> (iLovePDF, Canva…)",
+                        "Weak signal: file re-saved after issue, often just to shrink an attachment",
+                        "Cross-check against fonts, revisions and net + tax arithmetic",
+                    ),
+                    (
+                        "Mid-line or mid-amount font substitution",
+                        "Strong clue: system fallback font inserted during a localised edit",
+                        "Ask for the native PDF exported straight from billing software",
+                    ),
+                    (
+                        "Text hidden under a white rectangle or amount altered across revisions",
+                        "Near-proof: the earlier value still sits inside the PDF bytes",
+                        "Hold payment and reach the issuer through an established channel",
+                    ),
+                    (
+                        "Inactive company number, invalid VAT or IBAN checksum, net + tax ≠ gross",
+                        "Objective mismatch verifiable outside the PDF file",
+                        "Reject the invoice and call the supplier on a known number",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="The habit that beats every technical check",
             paragraphs=[
                 "If you have any doubt about bank details, no file analysis "
                 "replaces phoning the supplier on a number you already have "
-                "— never the one printed on the suspicious invoice. Payment "
-                "redirection fraud works precisely because the victim "
-                "verifies the information using the information itself.",
+                "— never the one printed on the suspicious invoice. Both "
+                '<a href="/en/guides/how-to-spot-a-fake-iban">fake IBAN fraud</a> '
+                "and "
+                '<a href="/en/guides/supplier-bank-detail-change-fraud">supplier bank-detail change fraud</a> '
+                "work precisely because the victim verifies the information "
+                "using the information itself.",
             ],
         ),
     ],
     faq=[
         (
             "How can I tell if an invoice PDF has been edited?",
-            "Look at the software that produced the file (the Producer field), "
-            "the number of revisions, font changes within a line and text "
-            "hidden under a white rectangle. trustyfile runs these checks "
-            "automatically on an uploaded PDF.",
+            "Inspect the software named in the Producer metadata field, count "
+            "the file's incremental revisions, look for font substitutions in "
+            "the middle of an amount line, and check for old text hidden "
+            "under a white rectangle. trustyfile runs all of these technical "
+            "checks automatically on an uploaded invoice PDF and highlights "
+            "affected areas.",
         ),
         (
             "Is an invoice that went through iLovePDF or Smallpdf necessarily "
             "fake?",
-            "No. Plenty of people compress an attachment before sending it. It "
-            "is a signal to weigh against the others: revisions, fonts, covered "
-            "text, consistent totals.",
+            "No, passing through iLovePDF or Smallpdf does not prove an "
+            "invoice is fake, because legitimate suppliers routinely compress "
+            "or merge PDF attachments before emailing them. Treat converter "
+            "metadata as an initial warning sign and weigh it against font "
+            "consistency, incremental revisions, VAT and company registration "
+            "numbers, and arithmetic totals.",
         ),
         (
             "Can the original amount of an edited invoice be recovered?",
-            "Often, yes. If the edit was saved as an incremental update, the "
-            "previous version is still in the file. If the old amount was "
-            "hidden under a white rectangle, it is still underneath and "
-            "sometimes reappears with a simple copy-paste of the text.",
+            "The original amount of a crudely edited invoice PDF can often be "
+            "recovered directly from the file. When an editor saves an "
+            "incremental update, the earlier revision remains embedded in the "
+            "bytes, and when a white rectangle masks the previous total, "
+            "copying the underlying text layer frequently reveals it.",
         ),
     ],
 )

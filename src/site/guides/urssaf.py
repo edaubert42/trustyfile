@@ -5,9 +5,10 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="verifier-une-attestation-de-vigilance-urssaf",
     audience="business",
+    document_type="attestation",
     counterpart="how-to-verify-an-urssaf-vigilance-certificate",
     published="2026-09-03",
-    modified="2026-11-11",
+    modified="2026-12-30",
     tools=["verifier-un-siret", "verifier-un-siren"],
     title="Vérifier une attestation de vigilance Urssaf",
     description=(
@@ -70,7 +71,7 @@ FR = Guide(
                 "Pour tout contrat d'au moins 5 000 € hors taxes, le donneur "
                 "d'ordre doit se faire remettre l'attestation de vigilance à la "
                 "signature, puis tous les six mois jusqu'à la fin de l'exécution "
-                "(code du travail, articles L8222-1 et suivants, D8222-5). S'y "
+                "(<a href=\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030424802\">code du travail, article L.8222-1</a> et article D.8222-5). S'y "
                 "ajoute un justificatif d'immatriculation : extrait K ou Kbis, "
                 "justificatif d'inscription au Registre national des "
                 "entreprises, ou un devis, un document publicitaire ou un "
@@ -116,8 +117,9 @@ FR = Guide(
                 "Un <strong>effectif incohérent</strong> : le sous-traitant "
                 "annonce trente personnes sur le chantier, l'attestation déclare "
                 "deux salariés.",
-                "Un <strong>SIRET dont la clé est fausse</strong>, ou qui ne "
-                "correspond pas au Kbis et aux factures.",
+                "Un <strong>SIRET dont la clé est fausse</strong> (testable dans "
+                'le <a href="/outils/verifier-un-siret">vérificateur de SIRET</a>), '
+                "ou qui ne correspond pas au Kbis et aux factures.",
                 "Un <strong>code de sécurité</strong> qui n'a pas quinze "
                 "caractères, contient des espaces, ou se retrouve à l'identique "
                 "sur deux attestations de dates différentes.",
@@ -131,8 +133,9 @@ FR = Guide(
         Section(
             heading="Recouper avec le reste du dossier",
             paragraphs=[
-                "L'attestation n'arrive jamais seule. Le SIRET doit être celui "
-                "de <a href=\"/guides/verifier-un-extrait-kbis\">l'extrait "
+                "L'attestation n'arrive jamais seule. Le SIRET doit être actif "
+                "dans l'<a href=\"https://annuaire-entreprises.data.gouv.fr\">Annuaire des entreprises</a> "
+                "et correspondre à celui de <a href=\"/guides/verifier-un-extrait-kbis\">l'extrait "
                 "Kbis</a> et des factures ; le RIB doit être au nom de la même "
                 "dénomination — la <a href=\"/guides/fraude-au-faux-fournisseur-"
                 "changement-de-rib\">fraude au faux fournisseur</a> commence "
@@ -159,21 +162,29 @@ FR = Guide(
     faq=[
         (
             "Comment vérifier une attestation de vigilance Urssaf ?",
-            "Saisissez son code de sécurité (quinze caractères, sans espace) "
-            "dans l'outil de vérification de l'Urssaf, puis comparez la "
-            "dénomination, le SIRET et les dates affichés au document reçu.",
+            "Saisissez le code de sécurité de quinze caractères, sans espace, "
+            "sur le module officiel de vérification d'attestation du site "
+            "urssaf.fr. Vérifiez ensuite que la raison sociale, le numéro "
+            "SIRET, l'effectif déclaré et la date de délivrance affichés par "
+            "l'Urssaf correspondent exactement au PDF transmis par votre "
+            "cocontractant.",
         ),
         (
             "Combien de temps une attestation de vigilance est-elle valable ?",
-            "Six mois. Le donneur d'ordre doit la redemander tous les six mois "
-            "jusqu'à la fin de l'exécution du contrat.",
+            "Une attestation de vigilance Urssaf est valable six mois à "
+            "compter de sa délivrance. Pour tout contrat d'au moins 5 000 "
+            "euros hors taxes, l'article L.8222-1 du code du travail oblige "
+            "le donneur d'ordre à la recueillir et à la vérifier lors de la "
+            "signature, puis tous les six mois.",
         ),
         (
             "Quelle différence avec l'attestation de régularité fiscale ?",
-            "L'attestation de vigilance vient de l'Urssaf et porte sur les "
-            "cotisations sociales ; l'attestation de régularité fiscale vient "
-            "de l'administration fiscale. Deux documents, deux émetteurs, deux "
-            "vérifications.",
+            "L'attestation de vigilance est délivrée par l'Urssaf et certifie "
+            "que l'entreprise déclare et règle ses cotisations sociales, "
+            "tandis que l'attestation de régularité fiscale est délivrée par "
+            "la DGFiP et porte sur la TVA et l'impôt sur les sociétés. Ces "
+            "deux pièces proviennent d'émetteurs distincts et ne se "
+            "remplacent pas.",
         ),
     ],
 )
@@ -181,9 +192,10 @@ FR = Guide(
 EN = Guide(
     slug="how-to-verify-an-urssaf-vigilance-certificate",
     audience="business",
+    document_type="attestation",
     counterpart="verifier-une-attestation-de-vigilance-urssaf",
     published="2026-09-03",
-    modified="2026-11-11",
+    modified="2026-12-30",
     tools=["siret-checker", "siren-checker"],
     title="How to verify an URSSAF vigilance certificate (France)",
     description=(
@@ -243,8 +255,7 @@ EN = Guide(
             paragraphs=[
                 "For any contract worth at least €5,000 excluding VAT, the client "
                 "must obtain the vigilance certificate at signature, then every "
-                "six months until the work is complete (French labour code, "
-                "articles L8222-1 and following, D8222-5). A proof of "
+                "six months until the work is complete (<a href=\"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030424802\">French labour code, article L.8222-1</a> and article D.8222-5). A proof of "
                 "registration comes with it: a K or Kbis extract, proof of entry "
                 "in the National Business Register, or a quote, advertising "
                 "document or business letter showing the name, address and "
@@ -284,8 +295,9 @@ EN = Guide(
                 "An <strong>inconsistent headcount</strong>: the subcontractor "
                 "promises thirty people on site, the certificate declares two "
                 "employees.",
-                "A <strong>SIRET with a wrong check digit</strong>, or one that "
-                "does not match the Kbis and the invoices.",
+                "A <strong>SIRET with a wrong check digit</strong> (testable in "
+                'our <a href="/en/tools/siret-checker">SIRET checker</a>), '
+                "or one that does not match the Kbis and the invoices.",
                 "A <strong>security code</strong> that is not fifteen characters, "
                 "contains spaces, or appears identically on two certificates "
                 "with different dates.",
@@ -299,8 +311,9 @@ EN = Guide(
         Section(
             heading="Cross-check with the rest of the file",
             paragraphs=[
-                "The certificate never comes alone. The SIRET must be the one on "
-                "the <a href=\"/en/guides/how-to-verify-a-kbis-extract\">Kbis "
+                "The certificate never comes alone. The SIRET must show as "
+                "active in the <a href=\"https://annuaire-entreprises.data.gouv.fr\">Annuaire des entreprises</a> "
+                "and match the one on the <a href=\"/en/guides/how-to-verify-a-kbis-extract\">Kbis "
                 "extract</a> and the invoices; the bank details must be in the "
                 "same company name — <a href=\"/en/guides/"
                 "supplier-bank-detail-change-fraud\">supplier impersonation "
@@ -327,20 +340,28 @@ EN = Guide(
     faq=[
         (
             "How do I verify an URSSAF vigilance certificate?",
-            "Enter its security code (15 characters, no spaces) in URSSAF's "
-            "verification tool, then compare the company name, SIRET and dates "
-            "displayed with the document you received.",
+            "Enter the fifteen-character security code, without spaces, into "
+            "the public verification tool on urssaf.fr. Once URSSAF recognises "
+            "the code, compare the displayed company name, SIRET numbers, "
+            "declared employee count and certification date line by line "
+            "against the PDF your subcontractor sent you.",
         ),
         (
             "How long is a vigilance certificate valid?",
-            "Six months. The client must ask for a new one every six months "
-            "until the contract is completed.",
+            "An URSSAF vigilance certificate remains valid for six months from "
+            "its date of issue. Under article L.8222-1 of the French labour "
+            "code, any client signing a contract worth at least 5,000 euros "
+            "excluding VAT must collect and verify it at contract signature "
+            "and renew that check every six months.",
         ),
         (
             "What is the difference with the tax-compliance certificate?",
-            "The vigilance certificate comes from URSSAF and covers social "
-            "contributions; the tax-compliance certificate comes from the tax "
-            "administration. Two documents, two issuers, two checks.",
+            "The URSSAF vigilance certificate covers social-security "
+            "declarations and payroll contributions collected by URSSAF, "
+            "whereas the French tax-compliance certificate (attestation de "
+            "régularité fiscale) is issued separately by the DGFiP tax "
+            "authority for corporate income tax and VAT. They come from "
+            "different agencies and require separate checks.",
         ),
     ],
 )

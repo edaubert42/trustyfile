@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Landlord or agency: verify a tenant's French income-tax notice with the tax office's online service (SVAIR), the signed 2D-Doc code and the rest of the file.",
         "inLanguage": "en",
         "datePublished": "2026-09-03",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-verify-a-french-tax-notice"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How do I verify a tenant's French tax notice?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Enter the tax number and the notice reference in the tax office's verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. trustyfile reads that code and verifies its signature on the uploaded PDF."
+                                "text": "Combine two complementary checks: first enter the thirteen-digit tax number and thirteen-digit notice reference into the official SVAIR portal on impots.gouv.fr to confirm the notice exists and is the latest issued, then verify the signed 2D-Doc barcode on the original PDF to confirm the printed reference taxable income and household shares."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "What does \"non conforme\" mean on SVAIR?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "That the pair of tax number and reference is unknown (fabricated document, edited or mistyped identifier), or that a more recent notice has been issued since."
+                                "text": "A \"non conforme\" answer means either that the tax number and notice reference pair does not exist in the tax administration's records — because of a typo, an altered identifier or a fabricated document — or that a newer notice, such as a corrective assessment, has superseded the document being shown to you."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Can a notice marked \"conforme\" on SVAIR still be forged?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Yes: SVAIR does not compare amounts. An inflated reference taxable income on a genuine, up-to-date notice passes that check; the 2D-Doc code is what catches it."
+                                "text": "Yes. Because of French tax-secrecy rules, SVAIR only confirms that the two thirteen-digit identifiers match the taxpayer's latest notice on record and never displays any euro amounts. If someone inflates the reference taxable income on their own genuine PDF, SVAIR still answers \"conforme\" — decoding the signed 2D-Doc barcode is what exposes the edit."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Can a declarative tax status notice (ASDIR) be verified the same way?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Yes. Issued right after online filing in spring while taxpayers wait for the final summer assessment, the ASDIR carries the same thirteen-digit tax number, thirteen-digit notice reference and tax-authority-signed 2D-Doc barcode. You can therefore verify an ASDIR both on the official SVAIR portal and by checking its signed 2D-Doc payload on the original PDF."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to verify a French tax notice</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">The income-tax notice (<em>avis d'imposition</em>) is the cornerstone of a French rental application and of many credit or benefit requests: it sets the household's reference taxable income (<em>revenu fiscal de référence</em>). It is also the most tampered document in rental files, because an inflated income opens doors the real one keeps shut. Yet it is easier to verify than almost any other document: the tax administration offers an online check, and the notice carries a signed 2D-Doc code.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Cross-check the notice with the pay slips, the proof of address and the declared household situation.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Have this document as a PDF? <a href="/en?type=tax_document">Analyse the file for free &rarr;</a></p>
     <h2>Contents</h2>
     <ol class="toc">
         <li><a href="#what-a-notice-says-and-what-gets-forged">What a notice says, and what gets forged</a></li>
@@ -251,11 +260,19 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="what-a-notice-says-and-what-gets-forged">What a notice says, and what gets forged</h2>
     <p>The notice shows the taxpayer's tax number (13 digits), the notice reference (13 digits), the reference taxable income, the number of household shares (<em>parts</em>), the tax due, the address and the family situation. It carries two years: the year of the income declared and the following year, when it is issued. Right after filing, the declarative status notice (ASDIR) stands in for it, with the same identifiers.</p>
     <p>Forgeries follow four patterns: an inflated reference income on a genuine notice; an old notice with the year changed; someone else's notice with the name and address replaced; a document built from scratch on a template. The first two are the most common, and the two checks below, taken together, catch all four: the first establishes that the notice exists and is the latest issued, the second that its figures were not touched.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Verification channel</th><th>What it checks</th><th>Limitation</th></tr></thead>
+        <tbody>
+            <tr><td>Official SVAIR portal (impots.gouv.fr)</td><td>Confirms the tax-number / notice-reference pair exists and is the latest notice on record</td><td>Displays no euro figures: an inflated income on a real notice still returns "conforme"</td></tr>
+            <tr><td>Signed 2D-Doc barcode</td><td>Reference taxable income, household shares, identifiers, name and year signed by the tax office</td><td>Often unreadable on a blurry smartphone photo or degraded paper scan</td></tr>
+            <tr><td>Technical PDF inspection</td><td>Producing software, incremental revisions, substituted fonts and masked original figures</td><td>Requires the born-digital PDF downloaded from impots.gouv.fr rather than a scan</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="the-tax-office-s-verification-service-svair">The tax office&#x27;s verification service (SVAIR)</h2>
     <p>The French tax administration runs a <a href="https://www.impots.gouv.fr/verifavis2-api/front">notice verification service</a> (SVAIR), open without an account from impots.gouv.fr under "Vérifier un avis d'impôt" and meant precisely for the third parties a notice is shown to: landlords, agencies, public bodies. Enter the two identifiers printed on the document — the tax number (13 digits) and the notice reference (13 digits) — and the service answers with one word: <em>conforme</em> if that pair matches the latest notice the administration holds for that taxpayer, <em>non conforme</em> otherwise. It displays no amounts: tax confidentiality forbids it.</p>
     <p>Read that verdict for what it is. "Non conforme" means the pair is unknown — a fabricated document, an altered or mistyped identifier — or that a more recent notice has since been issued: the applicant is showing you an old notice, perhaps superseded by a corrective return. "Conforme" proves that a genuine notice carries these identifiers and that it is the latest one; it does not prove that the printed figures are the original ones, since the service does not compare them. An inflated income on a genuine, current notice passes this check: the 2D-Doc code is what catches it.</p>
     <h2 id="the-2d-doc-code">The 2D-Doc code</h2>
-    <p>Notices carry a 2D-Doc code: a DataMatrix electronically signed by the tax administration that repeats the document's key data (reference income, number of shares, notice reference, tax number, year). A 2D-Doc reader decodes it and verifies the signature; trustyfile does so for every uploaded PDF, offline, with the certificates the authority publishes.</p>
+    <p>Notices carry a barcode under the official <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">ANTS 2D-Doc standard</a>: a DataMatrix electronically signed by the tax administration that repeats the document's key data (reference income, number of shares, notice reference, tax number, year). A 2D-Doc reader decodes it and verifies the signature; trustyfile does so for every uploaded PDF, offline, with the certificates the authority publishes.</p>
     <p>If the decoded data differs from what is printed, the visible text was edited and the code tells the truth. If the signature is invalid, the code was recomposed — something a forger cannot do correctly without the administration's private key. An unreadable code (blurry scan, photo) is not proof of anything, though: it leaves you with the SVAIR check — which attests that the notice exists, not its figures — and the cross-checks below. The guide <a href="/en/guides/2d-doc-verifying-official-documents">on 2D-Doc</a> explains the mechanism.</p>
     <h2 id="cross-checks-with-the-rest-of-the-file">Cross-checks with the rest of the file</h2>
     <p>A notice consistent with itself may not be consistent with the file:</p>
@@ -270,33 +287,35 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>A notice downloaded from the taxpayer's personal space on impots.gouv.fr is a born-digital PDF, produced in one go by the administration's system. A notice altered in a PDF editor keeps traces: a revision added after creation, a slightly different font on the edited amount, the old figure still present under a white rectangle, editor or online-converter metadata. The guide <a href="/en/guides/how-to-tell-if-a-pdf-was-modified">on modified PDFs</a> reviews these signals.</p>
     <p>A scanned or photographed notice loses all of this: no usable PDF structure, and often no readable 2D-Doc. That is not a sign of fraud — many people only have a paper copy — but it is a document that cannot be verified on its own. Ask for the original PDF: it alone lets you read the 2D-Doc code and check the amounts.</p>
     <h2 id="legal-framework-and-good-habits">Legal framework and good habits</h2>
-    <p>A landlord may ask an applicant for their latest or previous-year tax notice: it is on the exhaustive list of documents set by the decree of 5 November 2015, which forbids demanding anything not listed. Presenting a forged notice is forgery and use of forged documents (article 441-1 of the French criminal code, up to three years' imprisonment and a €45,000 fine).</p>
+    <p>A landlord may ask an applicant for their latest or previous-year tax notice: it is on the exhaustive list of documents set by <a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493">decree no. 2015-1437 of 5 November 2015</a>, which forbids demanding anything not listed. Presenting a forged notice is forgery and use of forged documents (article 441-1 of the French criminal code, up to three years' imprisonment and a €45,000 fine).</p>
     <p>Faced with a doubtful notice: do not sign, keep the document and the exchanges, and remember that an unsuccessful applicant's documents must not be kept longer than necessary. trustyfile archives nothing: the file is analysed, then deleted.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How do I verify a tenant&#x27;s French tax notice?</dt>
-        <dd>Enter the tax number and the notice reference in the tax office&#x27;s verification service (SVAIR) on impots.gouv.fr, then check the 2D-Doc code, which vouches for the amounts. trustyfile reads that code and verifies its signature on the uploaded PDF.</dd>
+        <dd>Combine two complementary checks: first enter the thirteen-digit tax number and thirteen-digit notice reference into the official SVAIR portal on impots.gouv.fr to confirm the notice exists and is the latest issued, then verify the signed 2D-Doc barcode on the original PDF to confirm the printed reference taxable income and household shares.</dd>
         <dt>What does &quot;non conforme&quot; mean on SVAIR?</dt>
-        <dd>That the pair of tax number and reference is unknown (fabricated document, edited or mistyped identifier), or that a more recent notice has been issued since.</dd>
+        <dd>A &quot;non conforme&quot; answer means either that the tax number and notice reference pair does not exist in the tax administration&#x27;s records — because of a typo, an altered identifier or a fabricated document — or that a newer notice, such as a corrective assessment, has superseded the document being shown to you.</dd>
         <dt>Can a notice marked &quot;conforme&quot; on SVAIR still be forged?</dt>
-        <dd>Yes: SVAIR does not compare amounts. An inflated reference taxable income on a genuine, up-to-date notice passes that check; the 2D-Doc code is what catches it.</dd>
+        <dd>Yes. Because of French tax-secrecy rules, SVAIR only confirms that the two thirteen-digit identifiers match the taxpayer&#x27;s latest notice on record and never displays any euro amounts. If someone inflates the reference taxable income on their own genuine PDF, SVAIR still answers &quot;conforme&quot; — decoding the signed 2D-Doc barcode is what exposes the edit.</dd>
+        <dt>Can a declarative tax status notice (ASDIR) be verified the same way?</dt>
+        <dd>Yes. Issued right after online filing in spring while taxpayers wait for the final summer assessment, the ASDIR carries the same thirteen-digit tax number, thirteen-digit notice reference and tax-authority-signed 2D-Doc barcode. You can therefore verify an ASDIR both on the official SVAIR portal and by checking its signed 2D-Doc payload on the original PDF.</dd>
     </dl>
     <h2>More guides</h2>
     <a class="card" href="/en/guides/how-to-spot-a-fake-rental-application">
         <h3>How to Spot a Fake Rental Application in France</h3>
         <p>Pay slips, tax notice, ID: how to check a French rental application document by document, and the papers a landlord is not allowed to ask for.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-verify-a-proof-of-address">
-        <h3>How to verify a proof of address</h3>
-        <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
-    </a>
     <a class="card" href="/en/guides/how-to-verify-a-pay-slip">
         <h3>How to verify a pay slip</h3>
         <p>Fake pay slips in rental files and loan applications: payroll software fingerprints, arithmetic checks and the 2D-Doc barcode that expose an edited document.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-verify-a-bank-statement">
-        <h3>How to Verify a Bank Statement and Spot a Fake</h3>
-        <p>Fake bank statements in loan files and private sales: balances, the software that made the PDF, the IBAN, salary credits — the checks that expose an edit.</p>
+    <a class="card" href="/en/guides/how-to-verify-a-proof-of-address">
+        <h3>How to verify a proof of address</h3>
+        <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-verify-an-id-card-or-passport">
+        <h3>How to Verify an ID Card or Passport Copy</h3>
+        <p>An ID card or passport copy in an application: the MRZ and its check digits, consistency with the printed data, validity dates, edits to the file.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

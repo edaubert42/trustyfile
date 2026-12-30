@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "What trustyfile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.",
         "inLanguage": "en",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-28",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-trustyfile-works"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Is trustyfile reliable?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "trustyfile finds the technical traces of editing and explains each one. It certifies nothing: a high score means few signs of manipulation, a low score deserves a manual check, and a document with no usable signal is marked unverifiable. A valid 2D-Doc signature is the only result that proves the data it covers is genuine."
+                                "text": "trustyfile inspects each PDF across 18 technical modules and explains every anomaly it finds, acting as decision support rather than a certification authority. A high score signals few editing traces and a flat scan is marked unverifiable. Only an intact qualified PAdES signature or a valid 2D-Doc signature cryptographically proves signed data integrity."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does trustyfile keep my documents?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report and a small image of the first page are also kept, encrypted, for 1 day or the time you choose."
+                                "text": "No, the uploaded PDF file is deleted immediately after analysis and the in-memory results page expires after fifteen minutes without viewing, or one hour at most. When signed in to an account, only the encrypted report and a first-page thumbnail are stored for your chosen retention period: zero, one, seven or thirty days."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Can trustyfile be used through an API?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Yes, with an API key: create it in “My account”. It gives 3 PDFs a day, website and API together. For more, write to contact@trustyfile.com. POST /api/v1/analyze takes a PDF and returns the analysis report as JSON, the same as the results-page download. The documentation is at trustyfile.com/api/docs."
+                                "text": "Yes, you can generate an API key in My account to analyse up to 3 PDFs per day for free across the web app, local MCP server and REST API combined. Sending a file to POST /api/v1/analyze returns the full JSON report documented at trustyfile.com/api/docs."
                         }
                 }
         ]
@@ -228,15 +228,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How trustyfile analyses a document</h1>
-    <p class="updated"><time datetime="2026-12-28">Updated 28 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">trustyfile is a free tool that looks for the technical traces of forgery in a PDF. It does not read the document the way a person does: it examines how the file was made, then weighs the evidence it finds. This page describes the method, and above all its limits.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
-            <li>trustyfile examines a PDF with more than a dozen modules: metadata, revisions, fonts, covered or invisible text, images, the producing software&#x27;s fingerprint, arithmetic, company identifiers and 2D-Doc codes.</li>
-            <li>Every anomaly becomes a weighted piece of evidence; together they give a score from 0 to 100 and a risk level, with an explanation for each finding.</li>
-            <li>A document with nothing to examine, such as a flattened scan, is marked &quot;unverifiable&quot; instead of receiving a good score by default.</li>
-            <li>A high score means few signs of manipulation, not certain authenticity; only a valid 2D-Doc signature proves the data it covers is genuine.</li>
+            <li>trustyfile examines every PDF across 18 analysis modules: metadata, revisions, fonts, covered or invisible text, images, the producing software&#x27;s binary fingerprint, arithmetic, company identifiers, PAdES signatures and 2D-Doc codes.</li>
+            <li>Every anomaly becomes a weighted piece of evidence combined into a 0 to 100 score and risk level, backed by around 1,900 automated CI tests run inside the production Docker image on every release.</li>
+            <li>A document with nothing to examine, such as a flattened scan without a text layer, is marked &quot;unverifiable&quot; instead of receiving a good score by default.</li>
+            <li>A high score means few signs of manipulation, not certain authenticity; only an intact qualified PAdES PDF signature from the issuer or a valid 2D-Doc ECDSA signature provides cryptographic proof.</li>
         </ul>
     </aside>
     <h2>Contents</h2>
@@ -244,48 +244,58 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#what-gets-examined">What gets examined</a></li>
         <li><a href="#weighed-evidence-not-a-checklist">Weighed evidence, not a checklist</a></li>
         <li><a href="#knowing-when-to-say-unverifiable">Knowing when to say &quot;unverifiable&quot;</a></li>
-        <li><a href="#the-one-check-that-proves-the-2d-doc-signature">The one check that proves: the 2D-Doc signature</a></li>
+        <li><a href="#the-two-cryptographic-checks-qualified-pades-and-2d-doc">The two cryptographic checks: qualified PAdES and 2D-Doc</a></li>
         <li><a href="#what-trustyfile-cannot-do">What trustyfile cannot do</a></li>
         <li><a href="#what-happens-to-your-documents">What happens to your documents</a></li>
     </ol>
     <h2 id="what-gets-examined">What gets examined</h2>
-    <p>The uploaded file goes through more than a dozen detection modules, each one specialised in one kind of trace:</p>
+    <p>The uploaded file runs through <strong>18 analysis modules</strong>, each one specialised in one family of technical traces:</p>
     <ul>
-        <li><strong>Metadata</strong>: producing software, creation and modification dates, a pass through an online converter.</li>
-        <li><strong>PDF structure</strong>: incremental revisions, deleted objects still present, JavaScript, digital signatures.</li>
+        <li><strong>Metadata</strong>: producing software, creation and modification dates, Info versus XMP mismatches, a pass through an online converter.</li>
+        <li><strong>PDF structure</strong> (<a href="https://www.iso.org/standard/75839.html">ISO 32000-2</a>): <a href="/en/guides/how-to-tell-if-a-pdf-was-modified">incremental revisions</a>, deleted objects still present, JavaScript, PAdES digital signatures.</li>
         <li><strong>Producer fingerprint</strong>: the way the file is written, byte by byte, which gives away a forged or stripped Producer field.</li>
         <li><strong>Text</strong>: a font change mid-line, text covered by a rectangle, invisible text that contradicts what is shown, an amount or an IBAN not written like the rest of the page, or seen on the page and absent from its text.</li>
         <li><strong>Images</strong>: pasted blocks, EXIF metadata, error level analysis (ELA) on edited areas.</li>
         <li><strong>Content</strong>: impossible dates, inconsistent amounts, pay slip arithmetic, e-invoice totals compared with their XML.</li>
         <li><strong>Identifiers</strong>: SIREN, SIRET, VAT and IBAN check digits, bank details and BIC that match the IBAN, the company's existence in the French INSEE register.</li>
-        <li><strong>Official codes</strong>: 2D-Doc decoded and its signature verified, the MRZ of digital identity documents.</li>
+        <li><strong>Cryptographic proofs and official codes</strong>: offline PAdES signature verification, 2D-Doc decoding and ECDSA signature checks, and MRZ lines on identity documents.</li>
     </ul>
     <h2 id="weighed-evidence-not-a-checklist">Weighed evidence, not a checklist</h2>
     <p>Every anomaly becomes a piece of evidence, weighted by its strength: a font changed in the middle of a word weighs more than a pass through an online compressor. The evidence is combined into a score from 0 to 100 and a risk level (low, medium, high or critical).</p>
-    <p>The type of document matters too. trustyfile recognises an invoice, a pay slip, an identity document, and does not read a clue the same way everywhere: what is normal for a kind of document must not count against it.</p>
-    <p>The results page explains each finding in one sentence and outlines, on the document preview, the area it concerns.</p>
+    <p>The type of document matters too. trustyfile recognises <a href="/en/guides/how-to-spot-a-tampered-invoice">an invoice</a>, a pay slip, an identity document or an official certificate, and does not read a clue the same way everywhere: what is normal for one kind of document must not count against it.</p>
+    <p>The results page explains each finding in one sentence and outlines, on the document preview, the area it concerns. To guard against regressions, every release runs <strong>around 1,900 automated CI tests</strong> directly inside the production Docker image.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Signal tier</th><th>What is checked</th><th>Scope of conclusion</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Cryptographic proofs (qualified PAdES, ANTS 2D-Doc)</strong></td><td>Offline PDF signature check with pyHanko (770 EU Trusted List CAs), offline 2D-Doc ECDSA check (ANTS certificates) and text comparison</td><td>Proves integrity of signed PDF bytes (PAdES) or encoded barcode fields (2D-Doc); any edit breaks the signature or contradicts the page</td></tr>
+            <tr><td><strong>Structural evidence (revisions, covered text)</strong></td><td>Amount altered across incremental revisions, old IBAN hidden under a white rectangle, deleted object still readable in bytes</td><td>Shows two contradictory states physically coexisting inside the same PDF file</td></tr>
+            <tr><td><strong>Heuristic clues (online editor, fonts)</strong></td><td>Rewrite by a consumer converter, mid-line font substitution on a figure, binary fingerprint mismatching <code>Producer</code></td><td>Weighted by document type: a prompt to check when isolated, strong when several clues converge on one field</td></tr>
+            <tr><td><strong>Scan without a text layer (Unverifiable)</strong></td><td>Flattened image or photo lacking a text layer, embedded fonts, object history and any readable official barcode</td><td>No score awarded: with nothing to inspect, trustyfile reports "unverifiable" and advises requesting the native PDF</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="knowing-when-to-say-unverifiable">Knowing when to say &quot;unverifiable&quot;</h2>
     <p>A flattened scan or a photo has no text layer, no fonts and no history: most checks have nothing to examine. Finding no anomaly then proves nothing, and trustyfile shows "unverifiable", with no score, rather than a good score by default. Asking for the original PDF makes verification possible.</p>
-    <h2 id="the-one-check-that-proves-the-2d-doc-signature">The one check that proves: the 2D-Doc signature</h2>
-    <p>All the clues above make forgery more or less likely. A cryptographic signature is different in kind: when a document carries a 2D-Doc code, trustyfile verifies its ECDSA signature offline, with the certificates published by the <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">French ANTS</a>. A valid signature establishes that the data in the code is the issuer's. The <a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc guide</a> details what that proves, and what it does not.</p>
+    <h2 id="the-two-cryptographic-checks-qualified-pades-and-2d-doc">The two cryptographic checks: qualified PAdES and 2D-Doc</h2>
+    <p>Structural and heuristic clues make forgery more or less likely. Two checks, however, rest on public-key cryptography and run completely offline:</p>
+    <p>First, when a PDF carries an issuer's <strong>PAdES digital signature</strong>, trustyfile verifies it offline with pyHanko against <strong>770 bundled certificate authorities</strong> from the <a href="https://eidas.ec.europa.eu/efda/tl-browser/">EU Trusted Lists</a>: an intact qualified signature proves not a single signed byte was altered after sealing. Second, when a document carries a 2D-Doc barcode, trustyfile verifies its ECDSA signature offline against the certificates published by the <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">French ANTS</a>. The <a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc guide</a> details what that proves, and what it does not.</p>
     <h2 id="what-trustyfile-cannot-do">What trustyfile cannot do</h2>
     <ul>
-        <li>Certify that a document is genuine: a high score means few signs of manipulation, nothing more.</li>
+        <li>Certify that an unsigned document is genuine: a high score means few signs of manipulation, nothing more.</li>
         <li>Reliably detect a forgery built from scratch with the original software: it may leave no editing trace at all.</li>
         <li>Tell who owns a bank account, or whether the person sending a document is who they claim to be.</li>
         <li>Replace checking with the issuer: SVAIR for a French tax notice, the URSSAF security code for a vigilance certificate, a call to the supplier for a change of bank details.</li>
     </ul>
     <h2 id="what-happens-to-your-documents">What happens to your documents</h2>
-    <p>The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. If you are signed in to an account, its report and a small image of the first page (never the PDF) are also kept there, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, VIES) to check them.</p>
+    <p>The file is analysed, then deleted. The results page is kept in memory only, and disappears after fifteen minutes without being viewed, one hour at most. If you are signed in to an account, its report and a small image of the first page (never the PDF) are also kept there, encrypted, for 1 day or the time you choose: nothing, 7 or 30 days. Only the file's hash and the company identifiers (SIRET, VAT) may be sent to outside services (VirusTotal, INSEE, <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a>) to check them.</p>
     <p>The analysis is free: 1 PDF a day with no sign-up, 3 with a free account. It is also available <a href="/api/docs">from Claude and through the API</a>: POST /api/v1/analyze returns the same JSON report as the results page.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>Is trustyfile reliable?</dt>
-        <dd>trustyfile finds the technical traces of editing and explains each one. It certifies nothing: a high score means few signs of manipulation, a low score deserves a manual check, and a document with no usable signal is marked unverifiable. A valid 2D-Doc signature is the only result that proves the data it covers is genuine.</dd>
+        <dd>trustyfile inspects each PDF across 18 technical modules and explains every anomaly it finds, acting as decision support rather than a certification authority. A high score signals few editing traces and a flat scan is marked unverifiable. Only an intact qualified PAdES signature or a valid 2D-Doc signature cryptographically proves signed data integrity.</dd>
         <dt>Does trustyfile keep my documents?</dt>
-        <dd>No. The file is analysed, then deleted; the result stays in memory for fifteen minutes without being viewed, one hour at most. With an account, the report and a small image of the first page are also kept, encrypted, for 1 day or the time you choose.</dd>
+        <dd>No, the uploaded PDF file is deleted immediately after analysis and the in-memory results page expires after fifteen minutes without viewing, or one hour at most. When signed in to an account, only the encrypted report and a first-page thumbnail are stored for your chosen retention period: zero, one, seven or thirty days.</dd>
         <dt>Can trustyfile be used through an API?</dt>
-        <dd>Yes, with an API key: create it in “My account”. It gives 3 PDFs a day, website and API together. For more, write to contact@trustyfile.com. POST /api/v1/analyze takes a PDF and returns the analysis report as JSON, the same as the results-page download. The documentation is at trustyfile.com/api/docs.</dd>
+        <dd>Yes, you can generate an API key in My account to analyse up to 3 PDFs per day for free across the web app, local MCP server and REST API combined. Sending a file to POST /api/v1/analyze returns the full JSON report documented at trustyfile.com/api/docs.</dd>
     </dl>
     <h2>More guides</h2>
     <a class="card" href="/en/guides/how-to-tell-if-a-pdf-was-modified">

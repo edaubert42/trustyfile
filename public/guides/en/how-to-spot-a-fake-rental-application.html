@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Pay slips, tax notice, ID: how to check a French rental application document by document, and the papers a landlord is not allowed to ask for.",
         "inLanguage": "en",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-24",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-spot-a-fake-rental-application"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How can I tell if a rental application is fake?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Check each document with its own checks (SVAIR for the tax notice, 2D-Doc and arithmetic for pay slips, the MRZ for the ID), then cross-check names, addresses, income and employer across the documents."
+                                "text": "Start by checking each document through its own channel: the official SVAIR portal and 2D-Doc barcode for the tax notice, payroll software and arithmetic for the pay slips, and the MRZ check digits for the ID. Then cross-check names, addresses, seniority dates, the employer's SIRET registration and annual income totals across the entire file."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Which documents may a landlord in France not ask for?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Anything not listed in decree no. 2015-1437, including bank statements, certificates of good account standing, the health insurance card, a criminal record extract, medical records or a holding deposit cheque."
+                                "text": "Any document outside the closed list set by French decree no. 2015-1437 is unlawful to demand from either the applicant or their guarantor. In particular, a landlord may never require bank statements, a certificate of good account standing, a health insurance card, a criminal record extract, medical records or a holding deposit cheque."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does DossierFacile guarantee that an application is genuine?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. DossierFacile checks that documents are legible, consistent and on the authorised list, but does not certify that they are authentic. Checking the tax notice on SVAIR is still worth it."
+                                "text": "No. DossierFacile, the French government's free rental file service, checks that uploaded documents are legible, internally consistent and on the authorised legal list before adding a protective watermark. However, it does not certify that the underlying files are authentic, so verifying the tax notice on SVAIR and inspecting the original PDFs still matters."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "What should I do if an applicant sends only scans or photos?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Ask for the original born-digital PDFs downloaded straight from impots.gouv.fr, the employer's payroll portal and the utility provider's customer space. Flattening a document into a photo or scan strips away the text layer, embedded fonts and revision history, turning checks that are straightforward on a digital original into guesswork."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to spot a fake rental application</h1>
-    <p class="updated"><time datetime="2026-12-24">Updated 24 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">A fake rental application almost never shows at a glance: it is made of genuine documents, edited just enough to clear the income threshold. The reliable method is to check each document with its own checks, then cross-check the documents against each other.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -250,22 +258,31 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#check-the-whole-file-at-once">Check the whole file at once</a></li>
     </ol>
     <h2 id="what-a-landlord-may-ask-for">What a landlord may ask for</h2>
-    <p>The list is closed: <a href="https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs">decree no. 2015-1437</a> sets what a landlord may require from an applicant and their guarantor. It includes an ID document, a proof of address, proof of occupation (employment contract, employer certificate, Kbis extract for the self-employed) and proof of income (latest pay slips, latest tax notice).</p>
+    <p>The list is closed: <a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493">decree no. 2015-1437 of 5 November 2015</a> sets exhaustively what a landlord may require from an applicant and their guarantor. The <a href="https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs">CNIL rental guidance</a> also details how landlords must handle and delete applicants' personal files.</p>
     <p>Anything not on the list is forbidden, including bank statements, certificates of good account standing, the health insurance card, a criminal record extract, medical records or a holding deposit cheque.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Document category</th><th>What the landlord may ask for (decree 2015-1437)</th><th>What is forbidden to demand</th></tr></thead>
+        <tbody>
+            <tr><td>Identity</td><td>One valid piece of ID: national ID card, passport, driving licence or residence permit</td><td>Health insurance card (carte Vitale), marriage certificate, criminal record, separate photo</td></tr>
+            <tr><td>Address</td><td>Last three rent receipts, sworn hosting certificate or latest property-tax notice</td><td>Extra letter of good conduct from a previous landlord when rent receipts are supplied</td></tr>
+            <tr><td>Occupation</td><td>Employment or internship contract, employer certificate, recent Kbis/D1 extract, student card</td><td>Medical records, full contract when a current employer certificate already states the job</td></tr>
+            <tr><td>Income</td><td>Last three pay slips, latest or prior-year tax notice, benefit or pension statements</td><td>Bank account statements, certificate of good account standing, holding deposit cheque</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="check-each-document">Check each document</h2>
     <ul>
         <li><strong>Pay slips</strong>: 2D-Doc code, payroll software, arithmetic and year-to-date totals (<a href="/en/guides/how-to-verify-a-pay-slip">our guide</a>).</li>
-        <li><strong>Tax notice</strong>: SVAIR check and 2D-Doc code (<a href="/en/guides/how-to-verify-a-french-tax-notice">our guide</a>).</li>
+        <li><strong>Tax notice</strong>: check on the <a href="https://www.impots.gouv.fr/verifavis2-api/front">official SVAIR portal</a> and 2D-Doc barcode (<a href="/en/guides/how-to-verify-a-french-tax-notice">our guide</a>).</li>
         <li><strong>Proof of address</strong>: an energy bill or rent receipt edited to the applicant's name (<a href="/en/guides/how-to-verify-a-proof-of-address">our guide</a>).</li>
         <li><strong>ID document</strong>: the MRZ and its consistency with the other documents (<a href="/en/guides/how-to-verify-an-id-card-or-passport">our guide</a>).</li>
-        <li><strong>Self-employed</strong>: a recent Kbis extract and an active SIRET (<a href="/en/guides/how-to-verify-a-kbis-extract">our guide</a>).</li>
+        <li><strong>Self-employed or employer</strong>: active company registration and open establishment on the <a href="https://annuaire-entreprises.data.gouv.fr">French public company directory</a>.</li>
     </ul>
     <h2 id="cross-check-the-documents">Cross-check the documents</h2>
     <p>One forged document can be careful; a whole consistent file is much harder to fabricate. The most common contradictions:</p>
     <ul>
         <li><strong>Name and address</strong> differ from one document to the next, or the proof of address does not match the address on the tax notice.</li>
         <li><strong>The salary</strong> on the pay slips, over a year, bears no relation to the income on the tax notice, allowing for the one-year lag.</li>
-        <li><strong>The employer</strong>: its SIRET does not exist, belongs to another company, or the company has closed (<a href="/en/tools/siret-checker">check a SIRET</a>).</li>
+        <li><strong>The employer</strong>: its SIRET does not exist, belongs to another company, or the establishment is closed in the Sirene business register.</li>
         <li><strong>The dates</strong>: seniority on the pay slips that contradicts the hiring date in the contract, or three months of pay slips identical except for the period.</li>
     </ul>
     <h2 id="warning-signs">Warning signs</h2>
@@ -284,11 +301,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How can I tell if a rental application is fake?</dt>
-        <dd>Check each document with its own checks (SVAIR for the tax notice, 2D-Doc and arithmetic for pay slips, the MRZ for the ID), then cross-check names, addresses, income and employer across the documents.</dd>
+        <dd>Start by checking each document through its own channel: the official SVAIR portal and 2D-Doc barcode for the tax notice, payroll software and arithmetic for the pay slips, and the MRZ check digits for the ID. Then cross-check names, addresses, seniority dates, the employer&#x27;s SIRET registration and annual income totals across the entire file.</dd>
         <dt>Which documents may a landlord in France not ask for?</dt>
-        <dd>Anything not listed in decree no. 2015-1437, including bank statements, certificates of good account standing, the health insurance card, a criminal record extract, medical records or a holding deposit cheque.</dd>
+        <dd>Any document outside the closed list set by French decree no. 2015-1437 is unlawful to demand from either the applicant or their guarantor. In particular, a landlord may never require bank statements, a certificate of good account standing, a health insurance card, a criminal record extract, medical records or a holding deposit cheque.</dd>
         <dt>Does DossierFacile guarantee that an application is genuine?</dt>
-        <dd>No. DossierFacile checks that documents are legible, consistent and on the authorised list, but does not certify that they are authentic. Checking the tax notice on SVAIR is still worth it.</dd>
+        <dd>No. DossierFacile, the French government&#x27;s free rental file service, checks that uploaded documents are legible, internally consistent and on the authorised legal list before adding a protective watermark. However, it does not certify that the underlying files are authentic, so verifying the tax notice on SVAIR and inspecting the original PDFs still matters.</dd>
+        <dt>What should I do if an applicant sends only scans or photos?</dt>
+        <dd>Ask for the original born-digital PDFs downloaded straight from impots.gouv.fr, the employer&#x27;s payroll portal and the utility provider&#x27;s customer space. Flattening a document into a photo or scan strips away the text layer, embedded fonts and revision history, turning checks that are straightforward on a digital original into guesswork.</dd>
     </dl>
     <h2>Free tools</h2>
     <a class="card" href="/en/tools/mrz-checker">
@@ -307,21 +326,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Open the tool &rarr;</p>
     </a>
     <h2>More guides</h2>
-    <a class="card" href="/en/guides/how-to-verify-a-proof-of-address">
-        <h3>How to verify a proof of address</h3>
-        <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
-    </a>
     <a class="card" href="/en/guides/how-to-verify-a-pay-slip">
         <h3>How to verify a pay slip</h3>
         <p>Fake pay slips in rental files and loan applications: payroll software fingerprints, arithmetic checks and the 2D-Doc barcode that expose an edited document.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-verify-a-bank-statement">
-        <h3>How to Verify a Bank Statement and Spot a Fake</h3>
-        <p>Fake bank statements in loan files and private sales: balances, the software that made the PDF, the IBAN, salary credits — the checks that expose an edit.</p>
+    <a class="card" href="/en/guides/how-to-verify-a-french-tax-notice">
+        <h3>How to verify a French tax notice (avis d&#x27;imposition)</h3>
+        <p>Landlord or agency: verify a tenant&#x27;s French income-tax notice with the tax office&#x27;s online service (SVAIR), the signed 2D-Doc code and the rest of the file.</p>
     </a>
-    <a class="card" href="/en/guides/how-to-spot-a-fake-payment-proof">
-        <h3>Fake Bank Transfer Proof: How to Spot It</h3>
-        <p>Selling to a stranger: a transfer screenshot, a fake bank email, a payment &quot;on hold&quot;. Why a payment proof proves nothing, and the one check that counts.</p>
+    <a class="card" href="/en/guides/how-to-verify-a-proof-of-address">
+        <h3>How to verify a proof of address</h3>
+        <p>Utility, telecom and internet bills used as proof of address: the technical checks that reveal an edited document, and when the checks simply cannot apply.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-verify-an-id-card-or-passport">
+        <h3>How to Verify an ID Card or Passport Copy</h3>
+        <p>An ID card or passport copy in an application: the MRZ and its check digits, consistency with the printed data, validity dates, edits to the file.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

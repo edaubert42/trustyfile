@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "How is a 14-digit French SIRET number structured?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "A 14-digit SIRET combines two blocks assigned by INSEE: the first 9 digits are the SIREN, which identifies the legal business entity throughout its lifetime, and the final 5 digits are the NIC (internal classification number), made up of a four-digit site sequence number followed by one check digit."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Why do La Poste SIRET numbers use a multiple-of-5 rule instead of Luhn?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "A standard 5-digit NIC reserves one digit for the Luhn check digit, capping any company at 10,000 establishments. Because La Poste (SIREN 356 000 000) operates more post offices and sites than that limit allows, INSEE validates its establishments whenever the sum of all 14 digits is a multiple of 5."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How can I check whether a SIRET establishment is still active?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Checksum validation cannot tell you whether a business site has closed or moved. Look up the 14-digit SIRET for free on the official French government directory annuaire-entreprises.data.gouv.fr, which queries the INSEE Sirene register directly and displays the establishment's legal name, street address and active or closed status."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Check a SIRET</h1>
-    <p class="updated"><time datetime="2026-09-03">Updated 3 September 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Paste a SIRET: the tool validates its 14 digits with the Luhn formula and applies the special rule for La Poste establishments. The number stays in your browser.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="552 081 317 66522" aria-label="Check a SIRET">
@@ -198,12 +230,24 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The checker validates all 14 digits of a French SIRET number (9-digit SIREN plus 5-digit NIC) using the Luhn algorithm, including the digit-sum multiple-of-5 exception for La Poste establishments.</li>
+            <li>Everything runs locally in your browser with zero network requests: the identifier you enter is sent nowhere.</li>
+            <li>A valid SIRET check digit proves only that the 14 digits are well-formed, not that the establishment is registered with INSEE or currently active.</li>
+        </ul>
+    </aside>
     <h2 id="siret-siren-nic">SIRET, SIREN, NIC</h2>
-    <p>A SIRET identifies an establishment: the 9 digits of the SIREN (the company) followed by the 5 digits of the NIC (the site). One company has as many SIRETs as it has sites.</p>
+    <p>A SIRET identifies an establishment: the 9 digits of the <a href="https://www.insee.fr/fr/metadonnee/definition/c1898">SIREN defined by INSEE</a> (the company, which you can also validate with the <a href="/en/tools/siren-checker">SIREN checker</a>) followed by the 5 digits of the NIC (the site). One company has as many SIRETs as it has sites.</p>
     <h2 id="what-this-check-proves">What this check proves</h2>
     <p>That the number is well-formed: the last digit is a Luhn check digit computed from the other thirteen. A typo or a made-up number fails.</p>
     <h2 id="what-it-does-not-prove">What it does not prove</h2>
     <p>That the company exists, is active, or bears the name printed on the document. For that you need the registry: the official, free <a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des entreprises</a> returns the legal name, address and status of the establishment. trustyfile queries it automatically while analysing a document.</p>
+    <ul>
+        <li><a href="/en/guides/how-to-spot-a-tampered-invoice">How to spot a tampered invoice</a>: cross-checking the SIRET, VAT number, IBAN and PDF structure.</li>
+        <li><a href="/en/guides/how-to-verify-a-kbis-extract">How to verify a Kbis extract</a>: confirming company registration and active status.</li>
+    </ul>
     <h2 id="the-la-poste-exception">The La Poste exception</h2>
     <p>La Poste (SIREN 356 000 000) has so many establishments that INSEE gave it a rule of its own: only the head office (356 000 000 00048) follows Luhn; for any other La Poste SIRET the sum of the 14 digits must be a multiple of 5. A checker that ignores this calls every La Poste invoice a forgery.</p>
     <h2 id="the-luhn-formula">The Luhn formula</h2>
@@ -213,6 +257,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Add up the 14 resulting digits.</li>
         <li>The total must be a multiple of 10.</li>
     </ul>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>How is a 14-digit French SIRET number structured?</dt>
+        <dd>A 14-digit SIRET combines two blocks assigned by INSEE: the first 9 digits are the SIREN, which identifies the legal business entity throughout its lifetime, and the final 5 digits are the NIC (internal classification number), made up of a four-digit site sequence number followed by one check digit.</dd>
+        <dt>Why do La Poste SIRET numbers use a multiple-of-5 rule instead of Luhn?</dt>
+        <dd>A standard 5-digit NIC reserves one digit for the Luhn check digit, capping any company at 10,000 establishments. Because La Poste (SIREN 356 000 000) operates more post offices and sites than that limit allows, INSEE validates its establishments whenever the sum of all 14 digits is a multiple of 5.</dd>
+        <dt>How can I check whether a SIRET establishment is still active?</dt>
+        <dd>Checksum validation cannot tell you whether a business site has closed or moved. Look up the 14-digit SIRET for free on the official French government directory annuaire-entreprises.data.gouv.fr, which queries the INSEE Sirene register directly and displays the establishment&#x27;s legal name, street address and active or closed status.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>

@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Ce que trustyfile vérifie dans un PDF, comment les indices deviennent un score de confiance, ce qu'il ne peut pas prouver et ce que deviennent vos documents.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-28",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/comment-fonctionne-trustyfile"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "trustyfile est-il fiable ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "trustyfile repère les traces techniques d'une retouche et explique chacune. Il ne certifie rien : un score élevé signale peu d'indices de manipulation, un score bas mérite une vérification manuelle, et un document sans signal exploitable est déclaré non vérifiable. Une signature 2D-Doc valide est le seul résultat qui prouve l'authenticité des données qu'elle couvre."
+                                "text": "trustyfile inspecte le PDF avec 18 modules techniques et explique chaque anomalie détectée, mais il n'est pas un tiers certificateur. Un score élevé indique peu de traces d'édition et un scan aplati est déclaré non vérifiable. Seules une signature PAdES qualifiée intacte ou une signature 2D-Doc valide prouvent cryptographiquement l'intégrité des données signées."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "trustyfile conserve-t-il mes documents ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. Le fichier est analysé puis supprimé ; le résultat reste en mémoire quinze minutes sans consultation, une heure au plus. Avec un compte, le rapport et une petite image de la première page sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous choisissez."
+                                "text": "Non, le fichier PDF déposé est supprimé sitôt l'analyse terminée et le rapport temporaire en mémoire expire après quinze minutes sans lecture, une heure au maximum. Si vous utilisez un compte, seuls le rapport chiffré et une miniature de la première page sont gardés selon la durée choisie : zéro, un, sept ou trente jours."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Peut-on utiliser trustyfile par API ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Oui, avec une clé d'API : elle se crée dans « Mon compte », et donne 3 PDF par jour, site et API ensemble. Pour plus, écrivez à contact@trustyfile.com. POST /api/v1/analyze reçoit un PDF et renvoie le rapport d'analyse en JSON, le même que le téléchargement de la page de résultats. La documentation est sur trustyfile.com/api/docs."
+                                "text": "Oui, vous pouvez créer une clé dans « Mon compte » pour analyser jusqu'à 3 PDF par jour gratuitement, répartis entre le site web, le serveur MCP et l'API REST. L'endpoint POST /api/v1/analyze accepte un PDF et renvoie le rapport complet en JSON, documenté sur trustyfile.com/api/docs."
                         }
                 }
         ]
@@ -228,15 +228,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment trustyfile analyse un document</h1>
-    <p class="updated"><time datetime="2026-12-28">Mis à jour le 28 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">trustyfile est un outil gratuit qui cherche, dans un PDF, les traces techniques d'une falsification. Il ne lit pas le document comme un humain : il examine la façon dont le fichier a été fabriqué, puis il pèse les indices trouvés. Cette page décrit la méthode, et surtout ses limites.</p>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
-            <li>trustyfile examine un PDF avec plus d&#x27;une dizaine de modules : métadonnées, révisions, polices, texte recouvert ou invisible, images, empreinte du logiciel producteur, calculs, identifiants d&#x27;entreprise et codes 2D-Doc.</li>
-            <li>Chaque anomalie devient un indice pondéré ; leur combinaison donne un score de 0 à 100 et un niveau de risque, avec l&#x27;explication de chaque indice.</li>
-            <li>Un document qui ne contient rien d&#x27;examinable, comme un scan aplati, est déclaré « non vérifiable » au lieu de recevoir un bon score par défaut.</li>
-            <li>Un score élevé signale peu de traces de manipulation, pas une authenticité certaine ; seule une signature 2D-Doc valide prouve que les données qu&#x27;elle couvre sont authentiques.</li>
+            <li>trustyfile examine chaque PDF avec 18 modules d&#x27;analyse : métadonnées, révisions, polices, texte recouvert ou invisible, images, empreinte binaire du logiciel producteur, calculs, identifiants d&#x27;entreprise, signatures PAdES et codes 2D-Doc.</li>
+            <li>Chaque anomalie devient un indice pondéré ; leur combinaison donne un score de 0 à 100 et un niveau de risque, et chaque livraison passe près de 1 900 tests automatisés dans l&#x27;image Docker de production.</li>
+            <li>Un document qui ne contient rien d&#x27;examinable, comme un scan aplati sans couche texte, est déclaré « non vérifiable » au lieu de recevoir un bon score par défaut.</li>
+            <li>Un score élevé signale peu de traces de manipulation, pas une authenticité certaine ; seules une signature PDF PAdES qualifiée intacte de l&#x27;émetteur ou une signature 2D-Doc ECDSA valide apportent une preuve cryptographique.</li>
         </ul>
     </aside>
     <h2>Sommaire</h2>
@@ -244,48 +244,58 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#ce-qui-est-examine">Ce qui est examiné</a></li>
         <li><a href="#des-indices-peses-pas-une-liste-de-regles">Des indices pesés, pas une liste de règles</a></li>
         <li><a href="#savoir-dire-non-verifiable">Savoir dire « non vérifiable »</a></li>
-        <li><a href="#le-seul-controle-qui-prouve-la-signature-2d-doc">Le seul contrôle qui prouve : la signature 2D-Doc</a></li>
+        <li><a href="#les-deux-controles-cryptographiques-pades-qualifie-et-2d-doc">Les deux contrôles cryptographiques : PAdES qualifié et 2D-Doc</a></li>
         <li><a href="#ce-que-trustyfile-ne-peut-pas-faire">Ce que trustyfile ne peut pas faire</a></li>
         <li><a href="#ce-que-deviennent-vos-documents">Ce que deviennent vos documents</a></li>
     </ol>
     <h2 id="ce-qui-est-examine">Ce qui est examiné</h2>
-    <p>Le fichier déposé passe par plus d'une dizaine de modules de détection, chacun spécialisé dans un type de trace :</p>
+    <p>Le fichier déposé traverse <strong>18 modules d'analyse</strong>, chacun spécialisé dans une famille de traces techniques :</p>
     <ul>
-        <li><strong>Métadonnées</strong> : logiciel producteur, dates de création et de modification, passage par un convertisseur en ligne.</li>
-        <li><strong>Structure du PDF</strong> : révisions incrémentales, objets supprimés mais toujours présents, JavaScript, signatures électroniques.</li>
+        <li><strong>Métadonnées</strong> : logiciel producteur, dates de création et de modification, divergence entre Info et XMP, passage par un convertisseur en ligne.</li>
+        <li><strong>Structure du PDF</strong> (<a href="https://www.iso.org/standard/75839.html">norme ISO 32000-2</a>) : <a href="/guides/savoir-si-un-pdf-a-ete-modifie">révisions incrémentales</a>, objets supprimés mais toujours présents, JavaScript, signatures électroniques PAdES.</li>
         <li><strong>Empreinte du producteur</strong> : la façon dont le fichier est écrit, octet par octet, qui trahit un champ Producer falsifié ou effacé.</li>
         <li><strong>Texte</strong> : police qui change au milieu d'une ligne, texte recouvert par un rectangle, texte invisible qui contredit ce qui est affiché, montant ou IBAN écrit autrement que le reste de la page, ou visible sur la page et absent de son texte.</li>
         <li><strong>Images</strong> : collages, métadonnées EXIF, analyse du niveau d'erreur (ELA) sur les zones retouchées.</li>
         <li><strong>Contenu</strong> : dates impossibles, montants incohérents, calculs d'un bulletin de salaire, totaux d'une facture électronique comparés à son XML.</li>
         <li><strong>Identifiants</strong> : clés de contrôle SIREN, SIRET, TVA et IBAN, accord entre le RIB, l'IBAN et le BIC, existence de l'entreprise auprès de l'INSEE.</li>
-        <li><strong>Codes officiels</strong> : 2D-Doc décodé et signature vérifiée, bande MRZ des pièces d'identité numériques.</li>
+        <li><strong>Preuves cryptographiques et codes officiels</strong> : signatures PDF PAdES vérifiées hors ligne, code 2D-Doc décodé et signature ECDSA vérifiée, bande MRZ des pièces d'identité.</li>
     </ul>
     <h2 id="des-indices-peses-pas-une-liste-de-regles">Des indices pesés, pas une liste de règles</h2>
     <p>Chaque anomalie devient un indice, avec un poids qui dépend de sa force : une police changée au milieu d'un mot pèse plus qu'un passage par un compresseur en ligne. Les indices sont combinés en un score de 0 à 100 et un niveau de risque (faible, moyen, élevé ou critique).</p>
-    <p>Le type de document compte aussi. trustyfile reconnaît une facture, un bulletin de salaire, une pièce d'identité, et n'interprète pas un indice de la même façon partout : ce qui est normal pour un genre de document ne doit pas le pénaliser.</p>
-    <p>La page de résultats explique chaque indice en une phrase et entoure, sur l'aperçu du document, la zone concernée.</p>
+    <p>Le type de document compte aussi. trustyfile reconnaît <a href="/guides/verifier-une-facture-falsifiee">une facture</a>, un bulletin de salaire, une pièce d'identité ou une attestation, et n'interprète pas un indice de la même façon partout : ce qui est normal pour un genre de document ne doit pas le pénaliser.</p>
+    <p>La page de résultats explique chaque indice en une phrase et entoure, sur l'aperçu du document, la zone concernée. Pour éviter les régressions silencieuses, chaque version exécutée en production passe <strong>près de 1 900 tests automatisés en intégration continue</strong> directement dans l'image Docker de production.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Niveau de signal</th><th>Ce qui est vérifié</th><th>Portée de la conclusion</th></tr></thead>
+        <tbody>
+            <tr><td><strong>Preuves cryptographiques (PAdES qualifié, 2D-Doc ANTS)</strong></td><td>Signature PDF vérifiée hors ligne avec pyHanko (770 AC eIDAS), signature ECDSA 2D-Doc (certificats ANTS) et comparaison au texte</td><td>Prouve l'intégrité des octets signés (PAdES) ou des champs encodés (2D-Doc) ; toute modification casse la signature ou contredit le code</td></tr>
+            <tr><td><strong>Preuves structurelles (révisions, texte recouvert)</strong></td><td>Montant modifié entre deux révisions incrémentales, ancien IBAN masqué sous un rectangle blanc, objet supprimé encore lisible</td><td>Montre matériellement deux versions contradictoires à l'intérieur du même fichier PDF</td></tr>
+            <tr><td><strong>Indices heuristiques (éditeur en ligne, polices)</strong></td><td>Réécriture par un convertisseur grand public, substitution de police sur un chiffre, empreinte binaire incohérente avec <code>Producer</code></td><td>Signal pondéré selon le type de pièce : indicatif seul, fort lorsque plusieurs convergent sur une même zone</td></tr>
+            <tr><td><strong>Scan sans couche texte (Non vérifiable)</strong></td><td>Image aplatie ou photo dépourvue de couche texte, de polices, d'historique d'objets et de code officiel lisible</td><td>Aucun score attribué : faute de matière analysable, l'outil affiche « non vérifiable » et invite à demander le PDF natif</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="savoir-dire-non-verifiable">Savoir dire « non vérifiable »</h2>
     <p>Un scan aplati ou une photo ne contient ni couche texte, ni polices, ni historique : la plupart des contrôles n'ont rien à examiner. L'absence d'anomalie ne prouve alors rien, et trustyfile affiche « non vérifiable », sans score, plutôt qu'un bon score par défaut. Demander le PDF d'origine rend la vérification possible.</p>
-    <h2 id="le-seul-controle-qui-prouve-la-signature-2d-doc">Le seul contrôle qui prouve : la signature 2D-Doc</h2>
-    <p>Tous les indices ci-dessus rendent une falsification plus ou moins probable. Une signature cryptographique est d'une autre nature : quand un document porte un code 2D-Doc, trustyfile vérifie sa signature ECDSA hors ligne, avec les certificats publiés par <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">l'ANTS</a>. Une signature valide établit que les données du code sont celles de l'émetteur. Le <a href="/guides/2d-doc-verifier-un-document-officiel">guide sur le 2D-Doc</a> détaille ce que cela prouve, et ce que cela ne prouve pas.</p>
+    <h2 id="les-deux-controles-cryptographiques-pades-qualifie-et-2d-doc">Les deux contrôles cryptographiques : PAdES qualifié et 2D-Doc</h2>
+    <p>Les indices structurels et heuristiques rendent une falsification plus ou moins probable. Deux contrôles reposent en revanche sur la cryptographie à clé publique et sont exécutés entièrement hors ligne :</p>
+    <p>D'une part, lorsqu'un PDF porte une <strong>signature électronique PAdES</strong> de son émetteur, trustyfile la vérifie hors ligne avec pyHanko à partir de <strong>770 autorités de certification embarquées</strong> issues des <a href="https://eidas.ec.europa.eu/efda/tl-browser/">listes de confiance européennes (EU Trusted Lists)</a> : une signature qualifiée intacte garantit que le fichier n'a pas changé d'un octet depuis son scellement. D'autre part, lorsqu'un document porte un code 2D-Doc, trustyfile vérifie sa signature ECDSA hors ligne avec les certificats publiés par <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">l'ANTS</a>. Le <a href="/guides/2d-doc-verifier-un-document-officiel">guide sur le 2D-Doc</a> détaille ce que cela prouve, et ce que cela ne prouve pas.</p>
     <h2 id="ce-que-trustyfile-ne-peut-pas-faire">Ce que trustyfile ne peut pas faire</h2>
     <ul>
-        <li>Certifier qu'un document est authentique : un score élevé signale peu de traces de manipulation, rien de plus.</li>
+        <li>Certifier qu'un document non signé est authentique : un score élevé signale peu de traces de manipulation, rien de plus.</li>
         <li>Détecter à coup sûr un faux fabriqué de bout en bout avec le logiciel d'origine : il peut ne laisser aucune trace d'édition.</li>
         <li>Savoir à qui appartient un compte bancaire, ou si la personne qui envoie un document est bien celle qu'elle prétend être.</li>
         <li>Remplacer la vérification auprès de l'émetteur : SVAIR pour un avis d'imposition, le code de sécurité Urssaf pour une attestation de vigilance, un appel au fournisseur pour un changement de RIB.</li>
     </ul>
     <h2 id="ce-que-deviennent-vos-documents">Ce que deviennent vos documents</h2>
-    <p>Le fichier est analysé puis supprimé. La page de résultats est gardée en mémoire seulement, et disparaît après quinze minutes sans consultation, une heure au plus. Si vous êtes connecté à un compte, son rapport et une petite image de la première page (jamais le PDF) y sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous choisissez : rien, 7 ou 30 jours. Seuls l'empreinte du fichier et les identifiants d'entreprise (SIRET, TVA) peuvent être envoyés à des services externes (VirusTotal, INSEE, VIES) pour les vérifier.</p>
+    <p>Le fichier est analysé puis supprimé. La page de résultats est gardée en mémoire seulement, et disparaît après quinze minutes sans consultation, une heure au plus. Si vous êtes connecté à un compte, son rapport et une petite image de la première page (jamais le PDF) y sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous choisissez : rien, 7 ou 30 jours. Seuls l'empreinte du fichier et les identifiants d'entreprise (SIRET, TVA) peuvent être envoyés à des services externes (VirusTotal, INSEE, <a href="https://ec.europa.eu/taxation_customs/vies/">VIES</a>) pour les vérifier.</p>
     <p>L'analyse est gratuite : 1 PDF par jour sans inscription, 3 avec un compte gratuit. Elle existe aussi <a href="/api/docs">depuis Claude et par API</a> : POST /api/v1/analyze renvoie le même rapport JSON que la page de résultats.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>trustyfile est-il fiable ?</dt>
-        <dd>trustyfile repère les traces techniques d&#x27;une retouche et explique chacune. Il ne certifie rien : un score élevé signale peu d&#x27;indices de manipulation, un score bas mérite une vérification manuelle, et un document sans signal exploitable est déclaré non vérifiable. Une signature 2D-Doc valide est le seul résultat qui prouve l&#x27;authenticité des données qu&#x27;elle couvre.</dd>
+        <dd>trustyfile inspecte le PDF avec 18 modules techniques et explique chaque anomalie détectée, mais il n&#x27;est pas un tiers certificateur. Un score élevé indique peu de traces d&#x27;édition et un scan aplati est déclaré non vérifiable. Seules une signature PAdES qualifiée intacte ou une signature 2D-Doc valide prouvent cryptographiquement l&#x27;intégrité des données signées.</dd>
         <dt>trustyfile conserve-t-il mes documents ?</dt>
-        <dd>Non. Le fichier est analysé puis supprimé ; le résultat reste en mémoire quinze minutes sans consultation, une heure au plus. Avec un compte, le rapport et une petite image de la première page sont aussi gardés, chiffrés, pendant 1 jour ou le temps que vous choisissez.</dd>
+        <dd>Non, le fichier PDF déposé est supprimé sitôt l&#x27;analyse terminée et le rapport temporaire en mémoire expire après quinze minutes sans lecture, une heure au maximum. Si vous utilisez un compte, seuls le rapport chiffré et une miniature de la première page sont gardés selon la durée choisie : zéro, un, sept ou trente jours.</dd>
         <dt>Peut-on utiliser trustyfile par API ?</dt>
-        <dd>Oui, avec une clé d&#x27;API : elle se crée dans « Mon compte », et donne 3 PDF par jour, site et API ensemble. Pour plus, écrivez à contact@trustyfile.com. POST /api/v1/analyze reçoit un PDF et renvoie le rapport d&#x27;analyse en JSON, le même que le téléchargement de la page de résultats. La documentation est sur trustyfile.com/api/docs.</dd>
+        <dd>Oui, vous pouvez créer une clé dans « Mon compte » pour analyser jusqu&#x27;à 3 PDF par jour gratuitement, répartis entre le site web, le serveur MCP et l&#x27;API REST. L&#x27;endpoint POST /api/v1/analyze accepte un PDF et renvoie le rapport complet en JSON, documenté sur trustyfile.com/api/docs.</dd>
     </dl>
     <h2>Autres guides</h2>
     <a class="card" href="/guides/savoir-si-un-pdf-a-ete-modifie">

@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Comment est structuré un numéro SIRET de 14 chiffres ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Un numéro SIRET comporte 14 chiffres attribués par l'INSEE en deux blocs successifs. Les 9 premiers chiffres forment le SIREN, qui identifie l'entreprise et reste identique toute sa vie, tandis que les 5 derniers chiffres constituent le NIC (numéro interne de classement), composé de quatre chiffres de site et d'une clé."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Pourquoi les SIRET de La Poste ne suivent-ils pas tous la formule de Luhn ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Avec quatre chiffres de classement et une clé de Luhn, un SIREN standard ne peut numéroter que 10 000 établissements. La Poste (SIREN 356 000 000) dépassant cette capacité, l'INSEE valide ses établissements lorsque la somme des 14 chiffres est un multiple de 5, tandis que le siège (356 000 000 00048) suit Luhn."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment vérifier gratuitement si un établissement SIRET est toujours actif ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "La formule de Luhn ne renseigne pas sur l'état administratif d'un établissement. Pour savoir gratuitement s'il est actif ou fermé, recherchez son SIRET sur le portail officiel annuaire-entreprises.data.gouv.fr, alimenté par la base Sirene de l'INSEE, puis vérifiez que la raison sociale et l'adresse correspondent au document."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Vérifier un SIRET</h1>
-    <p class="updated"><time datetime="2026-09-03">Mis à jour le 3 septembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Collez un SIRET : l'outil contrôle ses 14 chiffres avec la formule de Luhn et applique la règle particulière des établissements de La Poste. Le numéro reste dans votre navigateur.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="552 081 317 66522" aria-label="Vérifier un SIRET">
@@ -198,12 +230,24 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil vérifie les 14 chiffres d&#x27;un numéro SIRET (SIREN à 9 chiffres suivi du NIC à 5 chiffres) par l&#x27;algorithme de Luhn, ainsi que la règle modulo 5 propre aux établissements de La Poste.</li>
+            <li>La vérification s&#x27;effectue entièrement dans votre navigateur : aucun identifiant d&#x27;entreprise n&#x27;est envoyé à un serveur.</li>
+            <li>Une clé SIRET valide atteste uniquement que le numéro est bien formé, pas que l&#x27;établissement existe au répertoire Sirene ni qu&#x27;il est toujours en activité.</li>
+        </ul>
+    </aside>
     <h2 id="siret-siren-nic">SIRET, SIREN, NIC</h2>
-    <p>Le SIRET identifie un établissement : les 9 chiffres du SIREN (l'entreprise) suivis des 5 chiffres du NIC (l'établissement). Une même entreprise a autant de SIRET que de sites.</p>
+    <p>Le SIRET identifie un établissement : les 9 chiffres du <a href="https://www.insee.fr/fr/metadonnee/definition/c1898">SIREN défini par l'INSEE</a> (l'entreprise, vérifiable séparément avec l'outil pour <a href="/outils/verifier-un-siren">vérifier un SIREN</a>) suivis des 5 chiffres du NIC (l'établissement). Une même entreprise a autant de SIRET que de sites.</p>
     <h2 id="ce-que-ce-controle-prouve">Ce que ce contrôle prouve</h2>
     <p>Que le numéro est bien formé : le dernier chiffre est une clé de Luhn calculée sur les treize autres. Une faute de frappe ou un numéro inventé échouent.</p>
     <h2 id="ce-qu-il-ne-prouve-pas">Ce qu&#x27;il ne prouve pas</h2>
     <p>Que l'entreprise existe, qu'elle est active, ou qu'elle porte le nom indiqué sur le document. Pour cela il faut interroger le registre : l'<a href="https://annuaire-entreprises.data.gouv.fr/">Annuaire des entreprises</a> (gratuit, officiel) donne la raison sociale, l'adresse et l'état de l'établissement. trustyfile effectue cette interrogation automatiquement lors de l'analyse d'un document.</p>
+    <ul>
+        <li><a href="/guides/verifier-une-facture-falsifiee">Vérifier une facture falsifiée</a> : recouper le SIRET, le numéro de TVA, l'IBAN et les traces d'édition du PDF.</li>
+        <li><a href="/guides/verifier-un-extrait-kbis">Vérifier un extrait Kbis</a> : confirmer l'immatriculation et l'activité réelle de l'entreprise.</li>
+    </ul>
     <h2 id="l-exception-la-poste">L&#x27;exception La Poste</h2>
     <p>La Poste (SIREN 356 000 000) compte tant d'établissements que l'INSEE lui a attribué sa propre règle : seul le siège (356 000 000 00048) suit la formule de Luhn ; pour tout autre SIRET de La Poste, la somme des 14 chiffres doit être un multiple de 5. Un vérificateur qui l'ignore déclare fausses toutes les factures de La Poste.</p>
     <h2 id="la-formule-de-luhn">La formule de Luhn</h2>
@@ -213,6 +257,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Additionner les 14 chiffres obtenus.</li>
         <li>Le total doit être un multiple de 10.</li>
     </ul>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Comment est structuré un numéro SIRET de 14 chiffres ?</dt>
+        <dd>Un numéro SIRET comporte 14 chiffres attribués par l&#x27;INSEE en deux blocs successifs. Les 9 premiers chiffres forment le SIREN, qui identifie l&#x27;entreprise et reste identique toute sa vie, tandis que les 5 derniers chiffres constituent le NIC (numéro interne de classement), composé de quatre chiffres de site et d&#x27;une clé.</dd>
+        <dt>Pourquoi les SIRET de La Poste ne suivent-ils pas tous la formule de Luhn ?</dt>
+        <dd>Avec quatre chiffres de classement et une clé de Luhn, un SIREN standard ne peut numéroter que 10 000 établissements. La Poste (SIREN 356 000 000) dépassant cette capacité, l&#x27;INSEE valide ses établissements lorsque la somme des 14 chiffres est un multiple de 5, tandis que le siège (356 000 000 00048) suit Luhn.</dd>
+        <dt>Comment vérifier gratuitement si un établissement SIRET est toujours actif ?</dt>
+        <dd>La formule de Luhn ne renseigne pas sur l&#x27;état administratif d&#x27;un établissement. Pour savoir gratuitement s&#x27;il est actif ou fermé, recherchez son SIRET sur le portail officiel annuaire-entreprises.data.gouv.fr, alimenté par la base Sirene de l&#x27;INSEE, puis vérifiez que la raison sociale et l&#x27;adresse correspondent au document.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/verifier-un-iban">
         <h3>Vérifier un IBAN : clé de contrôle et clé RIB</h3>

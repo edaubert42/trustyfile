@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment savoir si une fiche de paie est fausse ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Contrôlez le code 2D-Doc s'il existe, le logiciel qui a produit le PDF, la cohérence des calculs et des cumuls, et l'existence de l'employeur via son SIRET. Les retouches se concentrent sur le nom et le net à payer."
+                                "text": "Commencez par lire le code 2D-Doc s'il figure sur le bulletin, puis vérifiez que les métadonnées du PDF désignent bien une chaîne de paie et non un éditeur bureautique. Recalculez ensuite le passage du brut au net, le montant net social et la progression des cumuls annuels, avant de contrôler le SIRET de l'employeur."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Tous les bulletins de salaire ont-ils un code 2D-Doc ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. Tous les logiciels de paie n'en génèrent pas : son absence ne prouve rien, sa présence permet un contrôle proche de la preuve."
+                                "text": "Non. L'apposition d'un code 2D-Doc dépend du logiciel de paie choisi par l'entreprise : son absence sur un bulletin n'est donc jamais un indice de fraude en soi. En revanche, lorsqu'il est présent, sa signature cryptographique permet de comparer instantanément le salaire net et le nom encodés avec ceux imprimés sur la page."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Peut-on vérifier un bulletin de salaire scanné ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Très peu : un scan perd la couche texte, les polices et les métadonnées. Demandez le PDF téléchargé depuis l'espace RH du salarié."
+                                "text": "Seuls les calculs visibles et l'existence du SIRET employeur restent contrôlables sur un scan ou une photo. La couche texte, les polices embarquées et l'empreinte du logiciel de paie disparaissent à la numérisation, si bien que l'absence d'alerte technique ne prouve rien : demandez toujours le PDF téléchargé depuis le coffre-fort ou l'espace RH."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Comment recouper un bulletin de salaire avec l'avis d'imposition ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Comparez le cumul annuel du net imposable inscrit sur le bulletin de décembre de l'année N-1 avec les salaires déclarés sur l'avis d'imposition émis l'année N. Pour un salarié sans autres revenus, le revenu fiscal de référence correspond approximativement à ce cumul annuel diminué de l'abattement forfaitaire de dix pour cent pour frais professionnels."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment vérifier un bulletin de salaire</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Le bulletin de salaire falsifié est devenu un classique des dossiers de location et des demandes de crédit : un salaire gonflé sur sa propre fiche, ou un nom remplacé sur celle d'un tiers. Comme toute retouche, elle laisse des traces — et la fiche de paie française a une particularité qui la rend plus vérifiable que la plupart des documents.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Vérifiez le SIRET de l&#x27;employeur à l&#x27;annuaire des entreprises, et demandez le PDF d&#x27;origine plutôt qu&#x27;un scan.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=payslip">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#chercher-d-abord-le-code-2d-doc">Chercher d&#x27;abord le code 2D-Doc</a></li>
@@ -249,26 +258,36 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#le-scan-encore-une-fois-non-verifiable">Le scan, encore une fois : non vérifiable</a></li>
     </ol>
     <h2 id="chercher-d-abord-le-code-2d-doc">Chercher d&#x27;abord le code 2D-Doc</h2>
-    <p>Beaucoup de logiciels de paie français impriment un code 2D-Doc sur le bulletin : un petit carré de type DataMatrix, généralement en haut ou en bas de page. Il contient les données clés — nom, période, montant net — signées cryptographiquement par l'émetteur.</p>
+    <p>Beaucoup de logiciels de paie français impriment un code conforme au standard <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">2D-Doc de l'ANTS</a> sur le bulletin : un petit carré de type DataMatrix, généralement en haut ou en bas de page. Il contient les données clés — nom, période, montant net — signées cryptographiquement par l'émetteur.</p>
     <p>Sa présence change tout : si le salaire affiché sur la page ne correspond pas à celui encodé dans le code, quelqu'un a retouché le visuel sans pouvoir toucher au code. C'est l'un des rares contrôles proches de la preuve. Le fonctionnement détaillé est décrit dans <a href="/guides/2d-doc-verifier-un-document-officiel">notre guide sur le 2D-Doc</a>.</p>
     <p>Son absence, en revanche, ne prouve rien : tous les employeurs n'utilisent pas un logiciel qui en génère.</p>
     <h2 id="identifier-le-logiciel-qui-a-produit-la-fiche">Identifier le logiciel qui a produit la fiche</h2>
     <p>Les bulletins de salaire sortent de chaînes de paie industrielles — Silae, PayFit, ADP, Sage, Cegid — dont l'empreinte technique est très stable : même producteur PDF, mêmes polices embarquées, même structure d'un mois sur l'autre.</p>
-    <p>Un bulletin dont les métadonnées annoncent un traitement de texte, un convertisseur en ligne ou un outil de capture d'écran contredit ce qu'il prétend être. Un employeur ne rédige pas les fiches de paie dans Word.</p>
+    <p>Un bulletin dont les métadonnées annoncent un traitement de texte, un convertisseur en ligne ou un outil de capture d'écran contredit ce qu'il prétend être (<a href="/guides/savoir-si-un-pdf-a-ete-modifie">voir les traces d'un PDF modifié</a>). Un employeur ne rédige pas les fiches de paie dans Word.</p>
     <h2 id="refaire-les-calculs">Refaire les calculs</h2>
     <p>Une fiche de paie est une addition publique. Le faussaire qui gonfle le net à payer oublie presque toujours de corriger tout ce qui en dépend :</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Contrôle sur la fiche de paie</th><th>Ce qu&#x27;une retouche rapide oublie</th><th>Niveau d&#x27;indice</th></tr></thead>
+        <tbody>
+            <tr><td>Code 2D-Doc signé</td><td>Le net encodé dans le DataMatrix reste celui d'origine alors que le net imprimé a été gonflé</td><td>Très fort : écart direct avec la donnée signée</td></tr>
+            <tr><td>Empreinte du logiciel de paie</td><td>L'export depuis Word, Canva ou un éditeur PDF remplace le producteur Silae, PayFit, ADP, Sage ou Cegid</td><td>Fort : incompatible avec une chaîne de paie</td></tr>
+            <tr><td>Brut, cotisations et montant net social</td><td>Le net à payer est augmenté sans recalculer les lignes de cotisations ni le net imposable</td><td>Fort : l'addition interne ne tombe plus juste</td></tr>
+            <tr><td>Cumuls annuels sur plusieurs mois</td><td>Le cumul imposable n'augmente pas du montant du mois ou contredit le revenu déclaré</td><td>Fort lorsqu'on compare trois bulletins consécutifs</td></tr>
+            <tr><td>SIRET, code APE et convention collective</td><td>Numéro SIRET invalide, établissement fermé ou convention sans rapport avec l'activité</td><td>Moyen à fort selon l'incohérence relevée</td></tr>
+        </tbody>
+    </table></div>
     <ul>
         <li><strong>Brut moins cotisations = net</strong> : chaque ligne de cotisation applique un taux à une base ; un net modifié sans recalcul des lignes casse l'addition.</li>
         <li><strong>Le montant net social</strong> et le net imposable doivent rester cohérents avec le net à payer.</li>
-        <li><strong>Les cumuls annuels</strong> : un cumul inférieur au montant du mois, ou qui ne progresse pas d'un bulletin à l'autre, trahit une retouche isolée.</li>
+        <li><strong>Les cumuls annuels</strong> : un cumul inférieur au montant du mois, qui ne progresse pas d'un bulletin à l'autre, ou qui contredit l'<a href="/guides/verifier-un-avis-d-imposition">avis d'imposition</a> trahit une retouche isolée.</li>
         <li><strong>Le salaire et le poste</strong> : un montant hors de proportion avec l'intitulé et la classification mérite une question.</li>
     </ul>
     <h2 id="examiner-la-zone-du-nom-et-du-montant">Examiner la zone du nom et du montant</h2>
-    <p>Comme pour le justificatif de domicile, la fraude courante ne fabrique pas une fiche entière : elle remplace un nom ou un montant sur une fiche authentique. Les indices se concentrent donc sur ces zones : changement de police au milieu d'une ligne, rectangle blanc recouvrant l'ancienne valeur, bloc d'image collé dont la résolution ne correspond pas au reste de la page.</p>
+    <p>Comme pour le justificatif de domicile, la fraude courante ne fabrique pas une fiche entière : elle remplace un nom ou un montant sur une fiche authentique. Les indices se concentrent donc sur ces zones : changement de police au milieu d'une ligne, rectangle blanc recouvrant l'ancienne valeur, ou bloc d'image collé par-dessus la couche texte.</p>
     <h2 id="verifier-l-employeur">Vérifier l&#x27;employeur</h2>
-    <p>Le bulletin <a href="https://www.service-public.fr/particuliers/vosdroits/F559">mentionne obligatoirement</a> le SIRET de l'employeur, le code APE et la convention collective. Tout cela se contrôle de l'extérieur :</p>
+    <p>Le bulletin <a href="https://www.service-public.fr/particuliers/vosdroits/F559">mentionne obligatoirement</a> l'identification de l'employeur (SIRET et code APE) et la convention collective applicable. Tout cela se contrôle de l'extérieur :</p>
     <ul>
-        <li>Le <strong>SIRET</strong> existe-t-il à l'annuaire des entreprises (INSEE), et correspond-il au nom affiché ?</li>
+        <li>Le <strong>SIRET</strong> a-t-il une clé valide (<a href="/outils/verifier-un-siret">vérifier un SIRET</a>), existe-t-il sur l'<a href="https://annuaire-entreprises.data.gouv.fr">Annuaire des entreprises</a>, et correspond-il au nom affiché ?</li>
         <li>Le <strong>code APE</strong> est-il plausible pour le poste occupé ?</li>
         <li>La <strong>convention collective</strong> mentionnée est-elle celle du secteur ?</li>
         <li>L'entreprise est-elle toujours en activité à la période du bulletin ?</li>
@@ -278,11 +297,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment savoir si une fiche de paie est fausse ?</dt>
-        <dd>Contrôlez le code 2D-Doc s&#x27;il existe, le logiciel qui a produit le PDF, la cohérence des calculs et des cumuls, et l&#x27;existence de l&#x27;employeur via son SIRET. Les retouches se concentrent sur le nom et le net à payer.</dd>
+        <dd>Commencez par lire le code 2D-Doc s&#x27;il figure sur le bulletin, puis vérifiez que les métadonnées du PDF désignent bien une chaîne de paie et non un éditeur bureautique. Recalculez ensuite le passage du brut au net, le montant net social et la progression des cumuls annuels, avant de contrôler le SIRET de l&#x27;employeur.</dd>
         <dt>Tous les bulletins de salaire ont-ils un code 2D-Doc ?</dt>
-        <dd>Non. Tous les logiciels de paie n&#x27;en génèrent pas : son absence ne prouve rien, sa présence permet un contrôle proche de la preuve.</dd>
+        <dd>Non. L&#x27;apposition d&#x27;un code 2D-Doc dépend du logiciel de paie choisi par l&#x27;entreprise : son absence sur un bulletin n&#x27;est donc jamais un indice de fraude en soi. En revanche, lorsqu&#x27;il est présent, sa signature cryptographique permet de comparer instantanément le salaire net et le nom encodés avec ceux imprimés sur la page.</dd>
         <dt>Peut-on vérifier un bulletin de salaire scanné ?</dt>
-        <dd>Très peu : un scan perd la couche texte, les polices et les métadonnées. Demandez le PDF téléchargé depuis l&#x27;espace RH du salarié.</dd>
+        <dd>Seuls les calculs visibles et l&#x27;existence du SIRET employeur restent contrôlables sur un scan ou une photo. La couche texte, les polices embarquées et l&#x27;empreinte du logiciel de paie disparaissent à la numérisation, si bien que l&#x27;absence d&#x27;alerte technique ne prouve rien : demandez toujours le PDF téléchargé depuis le coffre-fort ou l&#x27;espace RH.</dd>
+        <dt>Comment recouper un bulletin de salaire avec l&#x27;avis d&#x27;imposition ?</dt>
+        <dd>Comparez le cumul annuel du net imposable inscrit sur le bulletin de décembre de l&#x27;année N-1 avec les salaires déclarés sur l&#x27;avis d&#x27;imposition émis l&#x27;année N. Pour un salarié sans autres revenus, le revenu fiscal de référence correspond approximativement à ce cumul annuel diminué de l&#x27;abattement forfaitaire de dix pour cent pour frais professionnels.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-un-numero-de-securite-sociale">
@@ -295,17 +316,17 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <h3>Repérer un faux dossier de location</h3>
         <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
-        <h3>Vérifier un justificatif de domicile</h3>
-        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
+    <a class="card" href="/guides/verifier-un-avis-d-imposition">
+        <h3>Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence</h3>
+        <p>Propriétaire ou agence : vérifier l&#x27;avis d&#x27;imposition d&#x27;un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.</p>
     </a>
     <a class="card" href="/guides/verifier-un-releve-bancaire">
         <h3>Vérifier un relevé bancaire : repérer un faux</h3>
         <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
     </a>
-    <a class="card" href="/guides/faux-justificatif-de-virement">
-        <h3>Faux justificatif de virement : comment le repérer</h3>
-        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
+    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
+        <h3>Vérifier un justificatif de domicile</h3>
+        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

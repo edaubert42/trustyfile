@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Incremental revisions, dates, software, ghost objects: the traces an edited PDF keeps inside the file, how to read them yourself, and how to check one for free.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How do I check if a PDF has been modified?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Count its incremental revisions, compare the creation and modification dates, check the Info metadata against the XMP metadata, and look for orphaned objects. trustyfile does this automatically and shows what changed between revisions."
+                                "text": "Count its incremental revisions, compare the creation and modification timestamps, check the legacy Info dictionary against the XMP metadata stream, and inspect the file for orphaned objects or covered text. trustyfile performs all of these structural checks automatically for free and shows what changed between revisions."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Can the original version of a modified PDF be recovered?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "When the change was saved as an incremental update, yes: truncating the file at the end of the first revision gives back its original state."
+                                "text": "Yes, whenever the modification was saved as an incremental update rather than a full file rewrite. Because each incremental save appends new objects at the end of the PDF without erasing earlier bytes, truncating the file at the first revision marker restores the original snapshot."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does a digital signature make a PDF suspicious?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No. A signature legitimately adds a revision. Several revisions without a signature, on a document supposed to come out of an automated system, are what deserve attention."
+                                "text": "No, a cryptographic PAdES digital signature legitimately appends an incremental revision at the end of a PDF so the original signed bytes remain intact. What deserves closer scrutiny is finding multiple unsigned revisions on an invoice, statement or certificate supposed to come straight from an automated pipeline."
                         }
                 }
         ]
@@ -228,7 +228,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>How to tell whether a PDF has been modified</h1>
-    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">A PDF is not a flat image: it is a documented format that retains far more about its own history than the visible page suggests. Here is what it keeps, and what can be inferred from it.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -252,28 +252,37 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>A file with three revisions was saved three times. Truncate it at the end of the first to recover the original state, then compare.</p>
     <ul>
         <li>A single revision: the file was written once.</li>
-        <li>Several revisions <strong>with</strong> an electronic signature: normal, signing adds one.</li>
+        <li>Several revisions <strong>with</strong> a qualified electronic signature (<a href="https://eidas.ec.europa.eu/efda/tl-browser/">EU Trusted Lists</a>): normal, signing adds one.</li>
         <li>Several revisions <strong>without</strong> a signature on a document supposedly produced by an automated pipeline: not normal.</li>
     </ul>
     <h2 id="ghost-objects">Ghost objects</h2>
-    <p>Deleting an element in a PDF editor removes it from the display, not necessarily from the file. The object becomes orphaned: no longer referenced, still present. Finding an old amount, an old address or a logo that no longer appears is strong evidence.</p>
+    <p>Deleting an element in a PDF editor removes it from the display, not necessarily from the file. The object becomes orphaned: no longer referenced, still present. Finding an old amount, an old address or a logo that no longer appears is strong evidence, often seen on <a href="/en/guides/how-to-spot-a-tampered-invoice">a tampered invoice</a>.</p>
     <h2 id="the-two-sets-of-metadata">The two sets of metadata</h2>
     <p>A PDF can carry metadata in two places: the legacy <em>Info</em> dictionary, and an <em>XMP</em> stream in XML. Many tools update one and forget the other.</p>
     <p>A divergence between them — different dates, different producers — reveals processing by a tool that did not clean up after itself. XMP sometimes keeps a <em>DocumentID</em> and a version history more talkative than the Producer field.</p>
     <h2 id="what-metadata-does-not-prove">What metadata does not prove</h2>
     <p>Metadata fields are free text: anyone can write whatever producer they like. A well-informed forger restores the expected value after editing.</p>
-    <p>This is why <em>structural</em> evidence matters more: object ordering, compression style, how the cross-reference table is written. Those details are emitted by the library that wrote the file, and a forger does not reproduce them by editing a string. A file announcing one producer while its structure matches another is an interesting case.</p>
+    <p>This is why <em>structural</em> evidence defined in <a href="https://www.iso.org/standard/75839.html">ISO 32000-2 (PDF 2.0)</a> matters more: object ordering, compression style, how the cross-reference table is written. Those details are emitted by the library that wrote the file, and a forger does not reproduce them by editing a string. Our page on <a href="/en/guides/how-trustyfile-works">how trustyfile works</a> explains how that binary fingerprint is checked against the declared producer.</p>
     <h2 id="modified-is-not-the-same-as-fraudulent">Modified is not the same as fraudulent</h2>
     <p>This deserves saying plainly: most modified PDFs were modified for entirely mundane reasons — compression before sending, adding a signature, merging documents, flattening a form, passing through an archiving tool.</p>
-    <p>Detecting a modification therefore only moves the question along: <em>what</em> was modified, and does it touch data that matters? Several signals converging on the same region of the document make a case; one signal on its own does not.</p>
+    <p>Detecting a modification therefore only moves the question along: <em>what</em> was modified, and does it touch data that matters? When a document carries <a href="/en/guides/2d-doc-verifying-official-documents">a signed 2D-Doc barcode</a>, cryptography settles the question; otherwise, several signals converging on the same region make a case.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Trace inside the PDF</th><th>Common benign explanation</th><th>Sign of tampering</th></tr></thead>
+        <tbody>
+            <tr><td>Multiple incremental revisions</td><td>PAdES digital signature or interactive form save</td><td>Amount, name or IBAN altered between the first and final revision</td></tr>
+            <tr><td>Mismatch between <code>Info</code> and <code>XMP</code></td><td>Archiving or merging tool updating only one metadata block</td><td><code>Producer</code> reset to an ERP name while XMP still names an editor</td></tr>
+            <tr><td>Unreferenced orphaned objects</td><td>Incomplete cleanup by desktop layout software</td><td>Previous amount, old logo or former address still sitting in the bytes</td></tr>
+            <tr><td>Full rewrite by an online converter</td><td>Compressing an oversized email attachment before sending</td><td>Erased revision history combined with a substituted font on a key figure</td></tr>
+        </tbody>
+    </table></div>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How do I check if a PDF has been modified?</dt>
-        <dd>Count its incremental revisions, compare the creation and modification dates, check the Info metadata against the XMP metadata, and look for orphaned objects. trustyfile does this automatically and shows what changed between revisions.</dd>
+        <dd>Count its incremental revisions, compare the creation and modification timestamps, check the legacy Info dictionary against the XMP metadata stream, and inspect the file for orphaned objects or covered text. trustyfile performs all of these structural checks automatically for free and shows what changed between revisions.</dd>
         <dt>Can the original version of a modified PDF be recovered?</dt>
-        <dd>When the change was saved as an incremental update, yes: truncating the file at the end of the first revision gives back its original state.</dd>
+        <dd>Yes, whenever the modification was saved as an incremental update rather than a full file rewrite. Because each incremental save appends new objects at the end of the PDF without erasing earlier bytes, truncating the file at the first revision marker restores the original snapshot.</dd>
         <dt>Does a digital signature make a PDF suspicious?</dt>
-        <dd>No. A signature legitimately adds a revision. Several revisions without a signature, on a document supposed to come out of an automated system, are what deserve attention.</dd>
+        <dd>No, a cryptographic PAdES digital signature legitimately appends an incremental revision at the end of a PDF so the original signed bytes remain intact. What deserves closer scrutiny is finding multiple unsigned revisions on an invoice, statement or certificate supposed to come straight from an automated pipeline.</dd>
     </dl>
     <h2>More guides</h2>
     <a class="card" href="/en/guides/2d-doc-verifying-official-documents">

@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Capture d'écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/faux-justificatif-de-virement"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Une capture d'écran de virement est-elle une preuve de paiement ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. Elle sort de l'application de l'acheteur et peut être modifiée ou fabriquée en quelques minutes. La seule preuve est le crédit visible sur votre propre compte."
+                                "text": "Non, jamais. Une capture d'écran ou un avis d'opération PDF provient du téléphone ou de l'ordinateur de l'acheteur : il se retouche en quelques minutes et, même authentique, ne montre au mieux qu'un ordre saisi. Seul l'encaissement effectif visible au crédit de votre propre compte bancaire prouve que vous avez été payé."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment être sûr qu'un virement est bien arrivé ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Ouvrez vous-même l'application de votre banque, sans passer par un lien reçu, et vérifiez que l'opération figure au crédit de votre compte. Un virement instantané arrive en quelques secondes."
+                                "text": "Ouvrez vous-même l'application officielle ou le site habituel de votre banque, sans jamais cliquer sur un lien reçu par SMS ou par e-mail, puis constatez que la somme figure au crédit de votre compte. Pour une vente en main propre, demandez un virement SEPA instantané : les fonds arrivent en quelques secondes."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un virement peut-il être annulé après l'envoi du justificatif ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Oui, s'il est programmé ou différé : il peut être annulé tant qu'il n'est pas exécuté. Un virement instantané est en revanche définitif en quelques secondes."
+                                "text": "Oui, lorsqu'il s'agit d'un virement programmé à une date ultérieure : le donneur d'ordre peut l'annuler dans son espace client tant qu'il n'a pas été exécuté par sa banque. À l'inverse, un virement SEPA instantané exécuté et crédité sur votre compte est irrévocable en quelques secondes, ce qui sécurise la remise du bien."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "La vérification du bénéficiaire protège-t-elle le vendeur contre un faux virement ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Non. Obligatoire dans la zone euro depuis le 9 octobre 2025, la vérification du bénéficiaire alerte uniquement celui qui émet un virement lorsque le nom saisi ne correspond pas au titulaire de l'IBAN visé. Elle évite de payer le mauvais compte, mais n'empêche aucun escroc de vous montrer un faux avis de virement."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Faux justificatif de virement : comment ne pas se faire avoir</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Vous vendez une voiture, un téléphone ou un meuble, et l'acheteur envoie une « preuve de virement » pour repartir avec l'objet tout de suite. C'est l'une des arnaques les plus répandues entre particuliers, et elle repose sur une confusion simple : un justificatif n'est pas de l'argent sur votre compte.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +247,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Un e-mail annonçant un paiement « bloqué » ou « en attente » jusqu&#x27;à ce que vous envoyiez l&#x27;objet ou payiez des frais est une arnaque : aucune banque ne fonctionne ainsi.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=bank_statement">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#ce-qu-un-justificatif-prouve-vraiment">Ce qu&#x27;un justificatif prouve vraiment</a></li>
@@ -251,6 +260,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="ce-qu-un-justificatif-prouve-vraiment">Ce qu&#x27;un justificatif prouve vraiment</h2>
     <p>Le document que l'acheteur vous montre, capture d'écran ou PDF, sort de son application à lui. Au mieux, il prouve qu'un ordre de virement a été saisi. Un virement programmé ou différé peut encore être annulé avant son exécution, et un justificatif peut aussi être modifié, ou fabriqué de toutes pièces, en quelques minutes.</p>
     <p>La seule preuve de paiement est le crédit sur votre compte, constaté par vous.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Ce que montre l&#x27;acheteur</th><th>Délai réel d&#x27;encaissement</th><th>Valeur de preuve pour le vendeur</th></tr></thead>
+        <tbody>
+            <tr><td>Virement SEPA instantané crédité sur votre compte</td><td>Moins de 10 secondes, 24h/24 et 7j/7</td><td>Preuve fiable : fonds reçus et virement irrévocable</td></tr>
+            <tr><td>Avis PDF ou capture d'un virement SEPA standard</td><td>1 jour ouvré en général (davantage le week-end)</td><td>Aucune garantie : document falsifiable et ordre parfois encore annulable</td></tr>
+            <tr><td>Ordre de virement programmé à une date future</td><td>Exécuté seulement à l'échéance s'il est maintenu</td><td>Nulle : l'acheteur peut supprimer l'ordre dès son départ</td></tr>
+            <tr><td>E-mail ou SMS annonçant des fonds « en attente »</td><td>Jamais : aucune banque ne bloque un virement contre un numéro de colis</td><td>Arnaque caractérisée visant l'objet ou vos identifiants bancaires</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="les-scenarios-les-plus-courants">Les scénarios les plus courants</h2>
     <ul>
         <li><strong>La capture « virement effectué »</strong>, envoyée au moment de récupérer l'objet, avec une excuse pour le délai : « ça met deux ou trois jours ».</li>
@@ -268,28 +286,30 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="les-indices-de-falsification-sur-le-document">Les indices de falsification sur le document</h2>
     <p>Ils servent à confirmer un doute, jamais à lever l'obligation de vérifier votre compte :</p>
     <ul>
-        <li><strong>L'IBAN du bénéficiaire</strong> n'est pas exactement le vôtre, ou il est tronqué là où il devrait apparaître en entier.</li>
+        <li><strong>L'IBAN du bénéficiaire</strong> n'est pas exactement le vôtre, comporte une clé invalide (<a href="/outils/verifier-un-iban">vérifier un IBAN</a>) ou est tronqué là où il devrait apparaître en entier.</li>
         <li><strong>Le montant ou le nom</strong> sont dans une police légèrement différente du reste, mal alignés, ou posés sur un fond qui ne correspond pas.</li>
         <li><strong>La date et l'heure</strong> ne collent pas avec votre échange, ou un virement classique est annoncé « exécuté » un dimanche alors qu'il est en principe traité les jours ouvrés.</li>
         <li><strong>Le PDF</strong> a été produit par un éditeur de PDF ou un convertisseur en ligne, pas par le site d'une banque (<a href="/guides/savoir-si-un-pdf-a-ete-modifie">comment le savoir</a>).</li>
     </ul>
     <h2 id="ce-que-change-la-verification-du-beneficiaire">Ce que change la vérification du bénéficiaire</h2>
-    <p><a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement">Depuis le 9 octobre 2025</a>, la banque de celui qui paie vérifie, avant chaque virement en euros, que le nom saisi correspond bien au titulaire de l'IBAN. Ce contrôle protège celui qui envoie l'argent contre une erreur ou un faux RIB. Il ne protège pas le vendeur contre un faux justificatif : là encore, seul votre compte fait foi.</p>
+    <p>En application du <a href="https://eur-lex.europa.eu/eli/reg/2024/886/oj">règlement européen (UE) 2024/886</a> sur les virements instantanés, <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement">depuis le 9 octobre 2025</a>, la banque de celui qui paie vérifie avant chaque virement en euros que le nom saisi correspond bien au titulaire de l'IBAN. Ce contrôle protège celui qui envoie l'argent contre une erreur ou <a href="/guides/detecter-un-faux-rib">un faux RIB</a>. Il ne protège pas le vendeur contre un faux justificatif : là encore, seul votre compte fait foi.</p>
     <h2 id="si-vous-avez-ete-victime">Si vous avez été victime</h2>
     <ul>
         <li>Gardez tout : annonce, messages, justificatif reçu, coordonnées de l'acheteur, numéro de suivi si l'objet est parti.</li>
         <li>Signalez le compte de l'acheteur à la plateforme de petites annonces.</li>
-        <li>Portez plainte. Pour une escroquerie commise sur internet, la plainte peut se déposer en ligne (plateforme THESEE, accessible depuis service-public.fr).</li>
+        <li>Portez plainte. Pour une escroquerie commise sur internet, la plainte peut se déposer en ligne via le téléservice THESEE présenté sur <a href="https://www.service-public.fr/particuliers/vosdroits/N31138">service-public.fr</a>.</li>
         <li>Si vous avez saisi vos identifiants bancaires ou votre carte sur une fausse page, appelez votre banque immédiatement.</li>
     </ul>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Une capture d&#x27;écran de virement est-elle une preuve de paiement ?</dt>
-        <dd>Non. Elle sort de l&#x27;application de l&#x27;acheteur et peut être modifiée ou fabriquée en quelques minutes. La seule preuve est le crédit visible sur votre propre compte.</dd>
+        <dd>Non, jamais. Une capture d&#x27;écran ou un avis d&#x27;opération PDF provient du téléphone ou de l&#x27;ordinateur de l&#x27;acheteur : il se retouche en quelques minutes et, même authentique, ne montre au mieux qu&#x27;un ordre saisi. Seul l&#x27;encaissement effectif visible au crédit de votre propre compte bancaire prouve que vous avez été payé.</dd>
         <dt>Comment être sûr qu&#x27;un virement est bien arrivé ?</dt>
-        <dd>Ouvrez vous-même l&#x27;application de votre banque, sans passer par un lien reçu, et vérifiez que l&#x27;opération figure au crédit de votre compte. Un virement instantané arrive en quelques secondes.</dd>
+        <dd>Ouvrez vous-même l&#x27;application officielle ou le site habituel de votre banque, sans jamais cliquer sur un lien reçu par SMS ou par e-mail, puis constatez que la somme figure au crédit de votre compte. Pour une vente en main propre, demandez un virement SEPA instantané : les fonds arrivent en quelques secondes.</dd>
         <dt>Un virement peut-il être annulé après l&#x27;envoi du justificatif ?</dt>
-        <dd>Oui, s&#x27;il est programmé ou différé : il peut être annulé tant qu&#x27;il n&#x27;est pas exécuté. Un virement instantané est en revanche définitif en quelques secondes.</dd>
+        <dd>Oui, lorsqu&#x27;il s&#x27;agit d&#x27;un virement programmé à une date ultérieure : le donneur d&#x27;ordre peut l&#x27;annuler dans son espace client tant qu&#x27;il n&#x27;a pas été exécuté par sa banque. À l&#x27;inverse, un virement SEPA instantané exécuté et crédité sur votre compte est irrévocable en quelques secondes, ce qui sécurise la remise du bien.</dd>
+        <dt>La vérification du bénéficiaire protège-t-elle le vendeur contre un faux virement ?</dt>
+        <dd>Non. Obligatoire dans la zone euro depuis le 9 octobre 2025, la vérification du bénéficiaire alerte uniquement celui qui émet un virement lorsque le nom saisi ne correspond pas au titulaire de l&#x27;IBAN visé. Elle évite de payer le mauvais compte, mais n&#x27;empêche aucun escroc de vous montrer un faux avis de virement.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-un-iban">
@@ -298,21 +318,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
-        <h3>Repérer un faux dossier de location</h3>
-        <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
+    <a class="card" href="/guides/verifier-un-releve-bancaire">
+        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
+        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
+    </a>
+    <a class="card" href="/guides/verifier-une-carte-d-identite">
+        <h3>Vérifier une carte d&#x27;identité ou un passeport</h3>
+        <p>Copie de carte d&#x27;identité ou de passeport : MRZ et chiffres de contrôle, cohérence avec la partie imprimée, dates de validité, retouches du fichier.</p>
     </a>
     <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
         <h3>Vérifier un justificatif de domicile</h3>
         <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
-        <h3>Vérifier un bulletin de salaire</h3>
-        <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
-    </a>
-    <a class="card" href="/guides/verifier-un-releve-bancaire">
-        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
-        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
+    <a class="card" href="/guides/reperer-un-faux-dossier-de-location">
+        <h3>Repérer un faux dossier de location</h3>
+        <p>Bulletins de salaire, avis d&#x27;imposition, pièce d&#x27;identité : vérifier un dossier de location pièce par pièce, et ce qu&#x27;un bailleur ne peut pas demander.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

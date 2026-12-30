@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Read and verify the 2D-Doc barcode on French tax notices, pay slips and certificates for free, from the PDF or a photo of the code. No app to install.",
         "inLanguage": "en",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How do I verify a 2D-Doc barcode?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Decode it, compare its data with the printed text, then verify its signature against the issuer's certificate. trustyfile runs all three steps on an uploaded PDF or on a photo of the code."
+                                "text": "Decode the DataMatrix barcode, compare every extracted field against the text printed on the page, and verify its ECDSA cryptographic signature against the issuer's public certificate published by ANTS. trustyfile performs all three steps automatically for free from an uploaded PDF, an image, or your camera."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Is a 2D-Doc a QR code?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "No: it is a DataMatrix, another square barcode. Some barcode scanners display it, but only as a string of characters, without verifying the signature or comparing the data with the document."
+                                "text": "No, a 2D-Doc is a DataMatrix barcode governed by the French ANTS specification rather than an ordinary QR code. Generic barcode apps may display a raw string of characters, but they neither verify the issuer's ECDSA digital signature nor compare the decoded values against the document."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Does a valid 2D-Doc prove the document is genuine?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "It proves the data held in the code is genuine. It says nothing about information the code does not carry, nor about who is presenting the document."
+                                "text": "A valid 2D-Doc signature mathematically proves that the specific fields encoded inside the barcode were signed by the authorised issuer and have not been altered since. However, it does not cover surrounding figures omitted from the barcode, nor does it confirm the identity of the person submitting it."
                         }
                 },
                 {
@@ -206,7 +206,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "What if a document has no 2D-Doc?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Nothing can be concluded. Many issuers do not print one. The other checks on the file, and checking with the issuer, remain the reference."
+                                "text": "The absence of a 2D-Doc barcode is not suspicious on its own, because many private employers, banks and commercial suppliers do not print one on their PDFs. When no barcode is present, rely on structural PDF analysis and verify key identifiers directly with the issuing organisation."
                         }
                 }
         ]
@@ -236,59 +236,77 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>2D-Doc: read the code, and check it is genuine</h1>
-    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
-    <p class="intro">No app is needed to read a 2D-Doc: upload the PDF, or a photo of the code, and trustyfile decodes it and verifies its signature. Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer.</p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
+    <p class="intro">No app is needed to read a 2D-Doc: upload the PDF, or a photo of the code, and trustyfile decodes it and verifies its signature. Every check described in the other guides is circumstantial — it makes fraud more or less likely, never certain. 2D-Doc is different: it rests on cryptography, and allows a clear-cut answer. To check a document right now, you can <a href="/en">upload a PDF or scan a 2D-Doc live with your camera</a>.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
-            <li>2D-Doc is a DataMatrix barcode defined by the French ANTS, printed on tax notices, pay slips and official certificates, that carries the document&#x27;s key data and their signature.</li>
+            <li>2D-Doc is a DataMatrix barcode defined by the French ANTS, printed on tax notices, proofs of address, pay slips, CNIe identity cards and official certificates.</li>
             <li>If the data in the code differs from the printed text, the visible document has been edited.</li>
-            <li>A valid signature proves the data in the code was issued by the signing organisation and has not been altered; it does not cover the rest of the page.</li>
-            <li>trustyfile decodes the 2D-Doc and verifies its signature offline, with the certificates published by ANTS.</li>
+            <li>A valid ECDSA signature proves the data in the code was issued by the signing organisation and has not been altered; it does not cover the rest of the page.</li>
+            <li>trustyfile decodes the 2D-Doc from a PDF or your camera and verifies its signature offline against the certificates published by ANTS.</li>
         </ul>
     </aside>
     <h2>Contents</h2>
     <ol class="toc">
-        <li><a href="#what-a-2d-doc-is">What a 2D-Doc is</a></li>
+        <li><a href="#what-a-2d-doc-is-and-which-documents-carry-one">What a 2D-Doc is and which documents carry one</a></li>
         <li><a href="#why-it-beats-everything-else">Why it beats everything else</a></li>
+        <li><a href="#2d-doc-vs-standard-qr-code-vs-issuer-portal">2D-Doc vs standard QR code vs issuer portal</a></li>
         <li><a href="#where-trustyfile-stands">Where trustyfile stands</a></li>
         <li><a href="#check-with-the-issuer-in-parallel">Check with the issuer in parallel</a></li>
     </ol>
-    <h2 id="what-a-2d-doc-is">What a 2D-Doc is</h2>
-    <p>2D-Doc is a two-dimensional DataMatrix barcode specified by <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">the French ANTS</a> (national agency for secure documents). It appears on tax notices, pay slips, social security certificates, proof-of-address bills from some suppliers, and assorted administrative documents.</p>
-    <p>It holds two things: the document's key data in clear text (name, amount, date, reference), and a <strong>cryptographic signature</strong> of that data, produced with the issuer's private key.</p>
+    <h2 id="what-a-2d-doc-is-and-which-documents-carry-one">What a 2D-Doc is and which documents carry one</h2>
+    <p>2D-Doc is a two-dimensional DataMatrix barcode specified by <a href="https://ants.gouv.fr/Les-solutions/2D-Doc">the French ANTS</a> (national agency for secure documents). It holds two things: the document's key data in clear text (name, amount, date, reference), and an <strong>ECDSA cryptographic signature</strong> over that data, produced with the issuer's private key.</p>
+    <p>The ANTS specification covers the main families of French official and everyday supporting documents:</p>
+    <ul>
+        <li><strong>French tax notices</strong> (<em>avis d'impôt</em>, ASDIR, property tax): tax number, notice reference, reference tax income and household shares — see <a href="/en/guides/how-to-verify-a-french-tax-notice">how to verify a French tax notice</a>.</li>
+        <li><strong>Proofs of address</strong> (electricity, gas, water and telecom bills or contract certificates): account holder, service address and issue date — see <a href="/en/guides/how-to-verify-a-proof-of-address">how to verify a proof of address</a>.</li>
+        <li><strong>Pay slips</strong> and social-benefit statements: employee name, employer, pay period and net or taxable pay — see <a href="/en/guides/how-to-verify-a-pay-slip">how to verify a pay slip</a>.</li>
+        <li><strong>Electronic national identity cards (CNIe)</strong>, residence permits and receipts: civil-status fields, card number and issue date printed on the back alongside the MRZ — see <a href="/en/guides/how-to-verify-an-id-card-or-passport">how to verify an ID card or passport</a>.</li>
+        <li><strong>Official and professional certificates</strong>: health-insurance and France Travail entitlement attestations, professional cards, driving-licence point statements and vehicle registration certificates.</li>
+    </ul>
     <h2 id="why-it-beats-everything-else">Why it beats everything else</h2>
     <p>Metadata can be rewritten, fonts can be imitated, a scan erases the traces. A cryptographic signature cannot: without the issuer's private key you cannot produce a valid signature over modified data.</p>
     <p>That yields two distinct checks, and the difference between them matters:</p>
     <ul>
         <li><strong>Is the code readable and consistent?</strong> Does the encoded data match the text printed on the document? If the PDF shows one amount and the code holds another, somebody edited the visual without being able to touch the code.</li>
-        <li><strong>Is the signature valid?</strong> This requires the issuer's certificate and an ECDSA verification. It is the only check that can assert a document is genuine, rather than merely "no anomaly detected".</li>
+        <li><strong>Is the signature valid?</strong> This requires the issuer's certificate and an ECDSA verification. It is the check that can assert the signed fields are genuine, rather than merely "no anomaly detected".</li>
     </ul>
+    <h2 id="2d-doc-vs-standard-qr-code-vs-issuer-portal">2D-Doc vs standard QR code vs issuer portal</h2>
+    <p>A 2D-Doc DataMatrix is often confused with an ordinary QR code or with checking a reference number on an agency's website. Those three mechanisms give very different guarantees:</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Mechanism</th><th>What it proves</th><th>Works offline</th><th>Main limitation</th></tr></thead>
+        <tbody>
+            <tr><td><strong>2D-Doc (ANTS ECDSA-signed DataMatrix)</strong></td><td>Cryptographic origin and integrity of the encoded fields (name, amount, date, reference)</td><td>Yes, using bundled public ANTS certificates</td><td>Does not cover page areas outside the barcode or confirm who is handing over the file</td></tr>
+            <tr><td><strong>Standard QR code</strong></td><td>Plain text or web URL encoded with no standardised digital signature</td><td>Readable offline, zero proof of origin</td><td>Anyone can generate a QR code pointing to a look-alike phishing site</td></tr>
+            <tr><td><strong>Issuer portal (SVAIR / URSSAF)</strong></td><td>Live existence and current status of the record inside the authority's database</td><td>No, requires querying the official portal online</td><td>Only exists where the issuing authority operates a public verification service</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="where-trustyfile-stands">Where trustyfile stands</h2>
-    <p>trustyfile runs both checks. It decodes the 2D-Doc and compares the encoded data against the visible text, which catches visual edits. It then verifies the ECDSA signature, offline, with the certificates published by ANTS.</p>
+    <p>trustyfile runs both checks on an uploaded PDF or a live camera scan. It decodes the 2D-Doc and compares the encoded data against the visible text, which catches visual edits. It then verifies the ECDSA signature, offline, with the certificates published by ANTS.</p>
     <p>A valid signature proves one precise thing: the data held in the code was issued by the signing organisation and has not been altered. It says nothing about the parts of the page the code does not carry, nor about who is sending you the document. And when the issuer's certificate cannot be found, or the code cannot be read, trustyfile says so rather than conclude.</p>
     <h2 id="check-with-the-issuer-in-parallel">Check with the issuer in parallel</h2>
-    <p>For a French tax notice, the tax administration runs an online verification service (SVAIR) where you enter the tax number and the notice reference. The answer comes from the source itself, which beats any file analysis.</p>
-    <p>General rule: when the issuer offers a way to verify directly with them, that is always the route to take first.</p>
+    <p>For a French tax notice, the tax administration runs the <a href="https://cfsmsp.impots.gouv.fr/secavis/">SVAIR portal</a> where you enter the tax number and notice reference; for a subcontractor, URSSAF provides its online <a href="https://www.urssaf.fr/accueil/outils-documentation/outils/verification-attestation.html">certificate verification tool</a>. The answer comes straight from the source database, which complements offline cryptography.</p>
+    <p>General rule: when the issuer offers a way to verify directly with them, pair the 2D-Doc check with that official portal.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How do I verify a 2D-Doc barcode?</dt>
-        <dd>Decode it, compare its data with the printed text, then verify its signature against the issuer&#x27;s certificate. trustyfile runs all three steps on an uploaded PDF or on a photo of the code.</dd>
+        <dd>Decode the DataMatrix barcode, compare every extracted field against the text printed on the page, and verify its ECDSA cryptographic signature against the issuer&#x27;s public certificate published by ANTS. trustyfile performs all three steps automatically for free from an uploaded PDF, an image, or your camera.</dd>
         <dt>Is a 2D-Doc a QR code?</dt>
-        <dd>No: it is a DataMatrix, another square barcode. Some barcode scanners display it, but only as a string of characters, without verifying the signature or comparing the data with the document.</dd>
+        <dd>No, a 2D-Doc is a DataMatrix barcode governed by the French ANTS specification rather than an ordinary QR code. Generic barcode apps may display a raw string of characters, but they neither verify the issuer&#x27;s ECDSA digital signature nor compare the decoded values against the document.</dd>
         <dt>Does a valid 2D-Doc prove the document is genuine?</dt>
-        <dd>It proves the data held in the code is genuine. It says nothing about information the code does not carry, nor about who is presenting the document.</dd>
+        <dd>A valid 2D-Doc signature mathematically proves that the specific fields encoded inside the barcode were signed by the authorised issuer and have not been altered since. However, it does not cover surrounding figures omitted from the barcode, nor does it confirm the identity of the person submitting it.</dd>
         <dt>What if a document has no 2D-Doc?</dt>
-        <dd>Nothing can be concluded. Many issuers do not print one. The other checks on the file, and checking with the issuer, remain the reference.</dd>
+        <dd>The absence of a 2D-Doc barcode is not suspicious on its own, because many private employers, banks and commercial suppliers do not print one on their PDFs. When no barcode is present, rely on structural PDF analysis and verify key identifiers directly with the issuing organisation.</dd>
     </dl>
     <h2>More guides</h2>
-    <a class="card" href="/en/guides/how-to-tell-if-a-pdf-was-modified">
-        <h3>How to Tell If a PDF Has Been Edited (Free Check)</h3>
-        <p>Incremental revisions, dates, software, ghost objects: the traces an edited PDF keeps inside the file, how to read them yourself, and how to check one for free.</p>
-    </a>
     <a class="card" href="/en/guides/how-trustyfile-works">
         <h3>How trustyfile works: method and limits</h3>
         <p>What trustyfile checks in a PDF, how the evidence becomes a trust score, what it cannot prove, and what happens to your documents.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-tell-if-a-pdf-was-modified">
+        <h3>How to Tell If a PDF Has Been Edited (Free Check)</h3>
+        <p>Incremental revisions, dates, software, ghost objects: the traces an edited PDF keeps inside the file, how to read them yourself, and how to check one for free.</p>
     </a>
     <a class="card" href="/en/guides/how-to-spot-a-fake-rental-application">
         <h3>How to Spot a Fake Rental Application in France</h3>

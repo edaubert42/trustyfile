@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "What is the exact mathematical formula for a French RIB key?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Once any letters in the account number are mapped to digits, the French RIB key equals 97 - ((89×bank + 15×branch + 3×account) mod 97). The weights 89, 15 and 3 are the remainders modulo 97 of the positional powers of ten when the 21-digit concatenation is multiplied by 100."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How are letters in a French bank account number converted into digits?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Letters in the 11-character account field are replaced with digits from 1 to 9 across three alphabetical rows: A and J become 1, B, K and S become 2, C, L and T become 3, D, M and U become 4, continuing in order up to I, R and Z, which become 9."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How do you convert a French RIB into an IBAN?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "A French IBAN consists of FR, two modulo-97 check digits, and the full 23-character RIB. To compute those two check digits, append FR00 to the 23-character RIB, convert every letter to two digits using A=10 through Z=35, divide the resulting integer by 97, and subtract the remainder from 98."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>French RIB key calculator</h1>
-    <p class="updated"><time datetime="2026-11-11">Updated 11 November 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Enter the bank code, branch code and account number to get the RIB key, or a full RIB to check it. The tool also gives the matching French IBAN. Everything runs in your browser: the number is sent nowhere.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="30006 00001 12345678901 89" aria-label="French RIB key calculator">
@@ -198,8 +230,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The calculator computes or verifies the two-digit French RIB key modulo 97 from the 5-digit bank code, 5-digit branch code and 11-character account number, and derives the matching French IBAN.</li>
+            <li>Every step runs locally inside your browser: your bank details are never sent to any remote server.</li>
+            <li>A valid RIB key confirms only that the 23 characters are mathematically consistent, not that the account is open or belongs to the stated beneficiary.</li>
+        </ul>
+    </aside>
     <h2 id="the-four-parts-of-a-rib">The four parts of a RIB</h2>
-    <p>A RIB (relevé d'identité bancaire) is the French bank-details slip. It predates the IBAN and lives on inside it.</p>
+    <p>A RIB (<a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">relevé d'identité bancaire</a>) is the French bank-details slip. It predates the IBAN and lives on inside it.</p>
     <ul>
         <li><strong>Bank code</strong> (5 digits): the bank, e.g. 30006 in the example above.</li>
         <li><strong>Branch code</strong> (5 digits): the branch holding the account.</li>
@@ -221,7 +261,16 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="/en/tools/iban-checker">IBAN checker</a>: if you have the IBAN rather than the RIB.</li>
     </ul>
     <h2 id="rib-and-iban-the-same-account">RIB and IBAN: the same account</h2>
-    <p>A French IBAN contains the whole RIB, preceded by FR and two IBAN check digits: FR76 3000 6000 0112 3456 7890 189 contains the RIB 30006 00001 12345678901 89. The two checks are independent: an IBAN can pass its own check and still carry a wrong RIB key.</p>
+    <p>A French IBAN contains the whole RIB, preceded by FR and two IBAN check digits (<a href="https://www.iso.org/standard/81090.html">ISO 13616</a>): FR76 3000 6000 0112 3456 7890 189 contains the RIB 30006 00001 12345678901 89. The two checks are independent: an IBAN can pass its own check and still carry a wrong RIB key.</p>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>What is the exact mathematical formula for a French RIB key?</dt>
+        <dd>Once any letters in the account number are mapped to digits, the French RIB key equals 97 - ((89×bank + 15×branch + 3×account) mod 97). The weights 89, 15 and 3 are the remainders modulo 97 of the positional powers of ten when the 21-digit concatenation is multiplied by 100.</dd>
+        <dt>How are letters in a French bank account number converted into digits?</dt>
+        <dd>Letters in the 11-character account field are replaced with digits from 1 to 9 across three alphabetical rows: A and J become 1, B, K and S become 2, C, L and T become 3, D, M and U become 4, continuing in order up to I, R and Z, which become 9.</dd>
+        <dt>How do you convert a French RIB into an IBAN?</dt>
+        <dd>A French IBAN consists of FR, two modulo-97 check digits, and the full 23-character RIB. To compute those two check digits, append FR00 to the 23-character RIB, convert every letter to two digits using A=10 through Z=35, divide the resulting integer by 97, and subtract the remainder from 98.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>

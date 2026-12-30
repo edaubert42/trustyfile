@@ -7,6 +7,7 @@ FR = Tool(
     guides=["verifier-un-bulletin-de-salaire", "verifier-un-justificatif-de-domicile"],
     kind="nir",
     counterpart="french-social-security-number-checker",
+    modified="2026-12-30",
     title="Calcul et vérification de la clé NIR (sécurité sociale)",
     description=(
         "Calculez ou vérifiez la clé d'un numéro de sécurité sociale (NIR) : "
@@ -23,6 +24,16 @@ FR = Tool(
         "le numéro n'est envoyé nulle part."
     ),
     placeholder="1 85 05 78 006 084 91",
+    key_points=[
+        "L'outil calcule ou vérifie la clé NIR à deux chiffres selon la "
+        "formule 97 - (NIR mod 97) sur les 13 premiers caractères, en "
+        "remplaçant les codes corses 2A par 19 et 2B par 18.",
+        "S'agissant d'une donnée personnelle sensible, tout le calcul reste "
+        "confiné dans votre navigateur sans aucun envoi réseau.",
+        "Une clé NIR valide prouve uniquement que les 15 caractères sont "
+        "cohérents entre eux, jamais que le numéro figure au RNIPP ni qu'il "
+        "appartient au salarié nommé.",
+    ],
     sections=[
         Section(
             "Ce que ce contrôle prouve",
@@ -37,15 +48,16 @@ FR = Tool(
         Section(
             "Ce qu'il ne prouve pas",
             paragraphs=[
-                "Que le numéro a été attribué, ni qu'il appartient à la personne "
-                "nommée sur le document. Le répertoire national (RNIPP, tenu par "
-                "l'Insee) n'est pas consultable par le public ; seuls les "
-                "organismes de protection sociale et, via la déclaration sociale "
-                "nominative, les employeurs y ont accès. Les générateurs de faux "
-                "bulletins de salaire calculent une clé correcte : une clé valide "
-                "ne vaut donc pas authentification. Ce sont les autres indices du "
-                "<a href=\"/guides/verifier-un-bulletin-de-salaire\">guide sur les "
-                "bulletins de salaire</a> qui font la différence.",
+                "Que le <a href=\"https://www.insee.fr/fr/metadonnee/definition/c1409\">"
+                "NIR défini par l'Insee</a> a été attribué, ni qu'il appartient "
+                "à la personne nommée sur le document. Le répertoire national "
+                "(RNIPP, tenu par l'Insee) n'est pas consultable par le public ; "
+                "seuls les organismes de protection sociale et, via la déclaration "
+                "sociale nominative, les employeurs y ont accès. Les générateurs "
+                "de faux bulletins de salaire calculent une clé correcte : une clé "
+                "valide ne vaut donc pas authentification. Ce sont les autres "
+                "indices du <a href=\"/guides/verifier-un-bulletin-de-salaire\">"
+                "guide sur les bulletins de salaire</a> qui font la différence.",
             ],
         ),
         Section(
@@ -84,6 +96,38 @@ FR = Tool(
                 "moderne a presque toujours une clé NIR valide et presque toujours "
                 "l'un de ces autres défauts.",
             ],
+            bullets=[
+                '<a href="/guides/savoir-si-un-pdf-a-ete-modifie">Savoir si un '
+                "PDF a été modifié</a> : comment repérer une retouche dans la "
+                "structure interne d'un fichier.",
+            ],
+        ),
+    ],
+    faq=[
+        (
+            "Que signifient les 13 caractères et la clé d'un numéro de sécurité sociale (NIR) ?",
+            "Les 13 caractères du NIR indiquent le sexe ou le statut "
+            "provisoire (1 chiffre), l'année et le mois de naissance (4 "
+            "chiffres), le département ou 99 pour l'étranger (2 caractères), "
+            "la commune ou le pays (3 chiffres) et le numéro d'ordre (3 "
+            "chiffres), suivis de la clé 97 - (NIR mod 97).",
+        ),
+        (
+            "Comment calculer la clé d'un numéro de sécurité sociale pour la Corse (2A et 2B) ?",
+            "Les départements de Corse-du-Sud et de Haute-Corse s'écrivent 2A "
+            "et 2B aux positions 6 et 7 du NIR, ce qui empêche une division "
+            "directe. Selon la règle officielle de l'INSEE, on remplace 2A par "
+            "19 et 2B par 18 pour reconstituer 13 chiffres avant de calculer "
+            "97 - (nombre mod 97).",
+        ),
+        (
+            "Une clé NIR valide prouve-t-elle qu'un bulletin de salaire est authentique ?",
+            "Non. Le répertoire national d'identification (RNIPP) géré par "
+            "l'INSEE n'est pas accessible au public, et les générateurs de "
+            "fausses fiches de paie calculent tous une clé valide. Recoupez le "
+            "sexe et l'année de naissance décodés avec la pièce d'identité, "
+            "puis inspectez le fichier PDF pour repérer d'éventuelles "
+            "retouches.",
         ),
     ],
 )
@@ -93,6 +137,7 @@ EN = Tool(
     guides=["how-to-verify-a-pay-slip", "how-to-verify-a-proof-of-address"],
     kind="nir",
     counterpart="verifier-un-numero-de-securite-sociale",
+    modified="2026-12-30",
     title="French NIR Key Calculator and Checker (Social Security)",
     description=(
         "Compute or check the two-digit key of a French social security number "
@@ -108,6 +153,17 @@ EN = Tool(
         "your browser and the number is not sent anywhere."
     ),
     placeholder="1 85 05 78 006 084 91",
+    key_points=[
+        "The tool computes or validates the two-digit French NIR key using "
+        "97 - (NIR mod 97) across the 13 core characters, substituting 19 for "
+        "Corsica's 2A and 18 for 2B.",
+        "Because a social security number is sensitive personal data, every "
+        "calculation stays strictly inside your browser with zero network "
+        "transmission.",
+        "A valid NIR key proves only mathematical consistency among the 15 "
+        "characters, never that INSEE assigned the number or that it belongs "
+        "to the person named.",
+    ],
     sections=[
         Section(
             "What this check proves",
@@ -122,14 +178,15 @@ EN = Tool(
         Section(
             "What it does not prove",
             paragraphs=[
-                "That the number was ever assigned, or that it belongs to the "
-                "person named on the document. The national register (RNIPP, kept "
-                "by INSEE) is not open to the public; only social-protection "
-                "bodies and, through payroll declarations, employers can query it. "
-                "Fake pay-slip generators compute a correct key, so a valid key is "
-                "no authentication. The other signals in the "
-                "<a href=\"/en/guides/how-to-verify-a-pay-slip\">pay-slip guide</a> "
-                "are what make the difference.",
+                "That the <a href=\"https://www.insee.fr/fr/metadonnee/definition/c1409\">"
+                "NIR defined by INSEE</a> was ever assigned, or that it belongs "
+                "to the person named on the document. The national register "
+                "(RNIPP, kept by INSEE) is not open to the public; only "
+                "social-protection bodies and, through payroll declarations, "
+                "employers can query it. Fake pay-slip generators compute a "
+                "correct key, so a valid key is no authentication. The other "
+                "signals in the <a href=\"/en/guides/how-to-verify-a-pay-slip\">"
+                "pay-slip guide</a> are what make the difference.",
             ],
         ),
         Section(
@@ -166,6 +223,38 @@ EN = Tool(
                 "arithmetic consistency. A modern fake pay slip almost always has a "
                 "valid NIR key — and almost always one of these other defects.",
             ],
+            bullets=[
+                '<a href="/en/guides/how-to-tell-if-a-pdf-was-modified">How to '
+                "tell if a PDF was modified</a>: spotting edits inside a PDF's "
+                "internal structure.",
+            ],
+        ),
+    ],
+    faq=[
+        (
+            "What do the 13 characters and 2-digit key of a French NIR mean?",
+            "The 13 NIR characters encode sex or provisional status (1 digit), "
+            "birth year and month (4 digits), birth département or 99 for "
+            "births abroad (2 characters), municipality or foreign country "
+            "code (3 digits), and birth register sequence number (3 digits), "
+            "followed by the two-digit key 97 - (NIR mod 97).",
+        ),
+        (
+            "How are Corsica's 2A and 2B codes handled when computing a French NIR key?",
+            "Corsica's two départements appear as 2A (Corse-du-Sud) and 2B "
+            "(Haute-Corse) in positions 6 and 7 of the NIR. Before dividing by "
+            "97, INSEE's official rule replaces 2A with 19 and 2B with 18, "
+            "turning the 13-character identifier into a 13-digit integer for "
+            "the 97 - (number mod 97) calculation.",
+        ),
+        (
+            "Does a valid NIR key prove that a French pay slip is genuine?",
+            "No. France's national identity register (RNIPP, kept by INSEE) "
+            "cannot be queried by private individuals or landlords, and online "
+            "fake pay-slip generators automatically produce valid NIR keys. "
+            "Always cross-check the decoded sex and birth year against the "
+            "applicant's ID, and inspect the PDF file itself for editing "
+            "traces.",
         ),
     ],
 )

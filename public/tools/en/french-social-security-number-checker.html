@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "en",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "What do the 13 characters and 2-digit key of a French NIR mean?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "The 13 NIR characters encode sex or provisional status (1 digit), birth year and month (4 digits), birth département or 99 for births abroad (2 characters), municipality or foreign country code (3 digits), and birth register sequence number (3 digits), followed by the two-digit key 97 - (NIR mod 97)."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How are Corsica's 2A and 2B codes handled when computing a French NIR key?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Corsica's two départements appear as 2A (Corse-du-Sud) and 2B (Haute-Corse) in positions 6 and 7 of the NIR. Before dividing by 97, INSEE's official rule replaces 2A with 19 and 2B with 18, turning the 13-character identifier into a 13-digit integer for the 97 - (number mod 97) calculation."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Does a valid NIR key prove that a French pay slip is genuine?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "No. France's national identity register (RNIPP, kept by INSEE) cannot be queried by private individuals or landlords, and online fake pay-slip generators automatically produce valid NIR keys. Always cross-check the decoded sex and birth year against the applicant's ID, and inspect the PDF file itself for editing traces."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Check a French social security number</h1>
-    <p class="updated"><time datetime="2026-09-03">Updated 3 September 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Paste a French social security number as printed on a pay slip or a certificate: the tool recomputes its two-digit key and decodes what the first 13 digits say. Without the key, it computes it from the first 13 characters. This is personal data: everything is computed in your browser and the number is not sent anywhere.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="1 85 05 78 006 084 91" aria-label="Check a French social security number">
@@ -198,10 +230,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>The tool computes or validates the two-digit French NIR key using 97 - (NIR mod 97) across the 13 core characters, substituting 19 for Corsica&#x27;s 2A and 18 for 2B.</li>
+            <li>Because a social security number is sensitive personal data, every calculation stays strictly inside your browser with zero network transmission.</li>
+            <li>A valid NIR key proves only mathematical consistency among the 15 characters, never that INSEE assigned the number or that it belongs to the person named.</li>
+        </ul>
+    </aside>
     <h2 id="what-this-check-proves">What this check proves</h2>
     <p>That the number is well-formed. The last two digits are a key computed from the other thirteen: 97 minus the remainder of their division by 97 — for Corsica, 2A counts as 19 and 2B as 18. A miscopied digit, two swapped digits or a number typed at random fail in almost every case.</p>
     <h2 id="what-it-does-not-prove">What it does not prove</h2>
-    <p>That the number was ever assigned, or that it belongs to the person named on the document. The national register (RNIPP, kept by INSEE) is not open to the public; only social-protection bodies and, through payroll declarations, employers can query it. Fake pay-slip generators compute a correct key, so a valid key is no authentication. The other signals in the <a href="/en/guides/how-to-verify-a-pay-slip">pay-slip guide</a> are what make the difference.</p>
+    <p>That the <a href="https://www.insee.fr/fr/metadonnee/definition/c1409">NIR defined by INSEE</a> was ever assigned, or that it belongs to the person named on the document. The national register (RNIPP, kept by INSEE) is not open to the public; only social-protection bodies and, through payroll declarations, employers can query it. Fake pay-slip generators compute a correct key, so a valid key is no authentication. The other signals in the <a href="/en/guides/how-to-verify-a-pay-slip">pay-slip guide</a> are what make the difference.</p>
     <h2 id="how-to-read-the-number">How to read the number</h2>
     <ul>
         <li><strong>1st digit</strong>: sex (1 male, 2 female). 3, 4, 7 or 8 mark a provisional number.</li>
@@ -214,6 +254,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>On a pay slip, the decoded sex and birth year must match the person; a "female" number on a man's pay slip, or a birth year incompatible with the stated age, betrays a template filled in a hurry. The number must also be identical from one pay slip to the next and on the employer's certificate.</p>
     <h2 id="check-the-whole-pay-slip-not-just-the-number">Check the whole pay slip, not just the number</h2>
     <p>trustyfile examines the PDF as a whole: successive revisions, covered text, inconsistent fonts, online-generator metadata, arithmetic consistency. A modern fake pay slip almost always has a valid NIR key — and almost always one of these other defects.</p>
+    <ul>
+        <li><a href="/en/guides/how-to-tell-if-a-pdf-was-modified">How to tell if a PDF was modified</a>: spotting edits inside a PDF's internal structure.</li>
+    </ul>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>What do the 13 characters and 2-digit key of a French NIR mean?</dt>
+        <dd>The 13 NIR characters encode sex or provisional status (1 digit), birth year and month (4 digits), birth département or 99 for births abroad (2 characters), municipality or foreign country code (3 digits), and birth register sequence number (3 digits), followed by the two-digit key 97 - (NIR mod 97).</dd>
+        <dt>How are Corsica&#x27;s 2A and 2B codes handled when computing a French NIR key?</dt>
+        <dd>Corsica&#x27;s two départements appear as 2A (Corse-du-Sud) and 2B (Haute-Corse) in positions 6 and 7 of the NIR. Before dividing by 97, INSEE&#x27;s official rule replaces 2A with 19 and 2B with 18, turning the 13-character identifier into a 13-digit integer for the 97 - (number mod 97) calculation.</dd>
+        <dt>Does a valid NIR key prove that a French pay slip is genuine?</dt>
+        <dd>No. France&#x27;s national identity register (RNIPP, kept by INSEE) cannot be queried by private individuals or landlords, and online fake pay-slip generators automatically produce valid NIR keys. Always cross-check the decoded sex and birth year against the applicant&#x27;s ID, and inspect the PDF file itself for editing traces.</dd>
+    </dl>
     <h2>Other tools</h2>
     <a class="card" href="/en/tools/iban-checker">
         <h3>IBAN checker: validate the check digits and the length</h3>

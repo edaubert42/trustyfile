@@ -5,7 +5,8 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="detecter-un-faux-rib",
     audience="business",
-    modified="2026-12-14",
+    document_type="invoice",
+    modified="2026-12-30",
     counterpart="how-to-spot-a-fake-iban",
     tools=["verifier-un-iban"],
     title="Détecter un faux RIB ou un IBAN falsifié",
@@ -50,7 +51,8 @@ FR = Guide(
                 "jointe ; une boîte mail réellement compromise, d'où part "
                 "un message parfaitement crédible ; ou une facture "
                 "authentique interceptée puis renvoyée avec le seul IBAN "
-                "modifié.",
+                "modifié. C'est le cœur de "
+                '<a href="/guides/fraude-au-faux-fournisseur-changement-de-rib">la fraude au faux fournisseur</a>.',
                 "Dans les trois cas, le fichier joint est le point de "
                 "contrôle : c'est souvent un vrai document dont un seul "
                 "champ a été retouché, et cette retouche localisée est "
@@ -60,13 +62,15 @@ FR = Guide(
         Section(
             heading="Vérifier la clé de contrôle de l'IBAN",
             paragraphs=[
-                "Un IBAN embarque sa propre somme de contrôle : les deux "
+                "Selon la <a href=\"https://www.iso.org/standard/81090.html\">norme ISO 13616</a>, "
+                "un IBAN embarque sa propre somme de contrôle : les deux "
                 "chiffres après « FR » se calculent à partir du reste du "
-                "numéro (modulo 97), sans réseau ni base de données. Un "
-                "IBAN modifié à la main — un chiffre changé pour "
+                "numéro (modulo 97), sans réseau ni base de données, par "
+                'exemple avec notre <a href="/outils/verifier-un-iban">vérificateur d\'IBAN</a>. '
+                "Un IBAN modifié à la main — un chiffre changé pour "
                 "ressembler à l'original — échoue presque toujours ce "
-                "test. La clé RIB, en fin de numéro, offre le même "
-                "contrôle au format français.",
+                "test. La <a href=\"/outils/calculer-une-cle-rib\">clé RIB</a>, "
+                "en fin de numéro, offre le même contrôle au format français.",
                 "Attention au sens de ce test : une clé <em>fausse</em> "
                 "condamne le document, mais une clé <em>valide</em> ne "
                 "l'innocente pas. Les fraudeurs ouvrent de vrais comptes, "
@@ -120,7 +124,8 @@ FR = Guide(
                 "bénéficiaire »). C'est un filet supplémentaire, pas une "
                 "raison de baisser la garde : l'alerte arrive au moment "
                 "du paiement, pas au moment où la décision se prend.",
-                "La règle d'or ne change pas : tout changement de "
+                "Comme le rappelle <a href=\"https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur\">Cybermalveillance.gouv.fr</a>, "
+                "la règle d'or ne change pas : tout changement de "
                 "coordonnées bancaires se confirme par téléphone, sur un "
                 "numéro que vous possédiez déjà — jamais celui du message "
                 "qui annonce le changement, ni celui imprimé sur le RIB "
@@ -131,24 +136,27 @@ FR = Guide(
     faq=[
         (
             "Comment savoir si un RIB est faux ?",
-            "Vérifiez la clé de l'IBAN, la cohérence entre code banque, BIC et "
-            "banque affichée, et les traces de retouche sur la ligne de l'IBAN "
-            "dans le PDF. Confirmez ensuite par téléphone auprès du "
-            "fournisseur, sur un numéro que vous connaissez déjà.",
+            "Contrôlez d'abord la clé modulo 97 de l'IBAN et la clé RIB, "
+            "vérifiez que le code banque et le code BIC désignent bien la "
+            "banque dont le logo figure sur la page, puis cherchez des traces "
+            "de retouche PDF sur la ligne du compte. Confirmez enfin par "
+            "téléphone sur un numéro déjà connu.",
         ),
         (
             "Un IBAN valide prouve-t-il que le RIB est authentique ?",
-            "Non. La clé de contrôle prouve seulement que le numéro est bien "
-            "formé. Un fraudeur peut fournir l'IBAN valide d'un compte qu'il a "
-            "ouvert ; seul le rappel du fournisseur établit à qui appartient le "
-            "compte.",
+            "Non, une clé IBAN valide prouve uniquement que la suite de "
+            "chiffres respecte la norme ISO 13616 et ne comporte pas d'erreur "
+            "de frappe. Les escrocs utilisent de vrais comptes ouverts à leur "
+            "nom ou via des sociétés écrans : seul un contre-appel au "
+            "fournisseur confirme l'identité du titulaire.",
         ),
         (
             "La vérification du bénéficiaire par la banque suffit-elle ?",
-            "Non. Depuis le 9 octobre 2025, les banques de la zone euro "
-            "comparent le nom du bénéficiaire et l'IBAN au moment du virement. "
-            "C'est un filet supplémentaire, mais l'alerte arrive au paiement, "
-            "pas quand la décision de changer de RIB se prend.",
+            "Non, la vérification du bénéficiaire imposée aux banques de la "
+            "zone euro depuis le 9 octobre 2025 compare le nom saisi au "
+            "titulaire de l'IBAN lors de l'ordre de virement, mais elle ne "
+            "couvre pas les comptes hors zone euro ni les sociétés homonymes "
+            "et n'intervient qu'au dernier instant.",
         ),
     ],
 )
@@ -156,7 +164,8 @@ FR = Guide(
 EN = Guide(
     slug="how-to-spot-a-fake-iban",
     audience="business",
-    modified="2026-12-14",
+    document_type="invoice",
+    modified="2026-12-30",
     counterpart="detecter-un-faux-rib",
     tools=["iban-checker"],
     title="How to spot a fake IBAN on an invoice",
@@ -201,7 +210,8 @@ EN = Guide(
                 "attached; a genuinely compromised mailbox, from which a "
                 "perfectly credible message is sent; or an authentic "
                 "invoice intercepted and re-sent with only the IBAN "
-                "changed.",
+                "changed. It is the core mechanism of "
+                '<a href="/en/guides/supplier-bank-detail-change-fraud">supplier bank-detail change fraud</a>.',
                 "In all three cases the attachment is the control point: "
                 "it is often a real document with a single edited field, "
                 "and that localised edit is detectable.",
@@ -210,11 +220,14 @@ EN = Guide(
         Section(
             heading="Verify the IBAN checksum",
             paragraphs=[
-                "An IBAN carries its own checksum: the two digits after "
+                "Under <a href=\"https://www.iso.org/standard/81090.html\">ISO 13616</a>, "
+                "an IBAN carries its own checksum: the two digits after "
                 "the country code are computed from the rest of the "
-                "number (modulo 97), offline, with no database needed. A "
-                "hand-edited IBAN — one digit changed to resemble the "
-                "original — almost always fails this test.",
+                "number (modulo 97), offline, with no database needed — "
+                'for instance with our <a href="/en/tools/iban-checker">IBAN checker</a>. '
+                "A hand-edited IBAN — one digit changed to resemble the "
+                "original — almost always fails this test, as does a French "
+                "account checked with the <a href=\"/en/tools/rib-key-calculator\">RIB key calculator</a>.",
                 "Mind what the test means: a <em>wrong</em> checksum "
                 "condemns the document, but a <em>valid</em> one does "
                 "not clear it. Fraudsters open real accounts, with real, "
@@ -266,34 +279,40 @@ EN = Guide(
                 "(verification of payee). That is an extra net, not a "
                 "reason to relax: the alert comes when the payment is "
                 "made, not when the decision is taken.",
-                "The golden rule does not change: any change of bank "
-                "details is confirmed by phone, on a number you already "
-                "had — never the one in the message announcing the "
-                "change, nor the one printed on the suspicious "
-                "document.",
+                "As <a href=\"https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur\">official French cyber-response guidance</a> "
+                "stresses, the golden rule does not change: any change of "
+                "bank details is confirmed by phone, on a number you "
+                "already had — never the one in the message announcing the "
+                "change, nor the one printed on the suspicious document.",
             ],
         ),
     ],
     faq=[
         (
             "How can I tell if an IBAN on an invoice is fake?",
-            "Check the IBAN checksum, the consistency between bank code, BIC "
-            "and displayed bank, and the editing traces on the IBAN line in the "
-            "PDF. Then confirm by phone with the supplier, on a number you "
-            "already know.",
+            "Start by testing the modulo-97 IBAN check digits, verify that "
+            "the embedded bank code and printed BIC both belong to the bank "
+            "logo displayed on the sheet, and inspect the PDF for font swaps "
+            "or covered text on the account line. Always finish by calling "
+            "the supplier on a previously recorded phone number.",
         ),
         (
             "Does a valid IBAN prove the bank details are genuine?",
-            "No. The checksum only proves the number is well formed. A "
-            "fraudster can supply the valid IBAN of an account they opened; "
-            "only calling the supplier establishes who owns the account.",
+            "No, a valid IBAN checksum only proves that the string of "
+            "characters follows ISO 13616 formatting rules without a typing "
+            "mistake. Payment diversion fraudsters open real bank or "
+            "e-money accounts with completely valid IBANs, so only a "
+            "call-back to a known contact confirms who actually owns the "
+            "destination account.",
         ),
         (
             "Is the bank's payee name check enough?",
-            "No. Since 9 October 2025, euro-area banks compare the payee name "
-            "with the IBAN when a transfer is made. It is an extra safety net, "
-            "but the alert comes at payment time, not when the decision to "
-            "change bank details is taken.",
+            "No, the euro-area Verification of Payee check introduced on 9 "
+            "October 2025 compares the beneficiary name with the IBAN holder "
+            "at transfer execution, which adds a useful safety net, but it "
+            "does not cover transfers outside the euro area, look-alike "
+            "shell companies, or vendor master records updated without "
+            "verification.",
         ),
     ],
 )

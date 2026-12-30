@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "A supplier announces new bank details? How the fraud works, the warning signs in the message and in the attached document, and the checks to run before you pay.",
         "inLanguage": "en",
         "datePublished": "2026-09-03",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/en/guides/supplier-bank-detail-change-fraud"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "What should I do when a supplier announces new bank details?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Change nothing on the strength of the message alone. Call the supplier back on a number you already had, have them read out the IBAN, and have a second person approve the change before any payment."
+                                "text": "Never update a vendor master record on the strength of an email alone, even when it arrives inside an existing thread. Call your usual supplier contact back on a telephone number already stored in your contract files, ask them to read out the IBAN, and require dual approval."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "What should I do if I paid a fake supplier?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Call your bank right away to request a recall of funds, warn the real supplier, file a police report keeping the emails and bank details, notify your insurer and report the attack to your national cybercrime service."
+                                "text": "Call your bank immediately to request an urgent recall of funds before the receiving account is emptied, and alert the genuine supplier so they can lock down any compromised mailbox. Preserve all raw email headers and PDFs, file a police report, and notify your cyber or crime insurer."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Can software detect fake bank details?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "It can spot fabricated or edited bank details: a wrong IBAN checksum, inconsistent bank codes, editing traces in the PDF. It cannot know who owns a real account: that takes a call to the supplier."
+                                "text": "Document analysis tools such as trustyfile can catch fabricated or altered bank sheets by flagging invalid IBAN check digits, mismatches between bank codes, BICs and logos, mid-line font substitutions, or hidden text in the PDF. However, no software can verify who owns a real account without a call-back."
                         }
                 }
         ]
@@ -228,7 +228,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Supplier bank-detail change fraud: what to do with a new IBAN</h1>
-    <p class="updated"><time datetime="2026-12-14">Updated 14 December 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
     <p class="intro">Supplier impersonation fraud — also called invoice redirection or payment diversion fraud — consists of posing as a regular supplier to hijack its payments: a message announces a "change of bank details", accounts payable updates the vendor record, and the next payment lands in the fraudster's account. The real supplier only notices when it chases the unpaid invoice, often weeks later. This guide is for whoever handles payments: recognise the attack, check the document you received, and above all follow the one procedure that defeats it.</p>
     <aside class="key-points">
         <p>In short</p>
@@ -239,6 +239,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>If the payment has gone out, call your bank immediately to request a recall of funds, then file a police report.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Have this document as a PDF? <a href="/en?type=invoice">Analyse the file for free &rarr;</a></p>
     <h2>Contents</h2>
     <ol class="toc">
         <li><a href="#how-the-attack-unfolds">How the attack unfolds</a></li>
@@ -265,8 +266,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="what-the-attached-bank-detail-document-reveals">What the attached bank-detail document reveals</h2>
     <p>The document is the only tangible thing you hold. Three checks take a few minutes:</p>
     <ul>
-        <li>The <strong>IBAN check digits</strong> (and the RIB key for a French account): a wrong key condemns the document. A valid key does not clear it — fraudsters open real accounts.</li>
-        <li><strong>Bank consistency</strong>: the bank code inside the IBAN, the BIC and the printed bank name must all point to the same institution; a major bank's logo over a payment institution's IBAN contradicts itself.</li>
+        <li>The <strong>IBAN check digits</strong> (<a href="https://www.iso.org/standard/81090.html">ISO 13616</a>, testable in our <a href="/en/tools/iban-checker">IBAN checker</a>) and the RIB key for a French account: a wrong key condemns the document. A valid key does not clear it — fraudsters open real accounts.</li>
+        <li><strong>Bank consistency</strong>: following the structure <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">documented by Banque de France</a>, the bank code inside the IBAN, the BIC and the printed bank name must all point to the same institution; a major bank's logo over a payment institution's IBAN contradicts itself.</li>
         <li><strong>Traces of editing</strong>: a font change on the IBAN line, a white rectangle covering the old number, a PDF revision later than its creation, PDF-editor metadata on a document supposedly issued by a bank. The guide <a href="/en/guides/how-to-spot-a-tampered-invoice">on tampered invoices</a> details each of these signals.</li>
     </ul>
     <h2 id="the-procedure-that-actually-protects-you-the-call-back">The procedure that actually protects you: the call-back</h2>
@@ -281,18 +282,26 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Warn the real supplier</strong>: if its mailbox is compromised it must secure it and alert its other customers.</li>
         <li><strong>File a police report</strong> and keep everything: e-mails with full headers, the bank-detail document, payment orders, call logs.</li>
         <li><strong>Notify your insurer</strong> if you hold fraud or cyber cover, within the policy's deadlines.</li>
-        <li><strong>Review the internal process</strong> that let the change through, and report the attack to your national cybercrime service.</li>
+        <li><strong>Review the internal process</strong> that let the change through, and report the attack to your national cybercrime service (<a href="https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur">Cybermalveillance.gouv.fr</a> in France).</li>
     </ul>
     <h2 id="what-an-automated-check-can-and-cannot-do">What an automated check can and cannot do</h2>
-    <p>trustyfile checks the document: IBAN check digits, consistency of company identifiers (SIRET, VAT), traces of editing, revisions, covered text. It catches the fabricated or altered bank-detail document, which is the most common case. It cannot know who owns a perfectly real account: that last link remains the phone call — and nothing replaces it.</p>
+    <p>trustyfile checks the document: IBAN check digits, consistency of company identifiers (SIRET, VAT) against <a href="/en/guides/how-to-verify-a-kbis-extract">the supplier's Kbis extract</a>, traces of editing, revisions, covered text. It catches the fabricated or altered bank-detail document, which is the most common case. It cannot know who owns a perfectly real account: that last link remains the phone call — and nothing replaces it.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Control layer</th><th>What it stops</th><th>What slips past it</th></tr></thead>
+        <tbody>
+            <tr><td><strong>PDF analysis and IBAN checksum</strong></td><td>Doctored invoice or bank sheet, old IBAN under a white box, wrong mod-97 key, bank code contradicting the logo</td><td>A genuine bank certificate freshly downloaded from the fraudster's own account</td></tr>
+            <tr><td><strong>Bank Verification of Payee (VoP)</strong></td><td>Clear mismatch between the entered company name and the euro-area account holder</td><td>Accounts outside the euro area, near-homonym shell companies, or warnings clicked past during batch runs</td></tr>
+            <tr><td><strong>Call-back on a known number + dual approval</strong></td><td>Both look-alike domain spoofing and a genuinely hijacked supplier mailbox</td><td>Staff bypassing the written procedure under urgency or executive pressure</td></tr>
+        </tbody>
+    </table></div>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>What should I do when a supplier announces new bank details?</dt>
-        <dd>Change nothing on the strength of the message alone. Call the supplier back on a number you already had, have them read out the IBAN, and have a second person approve the change before any payment.</dd>
+        <dd>Never update a vendor master record on the strength of an email alone, even when it arrives inside an existing thread. Call your usual supplier contact back on a telephone number already stored in your contract files, ask them to read out the IBAN, and require dual approval.</dd>
         <dt>What should I do if I paid a fake supplier?</dt>
-        <dd>Call your bank right away to request a recall of funds, warn the real supplier, file a police report keeping the emails and bank details, notify your insurer and report the attack to your national cybercrime service.</dd>
+        <dd>Call your bank immediately to request an urgent recall of funds before the receiving account is emptied, and alert the genuine supplier so they can lock down any compromised mailbox. Preserve all raw email headers and PDFs, file a police report, and notify your cyber or crime insurer.</dd>
         <dt>Can software detect fake bank details?</dt>
-        <dd>It can spot fabricated or edited bank details: a wrong IBAN checksum, inconsistent bank codes, editing traces in the PDF. It cannot know who owns a real account: that takes a call to the supplier.</dd>
+        <dd>Document analysis tools such as trustyfile can catch fabricated or altered bank sheets by flagging invalid IBAN check digits, mismatches between bank codes, BICs and logos, mid-line font substitutions, or hidden text in the PDF. However, no software can verify who owns a real account without a call-back.</dd>
     </dl>
     <h2>Free tools</h2>
     <a class="card" href="/en/tools/iban-checker">
@@ -306,14 +315,6 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Open the tool &rarr;</p>
     </a>
     <h2>More guides</h2>
-    <a class="card" href="/en/guides/how-to-spot-a-tampered-invoice">
-        <h3>How to spot a tampered invoice</h3>
-        <p>Edited amounts, altered dates, swapped bank details: the technical evidence that gives away a tampered invoice PDF, and how to check for it.</p>
-    </a>
-    <a class="card" href="/en/guides/how-to-spot-a-fake-iban">
-        <h3>How to spot a fake IBAN on an invoice</h3>
-        <p>Payment redirection fraud swaps the bank details on a real invoice. IBAN checksum, bank-code consistency, PDF tampering traces: how to check emailed details.</p>
-    </a>
     <a class="card" href="/en/guides/how-to-verify-a-kbis-extract">
         <h3>How to verify a Kbis extract (French company registration)</h3>
         <p>Check a Kbis against the public registers (SIREN, directors, registered office, company status), spot a forged PDF, and know what a genuine Kbis does not prove.</p>
@@ -321,6 +322,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/en/guides/how-to-verify-an-urssaf-vigilance-certificate">
         <h3>How to verify an URSSAF vigilance certificate (France)</h3>
         <p>Checking a French subcontractor&#x27;s attestation de vigilance: the 15-character code on urssaf.fr, the six-month validity, and what the law requires of the client.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-spot-a-tampered-invoice">
+        <h3>How to spot a tampered invoice</h3>
+        <p>Edited amounts, altered dates, swapped bank details: the technical evidence that gives away a tampered invoice PDF, and how to check for it.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-spot-a-fake-iban">
+        <h3>How to spot a fake IBAN on an invoice</h3>
+        <p>Payment redirection fraud swaps the bank details on a real invoice. IBAN checksum, bank-code consistency, PDF tampering traces: how to check emailed details.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
     </main>

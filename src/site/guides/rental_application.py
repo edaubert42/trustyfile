@@ -8,8 +8,14 @@ FR = Guide(
     slug="reperer-un-faux-dossier-de-location",
     audience="individuals",
     published="2026-11-11",
-    modified="2026-12-24",
+    modified="2026-12-30",
     tools=["verifier-une-mrz", "verifier-un-numero-de-securite-sociale", "verifier-un-siret"],
+    related=[
+        "verifier-un-bulletin-de-salaire",
+        "verifier-un-avis-d-imposition",
+        "verifier-un-justificatif-de-domicile",
+        "verifier-une-carte-d-identite",
+    ],
     counterpart="how-to-spot-a-fake-rental-application",
     title="Repérer un faux dossier de location",
     description=(
@@ -51,19 +57,48 @@ FR = Guide(
         Section(
             heading="Les pièces qu'un bailleur peut demander",
             paragraphs=[
-                "La liste est fermée : <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">le décret n° 2015-1437</a> fixe ce "
-                "qu'un bailleur peut exiger d'un candidat et de sa "
-                "caution. On y trouve une pièce d'identité, un justificatif "
-                "de domicile, des justificatifs d'activité professionnelle "
-                "(contrat de travail, attestation de l'employeur, extrait "
-                "Kbis pour un indépendant) et des justificatifs de "
-                "ressources (derniers bulletins de salaire, dernier avis "
-                "d'imposition).",
+                "La liste est fermée : le "
+                "<a href=\"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493\">"
+                "décret n° 2015-1437 du 5 novembre 2015</a> fixe limitativement "
+                "ce qu'un bailleur peut exiger d'un candidat et de sa caution. "
+                "La <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">"
+                "fiche pratique de la CNIL</a> rappelle également comment "
+                "collecter et supprimer ces justificatifs sans exposer les "
+                "candidats.",
                 "Tout ce qui n'y figure pas est interdit, notamment les "
                 "relevés de compte, l'attestation de bonne tenue de compte, "
                 "la carte Vitale, l'extrait de casier judiciaire, le "
                 "dossier médical ou un chèque de réservation.",
             ],
+            table=(
+                (
+                    "Pièce du dossier",
+                    "Ce que le bailleur peut demander (décret 2015-1437)",
+                    "Ce qu'il est interdit d'exiger",
+                ),
+                [
+                    (
+                        "Identité",
+                        "Une pièce en cours de validité : carte d'identité, passeport, permis ou titre de séjour",
+                        "Carte Vitale, copie d'acte de mariage, extrait de casier judiciaire, photo séparée",
+                    ),
+                    (
+                        "Domicile",
+                        "Trois dernières quittances de loyer, attestation d'hébergement ou dernier avis de taxe foncière",
+                        "Attestation de bonne conduite du précédent bailleur en plus des quittances fournies",
+                    ),
+                    (
+                        "Activité professionnelle",
+                        "Contrat de travail ou de stage, attestation employeur, extrait Kbis ou D1 récent, carte étudiante",
+                        "Dossier médical, contrat complet lorsqu'une attestation employeur précise déjà l'emploi",
+                    ),
+                    (
+                        "Ressources",
+                        "Trois derniers bulletins de salaire, dernier ou avant-dernier avis d'imposition, justificatifs d'aides",
+                        "Relevés de compte bancaire, attestation de bonne tenue de compte, chèque de réservation",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Vérifier chaque pièce",
@@ -71,8 +106,10 @@ FR = Guide(
                 "<strong>Bulletins de salaire</strong> : code 2D-Doc, "
                 "logiciel de paie, calculs et cumuls (<a href=\"/guides/"
                 "verifier-un-bulletin-de-salaire\">notre guide</a>).",
-                "<strong>Avis d'imposition</strong> : vérification SVAIR et "
-                "code 2D-Doc (<a href=\"/guides/verifier-un-avis-d-imposition"
+                "<strong>Avis d'imposition</strong> : contrôle sur le "
+                "<a href=\"https://www.impots.gouv.fr/verifavis2-api/front\">"
+                "service officiel SVAIR</a> et lecture du code 2D-Doc "
+                "(<a href=\"/guides/verifier-un-avis-d-imposition"
                 "\">notre guide</a>).",
                 "<strong>Justificatif de domicile</strong> : facture "
                 "d'énergie ou quittance retouchée au nom du candidat "
@@ -81,9 +118,10 @@ FR = Guide(
                 "<strong>Pièce d'identité</strong> : MRZ et cohérence avec "
                 "les autres pièces (<a href=\"/guides/verifier-une-carte-d-"
                 "identite\">notre guide</a>).",
-                "<strong>Indépendant</strong> : extrait Kbis récent et SIRET "
-                "actif (<a href=\"/guides/verifier-un-extrait-kbis\">notre "
-                "guide</a>).",
+                "<strong>Indépendant ou employeur</strong> : immatriculation "
+                "active et établissement ouvert sur l'"
+                "<a href=\"https://annuaire-entreprises.data.gouv.fr\">"
+                "Annuaire des entreprises</a>.",
             ],
         ),
         Section(
@@ -101,9 +139,8 @@ FR = Guide(
                 "l'année, est sans rapport avec le revenu de l'avis "
                 "d'imposition, en tenant compte du décalage d'un an.",
                 "<strong>L'employeur</strong> : son SIRET n'existe pas, "
-                "désigne une autre entreprise, ou l'entreprise est fermée "
-                "(<a href=\"/outils/verifier-un-siret\">vérifier un "
-                "SIRET</a>).",
+                "désigne une autre société, ou l'établissement est fermé au "
+                "répertoire Sirene.",
                 "<strong>Les dates</strong> : une ancienneté sur les "
                 "bulletins incompatible avec la date d'embauche du contrat, "
                 "des bulletins de trois mois strictement identiques sauf la "
@@ -160,23 +197,39 @@ FR = Guide(
     faq=[
         (
             "Comment savoir si un dossier de location est faux ?",
-            "Vérifiez chaque pièce avec ses propres contrôles (SVAIR pour l'avis "
-            "d'imposition, 2D-Doc et calculs pour les bulletins de salaire, MRZ "
-            "pour la pièce d'identité), puis croisez noms, adresses, revenus et "
-            "employeur d'une pièce à l'autre.",
+            "Vérifiez d'abord chaque pièce avec son propre canal : service "
+            "officiel SVAIR et code 2D-Doc pour l'avis d'imposition, calculs "
+            "et logiciel émetteur pour les bulletins de salaire, bande MRZ "
+            "pour la pièce d'identité. Croisez ensuite les noms, les adresses, "
+            "l'ancienneté, le SIRET de l'employeur et la cohérence des revenus "
+            "annuels d'un document à l'autre.",
         ),
         (
             "Quels documents un propriétaire n'a-t-il pas le droit de demander ?",
-            "Tout ce qui ne figure pas dans la liste du décret n° 2015-1437, "
-            "notamment les relevés de compte, l'attestation de bonne tenue de "
-            "compte, la carte Vitale, l'extrait de casier judiciaire, le dossier "
-            "médical ou un chèque de réservation.",
+            "Tout justificatif absent de la liste fermée du décret n° 2015-1437 "
+            "est interdit, tant pour le candidat que pour sa caution. Un "
+            "bailleur ne peut notamment pas exiger de relevés de compte "
+            "bancaire, d'attestation de bonne tenue de compte, de carte Vitale, "
+            "d'extrait de casier judiciaire, de dossier médical ni de chèque "
+            "de réservation.",
         ),
         (
             "DossierFacile garantit-il qu'un dossier est authentique ?",
-            "Non. DossierFacile contrôle la lisibilité, la cohérence et la "
-            "conformité des pièces, mais ne certifie pas leur authenticité. "
-            "Vérifier l'avis d'imposition sur SVAIR reste utile.",
+            "Non. DossierFacile, le service gratuit de l'État, vérifie que les "
+            "pièces déposées sont lisibles, cohérentes entre elles et conformes "
+            "à la liste légale, puis applique un filigrane avant partage. En "
+            "revanche, il ne certifie pas l'authenticité technique des "
+            "fichiers : contrôler l'avis d'imposition sur SVAIR et analyser "
+            "les PDF originaux reste indispensable.",
+        ),
+        (
+            "Que faire si un candidat locataire envoie uniquement des scans ou des photos ?",
+            "Demandez les fichiers PDF originaux téléchargés depuis l'espace "
+            "impots.gouv.fr, le portail RH de l'employeur et l'espace client "
+            "du fournisseur d'énergie. Une photo ou un scan aplati efface la "
+            "couche texte, les polices et l'historique du fichier, ce qui rend "
+            "la plupart des contrôles techniques impossibles alors que "
+            "l'original numérique existe presque toujours.",
         ),
     ],
 )
@@ -185,8 +238,14 @@ EN = Guide(
     slug="how-to-spot-a-fake-rental-application",
     audience="individuals",
     published="2026-11-11",
-    modified="2026-12-24",
+    modified="2026-12-30",
     tools=["mrz-checker", "french-social-security-number-checker", "siret-checker"],
+    related=[
+        "how-to-verify-a-pay-slip",
+        "how-to-verify-a-french-tax-notice",
+        "how-to-verify-a-proof-of-address",
+        "how-to-verify-an-id-card-or-passport",
+    ],
     counterpart="reperer-un-faux-dossier-de-location",
     title="How to Spot a Fake Rental Application in France",
     description=(
@@ -227,17 +286,46 @@ EN = Guide(
         Section(
             heading="What a landlord may ask for",
             paragraphs=[
-                "The list is closed: <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">decree no. 2015-1437</a> sets what a "
-                "landlord may require from an applicant and their "
-                "guarantor. It includes an ID document, a proof of address, "
-                "proof of occupation (employment contract, employer "
-                "certificate, Kbis extract for the self-employed) and proof "
-                "of income (latest pay slips, latest tax notice).",
+                "The list is closed: <a href=\"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493\">"
+                "decree no. 2015-1437 of 5 November 2015</a> sets exhaustively "
+                "what a landlord may require from an applicant and their "
+                "guarantor. The <a href=\"https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs\">"
+                "CNIL rental guidance</a> also details how landlords must "
+                "handle and delete applicants' personal files.",
                 "Anything not on the list is forbidden, including bank "
                 "statements, certificates of good account standing, the "
                 "health insurance card, a criminal record extract, medical "
                 "records or a holding deposit cheque.",
             ],
+            table=(
+                (
+                    "Document category",
+                    "What the landlord may ask for (decree 2015-1437)",
+                    "What is forbidden to demand",
+                ),
+                [
+                    (
+                        "Identity",
+                        "One valid piece of ID: national ID card, passport, driving licence or residence permit",
+                        "Health insurance card (carte Vitale), marriage certificate, criminal record, separate photo",
+                    ),
+                    (
+                        "Address",
+                        "Last three rent receipts, sworn hosting certificate or latest property-tax notice",
+                        "Extra letter of good conduct from a previous landlord when rent receipts are supplied",
+                    ),
+                    (
+                        "Occupation",
+                        "Employment or internship contract, employer certificate, recent Kbis/D1 extract, student card",
+                        "Medical records, full contract when a current employer certificate already states the job",
+                    ),
+                    (
+                        "Income",
+                        "Last three pay slips, latest or prior-year tax notice, benefit or pension statements",
+                        "Bank account statements, certificate of good account standing, holding deposit cheque",
+                    ),
+                ],
+            ),
         ),
         Section(
             heading="Check each document",
@@ -245,7 +333,9 @@ EN = Guide(
                 "<strong>Pay slips</strong>: 2D-Doc code, payroll software, "
                 "arithmetic and year-to-date totals (<a href=\"/en/guides/"
                 "how-to-verify-a-pay-slip\">our guide</a>).",
-                "<strong>Tax notice</strong>: SVAIR check and 2D-Doc code "
+                "<strong>Tax notice</strong>: check on the "
+                "<a href=\"https://www.impots.gouv.fr/verifavis2-api/front\">"
+                "official SVAIR portal</a> and 2D-Doc barcode "
                 "(<a href=\"/en/guides/how-to-verify-a-french-tax-notice\">"
                 "our guide</a>).",
                 "<strong>Proof of address</strong>: an energy bill or rent "
@@ -254,9 +344,10 @@ EN = Guide(
                 "<strong>ID document</strong>: the MRZ and its consistency "
                 "with the other documents (<a href=\"/en/guides/how-to-"
                 "verify-an-id-card-or-passport\">our guide</a>).",
-                "<strong>Self-employed</strong>: a recent Kbis extract and "
-                "an active SIRET (<a href=\"/en/guides/how-to-verify-a-kbis-"
-                "extract\">our guide</a>).",
+                "<strong>Self-employed or employer</strong>: active company "
+                "registration and open establishment on the "
+                "<a href=\"https://annuaire-entreprises.data.gouv.fr\">"
+                "French public company directory</a>.",
             ],
         ),
         Section(
@@ -274,8 +365,8 @@ EN = Guide(
                 "bears no relation to the income on the tax notice, "
                 "allowing for the one-year lag.",
                 "<strong>The employer</strong>: its SIRET does not exist, "
-                "belongs to another company, or the company has closed "
-                "(<a href=\"/en/tools/siret-checker\">check a SIRET</a>).",
+                "belongs to another company, or the establishment is closed "
+                "in the Sirene business register.",
                 "<strong>The dates</strong>: seniority on the pay slips "
                 "that contradicts the hiring date in the contract, or three "
                 "months of pay slips identical except for the period.",
@@ -329,23 +420,39 @@ EN = Guide(
     faq=[
         (
             "How can I tell if a rental application is fake?",
-            "Check each document with its own checks (SVAIR for the tax notice, "
-            "2D-Doc and arithmetic for pay slips, the MRZ for the ID), then "
-            "cross-check names, addresses, income and employer across the "
-            "documents.",
+            "Start by checking each document through its own channel: the "
+            "official SVAIR portal and 2D-Doc barcode for the tax notice, "
+            "payroll software and arithmetic for the pay slips, and the MRZ "
+            "check digits for the ID. Then cross-check names, addresses, "
+            "seniority dates, the employer's SIRET registration and annual "
+            "income totals across the entire file.",
         ),
         (
             "Which documents may a landlord in France not ask for?",
-            "Anything not listed in decree no. 2015-1437, including bank "
-            "statements, certificates of good account standing, the health "
-            "insurance card, a criminal record extract, medical records or a "
-            "holding deposit cheque.",
+            "Any document outside the closed list set by French decree no. "
+            "2015-1437 is unlawful to demand from either the applicant or "
+            "their guarantor. In particular, a landlord may never require "
+            "bank statements, a certificate of good account standing, a "
+            "health insurance card, a criminal record extract, medical "
+            "records or a holding deposit cheque.",
         ),
         (
             "Does DossierFacile guarantee that an application is genuine?",
-            "No. DossierFacile checks that documents are legible, consistent "
-            "and on the authorised list, but does not certify that they are "
-            "authentic. Checking the tax notice on SVAIR is still worth it.",
+            "No. DossierFacile, the French government's free rental file "
+            "service, checks that uploaded documents are legible, internally "
+            "consistent and on the authorised legal list before adding a "
+            "protective watermark. However, it does not certify that the "
+            "underlying files are authentic, so verifying the tax notice on "
+            "SVAIR and inspecting the original PDFs still matters.",
+        ),
+        (
+            "What should I do if an applicant sends only scans or photos?",
+            "Ask for the original born-digital PDFs downloaded straight from "
+            "impots.gouv.fr, the employer's payroll portal and the utility "
+            "provider's customer space. Flattening a document into a photo or "
+            "scan strips away the text layer, embedded fonts and revision "
+            "history, turning checks that are straightforward on a digital "
+            "original into guesswork.",
         ),
     ],
 )

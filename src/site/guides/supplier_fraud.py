@@ -5,9 +5,10 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="fraude-au-faux-fournisseur-changement-de-rib",
     audience="business",
+    document_type="invoice",
     counterpart="supplier-bank-detail-change-fraud",
     published="2026-09-03",
-    modified="2026-12-14",
+    modified="2026-12-30",
     tools=["verifier-un-iban", "verifier-un-siret"],
     title="Fraude au faux fournisseur : vérifier un changement de RIB",
     description=(
@@ -105,13 +106,17 @@ FR = Guide(
                 "contrôles se font en quelques minutes :",
             ],
             bullets=[
-                "La <strong>clé de l'IBAN</strong> (et la clé RIB pour un compte "
-                "français) : une clé fausse condamne le document. Une clé valide "
-                "ne l'innocente pas — les fraudeurs ouvrent de vrais comptes.",
-                "La <strong>cohérence bancaire</strong> : le code établissement "
-                "dans l'IBAN, le BIC et le nom de banque imprimé doivent désigner "
-                "le même établissement ; un logo de grande banque sur un IBAN "
-                "d'établissement de paiement se contredit.",
+                "La <strong>clé de l'IBAN</strong> (<a href=\"https://www.iso.org/standard/81090.html\">norme ISO 13616</a>, testable avec le "
+                '<a href="/outils/verifier-un-iban">vérificateur d\'IBAN</a>) '
+                "et la clé RIB pour un compte français : une clé fausse "
+                "condamne le document. Une clé valide ne l'innocente pas — les "
+                "fraudeurs ouvrent de vrais comptes.",
+                "La <strong>cohérence bancaire</strong> : selon la structure "
+                "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">décrite par la Banque de France</a>, "
+                "le code établissement dans l'IBAN, le BIC et le nom de banque "
+                "imprimé doivent désigner le même établissement ; un logo de "
+                "grande banque sur un IBAN d'établissement de paiement se "
+                "contredit.",
                 "Les <strong>traces de retouche</strong> : changement de police "
                 "sur la ligne de l'IBAN, rectangle blanc recouvrant l'ancien "
                 "numéro, révision du PDF postérieure à sa création, métadonnées "
@@ -166,7 +171,8 @@ FR = Guide(
                 "relevés d'appels.",
                 "<strong>Déclarez le sinistre</strong> à votre assureur si vous "
                 "avez une garantie fraude ou cyber, dans les délais du contrat.",
-                "<strong>Signalez</strong> l'attaque sur cybermalveillance.gouv.fr "
+                "<strong>Signalez</strong> l'attaque sur "
+                "<a href=\"https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur\">cybermalveillance.gouv.fr</a> "
                 "et revoyez la procédure interne qui a laissé passer le "
                 "changement.",
             ],
@@ -175,35 +181,61 @@ FR = Guide(
             heading="Ce qu'un contrôle automatique peut et ne peut pas faire",
             paragraphs=[
                 "trustyfile vérifie le document : clé de l'IBAN, cohérence des "
-                "identifiants d'entreprise (SIRET, TVA), traces de retouche, "
-                "révisions, texte recouvert. Il repère le RIB fabriqué ou modifié, "
-                "cas le plus fréquent. Il ne peut pas savoir à qui appartient un "
-                "compte parfaitement réel : ce dernier maillon reste le coup de "
-                "téléphone — et il n'est pas remplaçable.",
+                "identifiants d'entreprise (SIRET, TVA) avec "
+                '<a href="/guides/verifier-un-extrait-kbis">l\'extrait Kbis</a>, '
+                "traces de retouche, révisions et texte recouvert. Il repère le "
+                "RIB fabriqué ou modifié, cas le plus fréquent. Il ne peut pas "
+                "savoir à qui appartient un compte parfaitement réel : ce "
+                "dernier maillon reste le coup de téléphone — et il n'est pas "
+                "remplaçable.",
             ],
+            table=(
+                ("Verrou de protection", "Ce qu'il arrête", "Ce qui lui échappe"),
+                [
+                    (
+                        "<strong>Analyse du PDF et clé IBAN</strong>",
+                        "Facture ou RIB retouché, ancien IBAN sous rectangle blanc, clé modulo 97 invalide, code banque contredisant le logo",
+                        "Un vrai RIB natif édité directement depuis le compte bancaire ouvert par l'escroc",
+                    ),
+                    (
+                        "<strong>Vérification du bénéficiaire (VoP bancaire)</strong>",
+                        "Écart net entre la raison sociale saisie et le titulaire du compte en zone euro",
+                        "Compte situé hors zone euro, société écran homonyme ou alerte validée trop vite lors d'un lot",
+                    ),
+                    (
+                        "<strong>Contre-appel sur numéro connu + double validation</strong>",
+                        "Aussi bien le domaine sosie que la boîte mail du fournisseur réellement piratée",
+                        "Un contournement de la procédure interne sous pression d'urgence ou d'autorité",
+                    ),
+                ],
+            ),
         ),
     ],
     faq=[
         (
             "Que faire quand un fournisseur annonce un changement de RIB ?",
-            "Ne modifiez rien sur la seule foi du message. Rappelez le "
-            "fournisseur sur un numéro que vous possédiez déjà, faites-lui lire "
-            "l'IBAN, et faites valider le changement par une deuxième personne "
-            "avant tout paiement.",
+            "Ne modifiez jamais la fiche fournisseur sur la seule foi d'un "
+            "e-mail, même dans un fil de discussion réel. Appelez votre "
+            "interlocuteur habituel sur un numéro déjà enregistré dans vos "
+            "contrats, faites-lui relire l'IBAN complet et exigez une double "
+            "validation interne avant tout règlement.",
         ),
         (
             "Que faire si on a payé un faux fournisseur ?",
-            "Appelez votre banque tout de suite pour demander un rappel de "
-            "fonds, prévenez le vrai fournisseur, déposez plainte en conservant "
-            "e-mails et RIB, déclarez le sinistre à votre assureur et signalez "
-            "l'attaque sur cybermalveillance.gouv.fr.",
+            "Contactez votre banque sans attendre pour lancer une procédure "
+            "de rappel de fonds (recall), puis alertez le fournisseur réel "
+            "afin qu'il sécurise sa messagerie. Déposez plainte en conservant "
+            "les e-mails avec leurs en-têtes techniques, déclarez le sinistre "
+            "à votre assureur et signalez l'incident sur "
+            "cybermalveillance.gouv.fr.",
         ),
         (
             "Un logiciel peut-il détecter un faux RIB ?",
-            "Il peut repérer un RIB fabriqué ou retouché : clé IBAN fausse, "
-            "incohérence bancaire, traces d'édition dans le PDF. Il ne peut pas "
-            "savoir à qui appartient un compte réel : cela demande un appel au "
-            "fournisseur.",
+            "Un outil d'analyse comme trustyfile détecte un RIB ou une "
+            "facture falsifiée : clé IBAN invalide, incohérence entre code "
+            "banque, BIC et logo affiché, changement de police ou ancien "
+            "numéro masqué dans le PDF. En revanche, aucun logiciel ne sait à "
+            "qui appartient un compte réel sans appel téléphonique.",
         ),
     ],
 )
@@ -211,9 +243,10 @@ FR = Guide(
 EN = Guide(
     slug="supplier-bank-detail-change-fraud",
     audience="business",
+    document_type="invoice",
     counterpart="fraude-au-faux-fournisseur-changement-de-rib",
     published="2026-09-03",
-    modified="2026-12-14",
+    modified="2026-12-30",
     tools=["iban-checker", "siret-checker"],
     title="Supplier bank-detail change fraud: verifying a new IBAN",
     description=(
@@ -309,13 +342,16 @@ EN = Guide(
                 "take a few minutes:",
             ],
             bullets=[
-                "The <strong>IBAN check digits</strong> (and the RIB key for a "
-                "French account): a wrong key condemns the document. A valid "
-                "key does not clear it — fraudsters open real accounts.",
-                "<strong>Bank consistency</strong>: the bank code inside the "
-                "IBAN, the BIC and the printed bank name must all point to the "
-                "same institution; a major bank's logo over a payment "
-                "institution's IBAN contradicts itself.",
+                "The <strong>IBAN check digits</strong> (<a href=\"https://www.iso.org/standard/81090.html\">ISO 13616</a>, testable in our "
+                '<a href="/en/tools/iban-checker">IBAN checker</a>) '
+                "and the RIB key for a French account: a wrong key condemns "
+                "the document. A valid key does not clear it — fraudsters "
+                "open real accounts.",
+                "<strong>Bank consistency</strong>: following the structure "
+                "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">documented by Banque de France</a>, "
+                "the bank code inside the IBAN, the BIC and the printed bank "
+                "name must all point to the same institution; a major bank's "
+                "logo over a payment institution's IBAN contradicts itself.",
                 "<strong>Traces of editing</strong>: a font change on the IBAN "
                 "line, a white rectangle covering the old number, a PDF "
                 "revision later than its creation, PDF-editor metadata on a "
@@ -368,42 +404,66 @@ EN = Guide(
                 "cover, within the policy's deadlines.",
                 "<strong>Review the internal process</strong> that let the "
                 "change through, and report the attack to your national "
-                "cybercrime service.",
+                "cybercrime service (<a href=\"https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur\">Cybermalveillance.gouv.fr</a> in France).",
             ],
         ),
         Section(
             heading="What an automated check can and cannot do",
             paragraphs=[
                 "trustyfile checks the document: IBAN check digits, consistency "
-                "of company identifiers (SIRET, VAT), traces of editing, "
-                "revisions, covered text. It catches the fabricated or altered "
-                "bank-detail document, which is the most common case. It cannot "
-                "know who owns a perfectly real account: that last link remains "
-                "the phone call — and nothing replaces it.",
+                "of company identifiers (SIRET, VAT) against "
+                '<a href="/en/guides/how-to-verify-a-kbis-extract">the supplier\'s Kbis extract</a>, '
+                "traces of editing, revisions, covered text. It catches the "
+                "fabricated or altered bank-detail document, which is the most "
+                "common case. It cannot know who owns a perfectly real account: "
+                "that last link remains the phone call — and nothing replaces it.",
             ],
+            table=(
+                ("Control layer", "What it stops", "What slips past it"),
+                [
+                    (
+                        "<strong>PDF analysis and IBAN checksum</strong>",
+                        "Doctored invoice or bank sheet, old IBAN under a white box, wrong mod-97 key, bank code contradicting the logo",
+                        "A genuine bank certificate freshly downloaded from the fraudster's own account",
+                    ),
+                    (
+                        "<strong>Bank Verification of Payee (VoP)</strong>",
+                        "Clear mismatch between the entered company name and the euro-area account holder",
+                        "Accounts outside the euro area, near-homonym shell companies, or warnings clicked past during batch runs",
+                    ),
+                    (
+                        "<strong>Call-back on a known number + dual approval</strong>",
+                        "Both look-alike domain spoofing and a genuinely hijacked supplier mailbox",
+                        "Staff bypassing the written procedure under urgency or executive pressure",
+                    ),
+                ],
+            ),
         ),
     ],
     faq=[
         (
             "What should I do when a supplier announces new bank details?",
-            "Change nothing on the strength of the message alone. Call the "
-            "supplier back on a number you already had, have them read out the "
-            "IBAN, and have a second person approve the change before any "
-            "payment.",
+            "Never update a vendor master record on the strength of an email "
+            "alone, even when it arrives inside an existing thread. Call your "
+            "usual supplier contact back on a telephone number already stored "
+            "in your contract files, ask them to read out the IBAN, and "
+            "require dual approval.",
         ),
         (
             "What should I do if I paid a fake supplier?",
-            "Call your bank right away to request a recall of funds, warn the "
-            "real supplier, file a police report keeping the emails and bank "
-            "details, notify your insurer and report the attack to your "
-            "national cybercrime service.",
+            "Call your bank immediately to request an urgent recall of funds "
+            "before the receiving account is emptied, and alert the genuine "
+            "supplier so they can lock down any compromised mailbox. Preserve "
+            "all raw email headers and PDFs, file a police report, and notify "
+            "your cyber or crime insurer.",
         ),
         (
             "Can software detect fake bank details?",
-            "It can spot fabricated or edited bank details: a wrong IBAN "
-            "checksum, inconsistent bank codes, editing traces in the PDF. It "
-            "cannot know who owns a real account: that takes a call to the "
-            "supplier.",
+            "Document analysis tools such as trustyfile can catch fabricated "
+            "or altered bank sheets by flagging invalid IBAN check digits, "
+            "mismatches between bank codes, BICs and logos, mid-line font "
+            "substitutions, or hidden text in the PDF. However, no software "
+            "can verify who owns a real account without a call-back.",
         ),
     ],
 )

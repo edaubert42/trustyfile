@@ -708,10 +708,42 @@ def test_format_date(lang, iso, expected):
 
 @pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
 def test_every_guide_links_an_outside_source(lang, guide):
-    """Each guide cites at least one https source outside trustyfile.com."""
+    """Each guide cites at least two https primary sources outside trustyfile.com."""
     page = guide_page.render_guide(lang, guide)
-    hosts = re.findall(r'<a [^>]*href="https://([^/"]+)', page)
-    assert [h for h in hosts if "trustyfile" not in h], f"{lang}/{guide.slug}: no outside source"
+    hosts = [h for h in re.findall(r'<a [^>]*href="https://([^/"]+)', page) if "trustyfile" not in h]
+    assert len(hosts) >= 2, f"{lang}/{guide.slug}: fewer than 2 outside sources ({hosts})"
+
+
+@pytest.mark.parametrize("lang,tool", _all_tools(), ids=lambda v: getattr(v, "slug", v))
+def test_every_tool_has_key_points_faq_and_outside_source(lang, tool):
+    """Each tool page carries GEO key points, a visible FAQ matching JSON-LD, and an official source."""
+    assert 3 <= len(tool.key_points) <= 5, tool.slug
+    assert all("<" not in p for p in tool.key_points), tool.slug
+    assert len(tool.faq) >= 3, tool.slug
+    rendered = tool_page.render_tool(lang, tool)
+    hosts = [h for h in re.findall(r'<a [^>]*href="https://([^/"]+)', rendered) if "trustyfile" not in h]
+    assert hosts, f"{lang}/{tool.slug}: no outside source"
+    blocks = [
+        json.loads(block)
+        for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', rendered, re.S)
+    ]
+    faq = next(b for b in blocks if b.get("@type") == "FAQPage")
+    visible = [
+        (html.unescape(q), html.unescape(a))
+        for q, a in re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", rendered, re.S)
+    ]
+    assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]] == visible == list(tool.faq)
+
+
+@pytest.mark.parametrize("lang", ["fr", "en"])
+def test_every_guide_receives_at_least_one_related_guide_link(lang):
+    """Rotating within each audience silo ensures no guide is starved of incoming related cards."""
+    incoming = {g.slug: 0 for g in GUIDES[lang]}
+    for guide in GUIDES[lang]:
+        for other in guide_page.related_guides_for(lang, guide):
+            incoming[other.slug] += 1
+    starved = [slug for slug, count in incoming.items() if count == 0]
+    assert not starved, f"{lang} guides with zero incoming related cards: {starved}"
 
 
 def test_hub_declares_website_og_type():

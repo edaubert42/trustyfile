@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Comment fonctionne le calcul OACI 7-3-1 modulo 10 des chiffres de contrôle MRZ ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Selon la norme OACI 9303, chaque caractère de la MRZ reçoit une valeur numérique où 0 à 9 gardent leur chiffre, les lettres A à Z valent 10 à 35 et le chevron de remplissage vaut 0. On multiplie chaque valeur par les poids cycliques 7, 3, 1, puis on retient le reste modulo 10."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Quelle différence entre une MRZ de passeport TD3, une carte d'identité 2021 TD1 et l'ancienne carte française ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Un passeport suit le format OACI TD3 sur 2 lignes de 44 caractères (88 au total). La carte d'identité française format carte bancaire émise depuis 2021 adopte le format TD1 sur 3 lignes de 30 caractères. L'ancienne carte plastifiée française (1988-2021) utilise un format national de 2 lignes de 36 caractères débutant par IDFRA."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Pourquoi une MRZ aux clés valides ne garantit-elle pas qu'un PDF de pièce d'identité est authentique ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "La formule OACI 9303 étant publique, un faussaire soigneux ou un générateur automatisé sait recalculer tous les chiffres de contrôle après avoir modifié un nom ou une date de naissance. Il faut systématiquement comparer les champs de la MRZ avec la zone visuelle imprimée et vérifier l'absence de retouche dans la structure du PDF."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Vérifier une MRZ</h1>
-    <p class="updated"><time datetime="2026-11-11">Mis à jour le 11 novembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Collez les lignes de la bande MRZ, la zone de caractères <code>&lt;&lt;&lt;</code> en bas d'un passeport ou au dos d'une carte d'identité. L'outil reconnaît le format et vérifie chaque chiffre de contrôle. Tout se calcule dans votre navigateur : rien n'est envoyé nulle part.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <textarea id="tf-input" rows="3" spellcheck="false" placeholder="P&lt;UTOERIKSSON&lt;&lt;ANNA&lt;MARIA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
@@ -199,8 +231,16 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="Vérifi
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil recalcule chaque chiffre de contrôle individuel et composite d&#x27;une bande MRZ selon la pondération 7-3-1 modulo 10 de la norme OACI 9303 (passeports TD3, cartes TD1/TD2 et cartes françaises 1988-2021).</li>
+            <li>La lecture s&#x27;effectue entièrement dans votre navigateur : ni le numéro de titre ni les données d&#x27;état civil ne quittent votre appareil.</li>
+            <li>Des chiffres de contrôle valides attestent la cohérence interne de la bande MRZ, mais n&#x27;excluent pas un document falsifié dont les clés publiques auraient été recalculées.</li>
+        </ul>
+    </aside>
     <h2 id="qu-est-ce-que-la-mrz">Qu&#x27;est-ce que la MRZ ?</h2>
-    <p>La MRZ (machine readable zone, zone de lecture automatique) reprend les informations essentielles du document sous une forme lisible par les machines : type de document, pays, nom, numéro, date de naissance, sexe, date d'expiration. Son format est fixé par la norme internationale OACI 9303.</p>
+    <p>La MRZ (machine readable zone, zone de lecture automatique) reprend les informations essentielles du document sous une forme lisible par les machines : type de document, pays, nom, numéro, date de naissance, sexe, date d'expiration. Son format est fixé par la norme internationale <a href="https://www.icao.int/publications/pages/publication.aspx?docnum=9303">OACI 9303</a>.</p>
     <p>Plusieurs champs sont suivis d'un chiffre de contrôle calculé à partir de ce champ, et un dernier chiffre contrôle l'ensemble. Une erreur de recopie ou une modification maladroite les fait échouer.</p>
     <h2 id="les-formats-reconnus">Les formats reconnus</h2>
     <ul>
@@ -220,7 +260,17 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="Vérifi
     <p>Des chiffres justes ne prouvent pas que le document est authentique : l'algorithme est public. Le contrôle le plus utile consiste à comparer la MRZ avec la partie imprimée : nom, date de naissance et date d'expiration doivent être identiques. Un faussaire qui modifie le nom ou la date imprimés oublie souvent la MRZ.</p>
     <ul>
         <li><a href="/guides/verifier-une-carte-d-identite">Vérifier une carte d'identité ou un passeport</a> : tous les contrôles, MRZ comprise.</li>
+        <li><a href="/guides/savoir-si-un-pdf-a-ete-modifie">Savoir si un PDF a été modifié</a> : repérer une retouche numérique sur un justificatif d'identité en PDF.</li>
     </ul>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Comment fonctionne le calcul OACI 7-3-1 modulo 10 des chiffres de contrôle MRZ ?</dt>
+        <dd>Selon la norme OACI 9303, chaque caractère de la MRZ reçoit une valeur numérique où 0 à 9 gardent leur chiffre, les lettres A à Z valent 10 à 35 et le chevron de remplissage vaut 0. On multiplie chaque valeur par les poids cycliques 7, 3, 1, puis on retient le reste modulo 10.</dd>
+        <dt>Quelle différence entre une MRZ de passeport TD3, une carte d&#x27;identité 2021 TD1 et l&#x27;ancienne carte française ?</dt>
+        <dd>Un passeport suit le format OACI TD3 sur 2 lignes de 44 caractères (88 au total). La carte d&#x27;identité française format carte bancaire émise depuis 2021 adopte le format TD1 sur 3 lignes de 30 caractères. L&#x27;ancienne carte plastifiée française (1988-2021) utilise un format national de 2 lignes de 36 caractères débutant par IDFRA.</dd>
+        <dt>Pourquoi une MRZ aux clés valides ne garantit-elle pas qu&#x27;un PDF de pièce d&#x27;identité est authentique ?</dt>
+        <dd>La formule OACI 9303 étant publique, un faussaire soigneux ou un générateur automatisé sait recalculer tous les chiffres de contrôle après avoir modifié un nom ou une date de naissance. Il faut systématiquement comparer les champs de la MRZ avec la zone visuelle imprimée et vérifier l&#x27;absence de retouche dans la structure du PDF.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/verifier-un-iban">
         <h3>Vérifier un IBAN : clé de contrôle et clé RIB</h3>

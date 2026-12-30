@@ -25,12 +25,19 @@ MAX_RELATED_GUIDES = 4
 
 
 def related_guides_for(lang: str, guide: Guide) -> list[Guide]:
-    """Up to 4 topically related guides: explicit `guide.related`, else same audience silo."""
+    """Up to 4 topically related guides: explicit `guide.related`, else a rotating slice of the same audience silo."""
     all_guides = GUIDES[lang]
     by_slug = {g.slug: g for g in all_guides}
     if guide.related:
         return [by_slug[slug] for slug in guide.related if slug != guide.slug]
-    same_audience = [g for g in all_guides if g.slug != guide.slug and g.audience == guide.audience]
+    # Rotate around this guide's position inside its audience so the last guides
+    # in an audience receive incoming related-guide cards too, not only the first four.
+    pool = [g for g in all_guides if g.audience == guide.audience]
+    try:
+        pos = next(i for i, g in enumerate(pool) if g.slug == guide.slug)
+        same_audience = pool[pos + 1:] + pool[:pos]
+    except StopIteration:
+        same_audience = [g for g in pool if g.slug != guide.slug]
     if len(same_audience) >= 3:
         return same_audience[:MAX_RELATED_GUIDES]
     chosen_slugs = {g.slug for g in same_audience}

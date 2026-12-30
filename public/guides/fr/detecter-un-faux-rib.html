@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "La fraude au faux RIB détourne les virements vers l'escroc. Clé IBAN, cohérence bancaire, traces de retouche : comment vérifier un RIB reçu par e-mail.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-14",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/detecter-un-faux-rib"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment savoir si un RIB est faux ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Vérifiez la clé de l'IBAN, la cohérence entre code banque, BIC et banque affichée, et les traces de retouche sur la ligne de l'IBAN dans le PDF. Confirmez ensuite par téléphone auprès du fournisseur, sur un numéro que vous connaissez déjà."
+                                "text": "Contrôlez d'abord la clé modulo 97 de l'IBAN et la clé RIB, vérifiez que le code banque et le code BIC désignent bien la banque dont le logo figure sur la page, puis cherchez des traces de retouche PDF sur la ligne du compte. Confirmez enfin par téléphone sur un numéro déjà connu."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Un IBAN valide prouve-t-il que le RIB est authentique ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. La clé de contrôle prouve seulement que le numéro est bien formé. Un fraudeur peut fournir l'IBAN valide d'un compte qu'il a ouvert ; seul le rappel du fournisseur établit à qui appartient le compte."
+                                "text": "Non, une clé IBAN valide prouve uniquement que la suite de chiffres respecte la norme ISO 13616 et ne comporte pas d'erreur de frappe. Les escrocs utilisent de vrais comptes ouverts à leur nom ou via des sociétés écrans : seul un contre-appel au fournisseur confirme l'identité du titulaire."
                         }
                 },
                 {
@@ -198,7 +198,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "La vérification du bénéficiaire par la banque suffit-elle ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. Depuis le 9 octobre 2025, les banques de la zone euro comparent le nom du bénéficiaire et l'IBAN au moment du virement. C'est un filet supplémentaire, mais l'alerte arrive au paiement, pas quand la décision de changer de RIB se prend."
+                                "text": "Non, la vérification du bénéficiaire imposée aux banques de la zone euro depuis le 9 octobre 2025 compare le nom saisi au titulaire de l'IBAN lors de l'ordre de virement, mais elle ne couvre pas les comptes hors zone euro ni les sociétés homonymes et n'intervient qu'au dernier instant."
                         }
                 }
         ]
@@ -228,7 +228,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment détecter un faux RIB</h1>
-    <p class="updated"><time datetime="2026-12-14">Mis à jour le 14 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">La fraude au faux RIB est l'une des plus coûteuses qui soient : un fournisseur annonce un « changement de coordonnées bancaires », le virement part vers le compte de l'escroc, et l'on s'en aperçoit des semaines plus tard, quand le vrai fournisseur relance. Le document envoyé est souvent authentique à un détail près : l'IBAN.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -239,6 +239,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
             <li>Tout changement de coordonnées bancaires se confirme par téléphone, sur un numéro que vous possédiez déjà.</li>
         </ul>
     </aside>
+    <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=invoice">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
         <li><a href="#comprendre-le-scenario">Comprendre le scénario</a></li>
@@ -248,10 +249,10 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#le-rappel-telephonique-reste-la-regle">Le rappel téléphonique reste la règle</a></li>
     </ol>
     <h2 id="comprendre-le-scenario">Comprendre le scénario</h2>
-    <p>L'attaque prend trois formes principales : un e-mail imitant le fournisseur avec un RIB frauduleux en pièce jointe ; une boîte mail réellement compromise, d'où part un message parfaitement crédible ; ou une facture authentique interceptée puis renvoyée avec le seul IBAN modifié.</p>
+    <p>L'attaque prend trois formes principales : un e-mail imitant le fournisseur avec un RIB frauduleux en pièce jointe ; une boîte mail réellement compromise, d'où part un message parfaitement crédible ; ou une facture authentique interceptée puis renvoyée avec le seul IBAN modifié. C'est le cœur de <a href="/guides/fraude-au-faux-fournisseur-changement-de-rib">la fraude au faux fournisseur</a>.</p>
     <p>Dans les trois cas, le fichier joint est le point de contrôle : c'est souvent un vrai document dont un seul champ a été retouché, et cette retouche localisée est détectable.</p>
     <h2 id="verifier-la-cle-de-controle-de-l-iban">Vérifier la clé de contrôle de l&#x27;IBAN</h2>
-    <p>Un IBAN embarque sa propre somme de contrôle : les deux chiffres après « FR » se calculent à partir du reste du numéro (modulo 97), sans réseau ni base de données. Un IBAN modifié à la main — un chiffre changé pour ressembler à l'original — échoue presque toujours ce test. La clé RIB, en fin de numéro, offre le même contrôle au format français.</p>
+    <p>Selon la <a href="https://www.iso.org/standard/81090.html">norme ISO 13616</a>, un IBAN embarque sa propre somme de contrôle : les deux chiffres après « FR » se calculent à partir du reste du numéro (modulo 97), sans réseau ni base de données, par exemple avec notre <a href="/outils/verifier-un-iban">vérificateur d'IBAN</a>. Un IBAN modifié à la main — un chiffre changé pour ressembler à l'original — échoue presque toujours ce test. La <a href="/outils/calculer-une-cle-rib">clé RIB</a>, en fin de numéro, offre le même contrôle au format français.</p>
     <p>Attention au sens de ce test : une clé <em>fausse</em> condamne le document, mais une clé <em>valide</em> ne l'innocente pas. Les fraudeurs ouvrent de vrais comptes, avec de vrais IBAN parfaitement valides.</p>
     <h2 id="confronter-l-iban-a-la-banque-affichee">Confronter l&#x27;IBAN à la banque affichée</h2>
     <p><a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">Dans un IBAN français</a>, les cinq chiffres qui suivent la clé identifient la banque, les cinq suivants le guichet. Un RIB qui affiche le logo d'une banque mais dont le code établissement appartient à une autre — souvent un établissement de paiement en ligne — se contredit lui-même. Le BIC, quand il est imprimé, doit désigner le même établissement.</p>
@@ -266,15 +267,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="le-rappel-telephonique-reste-la-regle">Le rappel téléphonique reste la règle</h2>
     <p>Depuis le 9 octobre 2025, les banques de la zone euro doivent vérifier la concordance entre le nom du bénéficiaire et l'IBAN au moment du virement (« vérification du bénéficiaire »). C'est un filet supplémentaire, pas une raison de baisser la garde : l'alerte arrive au moment du paiement, pas au moment où la décision se prend.</p>
-    <p>La règle d'or ne change pas : tout changement de coordonnées bancaires se confirme par téléphone, sur un numéro que vous possédiez déjà — jamais celui du message qui annonce le changement, ni celui imprimé sur le RIB suspect.</p>
+    <p>Comme le rappelle <a href="https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur">Cybermalveillance.gouv.fr</a>, la règle d'or ne change pas : tout changement de coordonnées bancaires se confirme par téléphone, sur un numéro que vous possédiez déjà — jamais celui du message qui annonce le changement, ni celui imprimé sur le RIB suspect.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment savoir si un RIB est faux ?</dt>
-        <dd>Vérifiez la clé de l&#x27;IBAN, la cohérence entre code banque, BIC et banque affichée, et les traces de retouche sur la ligne de l&#x27;IBAN dans le PDF. Confirmez ensuite par téléphone auprès du fournisseur, sur un numéro que vous connaissez déjà.</dd>
+        <dd>Contrôlez d&#x27;abord la clé modulo 97 de l&#x27;IBAN et la clé RIB, vérifiez que le code banque et le code BIC désignent bien la banque dont le logo figure sur la page, puis cherchez des traces de retouche PDF sur la ligne du compte. Confirmez enfin par téléphone sur un numéro déjà connu.</dd>
         <dt>Un IBAN valide prouve-t-il que le RIB est authentique ?</dt>
-        <dd>Non. La clé de contrôle prouve seulement que le numéro est bien formé. Un fraudeur peut fournir l&#x27;IBAN valide d&#x27;un compte qu&#x27;il a ouvert ; seul le rappel du fournisseur établit à qui appartient le compte.</dd>
+        <dd>Non, une clé IBAN valide prouve uniquement que la suite de chiffres respecte la norme ISO 13616 et ne comporte pas d&#x27;erreur de frappe. Les escrocs utilisent de vrais comptes ouverts à leur nom ou via des sociétés écrans : seul un contre-appel au fournisseur confirme l&#x27;identité du titulaire.</dd>
         <dt>La vérification du bénéficiaire par la banque suffit-elle ?</dt>
-        <dd>Non. Depuis le 9 octobre 2025, les banques de la zone euro comparent le nom du bénéficiaire et l&#x27;IBAN au moment du virement. C&#x27;est un filet supplémentaire, mais l&#x27;alerte arrive au paiement, pas quand la décision de changer de RIB se prend.</dd>
+        <dd>Non, la vérification du bénéficiaire imposée aux banques de la zone euro depuis le 9 octobre 2025 compare le nom saisi au titulaire de l&#x27;IBAN lors de l&#x27;ordre de virement, mais elle ne couvre pas les comptes hors zone euro ni les sociétés homonymes et n&#x27;intervient qu&#x27;au dernier instant.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-un-iban">
@@ -283,10 +284,6 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/verifier-une-facture-falsifiee">
-        <h3>Vérifier si une facture a été falsifiée</h3>
-        <p>Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.</p>
-    </a>
     <a class="card" href="/guides/fraude-au-faux-fournisseur-changement-de-rib">
         <h3>Fraude au faux fournisseur : vérifier un changement de RIB</h3>
         <p>Un fournisseur annonce un nouveau RIB ? Le scénario de la fraude, les signaux d&#x27;alerte dans le message et le RIB, et la procédure à suivre avant de payer.</p>
@@ -298,6 +295,10 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/guides/verifier-une-attestation-de-vigilance-urssaf">
         <h3>Vérifier une attestation de vigilance Urssaf</h3>
         <p>Vérifier l&#x27;attestation de vigilance d&#x27;un sous-traitant : code de sécurité à 15 caractères sur urssaf.fr, validité de six mois, obligations du donneur d&#x27;ordre.</p>
+    </a>
+    <a class="card" href="/guides/verifier-une-facture-falsifiee">
+        <h3>Vérifier si une facture a été falsifiée</h3>
+        <p>Montant retouché, date modifiée, IBAN remplacé : les indices techniques qui trahissent une facture falsifiée dans un PDF, et comment les contrôler.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>

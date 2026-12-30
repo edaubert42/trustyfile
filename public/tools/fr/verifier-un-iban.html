@@ -132,7 +132,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                 "priceCurrency": "EUR"
         },
         "inLanguage": "fr",
-        "dateModified": "2026-09-03",
+        "dateModified": "2026-12-30",
         "publisher": {
                 "@type": "Organization",
                 "@id": "https://www.trustyfile.com/#organization",
@@ -166,6 +166,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Quelle est la différence entre la clé IBAN (modulo 97) et la clé RIB française ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "La clé IBAN occupe les positions 3 et 4 juste après le code pays (par exemple 76 dans FR76) et sécurise l'identifiant international entier modulo 97. La clé RIB correspond aux deux derniers chiffres d'un IBAN français et contrôle séparément le code banque, le code guichet et le numéro de compte."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Un IBAN valide prouve-t-il que le compte appartient bien au bénéficiaire affiché ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Non. Le calcul modulo 97 détecte une erreur de saisie ou un chiffre altéré, mais ne consulte aucun fichier bancaire. Lors d'une fraude au changement de RIB, l'escroc transmet le véritable IBAN d'un compte ouvert à son nom. Appelez toujours le fournisseur sur un numéro déjà connu avant d'envoyer un virement."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Quelle est la longueur normale d'un IBAN en France et en Europe ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "La norme ISO 13616 autorise jusqu'à 34 caractères, mais chaque pays impose une longueur fixe. Un IBAN compte exactement 27 caractères en France, en Italie et à Monaco, 24 en Espagne, 22 en Allemagne et au Royaume-Uni, 21 en Suisse, 20 au Luxembourg, 18 aux Pays-Bas et 16 en Belgique."
+                        }
+                }
+        ]
+}
+    </script>
 </head>
 <body>
     <header class="tf-header">
@@ -190,7 +222,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Vérifier un IBAN</h1>
-    <p class="updated"><time datetime="2026-09-03">Mis à jour le 3 septembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Collez un IBAN pour contrôler sa clé (mod 97), sa longueur pour le pays et, pour un IBAN français, la clé RIB. Tout se calcule dans votre navigateur : le numéro n'est envoyé nulle part.</p>
     <form class="tool" id="tf-form" autocomplete="off">
         <input id="tf-input" type="text" spellcheck="false" placeholder="FR76 3000 6000 0112 3456 7890 189" aria-label="Vérifier un IBAN">
@@ -198,14 +230,23 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </form>
     <div id="tf-result" class="result" role="status" aria-live="polite"></div>
     <p class="privacy">Le calcul se fait dans votre navigateur : le numéro saisi n&#x27;est envoyé à aucun serveur.</p>
+    <aside class="key-points">
+        <p>En bref</p>
+        <ul>
+            <li>L&#x27;outil vérifie la clé modulo 97 (norme ISO 13616), la longueur attendue selon le code pays et, pour un IBAN français de 27 caractères, la clé RIB finale.</li>
+            <li>Le contrôle s&#x27;exécute intégralement dans votre navigateur : aucun numéro de compte n&#x27;est transmis ni enregistré sur un serveur.</li>
+            <li>Une clé IBAN valide prouve que le numéro est bien formé, jamais que le compte est ouvert ni qu&#x27;il appartient au fournisseur indiqué sur la facture.</li>
+        </ul>
+    </aside>
     <h2 id="ce-que-ce-controle-prouve">Ce que ce contrôle prouve</h2>
     <p>Un IBAN porte deux chiffres de contrôle (positions 3 et 4) calculés à partir de tout le reste. Si la clé est valide, le numéro est bien formé : une faute de frappe, deux chiffres inversés ou un numéro inventé au hasard échouent dans la quasi-totalité des cas.</p>
-    <p>Pour un IBAN français, l'outil vérifie aussi la clé RIB (les deux derniers chiffres), un second contrôle indépendant hérité du relevé d'identité bancaire.</p>
+    <p>Pour un IBAN français, l'outil vérifie aussi la <a href="/outils/calculer-une-cle-rib">clé RIB</a> (les deux derniers chiffres), un second contrôle indépendant hérité du <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">relevé d'identité bancaire</a>.</p>
     <h2 id="ce-qu-il-ne-prouve-pas">Ce qu&#x27;il ne prouve pas</h2>
     <p>Que le compte existe, qu'il est ouvert, ou qu'il appartient à l'entreprise dont le nom figure sur la facture. La fraude au faux fournisseur — un e-mail annonçant un « changement de coordonnées bancaires » — utilise des IBAN parfaitement valides : le compte est simplement celui du fraudeur.</p>
     <p>La seule vérification qui vaille avant de payer sur un nouvel IBAN : rappeler le fournisseur à un numéro que vous connaissiez déjà, jamais celui indiqué dans le message.</p>
     <ul>
         <li><a href="/guides/detecter-un-faux-rib">Détecter un faux RIB ou un IBAN falsifié</a> : les indices à chercher dans le document lui-même.</li>
+        <li><a href="/guides/fraude-au-faux-fournisseur-changement-de-rib">Fraude au faux fournisseur et changement de RIB</a> : la procédure de contre-appel avant tout virement.</li>
     </ul>
     <h2 id="comment-lire-le-resultat">Comment lire le résultat</h2>
     <ul>
@@ -214,6 +255,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li>Longueur inhabituelle : chaque pays fixe une longueur (27 caractères en France, 22 en Allemagne, 16 en Belgique) ; un écart signale un caractère perdu ou ajouté.</li>
     </ul>
     <h2 id="l-algorithme-en-quatre-etapes-iso-13616">L&#x27;algorithme, en quatre étapes (ISO 13616)</h2>
+    <p>La structure et la somme de contrôle de l'IBAN sont fixées par la norme internationale <a href="https://www.iso.org/standard/81090.html">ISO 13616</a> :</p>
     <ul>
         <li>Déplacer les quatre premiers caractères (pays et clé) à la fin.</li>
         <li>Remplacer chaque lettre par un nombre : A = 10, B = 11 … Z = 35.</li>
@@ -222,6 +264,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="verifier-toute-la-facture-pas-seulement-l-iban">Vérifier toute la facture, pas seulement l&#x27;IBAN</h2>
     <p>trustyfile fait ce contrôle sur les IBAN trouvés dans un PDF, puis cherche ce qu'un IBAN valide ne dira jamais : un montant recouvert, une révision ajoutée après coup, un texte masqué, un identifiant d'entreprise inconnu du registre.</p>
+    <h2>Questions fréquentes</h2>
+    <dl class="faq">
+        <dt>Quelle est la différence entre la clé IBAN (modulo 97) et la clé RIB française ?</dt>
+        <dd>La clé IBAN occupe les positions 3 et 4 juste après le code pays (par exemple 76 dans FR76) et sécurise l&#x27;identifiant international entier modulo 97. La clé RIB correspond aux deux derniers chiffres d&#x27;un IBAN français et contrôle séparément le code banque, le code guichet et le numéro de compte.</dd>
+        <dt>Un IBAN valide prouve-t-il que le compte appartient bien au bénéficiaire affiché ?</dt>
+        <dd>Non. Le calcul modulo 97 détecte une erreur de saisie ou un chiffre altéré, mais ne consulte aucun fichier bancaire. Lors d&#x27;une fraude au changement de RIB, l&#x27;escroc transmet le véritable IBAN d&#x27;un compte ouvert à son nom. Appelez toujours le fournisseur sur un numéro déjà connu avant d&#x27;envoyer un virement.</dd>
+        <dt>Quelle est la longueur normale d&#x27;un IBAN en France et en Europe ?</dt>
+        <dd>La norme ISO 13616 autorise jusqu&#x27;à 34 caractères, mais chaque pays impose une longueur fixe. Un IBAN compte exactement 27 caractères en France, en Italie et à Monaco, 24 en Espagne, 22 en Allemagne et au Royaume-Uni, 21 en Suisse, 20 au Luxembourg, 18 aux Pays-Bas et 16 en Belgique.</dd>
+    </dl>
     <h2>Autres outils</h2>
     <a class="card" href="/outils/calculer-une-cle-rib">
         <h3>Calculer une clé RIB et vérifier un RIB</h3>

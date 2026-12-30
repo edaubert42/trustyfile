@@ -123,7 +123,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Bulletins de salaire, avis d'imposition, pièce d'identité : vérifier un dossier de location pièce par pièce, et ce qu'un bailleur ne peut pas demander.",
         "inLanguage": "fr",
         "datePublished": "2026-11-11",
-        "dateModified": "2026-12-24",
+        "dateModified": "2026-12-30",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/reperer-un-faux-dossier-de-location"
@@ -182,7 +182,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment savoir si un dossier de location est faux ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Vérifiez chaque pièce avec ses propres contrôles (SVAIR pour l'avis d'imposition, 2D-Doc et calculs pour les bulletins de salaire, MRZ pour la pièce d'identité), puis croisez noms, adresses, revenus et employeur d'une pièce à l'autre."
+                                "text": "Vérifiez d'abord chaque pièce avec son propre canal : service officiel SVAIR et code 2D-Doc pour l'avis d'imposition, calculs et logiciel émetteur pour les bulletins de salaire, bande MRZ pour la pièce d'identité. Croisez ensuite les noms, les adresses, l'ancienneté, le SIRET de l'employeur et la cohérence des revenus annuels d'un document à l'autre."
                         }
                 },
                 {
@@ -190,7 +190,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Quels documents un propriétaire n'a-t-il pas le droit de demander ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Tout ce qui ne figure pas dans la liste du décret n° 2015-1437, notamment les relevés de compte, l'attestation de bonne tenue de compte, la carte Vitale, l'extrait de casier judiciaire, le dossier médical ou un chèque de réservation."
+                                "text": "Tout justificatif absent de la liste fermée du décret n° 2015-1437 est interdit, tant pour le candidat que pour sa caution. Un bailleur ne peut notamment pas exiger de relevés de compte bancaire, d'attestation de bonne tenue de compte, de carte Vitale, d'extrait de casier judiciaire, de dossier médical ni de chèque de réservation."
                         }
                 },
                 {
@@ -198,7 +198,15 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "DossierFacile garantit-il qu'un dossier est authentique ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Non. DossierFacile contrôle la lisibilité, la cohérence et la conformité des pièces, mais ne certifie pas leur authenticité. Vérifier l'avis d'imposition sur SVAIR reste utile."
+                                "text": "Non. DossierFacile, le service gratuit de l'État, vérifie que les pièces déposées sont lisibles, cohérentes entre elles et conformes à la liste légale, puis applique un filigrane avant partage. En revanche, il ne certifie pas l'authenticité technique des fichiers : contrôler l'avis d'imposition sur SVAIR et analyser les PDF originaux reste indispensable."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Que faire si un candidat locataire envoie uniquement des scans ou des photos ?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Demandez les fichiers PDF originaux téléchargés depuis l'espace impots.gouv.fr, le portail RH de l'employeur et l'espace client du fournisseur d'énergie. Une photo ou un scan aplati efface la couche texte, les polices et l'historique du fichier, ce qui rend la plupart des contrôles techniques impossibles alors que l'original numérique existe presque toujours."
                         }
                 }
         ]
@@ -228,7 +236,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Comment repérer un faux dossier de location</h1>
-    <p class="updated"><time datetime="2026-12-24">Mis à jour le 24 décembre 2026</time></p>
+    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
     <p class="intro">Un faux dossier de location ne se voit presque jamais d'un coup d'œil : il est fait de vraies pièces retouchées, souvent juste assez pour franchir le seuil de revenus demandé. La méthode fiable consiste à vérifier chaque pièce avec ses propres contrôles, puis à croiser les pièces entre elles.</p>
     <aside class="key-points">
         <p>En bref</p>
@@ -250,22 +258,31 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#verifier-tout-le-dossier-d-un-coup">Vérifier tout le dossier d&#x27;un coup</a></li>
     </ol>
     <h2 id="les-pieces-qu-un-bailleur-peut-demander">Les pièces qu&#x27;un bailleur peut demander</h2>
-    <p>La liste est fermée : <a href="https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs">le décret n° 2015-1437</a> fixe ce qu'un bailleur peut exiger d'un candidat et de sa caution. On y trouve une pièce d'identité, un justificatif de domicile, des justificatifs d'activité professionnelle (contrat de travail, attestation de l'employeur, extrait Kbis pour un indépendant) et des justificatifs de ressources (derniers bulletins de salaire, dernier avis d'imposition).</p>
+    <p>La liste est fermée : le <a href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493">décret n° 2015-1437 du 5 novembre 2015</a> fixe limitativement ce qu'un bailleur peut exiger d'un candidat et de sa caution. La <a href="https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs">fiche pratique de la CNIL</a> rappelle également comment collecter et supprimer ces justificatifs sans exposer les candidats.</p>
     <p>Tout ce qui n'y figure pas est interdit, notamment les relevés de compte, l'attestation de bonne tenue de compte, la carte Vitale, l'extrait de casier judiciaire, le dossier médical ou un chèque de réservation.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Pièce du dossier</th><th>Ce que le bailleur peut demander (décret 2015-1437)</th><th>Ce qu&#x27;il est interdit d&#x27;exiger</th></tr></thead>
+        <tbody>
+            <tr><td>Identité</td><td>Une pièce en cours de validité : carte d'identité, passeport, permis ou titre de séjour</td><td>Carte Vitale, copie d'acte de mariage, extrait de casier judiciaire, photo séparée</td></tr>
+            <tr><td>Domicile</td><td>Trois dernières quittances de loyer, attestation d'hébergement ou dernier avis de taxe foncière</td><td>Attestation de bonne conduite du précédent bailleur en plus des quittances fournies</td></tr>
+            <tr><td>Activité professionnelle</td><td>Contrat de travail ou de stage, attestation employeur, extrait Kbis ou D1 récent, carte étudiante</td><td>Dossier médical, contrat complet lorsqu'une attestation employeur précise déjà l'emploi</td></tr>
+            <tr><td>Ressources</td><td>Trois derniers bulletins de salaire, dernier ou avant-dernier avis d'imposition, justificatifs d'aides</td><td>Relevés de compte bancaire, attestation de bonne tenue de compte, chèque de réservation</td></tr>
+        </tbody>
+    </table></div>
     <h2 id="verifier-chaque-piece">Vérifier chaque pièce</h2>
     <ul>
         <li><strong>Bulletins de salaire</strong> : code 2D-Doc, logiciel de paie, calculs et cumuls (<a href="/guides/verifier-un-bulletin-de-salaire">notre guide</a>).</li>
-        <li><strong>Avis d'imposition</strong> : vérification SVAIR et code 2D-Doc (<a href="/guides/verifier-un-avis-d-imposition">notre guide</a>).</li>
+        <li><strong>Avis d'imposition</strong> : contrôle sur le <a href="https://www.impots.gouv.fr/verifavis2-api/front">service officiel SVAIR</a> et lecture du code 2D-Doc (<a href="/guides/verifier-un-avis-d-imposition">notre guide</a>).</li>
         <li><strong>Justificatif de domicile</strong> : facture d'énergie ou quittance retouchée au nom du candidat (<a href="/guides/verifier-un-justificatif-de-domicile">notre guide</a>).</li>
         <li><strong>Pièce d'identité</strong> : MRZ et cohérence avec les autres pièces (<a href="/guides/verifier-une-carte-d-identite">notre guide</a>).</li>
-        <li><strong>Indépendant</strong> : extrait Kbis récent et SIRET actif (<a href="/guides/verifier-un-extrait-kbis">notre guide</a>).</li>
+        <li><strong>Indépendant ou employeur</strong> : immatriculation active et établissement ouvert sur l'<a href="https://annuaire-entreprises.data.gouv.fr">Annuaire des entreprises</a>.</li>
     </ul>
     <h2 id="croiser-les-pieces-entre-elles">Croiser les pièces entre elles</h2>
     <p>Une pièce falsifiée peut être soignée ; un dossier entier cohérent est beaucoup plus difficile à fabriquer. Les contradictions les plus fréquentes :</p>
     <ul>
         <li><strong>Le nom et l'adresse</strong> diffèrent d'une pièce à l'autre, ou l'adresse du justificatif ne correspond pas à celle de l'avis d'imposition.</li>
         <li><strong>Le salaire</strong> des bulletins, ramené à l'année, est sans rapport avec le revenu de l'avis d'imposition, en tenant compte du décalage d'un an.</li>
-        <li><strong>L'employeur</strong> : son SIRET n'existe pas, désigne une autre entreprise, ou l'entreprise est fermée (<a href="/outils/verifier-un-siret">vérifier un SIRET</a>).</li>
+        <li><strong>L'employeur</strong> : son SIRET n'existe pas, désigne une autre société, ou l'établissement est fermé au répertoire Sirene.</li>
         <li><strong>Les dates</strong> : une ancienneté sur les bulletins incompatible avec la date d'embauche du contrat, des bulletins de trois mois strictement identiques sauf la période.</li>
     </ul>
     <h2 id="les-signaux-d-alerte">Les signaux d&#x27;alerte</h2>
@@ -284,11 +301,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Comment savoir si un dossier de location est faux ?</dt>
-        <dd>Vérifiez chaque pièce avec ses propres contrôles (SVAIR pour l&#x27;avis d&#x27;imposition, 2D-Doc et calculs pour les bulletins de salaire, MRZ pour la pièce d&#x27;identité), puis croisez noms, adresses, revenus et employeur d&#x27;une pièce à l&#x27;autre.</dd>
+        <dd>Vérifiez d&#x27;abord chaque pièce avec son propre canal : service officiel SVAIR et code 2D-Doc pour l&#x27;avis d&#x27;imposition, calculs et logiciel émetteur pour les bulletins de salaire, bande MRZ pour la pièce d&#x27;identité. Croisez ensuite les noms, les adresses, l&#x27;ancienneté, le SIRET de l&#x27;employeur et la cohérence des revenus annuels d&#x27;un document à l&#x27;autre.</dd>
         <dt>Quels documents un propriétaire n&#x27;a-t-il pas le droit de demander ?</dt>
-        <dd>Tout ce qui ne figure pas dans la liste du décret n° 2015-1437, notamment les relevés de compte, l&#x27;attestation de bonne tenue de compte, la carte Vitale, l&#x27;extrait de casier judiciaire, le dossier médical ou un chèque de réservation.</dd>
+        <dd>Tout justificatif absent de la liste fermée du décret n° 2015-1437 est interdit, tant pour le candidat que pour sa caution. Un bailleur ne peut notamment pas exiger de relevés de compte bancaire, d&#x27;attestation de bonne tenue de compte, de carte Vitale, d&#x27;extrait de casier judiciaire, de dossier médical ni de chèque de réservation.</dd>
         <dt>DossierFacile garantit-il qu&#x27;un dossier est authentique ?</dt>
-        <dd>Non. DossierFacile contrôle la lisibilité, la cohérence et la conformité des pièces, mais ne certifie pas leur authenticité. Vérifier l&#x27;avis d&#x27;imposition sur SVAIR reste utile.</dd>
+        <dd>Non. DossierFacile, le service gratuit de l&#x27;État, vérifie que les pièces déposées sont lisibles, cohérentes entre elles et conformes à la liste légale, puis applique un filigrane avant partage. En revanche, il ne certifie pas l&#x27;authenticité technique des fichiers : contrôler l&#x27;avis d&#x27;imposition sur SVAIR et analyser les PDF originaux reste indispensable.</dd>
+        <dt>Que faire si un candidat locataire envoie uniquement des scans ou des photos ?</dt>
+        <dd>Demandez les fichiers PDF originaux téléchargés depuis l&#x27;espace impots.gouv.fr, le portail RH de l&#x27;employeur et l&#x27;espace client du fournisseur d&#x27;énergie. Une photo ou un scan aplati efface la couche texte, les polices et l&#x27;historique du fichier, ce qui rend la plupart des contrôles techniques impossibles alors que l&#x27;original numérique existe presque toujours.</dd>
     </dl>
     <h2>Outils gratuits</h2>
     <a class="card" href="/outils/verifier-une-mrz">
@@ -307,21 +326,21 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Autres guides</h2>
-    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
-        <h3>Vérifier un justificatif de domicile</h3>
-        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
-    </a>
     <a class="card" href="/guides/verifier-un-bulletin-de-salaire">
         <h3>Vérifier un bulletin de salaire</h3>
         <p>Faux bulletins de salaire dans les dossiers de location ou de crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles qui révèlent une fiche retouchée.</p>
     </a>
-    <a class="card" href="/guides/verifier-un-releve-bancaire">
-        <h3>Vérifier un relevé bancaire : repérer un faux</h3>
-        <p>Faux relevé de compte dans un dossier de crédit ou de vente : soldes, logiciel d&#x27;origine, IBAN, virements de salaire — les contrôles qui trahissent la retouche.</p>
+    <a class="card" href="/guides/verifier-un-avis-d-imposition">
+        <h3>Vérifier un avis d&#x27;imposition : SVAIR, 2D-Doc et cohérence</h3>
+        <p>Propriétaire ou agence : vérifier l&#x27;avis d&#x27;imposition d&#x27;un candidat avec le service officiel (SVAIR), le code 2D-Doc signé et les autres pièces du dossier.</p>
     </a>
-    <a class="card" href="/guides/faux-justificatif-de-virement">
-        <h3>Faux justificatif de virement : comment le repérer</h3>
-        <p>Capture d&#x27;écran de virement, faux e-mail de la banque, paiement « en attente » : pourquoi un justificatif ne prouve rien, et la seule vérification qui compte.</p>
+    <a class="card" href="/guides/verifier-un-justificatif-de-domicile">
+        <h3>Vérifier un justificatif de domicile</h3>
+        <p>Facture d&#x27;énergie, de téléphonie ou d&#x27;accès Internet fournie en justificatif de domicile : les contrôles techniques qui révèlent un document retouché.</p>
+    </a>
+    <a class="card" href="/guides/verifier-une-carte-d-identite">
+        <h3>Vérifier une carte d&#x27;identité ou un passeport</h3>
+        <p>Copie de carte d&#x27;identité ou de passeport : MRZ et chiffres de contrôle, cohérence avec la partie imprimée, dates de validité, retouches du fichier.</p>
     </a>
     <a class="cta" href="https://www.trustyfile.com/">Analyser un document gratuitement</a>
     </main>
