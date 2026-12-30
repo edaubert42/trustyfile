@@ -226,13 +226,13 @@ body:has(.tf-halo) { background-image: none; }
 .tf-all-details[open] > summary .tf-fold-chev { transform: rotate(90deg); }
 .tf-foldbody { padding: 0 20px 20px; }
 
-/* The caveat, and the feedback beside it. */
-.tf-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
-.tf-caveat { margin: 0; font-size: 14px; line-height: 44px; color: var(--muted); }
-.tf-feedback { display: flex; flex-direction: column; gap: 10px; max-width: 480px; }
-.tf-feedback-row { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+/* The caveat ends the page; the feedback is under the actions. */
+.tf-caveat { margin: 0; font-size: 14px; line-height: 44px; text-align: center; color: var(--muted); }
+.tf-feedback { display: flex; flex-direction: column; align-self: center; gap: 10px; width: 100%; max-width: 480px; }
+.tf-feedback-row { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .tf-feedback-q { font-size: 15px; font-weight: 500; }
-.tf-feedback-privacy p { margin: 0; font-size: 13px; text-align: right; color: var(--muted); }
+.tf-feedback-privacy p, .tf-feedback-thanks p { text-align: center; }
+.tf-feedback-privacy p { margin: 0; font-size: 13px; color: var(--muted); }
 .tf-thumbs { display: flex; gap: 8px; }
 .tf-thumbs button {
     display: grid;
@@ -286,10 +286,6 @@ body:has(.tf-halo) { background-image: none; }
     .tf-below { grid-template-columns: minmax(0, 1fr); gap: 34px; }
     .tf-clean, .tf-props-wide { grid-template-columns: minmax(0, 1fr); }
     .tf-clean li:nth-child(2), .tf-props-wide .tf-row:nth-child(2) { border-top: 1px solid var(--line); }
-    .tf-foot { flex-direction: column-reverse; gap: 34px; }
-    .tf-feedback { max-width: none; }
-    .tf-feedback-row { justify-content: space-between; }
-    .tf-feedback-privacy p { text-align: left; }
     .tf-caveat { line-height: 20px; }
     .tf-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tf-actions .tf-btn1 { min-height: 52px; font-size: 17px; }

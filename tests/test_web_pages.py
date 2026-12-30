@@ -251,7 +251,8 @@ def test_results_page_shows_the_verdict_and_is_not_indexed(client):
     assert page.status_code == 200
     assert 'class="tf-verdict"' in page.text and 'data-tone="' in page.text    # the verdict and its colour
     assert 'id="tf-preview-img"' in page.text
-    assert 'id="tf-feedback"' in page.text
+    # The question and its thumbs are right under the buttons, before the history and the file.
+    assert page.text.index('id="tf-new-analysis"') < page.text.index('id="tf-feedback"') < page.text.index('class="tf-below"')
     assert "noindex" in page.text
 
 

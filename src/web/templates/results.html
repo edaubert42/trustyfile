@@ -43,6 +43,23 @@
 {{ twod_doc }}
 {{ clean_checks }}
 {{ actions }}
+                <div class="tf-feedback" id="tf-feedback" data-url="/r/{{ token }}/feedback?lang={{ lang }}"
+                     data-vote="{{ vote or '' }}" data-sent="{{ '1' if comment_sent else '' }}">
+                    <div class="tf-feedback-row">
+                        {{ feedback_question }}
+                        <div class="tf-thumbs" role="radiogroup" aria-label="Feedback rating">
+                            <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'up' else 'false' }}" aria-label="Thumbs up" data-vote="up"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></button>
+                            <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'down' else 'false' }}" aria-label="Thumbs down" data-vote="down"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="transform:scaleY(-1)"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></button>
+                        </div>
+                    </div>
+                    <form class="tf-feedback-form" hidden>
+                        <label for="tf-feedback-comment">{{ t('feedback_comment_label') }}</label>
+                        <div class="tf-textarea"><textarea id="tf-feedback-comment" rows="3" maxlength="{{ max_comment_chars }}" placeholder="{{ t('feedback_comment_placeholder') }}"></textarea></div>
+                        <button type="submit" class="tf-btn2">{{ t('feedback_send') }}</button>
+                    </form>
+                    <div class="tf-feedback-thanks" hidden>{{ feedback_thanks }}</div>
+                    <div class="tf-feedback-privacy">{{ feedback_privacy }}</div>
+                </div>
             </div>
         </div>
         <div class="tf-below">
@@ -54,24 +71,5 @@
 {% endif %}
         </div>
         {{ all_details }}
-        <div class="tf-foot">
-            <p class="tf-caveat">{{ t('score_caveat_short') }}</p>
-            <div class="tf-feedback" id="tf-feedback" data-url="/r/{{ token }}/feedback?lang={{ lang }}"
-                 data-vote="{{ vote or '' }}" data-sent="{{ '1' if comment_sent else '' }}">
-                <div class="tf-feedback-row">
-                    {{ feedback_question }}
-                    <div class="tf-thumbs" role="radiogroup" aria-label="Feedback rating">
-                        <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'up' else 'false' }}" aria-label="Thumbs up" data-vote="up"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></button>
-                        <button type="button" role="radio" aria-checked="{{ 'true' if vote == 'down' else 'false' }}" aria-label="Thumbs down" data-vote="down"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="transform:scaleY(-1)"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></button>
-                    </div>
-                </div>
-                <form class="tf-feedback-form" hidden>
-                    <label for="tf-feedback-comment">{{ t('feedback_comment_label') }}</label>
-                    <div class="tf-textarea"><textarea id="tf-feedback-comment" rows="3" maxlength="{{ max_comment_chars }}" placeholder="{{ t('feedback_comment_placeholder') }}"></textarea></div>
-                    <button type="submit" class="tf-btn2">{{ t('feedback_send') }}</button>
-                </form>
-                <div class="tf-feedback-thanks" hidden>{{ feedback_thanks }}</div>
-                <div class="tf-feedback-privacy">{{ feedback_privacy }}</div>
-            </div>
-        </div>
+        <p class="tf-caveat">{{ t('score_caveat_short') }}</p>
 {% endblock %}
