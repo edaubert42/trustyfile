@@ -100,7 +100,7 @@ flowchart LR
 - **JSON report** — Download the analysis as a versioned JSON file (`src/report.py`), or print the results page as a PDF
 - **API** — `POST /api/v1/analyze` returns the same JSON report for a PDF (see [API](#api))
 - **MCP server** — analyse a PDF of your computer from Claude or another assistant (see [MCP server](#mcp-server))
-- **Batch upload** — drop up to 10 PDFs at once: a table with one verdict per document, each row opening the full results page, and one JSON report for the whole batch. The free plan applies: 1 PDF a day (`FREE_PER_DAY`), 3 with a free account (`ACCOUNT_PER_DAY`)
+- **Batch upload** — drop up to 10 PDFs at once: one card per document with its verdict, each opening the full results page, and one JSON report for the whole batch. The free plan applies: 1 PDF a day (`FREE_PER_DAY`), 3 with a free account (`ACCOUNT_PER_DAY`)
 
 ## Quick Start
 

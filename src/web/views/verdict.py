@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.evidence import GENUINE_CODES
 from src.i18n import translator
-from src.models import AnalysisResult, AnalysisSummary
+from src.models import AnalysisResult, AnalysisSummary, Flag
 from src.summary import next_step_key
 from src.web.key_facts import Fact
 from src.web.viewmodel import DocumentView
@@ -39,9 +39,9 @@ BAND_TONE = {
 }
 
 
-def _headline(result: AnalysisResult, view: DocumentView, summary: AnalysisSummary, t) -> tuple[str, str]:
+def headline(result: AnalysisResult, flags: list[Flag], summary: AnalysisSummary, t) -> tuple[str, str]:
     """
-    The verdict and the line under it.
+    The verdict and the line under it, on the results page and on the page of several files.
 
     On a SUSPICIOUS result the headline is the advice itself ("Do not rely
     on this document."): the verdict sentence names one theme and can
@@ -50,29 +50,33 @@ def _headline(result: AnalysisResult, view: DocumentView, summary: AnalysisSumma
     advice = t(next_step_key(result.band, result.document_type))
     if result.band == "SUSPICIOUS":
         # "Do not rely on this document. Ask the issuer for the original."
-        headline, _, sub = advice.partition(". ")
-        return headline + ("." if sub else ""), sub
+        title, _, sub = advice.partition(". ")
+        return title + ("." if sub else ""), sub
     if result.band == "GENUINE":
-        codes = {flag.code for flag in view.all_flags}
+        codes = {flag.code for flag in flags}
         if "TWOD_DOC_SIGNATURE_VALID" in codes:
             return summary.verdict, t("hero_code_valid")
         # Not a word when points were found: they are listed below.
         return summary.verdict, "" if codes - GENUINE_CODES else f'{t("no_issues")}.'
     # An unreadable file has a verdict of two sentences, the second is advice.
-    headline, _, more = summary.verdict.partition(". ")
-    return headline + ("." if more else ""), advice
+    title, _, more = summary.verdict.partition(". ")
+    return title + ("." if more else ""), advice
 
 
 # Kept whole at the end of a long file name: its last characters and extension.
 _NAME_END = 12
 
 
-def _file_line(name: str, document_type: str, t) -> str:
-    """The type of the document when it is known, and its name: on one line, cut in the middle by the browser."""
-    pill = f'<span class="tf-pill">{t(f"doctype_{document_type}")}</span>' if document_type != "unknown" else ""
+def name_html(name: str) -> str:
+    """A file name on one line, cut in the middle by the browser (whole on hover)."""
     start, end = name[:-_NAME_END], name[-_NAME_END:]
-    return (f'<p class="tf-verdict-file">{pill}'
-            f'<span class="tf-name" title="{esc(name)}"><span>{esc(start)}</span><span>{esc(end)}</span></span></p>')
+    return f'<span class="tf-name" title="{esc(name)}"><span>{esc(start)}</span><span>{esc(end)}</span></span>'
+
+
+def _file_line(name: str, document_type: str, t) -> str:
+    """The type of the document when it is known, and its name."""
+    pill = f'<span class="tf-pill">{t(f"doctype_{document_type}")}</span>' if document_type != "unknown" else ""
+    return f'<p class="tf-verdict-file">{pill}{name_html(name)}</p>'
 
 
 def hero_html(result: AnalysisResult, view: DocumentView, summary: AnalysisSummary,
@@ -96,9 +100,9 @@ def hero_html(result: AnalysisResult, view: DocumentView, summary: AnalysisSumma
         The block as an HTML string.
     """
     t = translator(lang)
-    headline, sub = _headline(result, view, summary, t)
+    title, sub = headline(result, view.all_flags, summary, t)
     # A browser may cut a line at a hyphen.
-    title = esc(headline).replace("peut-être", '<span class="tf-nowrap">peut-être</span>')
+    title = esc(title).replace("peut-être", '<span class="tf-nowrap">peut-être</span>')
     if result.band == "UNVERIFIABLE":
         score = f'<p class="tf-verdict-none">{t("hero_no_score")}</p>'
     else:

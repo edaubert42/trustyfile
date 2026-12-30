@@ -278,11 +278,11 @@ def test_app_accepts_several_files_and_renders_the_batch_page():
     assert "build_batch_report(" in source and "batch_report_filename(" in source
     assert "analyse_document," in (web / "documents.py").read_text()
     page = (web / "templates" / "batch.html").read_text() + (web / "templates" / "results.html").read_text()
-    for key in ("batch_open", "batch_back", "batch_download"):
+    for key in ("batch_back", "batch_download"):
         assert f"t('{key}')" in page, key
-    # The title and the "too many files" warning are built by the batch views.
+    # The title, the "too many files" warning and the cards are built by the batch views.
     views = (web / "views" / "batch.py").read_text()
-    for key in ("batch_title", "batch_too_many"):
+    for key in ("batch_title", "batch_too_many", "batch_open"):
         assert f't("{key}")' in views, key
 
 

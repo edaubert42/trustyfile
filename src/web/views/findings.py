@@ -29,7 +29,7 @@ _ICON_CHECK = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stro
                'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
 
 
-def _title_and_description(sentence: str, lang: str) -> tuple[str, str]:
+def title_and_description(sentence: str, lang: str) -> tuple[str, str]:
     """
     Split a finding's sentence at its first colon: a short title, then the rest.
 
@@ -68,7 +68,7 @@ def reasons_html(result: AnalysisResult, view: DocumentView, lang: str) -> str:
         The section as an HTML string, "" when there is nothing to say.
     """
     t = translator(lang)
-    reasons = [_title_and_description(get_flag_sentence(flag, lang), lang) for flag in view.reasons]
+    reasons = [title_and_description(get_flag_sentence(flag, lang), lang) for flag in view.reasons]
     scan = next((flag for flag in view.all_flags if flag.code == "COVERAGE_NO_TEXT_LAYER"), None)
     if scan and result.band == "UNVERIFIABLE":
         # Last: the numbers before it are drawn on the page.

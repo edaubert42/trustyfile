@@ -167,7 +167,7 @@ trustyfile/
 │   │   ├── templates/        # Jinja: base, landing, results, photo (a scanned 2D-Doc), batch, message, pricing
 │   │   ├── static/           # chrome.css/.js (shared header, footer, themes) and app.css
 │   │   │                     # on every page; landing.css, pricing.css (and the daily limit, the
-│   │   │                     # accounts), account.css, results.css on their own pages (a class is styled in one file only,
+│   │   │                     # accounts), account.css, results.css, batch.css on their own pages (a class is styled in one file only,
 │   │   │                     # tests/test_css_ownership.py); app.js; scan.js + scan.css, the
 │   │   │                     # landing's live 2D-Doc scanner, scan-worker.js reads its images
 │   │   │                     # in the browser with zxing-wasm-3.1.9/ (npm, not edited:

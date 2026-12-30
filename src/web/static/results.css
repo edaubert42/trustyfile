@@ -1,6 +1,6 @@
-/* trustyfile — stylesheet of the results page (/r/<token>, /demo) and of the
-   page of a scanned photo (/r/<token> too), linked from those pages only, after
-   app.css whose theme tokens it uses.
+/* trustyfile — stylesheet of the results page (/r/<token>, /demo), of the page of a
+   scanned photo (/r/<token> too) and of several files (/b/<token>, with batch.css),
+   linked from those pages only, after app.css whose theme tokens it uses.
 
    1. Preview: the page image, the before/after bar.
    2. The halo page: the verdict in the middle of its colour, the key facts,
@@ -50,18 +50,19 @@
 
 /* ---- 2. The halo page ---------------------------------------------------
    One column of 1152px, as wide as the header. The colours of the verdict
-   (data-tone on the page): --tone the mark, --far and --mid the halo, --badge
-   the numbers, --label the texts over the halo, --edge the tiles. */
+   (data-tone on the page, or on each card of the page of several files): --tone
+   the mark, --far and --mid the halo, --badge the numbers, --label the texts
+   over the halo, --edge the tiles. */
 [data-theme="dark"] .tf-page-results { --edge: #ffffff0f; }
 [data-theme="light"] .tf-page-results { --edge: #ffffffa6; --label: #4a5566; }
-[data-theme="dark"] .tf-page-results[data-tone="alert"] { --tone: #ffb59e; --far: #6a2720; --mid: #3a1714; --badge: #511e1a; --label: #c9bec4; }
-[data-theme="dark"] .tf-page-results[data-tone="warn"] { --tone: #ffd27a; --far: #5e4a1f; --mid: #302713; --badge: #46391c; --label: #c9c5ba; }
-[data-theme="dark"] .tf-page-results[data-tone="ok"] { --tone: #5fd39a; --far: #1f5c44; --mid: #12322a; --badge: #143d2d; --label: #9fc6c3; }
-[data-theme="dark"] .tf-page-results[data-tone="na"] { --tone: #b6c1d1; --far: #3d4452; --mid: #1e232d; --badge: #2a303b; --label: #b6c1d1; }
-[data-theme="light"] .tf-page-results[data-tone="alert"] { --tone: #c2410c; --far: #ffc3b0; --mid: #ffe3d9; --badge: #ffe1d6; }
-[data-theme="light"] .tf-page-results[data-tone="warn"] { --tone: #8a5f00; --far: #ffdc8c; --mid: #fff0c7; --badge: #ffecbb; }
-[data-theme="light"] .tf-page-results[data-tone="ok"] { --tone: #15803d; --far: #aee6c4; --mid: #daf4e4; --badge: #d5f2e0; }
-[data-theme="light"] .tf-page-results[data-tone="na"] { --tone: #4f5b6c; --far: #cbd5e2; --mid: #e3e9f1; --badge: #dfe6ef; }
+[data-theme="dark"] [data-tone="alert"] { --tone: #ffb59e; --far: #6a2720; --mid: #3a1714; --badge: #511e1a; --label: #c9bec4; }
+[data-theme="dark"] [data-tone="warn"] { --tone: #ffd27a; --far: #5e4a1f; --mid: #302713; --badge: #46391c; --label: #c9c5ba; }
+[data-theme="dark"] [data-tone="ok"] { --tone: #5fd39a; --far: #1f5c44; --mid: #12322a; --badge: #143d2d; --label: #9fc6c3; }
+[data-theme="dark"] [data-tone="na"] { --tone: #b6c1d1; --far: #3d4452; --mid: #1e232d; --badge: #2a303b; --label: #b6c1d1; }
+[data-theme="light"] [data-tone="alert"] { --tone: #c2410c; --far: #ffc3b0; --mid: #ffe3d9; --badge: #ffe1d6; }
+[data-theme="light"] [data-tone="warn"] { --tone: #8a5f00; --far: #ffdc8c; --mid: #fff0c7; --badge: #ffecbb; }
+[data-theme="light"] [data-tone="ok"] { --tone: #15803d; --far: #aee6c4; --mid: #daf4e4; --badge: #d5f2e0; }
+[data-theme="light"] [data-tone="na"] { --tone: #4f5b6c; --far: #cbd5e2; --mid: #e3e9f1; --badge: #dfe6ef; }
 
 .tf-page-results { gap: 44px; max-width: 1200px; width: 100%; margin: 0 auto; padding: 10px 24px 64px; line-height: 1.4; font-variant-numeric: tabular-nums; }
 /* Behind the header too: from the top of the document, not of the page. */
@@ -395,10 +396,10 @@ body:has(.tf-halo) { background-image: none; }
     }
     /* The verdict and its facts on white, then one column: the reasons above the page. */
     .tf-page-results { --label: var(--muted) !important; --edge: var(--sunk) !important; --ink: #fff; gap: 24px; }
-    .tf-page-results[data-tone="alert"] { --tone: var(--sus) !important; --badge: var(--sus-bg) !important; }
-    .tf-page-results[data-tone="warn"] { --tone: #8a5f00 !important; --badge: var(--amber-bg) !important; }
-    .tf-page-results[data-tone="ok"] { --tone: var(--ok) !important; --badge: var(--ok-bg) !important; }
-    .tf-page-results[data-tone="na"] { --tone: var(--muted) !important; --badge: var(--sunk) !important; }
+    [data-tone="alert"] { --tone: var(--sus) !important; --badge: var(--sus-bg) !important; }
+    [data-tone="warn"] { --tone: #8a5f00 !important; --badge: var(--amber-bg) !important; }
+    [data-tone="ok"] { --tone: var(--ok) !important; --badge: var(--ok-bg) !important; }
+    [data-tone="na"] { --tone: var(--muted) !important; --badge: var(--sunk) !important; }
     .tf-verdict h1 { font-size: 30px; }
     .tf-verdict .tf-verdict-score { font-size: 24px; }
     .tf-verdict-score b { font-size: 56px; }

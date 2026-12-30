@@ -189,6 +189,7 @@ def test_head_request_on_the_landing_page(client):
 # second test below fails.
 SHARED_STYLESHEETS = {"chrome.css", "app.css"}
 PAGE_STYLESHEETS = {"/": {"landing.css", "scan.css"}, "/tarifs": {"pricing.css"}, "/demo": {"results.css"},
+                    "/b/": {"results.css", "batch.css"},
                     "/compte": {"pricing.css", "account.css"}, "/page-qui-n-existe-pas": set()}
 
 
@@ -196,6 +197,8 @@ PAGE_STYLESHEETS = {"/": {"landing.css", "scan.css"}, "/tarifs": {"pricing.css"}
 def test_a_page_links_the_shared_css_and_only_its_own_stylesheet(client, path, sheets, tmp_path, monkeypatch):
     monkeypatch.setenv(API_DB_ENV, str(tmp_path / "api.db"))  # /compte exists only with both
     monkeypatch.setenv(MAIL_KEY_ENV, "xkeysib-test")
+    if path == "/b/":
+        path = _upload(client, ("a.txt", b"not a pdf"), ("b.txt", b"not a pdf")).headers["location"]
     page = client.get(path).text
     linked = set(re.findall(r'href="/assets/([\w-]+\.css)\?v=', page))
     assert linked == SHARED_STYLESHEETS | sheets
@@ -570,7 +573,9 @@ def test_several_files_land_on_the_batch_page(client):
 
     page = client.get(location)
     assert page.status_code == 200
-    assert "facture.pdf" in page.text and "notes.pdf" in page.text
+    # A name is cut in the middle by the browser: whole in its title.
+    assert 'title="facture.pdf"' in page.text and 'title="notes.pdf"' in page.text
+    assert "data-themable" in page.text
     # Only the analysed row can be opened.
     assert page.text.count("/open/") == 1
 

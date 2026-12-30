@@ -7,10 +7,11 @@
 
    The rest still reproduces the Streamlit look the site started with:
      1. Base: the browser defaults Streamlit set (margins, sizes).
-     2. Layout: page padding, stacks and columns, sized like Streamlit's.
-     3. Widgets: buttons, dropdown, the loading splash, the batch page exports.
+     2. Layout: page padding, sized like Streamlit's.
+     3. Widgets: dropdown, the loading splash.
    A page with its own look has its own stylesheet, linked from that page
-   only: landing.css, scan.css (its camera), pricing.css, account.css, results.css.
+   only: landing.css, scan.css (its camera), pricing.css, account.css, results.css,
+   batch.css (after results.css).
    A class is styled in one stylesheet, never two (tests/test_css_ownership.py).
    The HTML blocks themselves (gauge, findings, panels) come from
    src/web/views and carry their own inline styles. */
@@ -98,8 +99,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     padding: 8px 5rem 4rem;
     overflow-x: clip;
 }
-/* Each page starts where Streamlit drew its first visible element. */
-.tf-page-batch { gap: 0.5rem; padding-top: 55.5px; }
 .tf-page-message { gap: 0; }
 
 /* The box around a markdown block. A flex container, so its height stops at
@@ -109,15 +108,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 /* Raw HTML block (Streamlit's st.html): no markdown rules inside. */
 .tf-raw { width: 100%; }
 
-/* Columns sized by weight: --w is the column's share of the row. Below
-   640px every column takes the full width, so they stack. */
-.tf-cols { display: flex; flex-wrap: wrap; flex-grow: 1; align-items: stretch; gap: 1rem; }
-.tf-cols-center { align-items: center; }
-.tf-col { width: calc(var(--w) - 1rem); flex: 1 1 calc(var(--w) - 1rem); min-width: 0; }
-@media (max-width: 640px) {
-    .tf-col { min-width: calc(100% - 1.5rem); }
-}
-
 @media (max-width: 480px) {
     /* More space between collapsible sections on mobile */
     details { margin-bottom: 8px !important; }
@@ -126,30 +116,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
 }
 
 /* ---- 3. Widgets --------------------------------------------------------- */
-
-/* Standard button (Streamlit's "secondary"), also used on links. */
-.tf-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 2.5rem;
-    padding: 0.25rem 0.75rem;
-    border: 1px solid rgba(250, 250, 250, 0.2);
-    border-radius: 0.5rem;
-    background: #131720;
-    color: #fafafa;
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 1.6;
-    text-align: center;
-    text-decoration: none;
-    cursor: pointer;
-    user-select: none;
-}
-.tf-btn:hover { border-color: #4a90e2; color: #4a90e2; }
-.tf-btn:active { background: #4a90e2; border-color: #4a90e2; color: #fff; }
-.tf-btn:focus-visible { outline: none; box-shadow: 0 0 0 0.2rem rgba(74, 144, 226, 0.5); }
 
 /* Loading splash: one opaque overlay while the upload is analysed. */
 #tf-splash {
@@ -182,38 +148,6 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     animation: tf-spin 0.8s linear infinite;
 }
 @keyframes tf-spin { to { transform: rotate(360deg); } }
-
-/* Report actions: same 440 px column as the findings. The main action takes
-   a full row; the two quiet exports share the row below, half each. */
-.tf-report-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-    max-width: 440px;
-    margin: 1.4rem auto 0 auto;
-}
-.tf-report-row > * { flex: 1 1 0; min-width: 0; width: auto; }
-.tf-report-row > *:first-child { flex: 1 1 100%; }
-/* Quiet export link (batch page JSON download). */
-.tf-download a {
-    display: block;
-    width: 100%;
-    padding: 7px 14px;
-    border: 1px solid #2a2a3e;
-    border-radius: 6px;
-    background: transparent;
-    color: #888;
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.2;
-    text-align: center;
-    text-decoration: none;
-    cursor: pointer;
-}
-.tf-download a:hover { color: #ccc; border-color: #4a90e2; }
 
 /* Dropdown: the document type (landing), the page above the preview (results). */
 .tf-select { position: relative; }
@@ -280,11 +214,7 @@ h2 { margin-top: -0.5rem !important; padding-top: 0 !important; }
     }
     body { background-image: none !important; }
     .tf-print-only { display: block; }
-    .tf-download, .tf-btn, #tf-splash {
-        display: none !important;
-    }
-    .tf-cols { display: block !important; }
-    .tf-col { width: 100% !important; flex: none !important; }
+    #tf-splash { display: none !important; }
     .tf-page { padding: 0 !important; max-width: none !important; }
     /* Blanket black text, then give the coloured severity pills their white
        text back. */

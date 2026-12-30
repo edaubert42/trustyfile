@@ -57,9 +57,9 @@ def test_every_app_translation_key_exists_in_both_languages():
         fr_members = {k for k in fr if k.startswith(prefix)}
         assert en_members, f"dynamic family {prefix!r} has no keys at all"
         assert en_members == fr_members, (prefix, en_members ^ fr_members)
-    # The two families the results page relies on, spelled out so a renamed
-    # band or severity cannot slip through as "some other member".
-    for key in ("risk_UNVERIFIABLE", "risk_CRITICAL", "severity_critical", "severity_low"):
+    # The family the results page relies on, spelled out so a renamed
+    # severity cannot slip through as "some other member".
+    for key in ("severity_critical", "severity_low"):
         assert key in en and key in fr, key
 
 
