@@ -12,6 +12,7 @@ import re
 from itertools import accumulate
 
 from src.models import Flag
+from src.modules.coherence.document_day import written_dates
 from src.modules.coherence.sheet import NEW_PAGE, Sheet, sums
 from src.modules.run_checks import finding
 
@@ -38,6 +39,8 @@ _ANOTHER_NET = re.compile(r"\b(?:nets?|imposables?)\b")
 _TITLE = re.compile(r":$|^[^\d]*\bmontants?\b[^\d]*$")
 # Or with an amount and a mark, that _LINE does not read: "600,00 € TTC", "80,00 (1)", "12,40 B". Not "bâtiment 3 B"
 _ENDS_WITH_A_NUMBER = re.compile(r"(?:\d(?: ?(?:€|eur|euros?|%))?|[.,]\d\d(?: ?(?:€|eur|euros?))?(?: *\*+| *\(\w{1,2}\)| +(?:ttc|ht|[a-z])))$")
+_MONTH = re.compile(r"(?<![\d/.,])(?:0?[1-9]|1[0-2])/20\d\d$")
+_DAY = re.compile(r"\b(?:du|au|le) \d\d?/\d\d?(?![\d/.,])")
 # The list goes on from or to another page. "suite" only as such a mark: "Suite à votre demande" is prose
 _CARRIED = re.compile(r"\b(?:report|a reporter|page precedente)\b|\(suite\)|(?:^|- |page \d )suite$|"
                       r"\bsuite (?:de la (?:liste|page)|du (?:detail|tableau|releve|decompte))\b")
@@ -55,9 +58,26 @@ def _cents(text: str) -> int:
     return int(units + (cents or "00"))
 
 
+def _may_be_an_item(row: str) -> bool:
+    """The row ends with a number. When this number is a date, the row must hold another one, that may be an amount.
+
+    Examples:
+        "bail numero 4512", "acompte 200 le 03/11/2026" -> True
+        "periode du 01/11 au 30/11/2026", "periode : 11/2026", "quittance de novembre 2026" -> False
+    """
+    row = _MONTH.sub(r"01/\g<0>", row)          # written_dates reads whole dates
+    if not _ENDS_WITH_A_NUMBER.search(row):
+        return False
+    dates = list(written_dates(row))
+    if not dates or dates[-1].end < len(row):
+        return True
+    starts = [0, *(date.end for date in dates)]
+    return any(re.search(r"\d", _DAY.sub("", row[start:date.start])) for start, date in zip(starts, dates))
+
+
 def _starts_a_list(rows: list[str]) -> bool:
     """Nothing above the first line belongs to the list: a title just above, or no number."""
-    return not rows or bool(_TITLE.search(rows[-1])) or not any(_ENDS_WITH_A_NUMBER.search(row) for row in rows)
+    return not rows or bool(_TITLE.search(rows[-1])) or not any(map(_may_be_an_item, rows))
 
 
 def _lists(rows: list[str]) -> list[tuple[str, int, list[int], int]]:

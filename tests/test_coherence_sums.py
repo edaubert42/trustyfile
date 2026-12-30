@@ -41,6 +41,11 @@ def _found(check, *pages: list[str]) -> str | None:
     ("Appartement 12 B|Quittance|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
     ("Bâtiment 3 (B)|Quittance|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
     ("Logement :|Loyer   650,00|Charges   50,00|Services :|Parking   40,00|Internet   20,00|Total   1 760,00", "1 760,00"),
+    # a date above is not a line of the list
+    ("Période du 01/11/2026 au 30/11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Du 1er novembre 2026 au 30 novembre 2026|Payé le   05/11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Période : 11/2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
+    ("Quittance de loyer - novembre 2026|Loyer   650,00|Charges   85,00|Total   1 735,00", "1 735,00"),
 ])
 def test_a_list_that_does_not_make_its_total(text, found):
     assert _found(check_list_total, text.split("|")) == found
@@ -64,6 +69,13 @@ def test_a_list_that_does_not_make_its_total(text, found):
     "Loyer   600,00 (1)|Charges   80,00 (1)|Parking   50,00|Assurance   20,00|Total   750,00|(1) révisable",
     "Pain   1,20 *|Lait   0,95 *|Sucre   2,10|Riz   3,05|Total   7,30",
     "Pain   1,20 A|Lait   0,95 A|Sucre   2,10|Riz   3,05|Total   7,30",
+    # lines with their date after the amount, or in the label
+    "Loyer   600,00   11/2026|Charges   80,00   01/11/2026|Parking   50,00|Assurance   20,00|Total   750,00",
+    "Acompte 240 € le 02/11/2026|Acompte 300,00 le 18/11/2026|Parking   50,00|Assurance   30,00|Total   620,00",
+    "Loyer   600   01/11/2026|Parking   50|Assurance   30|Total   680",
+    "Acompte 300 le 02/11/2026|Acompte 200 le 18/11/2026|Parking   50,00|Assurance   70,00|Total   620,00",
+    "Acompte € 300 le 02/11/2026|Virement de 200 reçu le 18/11/2026|Parking   50,00|Assurance   70,00|Total   620,00",
+    "Loyer de novembre 2026   600,00|Charges   80,00|Parking   50,00|Assurance   20,00|Total   750,00",
     # one list in two parts: titles again, or a long description
     "Eau froide   30,00|Eau chaude   70,00|Charges communes|Libellé   Montant|Entretien   40,00|Ascenseur   25,00|Total   165,00",
     "Consultation   200,00|Analyse des pièces,|recherches,|préparation,|envoi.|Acte   300,00|Lecture,|échanges,|rédaction,|envoi.|"
