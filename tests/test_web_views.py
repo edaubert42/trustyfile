@@ -123,12 +123,21 @@ def test_results_views_render_in_both_languages(demo, lang):
 
 
 def test_the_fold_says_only_what_the_reasons_did_not(demo):
-    _, view = demo
-    points = details.other_points_html(view, "fr")
+    result, view = demo
+    points = details.other_points_html(view, result.band, "fr")
     assert points.count("<li>") == len(view.all_flags) - len(view.reasons) > 0
     assert not any(esc(get_flag_sentence(flag, "fr")) in points for flag in view.reasons)
     only_reasons = DocumentView(**{**view.__dict__, "all_flags": view.reasons})
-    assert details.other_points_html(only_reasons, "fr") == ""
+    assert details.other_points_html(only_reasons, result.band, "fr") == ""
+
+
+def test_the_fold_does_not_say_again_that_a_document_is_a_scan(demo):
+    _, view = demo
+    flags = [Flag("medium", "COVERAGE_NO_TEXT_LAYER", "m"), Flag("low", "IMAGES_IMAGE_ONLY_PDF", "m")]
+    scan = DocumentView(**{**view.__dict__, "all_flags": flags, "reasons": []})
+    assert details.other_points_html(scan, "UNVERIFIABLE", "fr") == ""
+    # With another band the reasons say nothing of the scan: the fold does.
+    assert details.other_points_html(scan, "MEDIUM", "fr").count("<li>") == 2
 
 
 def test_the_fold_shows_what_was_verified_and_escapes_it():
