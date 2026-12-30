@@ -279,7 +279,7 @@ def _keyword_regex(keyword: str) -> re.Pattern[str]:
     return re.compile(r"(?<!\w)" + kw + end)
 
 
-# Kinds that get the gentle rules: their words are not searched without accents, or the
+# Kinds that get the gentle rules: their words and titles are not searched without accents, or the
 # English "references" would count each time a French letter says "Références".
 _GENTLE = frozenset({"technical", "scientific", "legal_notice"})
 
@@ -392,18 +392,20 @@ def _title_types(first_page: str) -> set[str]:
         >>> sorted(_title_types("M. DUPONT 1 rue de la Paix ... Objet : Attestation Monsieur"))
         ['attestation']
     """
-    page = _plain(" ".join(first_page.split()))
-    window = page[:TITLE_WINDOW]
-    # The text right after each "Objet :" on the page
-    subjects = [page[m.end():] for m in _SUBJECT_LINE.finditer(page)]
+    page = " ".join(first_page.split()).lower()
+    plain_page = _plain(page)
 
-    def is_title(phrase: str) -> bool:
-        # Anywhere in the top window; after "Objet :", only as its first words
-        in_window = re.search(r"(?<!\w)" + re.escape(phrase), window)
-        return bool(in_window) or any(s.startswith(phrase) for s in subjects)
+    def is_title(phrase: str, text: str) -> bool:
+        # Anywhere in the top window
+        if re.search(r"(?<!\w)" + re.escape(phrase), text[:TITLE_WINDOW]):
+            return True
+        # After "Objet :", only as its first words
+        return any(text[m.end():].startswith(phrase) for m in _SUBJECT_LINE.finditer(text))
 
+    # A gentle kind is named with its accents only, like its keywords (_GENTLE)
     return {doc_type for doc_type, phrases in TITLES.items()
-            if any(is_title(_plain(ph)) for ph in phrases)}
+            if any(is_title(ph, page) if doc_type in _GENTLE else is_title(_plain(ph), plain_page)
+                   for ph in phrases)}
 
 
 # =============================================================================
@@ -474,6 +476,7 @@ def named_type(page: str) -> DocumentType | None:
         >>> named_type("DGFIP Direction générale des finances Cotisation") is None   # no title
         True
     """
+    page = page.replace("’", "'")    # "AVIS D’IMPÔT": the titles are written with "'"
     kind = detect_document_type(SimpleNamespace(text_by_page=[page]))
     return kind if _title_types(page) == {kind} else None
 
