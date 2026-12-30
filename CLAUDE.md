@@ -298,6 +298,7 @@ trustyfile/
 │   │   │                     # committed under src/data/twod_doc_certs/)
 │   │   ├── pades.py          # PDF signature (PAdES) verification, pyHanko,
 │   │   │                     # offline: EU qualified CAs in src/data/eutl_certs/
+│   │   ├── signed_version.py # Does the file still hold the document that was signed? (pades)
 │   │   ├── span_conflict.py  # Shared helper (overlay + revision_diff + invisible)
 │   │   └── data/             # provenance_signatures.json (producer fingerprints)
 │   └── extractors/

@@ -13,6 +13,8 @@ result with its certificate. Checking it answers four questions:
   3. modified   — if revisions were appended after signing, did they only
                   add what PDF allows on a signed file (form fields,
                   annotations, timestamps), or did they change the content?
+                  Many honest servers write more than that: such a revision
+                  counts when it changes the document (signed_version.py).
   4. trusted    — does the certificate chain to a CA of the EU trusted list
                   (src/data/eutl_certs, built by scripts/fetch_eutl_certs.py)?
                   Anyone can make a certificate that SAYS "EDF"; only a
@@ -39,6 +41,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -46,6 +49,7 @@ from pathlib import Path
 
 from src.modules.content import validate_siren_checksum
 from src.modules.parties import is_the_buyers
+from src.modules.signed_version import MAX_STEPS, holds_what_was_signed
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +72,7 @@ class SignatureCheck:
             adds long-term validation data (pyHanko LTA_UPDATES).
         modified_after: Content changed after signing: the signed bytes
             changed, or a later revision did more than PDF allows on a
-            signed file.
+            signed file and the document is not the one signed.
         signer: The certificate's subject, readable.
         organisation: The subject's Organization (O=), if any.
         identifiers: Company identifiers read from the certificate
@@ -241,8 +245,8 @@ def _attribute(cert, name: str) -> str | None:
     return value
 
 
-def _check_one(embedded, roots: tuple) -> SignatureCheck:
-    """Validate one embedded signature with pyHanko."""
+def _check_one(embedded, roots: tuple, pdf_path: str, steps: Iterator) -> SignatureCheck:
+    """Validate one embedded signature of a file with pyHanko (`steps`: see holds_what_was_signed)."""
     from pyhanko.sign.diff_analysis import ModificationLevel
     from pyhanko.sign.validation import validate_pdf_signature
     from pyhanko.sign.validation.settings import KeyUsageConstraints
@@ -264,7 +268,10 @@ def _check_one(embedded, roots: tuple) -> SignatureCheck:
     expired = cert.not_valid_after < datetime.now(timezone.utc)
     level = status.modification_level
     whole_file = status.coverage == SignatureCoverageLevel.ENTIRE_FILE
-    modified = (not status.intact) or (level is not None and level >= ModificationLevel.OTHER)
+    # Below ENTIRE_REVISION, bytes of the version it signed are left out: that version is not a reference.
+    modified = (not status.intact) or (level is not None and level >= ModificationLevel.OTHER and not (
+        status.coverage >= SignatureCoverageLevel.ENTIRE_REVISION
+        and holds_what_was_signed(embedded.reader, embedded.signed_revision, pdf_path, steps)))
     return SignatureCheck(
         intact=bool(status.intact),
         valid=bool(status.valid),
@@ -307,7 +314,9 @@ def verify_signatures(pdf_path: str, roots: tuple | None = None) -> list[Signatu
     try:
         with open(pdf_path, "rb") as fh:
             reader = PdfFileReader(fh, strict=False)
-            return [_check_one(sig, roots) for sig in reader.embedded_signatures]
+            # Not the document timestamps: they say when, not who, and pyHanko checks them otherwise.
+            steps = iter(range(MAX_STEPS))
+            return [_check_one(sig, roots, pdf_path, steps) for sig in reader.embedded_regular_signatures]
     except Exception as e:   # malformed file or signature: never crash the analysis
         logger.warning("PAdES validation failed for %s: %s", pdf_path, e)
         return None

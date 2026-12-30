@@ -19,7 +19,7 @@ import pytest
 from asn1crypto import x509 as asn1_x509
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
 
 from src.modules import pades
@@ -234,6 +234,178 @@ def test_text_added_after_signing_is_a_modification(pki, signed, tmp_path):
     [check] = verify_signatures(str(edited), roots=pki["roots"])
     assert check.intact                  # the signed revision itself is untouched
     assert check.modified_after and not check.untouched
+
+
+def _edited(path: Path, out: Path, change) -> str:
+    """The same file with a change appended after its signature."""
+    out.write_bytes(path.read_bytes())
+    doc = fitz.open(out)
+    change(doc)
+    doc.saveIncr()
+    return str(out)
+
+
+def _round_the_page(doc):
+    """What an honest server does when it saves the file again: "595" becomes "595.01"."""
+    doc.xref_set_key(doc[0].xref, "MediaBox", "[0 0 595.01 842]")
+
+
+def _on_paper_only(note, field=None):
+    """A note a reader sees once printed: flags NoView and Print."""
+    doc = note.parent.parent
+    doc.xref_set_key(note.xref, "F", "36")
+    if field:
+        doc.xref_set_key(note.xref, "FT", field)
+
+
+def test_file_saved_again_that_shows_the_same_page(pki, signed, tmp_path):
+    [check] = verify_signatures(_edited(signed, tmp_path / "again.pdf", _round_the_page), roots=pki["roots"])
+    assert check.valid and not check.modified_after
+    assert not check.untouched                              # nor a proof that it is the issuer's file
+
+
+@pytest.mark.parametrize("change", [
+    lambda doc: doc[0].draw_rect(fitz.Rect(70, 108, 300, 124), color=None, fill=(1, 1, 1)),       # hides the total
+    lambda doc: doc[0].draw_line((72, 118), (74, 112), color=(0, 0, 0.6), width=0.5),
+    lambda doc: doc.embfile_add("facture.xml", b"<total>9200.00</total>", filename="facture.xml"),
+    lambda doc: doc.new_page(),
+    lambda doc: _on_paper_only(doc[0].add_freetext_annot(fitz.Rect(72, 108, 250, 124), "Total TTC 9 200,00 EUR")),
+    lambda doc: _on_paper_only(doc[0].add_freetext_annot(fitz.Rect(72, 108, 250, 124), "Total TTC 9 200,00 EUR"), "/Sig"),
+    lambda doc: doc[0].insert_text((72, 140), "Total TTC 9 200,00 EUR", oc=doc.add_ocg("paper", on=False)),
+], ids=["covered", "one stroke", "attached file", "page", "printed note", "printed signature box", "layer switched off"])
+def test_what_a_reader_sees_changed(pki, signed, tmp_path, change):
+    def both(doc):
+        change(doc)
+        _round_the_page(doc)
+    [check] = verify_signatures(_edited(signed, tmp_path / "edited.pdf", both), roots=pki["roots"])
+    assert check.intact and check.modified_after
+
+
+def _printed_note(doc):
+    """A note already in the file when it is signed, seen on paper only."""
+    _on_paper_only(doc[0].add_freetext_annot(fitz.Rect(72, 200, 250, 216), "Total TTC 1 200,00 EUR"))
+
+
+def _other_drawing(doc):
+    """Another drawing under the same number: the note itself is not written again."""
+    note = next(doc[0].annots())
+    drawing = int(doc.xref_get_key(note.xref, "AP/N")[1].split()[0])
+    doc.update_stream(drawing, doc.xref_stream(drawing).replace(b"1", b"9"))
+
+
+def _new_object(doc, text: str) -> int:
+    xref = doc.get_new_xref()
+    doc.update_object(xref, text)
+    return xref
+
+
+def _drawn_line(doc):
+    """A line of the page kept in its own drawing: "Acompte -600,00"."""
+    with fitz.open() as other:
+        other.new_page().insert_text((72, 200), "Acompte verse -600,00 EUR")
+        doc[0].show_pdf_page(doc[0].rect, other)
+
+
+def _drawing(doc) -> int:
+    return next(xref for xref, *_ in doc[0].get_xobjects() if b"Tj" in doc.xref_stream(xref) or b"TJ" in doc.xref_stream(xref))
+
+
+def _note(**entries):
+    """A box that calls itself a signature, with no size, and is not one."""
+    def add(doc):
+        xref = _new_object(doc, "<</Type/Annot/FT/Sig/F 4/Rect[90 118 90 118]" + "".join(f"/{key}{value}" for key, value in entries.items()) + ">>")
+        doc.xref_set_key(doc[0].xref, "Annots", f"[{' '.join(f'{x} 0 R' for x, *_ in doc[0].annot_xrefs())} {xref} 0 R]")
+    return add
+
+
+@pytest.mark.parametrize("before, change", [
+    (_drawn_line, lambda doc: doc.xref_set_key(_drawing(doc), "Filter", "null")),       # the line cannot be read any more
+    (_drawn_line, lambda doc: doc.xref_set_key(_drawing(doc), "Subtype", "(/Form)")),
+    (lambda doc: None, _note(Subtype="/Text", Contents="(Total TTC corrige : 9 200,00 EUR)")),
+    (_printed_note, _other_drawing),
+    (lambda doc: None, lambda doc: doc.xref_set_key(doc.pdf_catalog(), "OpenAction", "<</S/JavaScript/JS(app.alert\\(1\\))>>")),
+    (lambda doc: None, lambda doc: doc.xref_set_key(doc.pdf_catalog(), "AF", f"[{_new_object(doc, '<</Type/Filespec/F(a.xml)>>')} 0 R]")),
+    (lambda doc: doc[0].insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(72, 200, 250, 216), "uri": "https://a.example/pay"}),
+     lambda doc: doc.xref_set_key(doc[0].get_links()[0]["xref"], "A/URI", "(https://b.example/pay)")),
+], ids=["unreadable drawing", "text for a name", "false signature box", "drawing of a note", "script", "attached file", "link"])
+def test_what_no_picture_of_the_page_shows_changed(pki, tmp_path, before, change):
+    plain, signed = tmp_path / "plain.pdf", tmp_path / "signed.pdf"
+    _invoice(plain, COMPANY)
+    with fitz.open(plain) as doc:
+        before(doc)
+        plain.write_bytes(doc.tobytes())
+    _sign(pki, plain, signed)
+    [check] = verify_signatures(_edited(signed, tmp_path / "edited.pdf", change), roots=pki["roots"])
+    assert check.intact and check.modified_after
+
+
+def test_second_signature_on_a_file_saved_again(pki, signed, tmp_path):
+    """The box of a signature that takes no place on the page changes nothing on it."""
+    again, twice = tmp_path / "again.pdf", tmp_path / "twice.pdf"
+    _edited(signed, again, _round_the_page)
+    _sign(pki, again, twice, field="Signature2")
+    first, second = verify_signatures(str(twice), roots=pki["roots"])
+    assert not first.modified_after and not second.modified_after
+
+
+def test_file_that_viewers_must_repair_has_changed(pki, signed, tmp_path):
+    """Each viewer repairs a file its own way: one may show the signed page, another one the false page."""
+    again = Path(_edited(signed, tmp_path / "again.pdf", _round_the_page))
+    raw = again.read_bytes()
+    size = raw.rindex(b"/Size ")
+    again.write_bytes(raw[:size] + re.sub(rb"/Size \d+", b"/Size 3", raw[size:]))
+    [check] = verify_signatures(str(again), roots=pki["roots"])
+    assert check.modified_after
+
+
+def test_too_many_objects_to_compare(pki, signed, tmp_path, monkeypatch):
+    monkeypatch.setattr(pades, "MAX_STEPS", 10)
+    [check] = verify_signatures(_edited(signed, tmp_path / "again.pdf", _round_the_page), roots=pki["roots"])
+    assert check.modified_after
+
+
+def test_signature_that_leaves_bytes_out_is_no_reference(pki, signed, tmp_path, monkeypatch):
+    """The bytes left out may hold anything: the version it signed is not known."""
+    from pyhanko.sign.validation.pdf_embedded import EmbeddedPdfSignature
+    from pyhanko.sign.validation.status import SignatureCoverageLevel
+    monkeypatch.setattr(EmbeddedPdfSignature, "evaluate_signature_coverage", lambda self: SignatureCoverageLevel.CONTIGUOUS_BLOCK_FROM_START)
+    [check] = verify_signatures(_edited(signed, tmp_path / "again.pdf", _round_the_page), roots=pki["roots"])
+    assert check.modified_after
+
+
+@pytest.fixture
+def timestamped(signed, tmp_path):
+    """The signed invoice, with the document timestamp that keeps its signature valid for years (B-LTA)."""
+    from asn1crypto import keys
+    from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+    from pyhanko.sign import signers
+    from pyhanko.sign.timestamps.dummy_client import DummyTimeStamper
+
+    der, key, name = serialization.Encoding.DER, rsa.generate_private_key(65537, 2048), _name("Test Clock")
+    clock = DummyTimeStamper(
+        asn1_x509.Certificate.load(_cert(name, name, key, key, ca=False).public_bytes(der)),
+        keys.PrivateKeyInfo.load(key.private_bytes(der, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())))
+    path = tmp_path / "timestamped.pdf"
+    with open(signed, "rb") as fh, open(path, "wb") as out:
+        signers.PdfTimeStamper(clock).timestamp_pdf(IncrementalPdfFileWriter(fh), "sha256", output=out)
+    assert b"/DocTimeStamp" in path.read_bytes()
+    return path
+
+
+def test_document_timestamp_added_after_the_signature(pki, timestamped):
+    [check] = verify_signatures(str(timestamped), pki["roots"])
+    assert check.intact and check.valid and check.trusted
+    assert check.untouched and not check.whole_file and not check.modified_after
+
+
+@pytest.mark.parametrize("incremental", [True, False])
+def test_text_added_to_a_timestamped_file_is_a_modification(pki, timestamped, tmp_path, incremental):
+    doc = fitz.open(timestamped)
+    doc[0].insert_text((72, 140), "Total TTC 9 200,00 EUR")
+    path = timestamped if incremental else tmp_path / "saved_again.pdf"
+    doc.save(path, incremental=incremental, encryption=fitz.PDF_ENCRYPT_KEEP)
+    [check] = verify_signatures(str(path), pki["roots"])
+    assert check.modified_after
 
 
 def test_signed_bytes_changed_is_a_modification(pki, signed, tmp_path):
