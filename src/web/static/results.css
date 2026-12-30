@@ -139,7 +139,9 @@ body:has(.tf-halo) { background-image: none; }
 .tf-btn1 { border: 0; background: var(--accent); color: var(--ink); }
 .tf-btn1:hover { filter: brightness(1.08); }
 .tf-btn1:focus-visible, .tf-btn2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tf-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* The main action under the two others, as wide as both. */
+.tf-actions { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: 10px; }
+.tf-actions .tf-btn1 { grid-column: 1 / -1; }
 
 /* Preview beside the reasons, the 2D-Doc, the checks that are fine. */
 .tf-results-cols { display: grid; grid-template-columns: minmax(0, 535fr) minmax(0, 573fr); gap: 44px; align-items: start; }
@@ -266,7 +268,7 @@ body:has(.tf-halo) { background-image: none; }
 .tf-textarea textarea::placeholder { color: var(--muted); }
 
 @media (max-width: 900px) {
-    /* One column: every block is a line of the page, the actions come last. */
+    /* One column: every block is a line of the page. */
     .tf-page-results { gap: 34px; padding: 6px 20px 48px; }
     .tf-results-cols, .tf-side-col { display: contents; }
     .tf-doc-col { position: static; }
@@ -286,8 +288,8 @@ body:has(.tf-halo) { background-image: none; }
     .tf-feedback-row { justify-content: space-between; }
     .tf-feedback-privacy p { text-align: left; }
     .tf-caveat { line-height: 20px; }
-    .tf-actions { order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tf-actions .tf-btn1 { order: -1; grid-column: 1 / -1; min-height: 52px; font-size: 17px; }
+    .tf-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tf-actions .tf-btn1 { min-height: 52px; font-size: 17px; }
 }
 
 /* ---- 3. 2D-Doc ----------------------------------------------------------
