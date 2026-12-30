@@ -290,6 +290,7 @@ trustyfile/
 │   │   │   ├── compare.py    # The other fields against the visible text
 │   │   │   ├── flags.py      # The scoring flags
 │   │   │   ├── letter_template.py # An older letter hidden in the template of a signed one explains two findings
+│   │   │   ├── signed_text.py # A retyped text that the code signs is authentic
 │   │   │   └── analyze.py    # Entry points: analyze_twod_doc
 │   │   ├── twod_doc_values.py # A signed amount, number, BIC or date, as a page may print it (twod_doc)
 │   │   ├── twod_doc_photo.py # 2D-Doc from a phone photo, or the code read by the live scanner

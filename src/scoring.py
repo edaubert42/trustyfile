@@ -337,8 +337,11 @@ LOOSE_TWOD_DOC_FIELDS: frozenset[str] = frozenset({
 def _asks_for_a_check(flag: Flag, verified: bool) -> bool:
     """Whether this finding alone is a contradiction that denies GENUINE.
 
-    A verified document (VERIFIED_DOCUMENT_CODES) excuses them, except a field
-    that contradicts its 2D-Doc: another code of the page may be the valid one.
+    A verified document (VERIFIED_DOCUMENT_CODES) excuses them, with two exceptions:
+      - a field that contradicts its 2D-Doc: another code of the page may be the valid one;
+      - a retyped text: a 2D-Doc signs a few fields, not the page (#444). A text it signs
+        is "low" already (twod_doc/signed_text.py), and the caller sets aside what an
+        issuer's signature of the whole file outweighs.
 
     Examples:
         >>> name = Flag("medium", "TWOD_DOC_FIELD_MISMATCH", "", {"di": "10"})
@@ -351,7 +354,7 @@ def _asks_for_a_check(flag: Flag, verified: bool) -> bool:
         return False
     if flag.code == "TWOD_DOC_FIELD_MISMATCH":
         return (flag.details or {}).get("di") not in LOOSE_TWOD_DOC_FIELDS
-    return not verified
+    return not verified or flag.code == "LAYOUT_VALUE_APART"
 
 
 # The e-invoice XML disagrees with the visible page: the visible layer was
