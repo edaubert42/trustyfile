@@ -32,7 +32,7 @@ def feedback_privacy_html(lang: str) -> str:
 
 
 def actions_html(report_url: str, lang: str) -> str:
-    """Print, the JSON report, and the link back to the upload page."""
+    """Print, the JSON report, and under them the link back to the upload page."""
     t = translator(lang)
     return f"""
                 <div class="tf-actions">
