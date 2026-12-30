@@ -11,6 +11,7 @@ is numbered after all the rest: a program that starts a new font at the end of i
 (Word, InDesign) numbers it with the others.
 """
 
+import logging
 import re
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -25,6 +26,8 @@ from src.modules.font_names import extract_base_font_name, font_family
 from src.modules.layout.chunks import MAX_CHUNKS, SAID, upright_pages
 from src.modules.run_checks import finding
 from src.modules.text_operators import INVISIBLE, copy_of_each_character, text_operations
+
+logger = logging.getLogger(__name__)
 
 CODE = "LAYOUT_VALUE_APART"
 STANDARD = {"helvetica", "times", "courier", "arial"}       # the families an editor falls back to
@@ -161,16 +164,24 @@ def _may_be_retyped(text: _Text, others: list[_Text]) -> bool:
             and any(_same_role(text, other) for other in others))
 
 
+def _listed(texts: Iterable[str]) -> list[str]:
+    """Each text once; none when they are many or long: a finding that lists none is not excused.
+
+    Example:
+        >>> _listed(["Mme Durand", "14/11/2026", "Mme Durand"])
+        ['Mme Durand', '14/11/2026']
+    """
+    texts = list(dict.fromkeys(texts))
+    return [] if len(texts) > MAX_USES or any(len(text) > MAX_LENGTH for text in texts) else texts
+
+
 def _retyped(kind: str, found: _Text, page: int, written: list[_Text]) -> Flag:
-    """The finding quotes one text. `written`: all those that may be of the same hand, none when they are many or long.
+    """The finding quotes one text. `written`: all those that may be of the same hand, on every page (_listed).
 
     twod_doc/signed_text.py reads them: a signed name says nothing of the amount written beside it.
     """
     flag = finding(CODE, kind, found.text, page)
-    texts = [text.text for text in written]
-    if len(texts) > MAX_USES or max(map(len, texts)) > MAX_LENGTH:
-        texts = []
-    return replace(flag, severity="medium", details={**flag.details, "written": texts})
+    return replace(flag, severity="medium", details={**flag.details, "written": _listed(text.text for text in written)})
 
 
 def check_font_not_in_file(doc: fitz.Document) -> Flag | None:
@@ -310,6 +321,7 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
         a table in Calibri, and the name of one product in Arial or in another Calibri, written last
     """
     references = _references(doc)
+    first, written = None, {}       # the text quoted and its page; every text written at the end of a page
     for page in upright_pages(doc):
         operations = text_operations(doc, page)
         if not operations or not _parts([operation.font for operation in operations])[-1]:
@@ -326,18 +338,36 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
             if not before or min(text.copy for text in last) < _last_object(references, {text.copy for text in before}):
                 continue
             fields = _field_fonts(page)
-            if row := _added_row([text for text in last if text.copy not in fields], before):
-                return _retyped("added", row, page.number, last)
-            for text in last:
-                if (text.copy not in fields and _inside_the_page(text, before) and _may_be_retyped(text, before)
-                        and not any(_cuts_a_word(text, other) for other in before)):
-                    return _retyped("added", text, page.number, last)
-    return None
+            found = _added_row([text for text in last if text.copy not in fields], before) or next(
+                (text for text in last if text.copy not in fields and _inside_the_page(text, before)
+                 and _may_be_retyped(text, before) and not any(_cuts_a_word(text, other) for other in before)), None)
+            if found:       # go on: another text may be in an earlier part, or on another page
+                first = first or (found, page.number)
+                written.update({(page.number, text.left, text.base): text for text in last})
+    return _retyped("added", *first, list(written.values())) if first else None
 
 
 def check_retyped(doc: fitz.Document) -> Flag | None:
-    """One finding at most: a font the file only names is often added last too."""
-    return check_font_not_in_file(doc) or check_added_font(doc)
+    """One finding at most: a font the file only names is often added last too.
+
+    It lists the texts of both checks: a signed name seen by one says nothing of a date seen by the other.
+
+    Example:
+        a name in a font only named, a date in a font added last -> "font", written: the name and the date
+    """
+    named = check_font_not_in_file(doc)
+    if not named:
+        return check_added_font(doc)
+    try:
+        added = check_added_font(doc)
+    except Exception as exc:        # keep the first finding, with nothing to excuse it
+        logger.warning("layout: check_added_font failed: %s", exc)
+        return replace(named, details={**named.details, "written": []})
+    if not added:
+        return named
+    ours, theirs = named.details["written"], added.details["written"]
+    written = _listed(ours + theirs) if ours and theirs else []
+    return replace(named, details={**named.details, "written": written})
 
 
 CHECKS = (check_retyped,)

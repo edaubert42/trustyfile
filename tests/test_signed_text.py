@@ -45,6 +45,41 @@ def test_the_whole_analysis(tmp_path, code, retyped, severity, band, held):  # n
     assert result.band == band
 
 
+@pytest.mark.parametrize("name_font, date_font, date_page", [
+    ("helv", "new", 0),         # the name in a font only named, the date in a font added to the file
+    ("new", "helv", 0),
+    ("new", "newer", 0),        # two added fonts, the date's first
+    ("newer", "new", 0),
+    ("helv", "helv", 1),
+    ("new", "new", 1),          # the date on another page than the name
+], ids=["named then added", "added then named", "two fonts, date first", "two fonts, name first",
+        "named, two pages", "added, two pages"])
+def test_a_signed_name_does_not_hide_a_date_written_otherwise(tmp_path, code, name_font, date_font, date_page):  # noqa: F811
+    with fitz.open() as doc:
+        for number in range(date_page + 1):
+            page = doc.new_page()
+            if number == 0:
+                page.insert_image(fitz.Rect(36, 36, 136, 136), stream=code)
+            page.insert_font(fontname="held", fontbuffer=fitz.Font("tiro").buffer)
+            for text in [*PAGE, *TABLE]:
+                if not (number == 0 and text == NAME or number == date_page and text == DATE):
+                    page.insert_text(*text, fontname="held")
+        honest = doc.tobytes()
+    with fitz.open("pdf", honest) as doc:
+        writes = [(date_page, DATE, date_font), (0, NAME, name_font)]
+        if date_font == "newer":            # the font added first is numbered first
+            writes.reverse()
+        for number, text, font in writes:
+            if font != "helv":
+                doc[number].insert_font(fontname=font, fontbuffer=fitz.Font({"new": "helv", "newer": "cour"}[font]).buffer)
+            doc[number].insert_text(*text, fontname=font)
+        doc.save(tmp_path / "page.pdf")
+    result = TrustyFileAnalyzer(enable_external=False).analyze(str(tmp_path / "page.pdf"))
+    flags = [flag for module in result.modules for flag in module.flags if flag.code == CODE]
+    assert [flag.severity for flag in flags] == ["medium"]
+    assert result.band == "REVIEW"
+
+
 @pytest.mark.parametrize("written, signed, severity", [
     ("Mme Durand", SIGNED, "low"),
     ("M. Paul Lebœuf", ["MR/LEBOEUF/PAUL"], "low"),
