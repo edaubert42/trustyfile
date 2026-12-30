@@ -53,7 +53,7 @@ SAME_WORDS = {
     "betrag": "montant", "ohne": "hors", "exkl": "hors", "netto": "ht", "nettobetrag": "ht", "nettosumme": "ht",
     "gesamtnetto": "ht", "zwischensumme": "subtotal", "bruttobetrag": "ttc", "bruttosumme": "ttc",
     "gesamtbrutto": "ttc", "steuerbetrag": "tva", "zu": "a", "in": "en", "zahlender": "payer", "zahlbetrag": "payer",
-    "iva": "tva", "imponible": "ht", "imponibile": "ht", "totale": "total", "importe": "montant",
+    "iva": "tva", "imposta": "tva", "cuota": "montant", "imponible": "ht", "imponibile": "ht", "totale": "total", "importe": "montant",
     "importo": "montant", "factura": "facture", "fattura": "facture", "pagar": "payer", "da": "a", "pagare": "payer",
     "btw": "tva", "subtotaal": "subtotal", "totaal": "total", "bedrag": "montant", "betalen": "payer", "te": "a",
 }

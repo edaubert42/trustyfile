@@ -13,7 +13,7 @@ What an honest page may print (a quantity, a discount, a VAT rate without its "%
 tried before a row is said to be wrong, and a difference printed anywhere else on the
 page explains itself: shipping, a deposit, a previous balance, whatever its name.
 
-shortcut: French and English titles, amounts with cents or a currency. Extend when real
+shortcut: the titles invoice_sums.py knows, amounts with cents or a currency. Extend when real
 invoices with other titles are missed.
 """
 
