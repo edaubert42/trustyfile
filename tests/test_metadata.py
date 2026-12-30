@@ -614,6 +614,7 @@ class TestMalformedDates:
 
 @pytest.mark.parametrize("producer, creator, code", [
     ("PDFgear 2.1", "", "META_PDF_EDITOR"), ("UPDF", "", "META_PDF_EDITOR"), ("Stirling-PDF v0.30", "", "META_PDF_EDITOR"),
+    ("Master PDF Editor", "Master PDF Editor", "META_PDF_EDITOR"),
     ("LibreOffice 24.2", "Draw", "META_REOPENED_IN_DRAW"),
     ("cairo 1.18.4 (https://cairographics.org)", "Inkscape 1.4 (https://inkscape.org)", "META_REOPENED_IN_DRAW"),
     ("cairo 1.18.4 (https://cairographics.org)", "", None),

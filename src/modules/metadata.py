@@ -34,7 +34,7 @@ from src.extractors.pdf_extractor import PDFData, parse_pdf_date
 # Programs whose main use is to change an existing PDF. No issuer writes its invoices
 # with them: the origin cannot be verified (scoring.UNVERIFIED_ORIGIN_CODES).
 # Whole words: "MuPDF", an honest library, ends with "updf".
-PDF_EDITORS = re.compile(r"\b(?:pdfgear|updf|stirling[- ]pdf)\b")
+PDF_EDITORS = re.compile(r"\b(?:pdfgear|updf|stirling[- ]pdf|master pdf editor)\b")
 
 SUSPICIOUS_PRODUCERS = [
     # Online converters (free tools people use to edit PDFs)
@@ -62,7 +62,6 @@ SUSPICIOUS_PRODUCERS = [
     "nitro",
     "foxit phantompdf",
     "pdfelement",
-    "master pdf editor",
 
     # Mobile PDF editors
     "files editor",

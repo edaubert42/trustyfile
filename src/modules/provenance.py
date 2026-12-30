@@ -119,6 +119,11 @@ _KNOWN_WRITER_RE = re.compile(
 )
 
 
+# Master PDF Editor writes its name and version on the second line of each file it
+# saves ("%MPE4.3", "%MPE-5.43", "%%MPE3.52") and leaves the Producer as it was.
+_MASTER_PDF_EDITOR_RE = re.compile(rb"%PDF-\d\.\d\s+%{1,2}MPE-?\d")
+
+
 @dataclass
 class ObservedSignature:
     """Structural fingerprint read from a PDF's raw bytes."""
@@ -542,6 +547,27 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
     )]
 
 
+def check_editor_header(raw: bytes, producer: str | None, creator: str | None) -> list[Flag]:
+    """Flag a file whose first lines name the PDF editor that saved it.
+
+    Same finding as an editor named by the metadata: anyone may save an honest
+    file with it, so the document is to be checked, not accused. When the metadata
+    names the editor too, the metadata module has already said it.
+
+    Examples:
+        >>> [f.code for f in check_editor_header(b"%PDF-1.7\\r\\n%MPE4.3\\r\\n", "Skia/PDF m90", None)]
+        ['META_PDF_EDITOR']
+        >>> check_editor_header(b"%PDF-1.7\\n%\\xe2\\xe3\\xcf\\xd3\\n", "Skia/PDF m90", None)
+        []
+    """
+    name = "Master PDF Editor"
+    if not _MASTER_PDF_EDITOR_RE.match(raw) or name.lower() in f"{producer} {creator}".lower():
+        return []
+    return [Flag(severity="medium", code="META_PDF_EDITOR",
+                 message=f"The first lines of the file name the PDF editor that saved it: {name}",
+                 details={"producer": producer, "creator": creator, "detected_tool": name, "read_in": "header"})]
+
+
 def analyze_provenance(pdf_data) -> ModuleResult:
     """Flag converter laundering and silent rewrites from the structural fingerprint.
 
@@ -565,6 +591,7 @@ def analyze_provenance(pdf_data) -> ModuleResult:
         # A different family of tools (categories never overlap), so at
         # most one of the two calls returns a flag.
         flags += build_rewrite_flags(cls, producer, creator)
+        flags += check_editor_header(raw, producer, creator)
         if not any(f.severity == "high" for f in flags):    # one finding is enough
             flags += check_page_dialect(pdf_data.file_path, producer)
     except Exception as exc:
