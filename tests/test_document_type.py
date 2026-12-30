@@ -213,6 +213,11 @@ def test_title_of_a_gentle_kind_does_not_break_a_tie():
     assert detect_document_type(FakePDFData(text)) == "unknown"
 
 
+def test_title_of_a_gentle_kind_keeps_its_accents():
+    text = f"CONDITIONS GENERALES\n{_FILLER}\nArticle 1\nArticle 2"
+    assert detect_document_type(FakePDFData(text)) == "unknown"
+
+
 def test_attestation_named_in_a_sentence_is_not_the_document():
     text = f"{_FILLER}\nLe client certifie avoir joint son attestation de TVA.\nfacture total ttc tva iban montant dû"
     assert detect_document_type(FakePDFData(text)) == "invoice"
