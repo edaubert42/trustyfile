@@ -110,6 +110,46 @@ def test_the_last_line_of_the_page_can_be_the_total():
     assert _page([*page, ((450, 354), "447,20")], [((60, 354), "Total à régler")]) == ["Total à régler"]
 
 
+def _row(*texts, y=354, lefts=(60, 330, 450)) -> list:
+    return [((left, y), text) for left, text in zip(lefts, texts)]
+
+
+@pytest.mark.parametrize("again, quoted", [
+    (_row("Fauteuil en velours", "3", "412,60", y=336.1), "Fauteuil en velours"),
+    (_row("Fauteuil en velours", "3", "412,60", y=700), "Fauteuil en velours"),
+    (_row("Fauteuil en velours", "3", "412,60") + _row("Lampe en verre", "1", "32,90", y=372), "Fauteuil en velours"),
+    ([((60, 354), "Livraison"), ((450, 354), "12,00")], "Livraison"),
+    ([((60, 354), "Avoir"), ((450, 354), "(412,60)")], "Avoir"),
+    ([((330, 354), "3"), ((450, 354), "412,60")], "412,60"),
+    ([((60, 354), "4"), ((90, 354), "Fauteuil en velours"), ((450, 354), "412,60")], "Fauteuil en velours"),
+])
+def test_row_added_under_the_last_text_of_the_page(again, quoted):
+    assert _page([HEAD, *ADDRESS, *TABLE], again) == _page([HEAD, *ADDRESS, *TABLE[:6]], again) == [quoted]
+
+
+DATES = [((330, 300 + 18 * i), f"0{i + 1}.03.26") for i in range(3)]
+
+
+@pytest.mark.parametrize("texts, again", [
+    (TABLE, _row("Page", "3", "sur 4")),
+    (TABLE, _row("Le 12/03/2026", "", "3 / 4")),
+    ([*TABLE[::3], *DATES], [((330, 700), "12.03.26"), ((60, 700), "Page 3")]),
+    (TABLE, _row("Livraison", "", "0012 4587 9963")),
+    (TABLE, _row("Livraison", "3", "412,60", lefts=(90, 200, 450))),            # an amount alone in its column
+    (TABLE, _row("Livraison", "3", "412,60", lefts=(60, 330, 400))),
+    (TABLE, [((60, 354), "Livraison"), ((450, 372), "412,60")]),                # not on one line
+    ([*TABLE[::3], ((330, 282), "Pièces"), ((450, 282), "Prix")], _row("Fauteuil", "3", "412,60")),         # a server fills in the table
+    ([*TABLE[::3], ((450, 282), "Prix"), *_row("Total", "0", "0,00", y=336)], _row("Fauteuil", "3", "412,60")),
+    (TABLE, [((60, 354), "Total", "tibo"), ((450, 354), "447,20", "tibo")]),    # bold: not a row like the others
+], ids=["page", "date and page", "short date", "reference", "no other column", "no amount column", "two lines", "titles", "one amount", "bold"])
+def test_honest_text_under_the_last_one(texts, again):
+    assert _page([HEAD, *ADDRESS, *texts], [item for item in again if item[1]]) == []
+
+
+def test_row_in_another_size_is_not_one_of_the_table():
+    assert _page([HEAD, *ADDRESS, *TABLE], _row("Fauteuil en velours", "3", "412,60"), size=8) == []
+
+
 def test_name_after_the_label_of_a_template():
     """A server writes the names on a page made elsewhere, with its own copy of the font."""
     assert _page([*PAGE, ((60, 600), "Client :")], [((105, 600), "Nadia Benali")]) == []
@@ -145,17 +185,22 @@ def test_form_field():
     assert _page(_without("86,20"), [((450, 318), "886,20")], change=field) == ["886,20"]
 
 
-def test_form_field_flattened():
+@pytest.mark.parametrize("texts, values", [
+    (_without("86,20"), [((450, 318), "86,20")]),
+    ([HEAD, *ADDRESS, *TABLE], [((330, 354), "3"), ((450, 354), "412,60")]),
+], ids=["one value", "row under the table"])
+def test_form_field_flattened(texts, values):
     """Its value becomes a text of the page, next to the others and in a font of its own."""
-    doc = fitz.open("pdf", _file(_without("86,20")))
-    widget = fitz.Widget()
-    widget.field_type, widget.field_name, widget.field_value = fitz.PDF_WIDGET_TYPE_TEXT, "prix", "86,20"
-    widget.rect, widget.text_fontsize = fitz.Rect(448, 306, 520, 322), 11
-    doc[0].add_widget(widget)
+    doc = fitz.open("pdf", _file(texts))
+    for (x, y), value in values:
+        widget = fitz.Widget()
+        widget.field_type, widget.field_name, widget.field_value = fitz.PDF_WIDGET_TYPE_TEXT, f"value {x}", value
+        widget.rect, widget.text_fontsize = fitz.Rect(x, y - 12, x + 70, y + 4), 11
+        doc[0].add_widget(widget)
     doc = fitz.open("pdf", doc.tobytes())
     doc.bake()
     doc = fitz.open("pdf", doc.tobytes())
-    assert "86,20" in doc[0].get_text() and not list(doc[0].widgets())
+    assert values[-1][1] in doc[0].get_text() and not list(doc[0].widgets())
     assert [check(doc) for check in typeface.CHECKS] == [None]
 
 

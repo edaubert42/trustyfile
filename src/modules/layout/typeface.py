@@ -45,6 +45,8 @@ _BOLD, _ITALIC, _FIXED_PITCH = 16, 2, 8         # flags of MuPDF
 _FIXED_PITCH_NAME = re.compile(r"letter ?gothic|cour|mono(?!type)|consol|typewriter", re.I)      # not all of them say it
 # A quantity, an amount, a date. "*+" never gives back what it read: a long number is read once.
 _CELL = re.compile(r"[\s.,/€$£%+-]*+\d[\d\s.,/€$£%+-]*+(?:EUR|USD|GBP|CHF)?")
+# With its cents: not a date, a page nor a reference
+_AMOUNT = re.compile(r"(?!\d\d?\.\d\d?\.\d\d$)[-+(€$£ ]*+\d[\d ., ']*[.,]\d\d(?:[ )€$£+-]|EUR|USD|GBP|CHF)*")
 # Printed afterwards by those who file the document
 _STAMP = re.compile(r"\b(?:duplicat[ae]?|copie|copy|page \d|bon pour|comptabilis)", re.I)
 
@@ -247,13 +249,40 @@ def _inside_the_page(text: _Text, before: list[_Text]) -> bool:
         abs(other.base - text.base) < SAME_LINE and (_CELL.fullmatch(text.text) or _CELL.fullmatch(other.text)) for other in before)
 
 
+def _same_column(text: _Text, other: _Text) -> bool:
+    """True for the same look and size, and the same left or right edge."""
+    return (other.look == text.look and abs(other.size - text.size) < SAME_SIZE
+            and min(abs(other.left - text.left), abs(other.right - text.right)) < SAME_EDGE)
+
+
+def _added_row(last: list[_Text], before: list[_Text]) -> _Text | None:
+    """The label of a row added to a table, wherever it is, or its amount when only numbers were written.
+
+    Its amount stands under two others, and another of its texts under a text of their rows: a
+    footer with a date and "1 / 3" has no amount, a table with its titles alone has no row.
+
+    Example:
+        "Banc en hêtre", "1", "317,40" on one line, under two rows of that table -> "Banc en hêtre"
+    """
+    for amount in last:
+        above = [text for text in before if _AMOUNT.fullmatch(text.text) and _same_column(amount, text)] if _AMOUNT.fullmatch(amount.text) else []
+        if len(above) < 2:
+            continue
+        line = [text for text in last if text is not amount and abs(text.base - amount.base) < SAME_LINE]
+        beside = [text for text in before if text not in above and any(abs(text.base - row.base) < SAME_LINE for row in above)]
+        if any(_same_column(text, other) for text in line for other in beside):
+            return next((text for text in line if not _CELL.fullmatch(text.text)), amount)
+    return None
+
+
 def check_added_font(doc: fitz.Document) -> Flag | None:
     """kind "added": a few texts at the end of the page, in a font added to the file after its other fonts.
 
     A server that fills in a template does the same. It often writes after a label on the same
     line, or writes a lot, and one that adds a title, a date or a number writes on the first or the
     last line of the page, or outside: none of these count. A value put under its label by a server
-    is reported all the same, so this asks for a check and weighs nothing either.
+    is reported all the same, so this asks for a check and weighs nothing either. A row added
+    to a table counts wherever it is.
 
     Not seen: a text written before the end of the page, or in a font object of the page; a file
     whose objects were numbered again afterwards.
@@ -278,6 +307,8 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
             if not before or min(text.copy for text in last) < _last_object(references, {text.copy for text in before}):
                 continue
             fields = _field_fonts(page)
+            if row := _added_row([text for text in last if text.copy not in fields], before):
+                return replace(finding(CODE, "added", row.text, page.number), severity="medium")
             for text in last:
                 if (text.copy not in fields and _inside_the_page(text, before) and _may_be_retyped(text, before)
                         and not any(_cuts_a_word(text, other) for other in before)):
