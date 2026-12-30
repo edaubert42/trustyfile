@@ -10,7 +10,7 @@ The sums printed on an invoice (issue #129, checks 1 to 3).
 Whoever edits one figure has to edit the ones that depend on it. Three checks,
 in this order, and at most one flag, because one wrong figure breaks several:
 
-  ARITH_VISIBLE_TOTALS_MISMATCH    net + VAT != total to pay
+  ARITH_VISIBLE_TOTALS_MISMATCH    net + VAT != total to pay, and nothing printed explains the gap
   ARITH_VISIBLE_VAT_RATE_MISMATCH  net x rate != VAT
   ARITH_VISIBLE_LINES_MISMATCH     the lines do not add up to the net
 
@@ -20,7 +20,7 @@ too, so the flags are soft: they ask for a check.
 Honest invoices add shipping, deposits, discounts, exempt items... anywhere on
 the page. So a figure is never ignored: one that is neither a known total nor a
 line of the table, where it could count, silences the last two checks. It silences
-the first when its amount may explain the gap. For an e-invoice,
+the first when its amount may explain the gap (_page_explains). For an e-invoice,
 arithmetic.py drops a finding whose sums are all in the XML.
 
 Figures side by side under their titles are read by invoice_columns.py.
@@ -33,6 +33,7 @@ first two checks: we do not know their words for an option, a pack, a part bille
 import logging
 import re
 from collections import Counter
+from itertools import accumulate, combinations
 from typing import NamedTuple
 
 from src.models import Flag
@@ -47,7 +48,11 @@ SWISS_ROUNDING = 0.05       # totals in francs are rounded to 5 centimes
 ROUNDING_PER_ROW = 0.01     # VAT and lines are often rounded one by one
 MAX_LINES_COMBINED = 12     # see _taxed_in_part and _printed_twice
 MAX_CHARGES_COMBINED = 4    # see _explained_after_the_net
-MAX_AMOUNTS_COMBINED = 7    # see _after_the_net
+MAX_COMBINED = 7            # see _page_explains, as the next four
+MAX_OTHERS = 100
+MAX_RATES = 2
+MAX_EQUAL = 12              # payments a year
+MAX_SUMS = 100_000
 MAX_VAT_RATE = 30           # the highest in Europe is 27: "100 %" on a line is something else
 MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers too big for a float
 
@@ -364,7 +369,7 @@ def _totals_block(rows: list[Row]) -> list[Row]:
     net = max(i for i, row in enumerate(rows) if row.kind == "net")
     grosses = [i for i, row in enumerate(rows) if row.kind == "gross"]
     gross = next((i for i in grosses if i > net), grosses[-1])
-    vat = min((i for i, row in enumerate(rows) if row.kind == "vat"), key=lambda i: abs(i - net))
+    vat = min((i for i, row in enumerate(rows) if row.kind == "vat"), key=lambda i: abs(i - net), default=net)
     return rows[min(net, gross, vat):max(net, gross, vat) + 1]
 
 
@@ -386,7 +391,7 @@ def _check_totals(rows: list[Row], net: float, vat: float, gross: float) -> Flag
     if any(_same(total, gross, _rounding(rows)) for total in (net + vat, net + vat + outside)) or _taxed_net(rows, net, vat, gross):
         return None
     unnamed = [_amount(money) for row in rows if row.kind == "other" for money in _ANY_MONEY.findall(row.text)]
-    if _is_foreign(rows) and any(_same(amount, net + vat, _rounding(rows)) for amount in unnamed):
+    if vat and _is_foreign(rows) and any(_same(amount, net + vat, _rounding(rows)) for amount in unnamed):
         return None                     # "Endpreis" is the total: the "Summe" we read is that of a section
     return Flag(
         # Critical but SOFT, like PAYSLIP_NET_MISMATCH: alone it lands in REVIEW.
@@ -526,56 +531,97 @@ def _check_lines(rows: list[Row], net: float, gross: float | None) -> Flag | Non
         details={"lines": total, "count": len(lines), "net": net})
 
 
-def _after_the_net(rows: list[Row]) -> list[float] | None:
-    """What may lead from the net to the total: the VAT, and all that is neither a total nor a line above them.
+def _printed_amounts(row: Row, whole: bool) -> set[float]:
+    """The amounts of a row. `whole`: without any, its numbers without cents, as in "Frais de port   15"."""
+    amounts = {_amount(money) for money in _ANY_MONEY.findall(row.text)}
+    if whole and not amounts:
+        last = [cell["number"].rstrip(" .,'") for cell in map(_LAST_NUMBER.search, row.text.split(_COLUMN_GAP)) if cell]
+        amounts = {reading for number in last for reading in _readings(number)}
+    return amounts
 
-    An amount is there as many times as rows print it. None when one may be missing, or
-    when there are so many that some always fit. A percentage gives an amount: "Remise 10 %"
-    alone does not print it, and "Total remise (- 9 %) 66,35" is what is left, not what is taken off.
+
+def _adds_up_the_rows_above(rows: list[Row], total: float, slack: float) -> bool:
+    """True when the total is the sum of several rows just above it, whatever they are."""
+    return any(_same(known, total, slack) for i, row in enumerate(rows) if row.kind == "gross"
+               for known in [*accumulate(row.amount for row in reversed(rows[:i]) if row.amount)][1:])
+
+
+def _ways(row: Row, net: float, gross: float, whole: bool) -> list[set[int]]:
+    """What each amount of a row may add or take off, in cents. Its rate may give the first one: "Remise 10 %".
+
+    An amount equal to the total is its payment: it explains nothing.
 
     Example:
-        "TVA 20 %   200,00", "Acompte versé   300,00", "Frais de port   12,5 €" -> [200.0, 300.0, 12.5]
+        "Frais de port   15,00" -> [{0, 1500, -1500}]
     """
+    amounts = sorted(_printed_amounts(row, whole) - {0, gross})
+    # On the net, or on the amount of "TVA 10 % sur 400,00"; in the total, a VAT; before the total, a discount
+    bases = [net, *amounts] if re.search(rf"\b{_VAT}\b", row.text) else [net]
+    shares = [share for rate in row.rates[:MAX_RATES] if 0 < rate < 100
+              for share in (*(base * rate / 100 for base in bases), gross * rate / (100 + rate), gross * rate / (100 - rate))]
+    found = [[*amounts[:1], *shares], *([amount] for amount in amounts[1:])] if amounts or shares else []
+    return [{0} | {round(sign * amount * 100) for amount in one for sign in (1, -1)} for one in found]
+
+
+def _together(found: list[set[int]]) -> list[set[int]]:
+    """The rows that may do the same count together: ten payments of 90,00 are one step, of 90,00 to 900,00."""
+    return [{way * count for way in ways for count in range(1, min(rows, MAX_EQUAL) + 1)}
+            for ways, rows in Counter(map(frozenset, found)).items()]
+
+
+def _page_explains(rows: list[Row], net: float, gross: float, only_vat: bool) -> bool:
+    """True when what the page prints may lead from the net to the total, or when we cannot tell.
+
+    Few amounts: any of them, each added or taken off. Many: the VAT, the charges, and two others at most.
+    A line above the net is in the net. `only_vat`: only the VAT stands between the two, it must count.
+
+    Example:
+        Total HT 1 000,00, TVA 200,00, Acompte 300,00: they explain a total of 900,00, not of 4 200,00
+    """
+    if _adds_up_the_rows_above(rows, gross, _rounding(rows)) or any(row.kind == "other" and not row.text for row in rows):
+        return True
+    if gross <= net * (1 + MAX_VAT_RATE / 100) and any(_PART_BILLED.search(row.text) for row in rows):
+        return True                     # the net of the whole order, the total of a part
     block = Counter(_totals_block(rows))
+    if sum(bool(row.rates) and not row.kind for row in block) > 1:
+        return True                     # "Remise 10 %", "TVA 20 %": a rate of what?
     # A page may repeat the rows of another, but two same rows of one block are two deposits.
     rows = [*dict.fromkeys(rows), *(block - Counter(set(block))).elements()]
     first_net = next(i for i, row in enumerate(rows) if row.kind == "net")
-    printed = {_amount(money) for row in rows for money in _ANY_MONEY.findall(row.text)}
-    found: list[float] = []
+    taxes: dict[float, set[int]] = {}   # by amount: "TVA 20 %   200,00", then "Total TVA   200,00"
+    named: list[set[int]] = []          # the charges
+    others: list[set[int]] = []
     for i, row in enumerate(rows):
-        if row.kind in ("net", "gross") or row.kind == "line" and i < first_net:
-            continue
-        if row.kind == "other" and not row.text or not row.kind and row.rates and row in block:
-            return None                                         # too long to be read; "Réduction 10 %"
-        if not row.kind and not _is_charge(row):
-            continue
-        amounts = {_amount(money) for money in _ANY_MONEY.findall(row.text)}
-        if not amounts:
-            last = [cell["number"].rstrip(" .,'") for cell in map(_LAST_NUMBER.search, row.text.split(_COLUMN_GAP)) if cell]
-            amounts = {reading for number in last for reading in _readings(number)}
-        if row.rates and row.kind != "vat" and _is_charge(row) and not any(
-                _same(base * rate / 100, amount) for rate in row.rates for base in printed for amount in amounts):
-            return None
-        found += filter(None, amounts)
-        if len(found) > MAX_AMOUNTS_COMBINED:
-            return None
-    return found
+        charge = row.kind in ("other", "number") and _is_charge(row)
+        if row.kind == "vat" and row.amount not in taxes:
+            taxes[row.amount] = {round(row.amount * 100)} if only_vat else set().union(*_ways(row, net, gross, False))
+        elif row.kind in ("other", "number") or row.kind == "line" and i > first_net or not row.kind and row in block:
+            row = row._replace(rates=()) if only_vat else row
+            (named if charge else others).extend(_ways(row, net, gross, whole=charge or row in block))
+    named, others = [*filter(None, taxes.values()), *_together(named)], _together(others)
+    if len(named) + len(others) <= MAX_COMBINED:
+        named, others = named + others, []
+    if len(named) > MAX_COMBINED or len(others) > MAX_OTHERS:
+        return True                     # so many that some always fit
+    # Instalments that are all equal: 1 200,00, less 400,00, less 400,00, 400,00 to pay
+    equal = sum(row.kind == "other" and gross in _printed_amounts(row, False) for row in rows)
+    known = {round((net - count * gross) * 100) for count in range(equal + 1) if count != 1}
+    for ways in named:
+        known = {start + way for start in known for way in ways}
+        if len(known) > MAX_SUMS:
+            return True
+    two = {0} | {one + other for first, second in combinations(others, 2) for one in first for other in second}
+    slack = round(100 * (_rounding(rows) + ROUNDING_PER_ROW * len(named)))
+    return any(round(gross * 100) - start + gap in two for start in known for gap in range(-slack, slack + 1))
 
 
-def _check_totals_beside(rows: list[Row], net: float, gross: float) -> Flag | None:
-    """Net + VAT = total on a page that also prints a deposit, shipping, a tax without VAT, a second rate.
-
-    Such a row explains a gap only when its amount does.
-
-    Example:
-        Total HT 1 000,00, TVA 200,00, Total TTC 4 200,00, Acompte 300,00 -> the 3 000,00 are not explained
-    """
+def _vat_printed(rows: list[Row], net: float) -> float:
+    """The VAT of the page: its amounts, or what its only rate gives, or 0."""
     taxes = {(row.amount, row.rates) for row in rows if row.kind == "vat"}
-    amounts = _after_the_net(rows) if taxes else None
-    if amounts is None or _leads_to(net, gross, amounts, _rounding(rows) + ROUNDING_PER_ROW * len(amounts)):
-        return None
+    if not taxes:
+        return round(net * (_vat_rate(rows) or 0) / 100, 2)
     by_rate = [amount for amount, rates in taxes if rates]      # without "Total TVA", that adds them up
-    return _check_totals(rows, net, round(sum(by_rate or [amount for amount, _rates in taxes]), 2), gross)
+    return round(sum(by_rate or [amount for amount, _rates in taxes]), 2)
 
 
 def check_rows(rows: list[str]) -> Flag | None:
@@ -591,21 +637,19 @@ def check_rows(rows: list[str]) -> Flag | None:
     if net is None or len({row.rates for row in read if row.kind == "net" and row.rates}) > 1:      # one net for each rate
         return None
     foreign = _is_foreign(read)
-    charged = any(row.kind in ("other", "number") and _is_charge(row) for row in read)
     several_rates = len({row.rates for row in read if row.kind == "vat" and row.rates}) > 1
-    if not (charged or several_rates or vat is None or gross is None
-            or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates) and not _is_nothing(row)
-                   for row in _totals_block(read))):
-        flag = _check_totals(read, net, vat, gross)
-        if flag and foreign:            # a charge above the net, in words we do not know, and maybe taxed
-            after = _after_the_net(read)        # None: too many amounts, we cannot tell
-            if after is None or _leads_to(net + vat, gross, [a for a in after if a != vat], _rounding(read)):
-                return None
-        if flag := flag or _check_rate(read, net, vat, gross):
-            return flag
-    elif gross is not None and (flag := _check_totals_beside(read, net, gross)):
-        return flag
-    return None if foreign else _check_lines(read, net, gross)      # see the shortcut at the top
+    only_vat = not (several_rates or vat is None or gross is None
+                    or any(row.kind in ("other", "number") and _is_charge(row) for row in read)
+                    or any(row.kind not in ("net", "vat", "gross") and (row.kind or row.rates) and not _is_nothing(row)
+                           for row in _totals_block(read)))
+    # Foreign: there may be a charge above the net, in words we do not know, and maybe taxed
+    explained = gross is None or not (only_vat and not foreign) and _page_explains(read, net, gross, only_vat)
+    totals = None if explained else _check_totals(read, net, _vat_printed(read, net), gross)
+    if only_vat and not totals and (not foreign or _same(net + vat, gross, _rounding(read))):
+        totals = _check_rate(read, net, vat, gross)
+    lines = None if foreign else _check_lines(read, net, gross)         # see the shortcut at the top
+    # Without a VAT amount, the lines say better which figure is wrong
+    return totals or lines if any(row.kind == "vat" for row in read) else lines or totals
 
 
 def check_invoice_sums(file_path: str, page_count: int) -> list[Flag]:
