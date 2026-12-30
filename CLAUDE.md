@@ -248,6 +248,7 @@ trustyfile/
 │   │   │   ├── drawing_order.py # Out of turn, or in several pieces
 │   │   │   ├── ink.py        # Almost the same black, or a setting no other text has
 │   │   │   ├── typeface.py   # In a font the file only names, or added to it last, unlike the texts of the same column, row or sentence
+│   │   │   ├── leftover_letters.py # Letters a font keeps and no text uses any more: a text was changed or removed
 │   │   │   └── chunks.py     # The texts of a page in drawing order; what an IBAN or an amount looks like
 │   │   ├── readings/         # The page shows a value, the file holds another
 │   │   │   ├── seen_value.py # Amount or IBAN read on the drawn page (OCR), absent from its text
