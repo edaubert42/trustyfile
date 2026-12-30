@@ -15,7 +15,7 @@ from src.analyzer import TrustyFileAnalyzer
 from src.batch import BatchItem
 from src.i18n import translate
 from src.models import AnalysisResult, Flag, ModuleResult
-from src.summary import AnalysisSummary, generate_rich_summary, get_flag_sentence
+from src.summary import AnalysisSummary, generate_rich_summary, get_flag_sentence, top_reasons
 from src.web.key_facts import Fact, key_facts
 from src.web.viewmodel import (DocumentView, _editor_name, build_document_view,
                                 doubtful_properties, module_checks)
@@ -129,6 +129,14 @@ def test_the_fold_says_only_what_the_reasons_did_not(demo):
     assert not any(esc(get_flag_sentence(flag, "fr")) in points for flag in view.reasons)
     only_reasons = DocumentView(**{**view.__dict__, "all_flags": view.reasons})
     assert details.other_points_html(only_reasons, result.band, "fr") == ""
+
+
+def test_the_fold_does_not_repeat_a_reason_that_stands_for_several_findings(demo):
+    result, view = demo
+    flags = [Flag("high", "A", "same", {"page": 0, "bbox": (x, 0, x + 5, 5)}) for x in (0, 10)]
+    merged = DocumentView(**{**view.__dict__, "all_flags": flags, "reasons": top_reasons(flags)})
+    assert findings.reasons_html(result, merged, "fr").count('class="tf-reason"') == 1
+    assert details.other_points_html(merged, result.band, "fr") == ""
 
 
 def test_the_fold_does_not_say_again_that_a_document_is_a_scan(demo):

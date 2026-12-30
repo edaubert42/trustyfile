@@ -12,6 +12,7 @@ from collections.abc import Collection
 from src import kind_sentences
 from src.kind_sentences import kind_sentence
 from src.models import AnalysisResult, AnalysisSummary, ModuleResult, Flag
+from src.preview import with_regions_of
 from src.scoring import collect_all_flags
 
 
@@ -2599,6 +2600,34 @@ def get_flag_sentence(flag: Flag, lang: str = "en") -> str:
 MAX_TOP_REASONS = 4
 
 
+def _merge_same_sentence(flags: list[Flag]) -> list[Flag]:
+    """
+    One flag per sentence: a value found at several places is one reason.
+
+    Two findings are the same reason when they read the same in French or in
+    English (the page is computed once for both). The first one is kept, with
+    the regions of all of them, so every place stays framed on the preview.
+
+    Args:
+        flags: Flags sorted most severe first; the order is kept.
+
+    Example:
+        [hidden "1 200" (box A), revisions, hidden "1 200" (box B)]
+        -> [hidden "1 200" (boxes A and B), revisions]
+    """
+    groups: list[list[Flag]] = []
+    group_of: dict[tuple[str, str], list[Flag]] = {}  # (language, sentence) -> its group
+    for flag in flags:
+        keys = [(lang, get_flag_sentence(flag, lang)) for lang in ("fr", "en")]
+        group = next((group_of[key] for key in keys if key in group_of), None)
+        if group is None:
+            group = []
+            groups.append(group)
+        group.append(flag)
+        group_of.update((key, group) for key in keys)
+    return [with_regions_of(group) for group in groups]
+
+
 # On an UNVERIFIABLE result the headline already says "scan or photo": these
 # findings would only repeat it.
 SCAN_RESTATING_CODES = frozenset({
@@ -2629,6 +2658,9 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
         band: The verdict, when it is known.
         holding: Codes that hold the verdict (AnalysisResult.holding_codes).
 
+    Findings with the same sentence count as one (see _merge_same_sentence),
+    before the limit, so that the other reasons get a place.
+
     Returns:
         Up to `limit` flags, most severe first. Empty when nothing qualifies.
         When the limit would leave out every finding that holds the verdict,
@@ -2654,6 +2686,7 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
             continue
         reasons.append(flag)
 
+    reasons = _merge_same_sentence(reasons)
     shown = reasons[:limit]
     if any(flag.code in holding for flag in shown):
         return shown

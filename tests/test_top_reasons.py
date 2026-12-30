@@ -5,7 +5,8 @@ import pytest
 from src.evidence import GENUINE_CODES
 from src.models import Flag, ModuleResult
 from src.scoring import ISSUER_SIGNED_CODES, UNVERIFIED_ORIGIN_CODES, collect_all_flags, create_analysis_result
-from src.summary import MAX_TOP_REASONS, generate_rich_summary, top_reasons
+from src.preview import collect_numbered_boxes
+from src.summary import MAX_TOP_REASONS, generate_rich_summary, get_flag_sentence, top_reasons
 
 
 def _flag(severity: str, code: str) -> Flag:
@@ -106,3 +107,27 @@ def test_converter_name_keeps_the_spelling_of_the_file():
     flag = Flag(severity="high", code="META_ONLINE_CONVERTER", message="m",
                 details={"detected_tool": "ilovepdf", "producer": "iLovePDF"})
     assert get_flag_sentence(flag, "fr").startswith("Traité par iLovePDF, un éditeur en ligne : ")
+
+
+def test_the_same_sentence_is_one_reason_with_every_box():
+    def at(x, code="A", message="same"):
+        return Flag("high", code, message, {"page": 0, "bbox": (x, 0, x + 5, 5)})
+
+    others = [Flag("medium", code, code) for code in ("B", "C", "D")]
+    reasons = top_reasons([at(0), at(10), at(10), at(20), *others])
+
+    # The repeats take one place: the three other reasons are all shown.
+    assert [f.code for f in reasons] == ["A", "B", "C", "D"]
+    assert [box for box, number in collect_numbered_boxes(reasons, 0) if number == 1] == [
+        (0.0, 0.0, 5.0, 5.0), (10.0, 0.0, 15.0, 5.0), (20.0, 0.0, 25.0, 5.0)]
+
+
+def test_a_repeat_keeps_the_sentence_of_its_finding():
+    def hidden(page):
+        return Flag("high", "INVISIBLE_TEXT_MISMATCH", "hidden text",
+                    {"instances": [{"page": page, "bbox": (0, 0, 5, 5)}]})
+
+    [reason] = top_reasons([hidden(0), hidden(1)])
+
+    assert get_flag_sentence(reason, "fr") == get_flag_sentence(hidden(0), "fr")
+    assert [len(collect_numbered_boxes([reason], page)) for page in (0, 1)] == [1, 1]
