@@ -50,6 +50,40 @@ def holds_what_was_signed(reader, signed_revision: int, pdf_path: str, steps: It
         return False
 
 
+def viewers_read_another_file(signed_revision: int, pdf_path: str, steps: Iterator) -> bool:
+    """True when what follows a signature is not read the same way by pyHanko and by viewers.
+
+    Of a key written twice in a dictionary, pyHanko keeps the first value and viewers show
+    the last: everything pyHanko compares is then the signed page, not the one on screen.
+
+    Example:
+        a page written again with /Contents 4 0 R ... /Contents 12 0 R -> True
+        a trailer with /Root 1 0 R ... /Root 14 0 R -> True
+
+    Args:
+        signed_revision: The revision the signature covers. What it holds was signed.
+        pdf_path: The signed file.
+        steps: One item per object we may still read, shared by the signatures of the file.
+    """
+    from pyhanko.pdf_utils.reader import PdfFileReader
+
+    with open(pdf_path, "rb") as fh, fitz.open(pdf_path) as doc:
+        reader = PdfFileReader(fh, strict=False)       # a new one: objects already read are cached
+        if reader.root_ref.idnum != doc.pdf_catalog():
+            return True
+        reader.strict = True        # only now: many honest files are not strict in their xref tables
+        for revision in range(signed_revision + 1, reader.xrefs.total_revisions):
+            for ref in reader.xrefs.explicit_refs_in_revision(revision):
+                if next(steps, None) is None:
+                    return True
+                try:
+                    reader.get_object(ref)
+                except Exception as exc:      # strict mode also refuses harmless things
+                    if "Multiple definitions in dictionary" in str(exc):
+                        return True
+    return False
+
+
 def _same(signed, final, steps: Iterator) -> bool:
     """Walk two graphs of PDF objects side by side.
 

@@ -358,6 +358,48 @@ def test_file_that_viewers_must_repair_has_changed(pki, signed, tmp_path):
     assert check.modified_after
 
 
+def test_key_written_twice_shows_another_page(pki, signed, tmp_path):
+    """pyHanko keeps the first /Contents of a page, viewers show the last one: the false total."""
+    def second_contents(doc):
+        page = doc[0]
+        false = page.read_contents().replace(b"1 200,00".hex().encode(), b"9 200,00".hex().encode())
+        xref = _new_object(doc, "<<>>")
+        doc.update_stream(xref, false)
+        doc.xref_set_key(page.xref, "ZZZZZZZZ", f"{xref} 0 R")
+
+    forged = Path(_edited(signed, tmp_path / "forged.pdf", second_contents))
+    # Same length, so every byte offset in the file stays valid.
+    forged.write_bytes(forged.read_bytes().replace(b"/ZZZZZZZZ", b"/Contents"))
+    with fitz.open(forged) as doc:
+        assert "9 200,00" in doc[0].get_text() and not doc.is_repaired
+
+    [check] = verify_signatures(str(forged), roots=pki["roots"])
+    assert check.intact and check.modified_after
+
+
+def test_root_written_twice_in_the_trailer(pki, signed, tmp_path):
+    """The same trick on the whole document: another catalog for the viewers than for pyHanko."""
+    again = Path(_edited(signed, tmp_path / "again.pdf", _round_the_page))
+    with fitz.open(again) as doc:
+        catalog = doc.pdf_catalog()
+        pages = doc.xref_get_key(catalog, "Pages")[1]
+    raw = again.read_bytes()
+    other = max(int(n) for n in re.findall(rb"(\d+) 0 obj", raw)) + 1
+    # A catalog with one more thing to run, listed by a last update whose trailer names both.
+    offset = len(raw) + 1
+    obj = f"\n{other} 0 obj\n<</Type/Catalog/Pages {pages}/OpenAction<</S/JavaScript/JS(1)>>>>\nendobj\n".encode()
+    previous = int(raw.rsplit(b"startxref", 1)[1].split()[0])
+    table = (f"xref\n{other} 1\n{offset:010d} 00000 n \ntrailer\n"
+             f"<</Size {other + 1}/Prev {previous}/Root {catalog} 0 R/Root {other} 0 R>>\n"
+             f"startxref\n{len(raw) + len(obj)}\n%%EOF\n").encode()
+    again.write_bytes(raw + obj + table)
+    with fitz.open(again) as doc:
+        assert doc.pdf_catalog() == other and not doc.is_repaired
+
+    [check] = verify_signatures(str(again), roots=pki["roots"])
+    assert check.modified_after
+
+
 def test_too_many_objects_to_compare(pki, signed, tmp_path, monkeypatch):
     monkeypatch.setattr(pades, "MAX_STEPS", 10)
     [check] = verify_signatures(_edited(signed, tmp_path / "again.pdf", _round_the_page), roots=pki["roots"])
