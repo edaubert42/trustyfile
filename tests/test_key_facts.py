@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.models import Flag
+from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 from src.web.key_facts import Fact, _kind_key, key_facts
 from src.web.viewmodel import doubtful_properties, software_rows
 
@@ -52,6 +53,13 @@ def test_a_total_that_does_not_add_up_shows_both_figures():
         Fact("Date indiquée", "04/11/2026", "Même jour que la création"),
         Fact("Créé avec", "Microsoft Word")]
     assert _facts(view, lang="en")[0].value == "2,205.00"
+
+
+def test_without_a_vat_printed_no_total_is_worked_out():
+    flag = _flag("ARITH_VISIBLE_TOTALS_MISMATCH", net=1000.0, vat=0.0, gross=7020.0, expected=1000.0)
+    assert "Total calculé" not in [fact.label for fact in _facts(_view(flag))]
+    for sentences in (SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR):
+        assert "7" in (text := sentences[flag.code](flag)) and "VAT" not in text and "TVA" not in text
 
 
 def test_no_changes_is_only_said_under_a_good_verdict():

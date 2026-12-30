@@ -799,6 +799,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"The invoice does not add up: {f.details['net']:,.2f} before tax plus "
         f"{f.details['vat']:,.2f} of VAT gives {f.details['expected']:,.2f}, but the total "
         f"shown is {f.details['gross']:,.2f}."
+        if f.details["vat"] else
+        f"The invoice does not add up: it shows {f.details['net']:,.2f} before tax and a total of "
+        f"{f.details['gross']:,.2f}, and no amount printed explains the gap."
     ),
     "ARITH_VISIBLE_VAT_RATE_MISMATCH": lambda f: (
         f"The VAT is wrong: {f.details['rate']:g}% of {f.details['net']:,.2f} is "
@@ -1677,6 +1680,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"La facture ne tombe pas juste : {_eur_fr(f.details['net'])} hors taxes plus "
         f"{_eur_fr(f.details['vat'])} de TVA donne {_eur_fr(f.details['expected'])}, mais le "
         f"total affiché est {_eur_fr(f.details['gross'])}."
+        if f.details["vat"] else
+        f"La facture ne tombe pas juste : elle affiche {_eur_fr(f.details['net'])} hors taxes et un "
+        f"total de {_eur_fr(f.details['gross'])}, et aucun montant imprimé n'explique l'écart."
     ),
     "ARITH_VISIBLE_VAT_RATE_MISMATCH": lambda f: (
         f"La TVA est fausse : {str(f.details['rate']).removesuffix('.0').replace('.', ',')} % de {_eur_fr(f.details['net'])} donne "
