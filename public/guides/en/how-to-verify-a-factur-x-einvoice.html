@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
+    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/chrome.css?v=73bb7fc320">
+    <script defer src="/assets/chrome.js?v=73bb7fc320"></script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How to Verify a Factur-X E-Invoice (PDF and XML)</title>
+    <meta name="description" content="Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="canonical" href="https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice">
+    <link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice">
+    <link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x">
+    <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="How to Verify a Factur-X E-Invoice (PDF and XML)">
+    <meta property="og:description" content="Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
+    <meta property="og:url" content="https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice">
+    <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="trustyfile">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="How to Verify a Factur-X E-Invoice (PDF and XML)">
+    <meta name="twitter:description" content="Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
+    <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
+    <style>
+/* The fonts, the two themes, the page background, the header and the footer
+   come from /assets/chrome.css (src/web/static), shared with the whole site;
+   this styles what sits between them. */
+* { box-sizing: border-box; }
+main.guide {
+    display: block; max-width: 760px; margin: 0 auto; padding: 1.5rem 24px 4rem;  /* header gutter */
+    color: var(--soft-text); line-height: 1.65;
+}
+h1 { color: var(--text); font-size: 1.9rem; line-height: 1.25; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+h2 { color: var(--text); font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+h3 { color: var(--text); font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+strong, b { color: var(--text); }
+p.intro { font-size: 1.08rem; color: var(--soft-text); }
+p.updated { font-size: 0.8rem; color: var(--muted); margin: 0 0 2rem; }
+ul { padding-left: 1.25rem; }
+li { margin: 0.4rem 0; }
+aside.key-points {
+    background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px;
+    padding: 0.9rem 1.1rem; margin: 1.5rem 0;
+}
+aside.key-points p { margin: 0; font-weight: 600; color: var(--text); }
+aside.key-points ul { margin: 0.4rem 0 0; }
+p.inline-cta {
+    margin: 1rem 0 1.5rem; padding: 0.7rem 1rem; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); font-size: 0.93rem;
+}
+p.inline-cta a { font-weight: 600; text-decoration: none; }
+p.inline-cta a:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; margin: 1.1rem 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.table-wrap th, .table-wrap td { padding: 0.6rem 0.85rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-wrap tbody tr:last-child td { border-bottom: 0; }
+.table-wrap th { color: var(--text); font-weight: 600; background: var(--accent-soft); }
+ol.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1rem 1rem 2.25rem; }
+ol.toc li { margin: 0.25rem 0; }
+a { color: var(--accent); }
+.cta {
+    display: block; margin: 3rem 0 1rem; padding: 1.25rem; text-align: center;
+    background: var(--accent); color: var(--ink); border-radius: 10px;
+    text-decoration: none; font-weight: 600;
+}
+.cta:hover { filter: brightness(1.08); }
+.card {
+    display: block; padding: 1.1rem 1.25rem; margin: 0.85rem 0;
+    background: var(--card); border-radius: 10px; text-decoration: none; color: inherit;
+    border: 1px solid var(--line);
+}
+.card:hover { border-color: var(--accent); }
+.card h2 { margin: 0 0 0.35rem; font-size: 1.1rem; color: var(--text); }
+.card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; color: var(--text); }
+.card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.card .more { color: var(--accent); font-size: 0.88rem; }
+/* Guides index FAQ */
+dl.faq dt { font-weight: 600; color: var(--text); margin-top: 1.25rem; }
+dl.faq dd { margin: 0.3rem 0 0; color: var(--muted); }
+/* Checker tools */
+form.tool { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1.5rem 0 0.75rem; }
+form.tool input, form.tool textarea {
+    flex: 1 1 260px; font-size: 1.05rem; padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text);
+    font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
+}
+form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+form.tool button {
+    padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
+    background: var(--accent); color: var(--ink); font-weight: 600; cursor: pointer;
+}
+form.tool button:hover { filter: brightness(1.08); }
+.result { display: none; border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 0.75rem; }
+.result.show { display: block; }
+.result.ok { background: var(--ok-bg); border: 1px solid var(--ok); }
+.result.ko { background: var(--sus-bg); border: 1px solid var(--red); }
+.result.warn { background: var(--amber-bg); border: 1px solid var(--amber); }
+.result .verdict { margin: 0; font-weight: 600; color: var(--text); }
+.result ul { margin: 0.5rem 0 0; }
+.result .fine { color: var(--muted); font-size: 0.9rem; margin: 0.7rem 0 0; }
+p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
+@media (max-width: 480px) {
+    h1 { font-size: 1.55rem; }
+}
+    </style>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "How to Verify a Factur-X E-Invoice (PDF and XML)",
+        "description": "Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.",
+        "inLanguage": "en",
+        "datePublished": "2026-12-30",
+        "dateModified": "2026-12-30",
+        "mainEntityOfPage": {
+                "@type": "WebPage",
+                "@id": "https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice"
+        },
+        "image": "https://www.trustyfile.com/og-image.png",
+        "author": {
+                "@type": "Organization",
+                "@id": "https://www.trustyfile.com/#organization",
+                "name": "trustyfile",
+                "url": "https://www.trustyfile.com"
+        },
+        "publisher": {
+                "@type": "Organization",
+                "@id": "https://www.trustyfile.com/#organization",
+                "name": "trustyfile",
+                "url": "https://www.trustyfile.com",
+                "logo": {
+                        "@type": "ImageObject",
+                        "url": "https://www.trustyfile.com/logo-512.png"
+                }
+        }
+}
+    </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+                {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "trustyfile",
+                        "item": "https://www.trustyfile.com/en"
+                },
+                {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Guides",
+                        "item": "https://www.trustyfile.com/en/guides/"
+                },
+                {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "How to Verify a Factur-X E-Invoice (PDF and XML)"
+                }
+        ]
+}
+    </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "What is a Factur-X e-invoice?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Factur-X is a hybrid PDF/A-3 invoice format combining a human-readable PDF page with an embedded structured XML file compliant with the European EN 16931 standard. It uses the UN/CEFACT CII syntax shared with Germany's ZUGFeRD standard and is one of the core formats in France's e-invoicing reform."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Can a Factur-X invoice still be forged or tampered with?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Yes. An attacker can edit the visible total or IBAN in a PDF editor without updating the embedded XML, or delete the XML entirely to avoid a mismatch. Both moves usually leave clues across the visible text, the XML figures, XMP metadata and attachment checksums."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "How can I tell if the XML attachment of a Factur-X invoice was stripped or replaced?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "Look at the PDF's internal metadata and attachment parameters. The XMP block often still declares DocumentFileName when no invoice XML remains attached, or a replaced attachment no longer matches its recorded /CheckSum or /Size. Note that ordinary PDF compression tools can also strip attachments innocently."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Why check the EPC069-12 payment QR code on a hybrid invoice?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "An EPC069-12 SEPA QR code stores the payee IBAN and often the exact euro amount in plain text so banking apps can pre-fill the transfer. Forgers who edit the printed IBAN or total rarely regenerate the QR code, making any mismatch between QR and page immediately visible."
+                        }
+                }
+        ]
+}
+    </script>
+</head>
+<body>
+    <header class="tf-header">
+        <a class="tf-brand" href="/en">
+            <img src="/logo-76.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
+        </a>
+        <nav class="tf-nav" aria-label="Main navigation">
+            <a class="tf-navlink" href="/en/guides/">Guides</a>
+            <a class="tf-navlink" href="/en/guides/#outils">Free tools</a>
+            <a class="tf-navlink" href="/api/docs">API</a>
+            <a class="tf-navlink" href="/en/pricing">Pricing</a>
+            <span class="tf-chips">
+            <a class="tf-chip tf-account-link" href="/en/account" aria-label="My account"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>My account</span></a><script>(function(a){var m=document.cookie.match(/(?:^|; )__Host-name=([^;]+)/);if(!m)return;var n=decodeURIComponent(m[1]),i=document.createElement("i");i.className="tf-avatar";i.textContent=n[0].toUpperCase();a.replaceChild(i,a.firstChild);a.lastChild.textContent=n;a.setAttribute("aria-label",a.getAttribute("aria-label")+", "+n)})(document.currentScript.previousElementSibling)</script>
+            <button type="button" class="tf-chip tf-theme-toggle" aria-label="Switch theme">
+                <svg class="tf-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                <svg class="tf-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+            <span class="tf-chip tf-lang"><a href="/guides/verifier-une-facture-factur-x" hreflang="fr" lang="fr">FR</a> · <span aria-current="true">EN</span></span>
+            </span>
+        </nav>
+    </header>
+    <main class="guide">
+
+    <h1>How to verify a Factur-X hybrid e-invoice</h1>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
+    <p class="intro">A Factur-X invoice is a hybrid file: a human-readable PDF/A-3 carrying an embedded XML file for accounting software. That dual representation makes tampering harder to hide — yet it creates a classic fraud vector when an attacker edits the visible total or IBAN without updating the XML, or strips the XML while leaving its footprint in the metadata.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>A Factur-X (or ZUGFeRD / Peppol UBL) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.</li>
+            <li>When someone edits the visible total or IBAN in a PDF editor, the rendered page contradicts the embedded XML — and often the EPC069-12 payment QR code too.</li>
+            <li>Stripping or swapping the XML attachment often leaves internal traces: XMP metadata still announcing DocumentFileName, or attachment /CheckSum and /Size values that no longer match.</li>
+            <li>A matching XML does not guarantee the payee is genuine: always check the SIRET, VAT number and IBAN checksum, and call the supplier on a known number before changing bank details.</li>
+        </ul>
+    </aside>
+    <p class="inline-cta">Have this document as a PDF? <a href="/en?type=invoice">Analyse the file for free &rarr;</a></p>
+    <h2>Contents</h2>
+    <ol class="toc">
+        <li><a href="#what-factur-x-zugferd-and-peppol-ubl-invoices-are">What Factur-X, ZUGFeRD and Peppol UBL invoices are</a></li>
+        <li><a href="#how-the-pdf-xml-split-exposes-tampering">How the PDF + XML split exposes tampering</a></li>
+        <li><a href="#discrepancies-to-look-for-between-pdf-and-xml">Discrepancies to look for between PDF and XML</a></li>
+        <li><a href="#checking-arithmetic-iban-payment-qr-and-company-ids">Checking arithmetic, IBAN, payment QR and company IDs</a></li>
+        <li><a href="#running-the-check-and-confirming-bank-changes-out-of-band">Running the check and confirming bank changes out of band</a></li>
+    </ol>
+    <h2 id="what-factur-x-zugferd-and-peppol-ubl-invoices-are">What Factur-X, ZUGFeRD and Peppol UBL invoices are</h2>
+    <p>The <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named <code>factur-x.xml</code> or <code>zugferd-invoice.xml</code>). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol.</p>
+    <p>Under <a href="https://www.impots.gouv.fr/professionnel/la-facturation-electronique">France's e-invoicing reform</a>, Factur-X is one of the core formats exchanged between VAT-registered businesses. Because the XML carries the invoice's totals, tax breakdown, dates, supplier identifiers and payment IBAN, it acts as a second witness inside the file.</p>
+    <h2 id="how-the-pdf-xml-split-exposes-tampering">How the PDF + XML split exposes tampering</h2>
+    <p>To divert a payment or inflate an invoice, an attacker almost always opens the file in a visual PDF editor, alters the grand total or swaps the IBAN on screen, and saves. The editor rewrites the page graphics but leaves the embedded XML untouched, leaving two conflicting versions of the invoice inside one file.</p>
+    <p>A more careful forger may try to hide that mismatch by deleting the XML attachment or replacing it with a rewritten one. That move frequently leaves structural clues: the PDF's XMP metadata still declares the XML file via <code>DocumentFileName</code> even though no invoice XML is attached, or the attachment's stored <code>/CheckSum</code> (MD5) or <code>/Size</code> still reflects the original file.</p>
+    <p>Treat those clues with judgement: some PDF compressors strip attachments unintentionally or rewrite an attachment stream without updating its checksum. They are triggers for a closer check, not standalone proof of fraud.</p>
+    <h2 id="discrepancies-to-look-for-between-pdf-and-xml">Discrepancies to look for between PDF and XML</h2>
+    <p>Comparing the visible page, the embedded XML and the attachment parameters catches the main ways hybrid invoices are altered.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Discrepancy</th><th>Visible PDF page</th><th>Embedded XML / PDF structure</th><th>Main risk</th></tr></thead>
+        <tbody>
+            <tr><td>Total mismatch</td><td>Printed gross total or amount due</td><td>XML <code>GrandTotalAmount</code>, <code>DuePayableAmount</code> or <code>TaxBasisTotalAmount</code> disagrees</td><td>Visible total inflated or edited without updating the XML</td></tr>
+            <tr><td>Broken XML internal sum</td><td>Totals look consistent on screen</td><td>XML tax basis plus tax does not equal <code>GrandTotalAmount</code></td><td>One XML figure edited by hand without recalculating the total</td></tr>
+            <tr><td>IBAN mismatch across layers</td><td>New IBAN printed in the payment footer</td><td>XML IBAN or EPC069-12 QR code IBAN appears nowhere on the visible page</td><td>Payment redirection (<a href="/en/guides/supplier-bank-detail-change-fraud">supplier bank detail fraud</a>)</td></tr>
+            <tr><td>Announced XML missing</td><td>Invoice looks visually intact</td><td>XMP metadata declares <code>DocumentFileName</code>, but no invoice XML is attached</td><td>XML stripped to conceal a visual edit, or lost during PDF recompression</td></tr>
+            <tr><td>Attachment replaced</td><td>XML attachment is still present</td><td>Attachment <code>/Size</code> or <code>/CheckSum</code> does not match the actual XML bytes</td><td>Original XML swapped for an altered file</td></tr>
+        </tbody>
+    </table></div>
+    <h2 id="checking-arithmetic-iban-payment-qr-and-company-ids">Checking arithmetic, IBAN, payment QR and company IDs</h2>
+    <p>Even when the XML agrees with the page — or has been removed — standard invoice checks remain essential because they test arithmetic rules and external registries an attacker cannot rewrite:</p>
+    <ul>
+        <li><strong>Net + VAT = Gross</strong>: verify line sums, VAT calculation and grand total both on the page and inside the XML (allowing a couple of cents for per-line rounding).</li>
+        <li><strong>IBAN mod-97 check</strong>: test the bank account number with our <a href="/en/tools/iban-checker">IBAN checker</a>, verify it matches the XML and compare it against your existing vendor master data (<a href="/en/guides/how-to-spot-a-fake-iban">spotting a fake IBAN</a>).</li>
+        <li><strong>EPC069-12 payment QR code ("Girocode")</strong>: many European invoices print a SEPA transfer QR code encoding the beneficiary, IBAN and amount in plain text. Someone editing the PDF page rarely regenerates the QR code, so any mismatch between QR and page is a strong warning.</li>
+        <li><strong>SIRET and VAT number</strong>: verify check digits and look up the supplier in public business registries to confirm the legal entity matches both the PDF and the XML.</li>
+    </ul>
+    <h2 id="running-the-check-and-confirming-bank-changes-out-of-band">Running the check and confirming bank changes out of band</h2>
+    <p>Uploading a Factur-X, ZUGFeRD or Peppol UBL invoice to trustyfile runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our <a href="/en/guides/how-to-spot-a-tampered-invoice">tampered invoice guide</a>.</p>
+    <p>Whenever an invoice introduces new bank details, no Factur-X consistency check replaces phoning the supplier on a number you already hold — never the phone number printed on the invoice itself.</p>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>What is a Factur-X e-invoice?</dt>
+        <dd>Factur-X is a hybrid PDF/A-3 invoice format combining a human-readable PDF page with an embedded structured XML file compliant with the European EN 16931 standard. It uses the UN/CEFACT CII syntax shared with Germany&#x27;s ZUGFeRD standard and is one of the core formats in France&#x27;s e-invoicing reform.</dd>
+        <dt>Can a Factur-X invoice still be forged or tampered with?</dt>
+        <dd>Yes. An attacker can edit the visible total or IBAN in a PDF editor without updating the embedded XML, or delete the XML entirely to avoid a mismatch. Both moves usually leave clues across the visible text, the XML figures, XMP metadata and attachment checksums.</dd>
+        <dt>How can I tell if the XML attachment of a Factur-X invoice was stripped or replaced?</dt>
+        <dd>Look at the PDF&#x27;s internal metadata and attachment parameters. The XMP block often still declares DocumentFileName when no invoice XML remains attached, or a replaced attachment no longer matches its recorded /CheckSum or /Size. Note that ordinary PDF compression tools can also strip attachments innocently.</dd>
+        <dt>Why check the EPC069-12 payment QR code on a hybrid invoice?</dt>
+        <dd>An EPC069-12 SEPA QR code stores the payee IBAN and often the exact euro amount in plain text so banking apps can pre-fill the transfer. Forgers who edit the printed IBAN or total rarely regenerate the QR code, making any mismatch between QR and page immediately visible.</dd>
+    </dl>
+    <h2>Free tools</h2>
+    <a class="card" href="/en/tools/iban-checker">
+        <h3>IBAN checker: validate the check digits and the length</h3>
+        <p>Free IBAN checker: validates the mod-97 check digits, the expected length for the country and, for French IBANs, the RIB key. Everything runs in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/siret-checker">
+        <h3>SIRET checker: Luhn check digit and the La Poste rule</h3>
+        <p>Free SIRET checker: validates the 14-digit French establishment number with the Luhn formula, including the rule for La Poste establishments. Runs locally.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/vat-number-checker">
+        <h3>French VAT number checker: key and SIREN consistency</h3>
+        <p>Free French VAT number checker: validates the two-digit key against the SIREN and the SIREN&#x27;s own Luhn digit. Runs in your browser; use VIES for registration.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <h2>More guides</h2>
+    <a class="card" href="/en/guides/how-to-spot-a-fake-iban">
+        <h3>How to spot a fake IBAN on an invoice</h3>
+        <p>Payment redirection fraud swaps the bank details on a real invoice. IBAN checksum, bank-code consistency, PDF tampering traces: how to check emailed details.</p>
+    </a>
+    <a class="card" href="/en/guides/supplier-bank-detail-change-fraud">
+        <h3>Supplier bank-detail change fraud: verifying a new IBAN</h3>
+        <p>A supplier announces new bank details? How the fraud works, the warning signs in the message and in the attached document, and the checks to run before you pay.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-verify-a-kbis-extract">
+        <h3>How to verify a Kbis extract (French company registration)</h3>
+        <p>Check a Kbis against the public registers (SIREN, directors, registered office, company status), spot a forged PDF, and know what a genuine Kbis does not prove.</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-verify-an-urssaf-vigilance-certificate">
+        <h3>How to verify an URSSAF vigilance certificate (France)</h3>
+        <p>Checking a French subcontractor&#x27;s attestation de vigilance: the 15-character code on urssaf.fr, the six-month validity, and what the law requires of the client.</p>
+    </a>
+    <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
+    </main>
+    <footer class="tf-footer">
+        <a href="/en/guides/">Guides</a> · <a href="/en/guides/#outils">Free tools</a> · <a href="/api/docs">API</a> · <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a> · <a href="/en/legal-notice">Legal notice</a> · <a href="/en/privacy">Privacy</a><br>
+        Only the file hash and company identifiers (SIRET, VAT) may be sent to external APIs (VirusTotal, INSEE, VIES) to verify the document.
+    </footer>
+</body>
+</html>
