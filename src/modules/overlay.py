@@ -17,6 +17,7 @@ from src.models import Flag, ModuleResult
 from src.modules.annotation_values import _same_value, check_annotation_values
 from src.modules.hand_signature import Ink, without_signatures
 from src.modules.outlined_total import find_outlined_totals
+from src.modules.picture_value import name_shown_values
 from src.modules.revision_diff import (
     _is_value_bearing, _signal_revision_value_changed, value_spans, visual_rows,
 )
@@ -1186,6 +1187,7 @@ def analyze_overlay(pdf_data) -> ModuleResult:
             except Exception as exc:  # one bad page must not sink the whole module
                 logger.warning("overlay: page %d analysis failed: %s", page_num, exc)
                 confidence = min(confidence, 0.5)
+        flags = name_shown_values(doc, flags)
     except Exception as exc:  # malformed / encrypted / unreadable — fail soft
         logger.warning("overlay: analysis failed for %s: %s",
                        getattr(pdf_data, "file_path", "?"), exc)

@@ -238,10 +238,11 @@ trustyfile/
 │   │   ├── external.py       # Module G (opt-in, network)
 │   │   ├── forensics.py      # Module H (ELA)
 │   │   ├── overlay.py        # Cover-and-retype (also calls revision_diff, outlined_total,
-│   │   │                     # annotation_values)
+│   │   │                     # annotation_values, picture_value)
 │   │   ├── revision_diff.py  # Values replaced between two saved revisions of the file
 │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
 │   │   ├── annotation_values.py # Value typed over another one in a text box (called by overlay)
+│   │   ├── picture_value.py  # Value that a picture shows over another one, read by OCR (called by overlay)
 │   │   ├── invisible.py      # Invisible / hidden text mismatch
 │   │   ├── layout/           # A value written apart from the rest of its page
 │   │   │   ├── drawing_order.py # Out of turn, or in several pieces
