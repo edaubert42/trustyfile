@@ -255,6 +255,7 @@ trustyfile/
 │   │   │   ├── bank_details.py # RIB, IBAN and BIC that are not of the same account
 │   │   │   ├── lists.py      # A list that does not make its total
 │   │   │   ├── balances.py   # A balance column that breaks (statement, loan schedule)
+│   │   │   ├── card_statement.py # Card statement: the operations, their total, the line of balances; a sum written with its signs
 │   │   │   ├── products.py   # A multiplication with a wrong result (quantity x price, base x rate, written out)
 │   │   │   ├── legal_dates.py # Something that did not exist on the day of the document
 │   │   │   ├── legal_facts.py # The dated facts: VAT rates by country, pay slip lines, names
