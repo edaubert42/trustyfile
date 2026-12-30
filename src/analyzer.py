@@ -40,6 +40,7 @@ from src.modules.forensics import analyze_forensics
 from src.modules.identity import analyze_identity, is_likely_identity_doc
 from src.modules.twod_doc import PYLIBDMTX_AVAILABLE, analyze_twod_doc
 from src.modules.twod_doc.letter_template import explain_template
+from src.modules.twod_doc.signed_text import explain_signed_text
 from src.scoring import create_analysis_result
 from src.document_type import DECLARABLE_TYPES, detect_document_type
 
@@ -288,7 +289,7 @@ class TrustyFileAnalyzer:
         _run("forensics", lambda: analyze_forensics(file_path))                   # Module H (ELA)
         # The slower identity-card scan only when the uploader picked that type.
         _run("twod_doc", lambda: analyze_twod_doc(pdf_data, identity=document_type == "identity"))
-        module_results = explain_template(module_results, pdf_data.file_path)
+        module_results = explain_signed_text(explain_template(module_results, pdf_data.file_path))
         # Payslip arithmetic (net paid = net before tax - withholding tax...).
         # Only on documents classified as payslips: its labels ("net à payer")
         # also appear on invoices, where the payslip identities mean nothing.
