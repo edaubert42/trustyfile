@@ -260,15 +260,19 @@ def _added_row(last: list[_Text], before: list[_Text]) -> _Text | None:
 
     Its amount stands under two others, and another of its texts under a text of their rows: a
     footer with a date and "1 / 3" has no amount, a table with its titles alone has no row.
+    A line that says it was paid or received, or a stamp of the books, is written afterwards: not a row.
 
     Example:
         "Banc en hêtre", "1", "317,40" on one line, under two rows of that table -> "Banc en hêtre"
     """
     for amount in last:
-        above = [text for text in before if _AMOUNT.fullmatch(text.text) and _same_column(amount, text)] if _AMOUNT.fullmatch(amount.text) else []
+        above = [text for text in before if text.base < amount.base and _AMOUNT.fullmatch(text.text)
+                 and _same_column(amount, text)] if _AMOUNT.fullmatch(amount.text) else []
         if len(above) < 2:
             continue
         line = [text for text in last if text is not amount and abs(text.base - amount.base) < SAME_LINE]
+        if any(SAID.search(text.text) or _STAMP.search(text.text) for text in line):
+            continue
         beside = [text for text in before if text not in above and any(abs(text.base - row.base) < SAME_LINE for row in above)]
         if any(_same_column(text, other) for text in line for other in beside):
             return next((text for text in line if not _CELL.fullmatch(text.text)), amount)

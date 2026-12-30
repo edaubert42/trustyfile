@@ -141,7 +141,12 @@ DATES = [((330, 300 + 18 * i), f"0{i + 1}.03.26") for i in range(3)]
     ([*TABLE[::3], ((330, 282), "Pièces"), ((450, 282), "Prix")], _row("Fauteuil", "3", "412,60")),         # a server fills in the table
     ([*TABLE[::3], ((450, 282), "Prix"), *_row("Total", "0", "0,00", y=336)], _row("Fauteuil", "3", "412,60")),
     (TABLE, [((60, 354), "Total", "tibo"), ((450, 354), "447,20", "tibo")]),    # bold: not a row like the others
-], ids=["page", "date and page", "short date", "reference", "no other column", "no amount column", "two lines", "titles", "one amount", "bold"])
+    (TABLE, _row("Fauteuil en velours", "3", "412,60", y=200)),                 # above the table
+    (TABLE, [((60, 354), "Payé par carte"), ((450, 354), "447,20")]),
+    (TABLE, [((60, 354), "Reçu"), ((450, 354), "447,20")]),
+    (TABLE, [((60, 354), "Comptabilisé"), ((450, 354), "447,20")]),
+], ids=["page", "date and page", "short date", "reference", "no other column", "no amount column", "two lines", "titles", "one amount", "bold",
+        "above the table", "paid", "received", "in the books"])
 def test_honest_text_under_the_last_one(texts, again):
     assert _page([HEAD, *ADDRESS, *texts], [item for item in again if item[1]]) == []
 
