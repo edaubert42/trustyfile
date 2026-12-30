@@ -9,12 +9,16 @@ from src.site.assets import CHECKSUM_JS, TOOL_GLUE_JS
 from src.site.content import CHROME, SITE, Tool
 from src.site.guides import GUIDES
 from src.site.page import (
+    faq_html,
+    faq_ld,
     footer,
     guide_cards,
     head,
+    key_points_html,
     nav,
-    slugify_heading,
+    sections_html,
     tool_cards,
+    updated_line,
 )
 from src.site.tools import TOOLS
 
@@ -52,7 +56,13 @@ def render_tool(lang: str, tool: Tool) -> str:
         "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "inLanguage": lang,
-        "publisher": {"@type": "Organization", "name": "trustyfile", "url": SITE},
+        "dateModified": tool.modified,
+        "publisher": {
+            "@type": "Organization",
+            "@id": f"{SITE}/#organization",
+            "name": "trustyfile",
+            "url": SITE,
+        },
     }
     breadcrumb_ld = {
         "@context": "https://schema.org",
@@ -77,11 +87,12 @@ def render_tool(lang: str, tool: Tool) -> str:
             description=tool.description,
             canonical=canonical,
             alternates=alternates,
-            json_ld=[app_ld, breadcrumb_ld],
+            json_ld=[app_ld, breadcrumb_ld] + ([faq_ld(tool.faq)] if tool.faq else []),
             og_type="website",
         ),
         nav(lang, other_url),
         f"    <h1>{esc(tool.heading)}</h1>",
+        f"    {updated_line(lang, tool.modified)}",
         f'    <p class="intro">{tool.intro}</p>',
         '    <form class="tool" id="tf-form" autocomplete="off">',
         # An MRZ is two or three lines, so it gets a textarea; every other
@@ -96,16 +107,10 @@ def render_tool(lang: str, tool: Tool) -> str:
         '    <div id="tf-result" class="result" role="status" aria-live="polite"></div>',
         f'    <p class="privacy">{esc(chrome["tool_privacy"])}</p>',
     ]
-    for section in tool.sections:
-        anchor = slugify_heading(section.heading)
-        parts.append(f'    <h2 id="{anchor}">{html.escape(section.heading)}</h2>')
-        for paragraph in section.paragraphs:
-            parts.append(f"    <p>{paragraph}</p>")
-        if section.bullets:
-            parts.append("    <ul>")
-            for bullet in section.bullets:
-                parts.append(f"        <li>{bullet}</li>")
-            parts.append("    </ul>")
+    parts.extend(key_points_html(lang, tool.key_points))
+    parts.extend(sections_html(tool.sections))
+    if tool.faq:
+        parts.extend(faq_html(lang, tool.faq))
 
     siblings = [t for t in TOOLS[lang] if t.slug != tool.slug]
     if siblings:

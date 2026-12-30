@@ -63,8 +63,8 @@ from src.report import (
     report_json,
 )
 from src.site import chrome
-from src.site.content import SITE
-from src.site.page import head_inner, landing_head_args
+from src.site.content import CHROME, SITE
+from src.site.page import faq_ld, head_inner, landing_head_args
 from src.summary import generate_rich_summary
 from src.web.views.twod_doc import photo_result_html, twod_pdf_panel_html
 from src.web.documents import (
@@ -131,6 +131,8 @@ PUBLIC_FILES = {
     "/site.webmanifest": "site.webmanifest",
     "/og-image.png": "og-image-1200x630.png",
     "/logo.png": "logo.png",
+    "/logo-76.png": "logo-76.png",
+    "/logo-512.png": "logo-512.png",
 }
 
 
@@ -212,6 +214,8 @@ LANDING_PATHS = {"fr": "/?lang=fr", "en": "/en"}
 def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
     lang = resolve_lang(request, path_lang)
     kept_days = account.history_days(request)
+    asked_type = request.query_params.get("type", "")
+    picked_type = asked_type if asked_type in DECLARABLE_TYPES else ""
     page = render_page(
         "landing.html",
         lang,
@@ -222,9 +226,11 @@ def _landing(request: Request, path_lang: str | None) -> HTMLResponse:
         lang_urls=LANDING_PATHS,
         guides=GUIDES.get(lang, []),
         tools=TOOLS.get(lang, []),
+        landing_faq=CHROME[lang]["landing_faq"],
         demo_available=DEMO_PDF.exists(),
         max_bytes=MAX_BYTES,
         declarable_types=DECLARABLE_TYPES,
+        picked_type=picked_type,
         kept_note=None if kept_days is None else Markup(kept_note_html(lang, kept_days)),
     )
     account.show_name(request, page)
@@ -254,9 +260,10 @@ def _pricing(lang: str) -> HTMLResponse:
     """The plans and their prices; one address per language, indexed."""
     urls = {code: f"{SITE}{path}" for code, path in PRICING_PATHS.items()}
     title, description = pricing.HEAD[lang]
+    pricing_faq = list(pricing.COPY[lang]["faq"])
     head = head_inner(
         lang=lang, title=title, description=description, canonical=urls[lang],
-        alternates={**urls, "x-default": urls["fr"]}, json_ld=[], og_type="website",
+        alternates={**urls, "x-default": urls["fr"]}, json_ld=[faq_ld(pricing_faq)], og_type="website",
         style=STYLE_TAGS + stylesheet_tag("pricing.css"),
     )
     return render_page("pricing.html", lang, head=Markup(head), themable=True,

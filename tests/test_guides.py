@@ -499,7 +499,7 @@ def test_robots_does_not_block_the_guides():
         if line.lower().startswith("disallow:")
     ]
     for rule in disallowed:
-        for public in ("/guides", "/en/guides", "/outils", "/en/tools", "/llms.txt"):
+        for public in ("/guides", "/en/guides", "/outils", "/en/tools", "/llms.txt", "/llms-full.txt"):
             assert rule and not public.startswith(rule.rstrip("*")), (
                 f"robots.txt rule {rule!r} blocks {public}"
             )
@@ -612,11 +612,12 @@ def test_llms_txt_lists_every_public_page():
         for tool in TOOLS[lang]:
             assert f"{content.SITE}{chrome['tools_path']}/{tool.slug}" in linked
     sitemap_locs = {entry.loc for entry in hub.sitemap_entries()}
-    # Two public URLs are linked on purpose without a sitemap entry: the
-    # sitemap itself, and the API docs — a Swagger UI app served to everyone
-    # under /api/*, worth a pointer for assistants but not an indexable page.
+    # Three public URLs are linked on purpose without a sitemap entry: the
+    # sitemap itself, llms-full.txt, and the API docs — a Swagger UI app served
+    # to everyone under /api/*, worth a pointer for assistants.
     assert linked - sitemap_locs == {
         f"{content.SITE}/sitemap.xml",
+        f"{content.SITE}/llms-full.txt",
         f"{content.SITE}/api/docs",
     }
 
@@ -635,11 +636,20 @@ def test_internal_links_resolve_to_generated_files():
     Guides cross-link each other by hand-typed slug inside prose; a typo
     there renders fine and 404s in production, which nothing else catches.
     """
+    from urllib.parse import parse_qs
+
+    from src.document_type import DECLARABLE_TYPES
+
     broken = []
     for path, page in render.build().items():
         if path.suffix != ".html":
             continue
-        for href in re.findall(r'href="(/[^"#]*)', page):
+        for raw_href in re.findall(r'href="(/[^"#]*)', page):
+            href, _, query = raw_href.partition("?")
+            if query:
+                params = parse_qs(query)
+                if "type" in params:
+                    assert href in ("/", "/en") and params["type"][0] in DECLARABLE_TYPES, raw_href
             for prefix, root in _LINK_ROOTS.items():
                 if href.startswith(prefix):
                     slug = href[len(prefix):]
@@ -652,7 +662,7 @@ def test_internal_links_resolve_to_generated_files():
                 # API docs, the pricing and account pages in the shared header) or a static asset.
                 app_routes = ("/", "/en", "/api/docs", "/tarifs", "/en/pricing", *chrome.ACCOUNT_PATHS.values())
                 legal_routes = {p for paths in chrome.LEGAL_PATHS.values() for p in paths.values()}
-                assert href in app_routes or href in legal_routes or "." in href.rsplit("/", 1)[-1], href
+                assert href in app_routes or href in legal_routes or "." in href.rsplit("/", 1)[-1], raw_href
     assert not broken, broken
 
 
@@ -702,3 +712,96 @@ def test_every_guide_links_an_outside_source(lang, guide):
     page = guide_page.render_guide(lang, guide)
     hosts = re.findall(r'<a [^>]*href="https://([^/"]+)', page)
     assert [h for h in hosts if "trustyfile" not in h], f"{lang}/{guide.slug}: no outside source"
+
+
+def test_hub_declares_website_og_type():
+    for lang in ("fr", "en"):
+        assert '<meta property="og:type" content="website">' in hub.render_index(lang)
+
+
+def test_section_table_escapes_headers_and_keeps_cell_links():
+    section = content.Section(
+        heading="Comparaison",
+        table=(
+            ("Signal <PDF>", "Lecture"),
+            [('Champ <code>Producer</code>', '<a href="/guides/savoir-si-un-pdf-a-ete-modifie">À croiser</a>')],
+        ),
+    )
+    guide = dataclasses.replace(GUIDES["fr"][0], sections=[section, *GUIDES["fr"][0].sections])
+    rendered = guide_page.render_guide("fr", guide)
+    assert "<th>Signal &lt;PDF&gt;</th><th>Lecture</th>" in rendered
+    assert '<td>Champ <code>Producer</code></td><td><a href="/guides/savoir-si-un-pdf-a-ete-modifie">À croiser</a></td>' in rendered
+
+
+def test_guide_document_type_renders_pretyped_inline_cta():
+    typed_fr = dataclasses.replace(GUIDES["fr"][0], document_type="payslip")
+    typed_en = dataclasses.replace(GUIDES["en"][0], document_type="invoice")
+    assert 'class="inline-cta"' in guide_page.render_guide("fr", typed_fr)
+    assert 'href="/?type=payslip"' in guide_page.render_guide("fr", typed_fr)
+    assert 'href="/en?type=invoice"' in guide_page.render_guide("en", typed_en)
+    untyped = dataclasses.replace(GUIDES["fr"][0], document_type="")
+    assert 'class="inline-cta"' not in guide_page.render_guide("fr", untyped)
+
+
+@pytest.mark.parametrize("lang,guide", _all_guides(), ids=lambda v: getattr(v, "slug", v))
+def test_related_guides_stay_within_a_focused_silo(lang, guide):
+    """Footer related cards are capped at 4 and prefer the guide's own audience."""
+    related = guide_page.related_guides_for(lang, guide)
+    assert 1 <= len(related) <= guide_page.MAX_RELATED_GUIDES
+    assert all(other.slug != guide.slug for other in related)
+    same_pool = [g for g in GUIDES[lang] if g.slug != guide.slug and g.audience == guide.audience]
+    if len(same_pool) >= 3:
+        assert all(other.audience == guide.audience for other in related)
+
+
+def test_tool_page_renders_updated_date_faq_key_points_and_org_id():
+    tool = dataclasses.replace(
+        TOOLS["fr"][0],
+        key_points=["Vérification mod 97 < 1 s."],
+        faq=[("La clé prouve-t-elle le titulaire ?", "Non, seulement le format.")],
+    )
+    rendered = tool_page.render_tool("fr", tool)
+    assert f'<time datetime="{tool.modified}">' in rendered
+    assert "<li>Vérification mod 97 &lt; 1 s.</li>" in rendered
+    blocks = [
+        json.loads(block)
+        for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', rendered, re.S)
+    ]
+    webapp = next(b for b in blocks if b.get("@type") == "WebApplication")
+    assert webapp["publisher"]["@id"] == f"{content.SITE}/#organization"
+    assert webapp["dateModified"] == tool.modified
+    faq = next(b for b in blocks if b.get("@type") == "FAQPage")
+    visible = [
+        (html.unescape(q), html.unescape(a))
+        for q, a in re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", rendered, re.S)
+    ]
+    assert [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]] == visible == tool.faq
+
+
+def test_logo_assets_match_header_and_schema_requirements():
+    from PIL import Image
+
+    static = ROOT / "public" / "static"
+    small = static / "logo-76.png"
+    large = static / "logo-512.png"
+    assert Image.open(small).size == (76, 76) and small.stat().st_size < 15_000
+    assert Image.open(large).size == (512, 512)
+    assert 'src="/logo-76.png"' in chrome.header_html("fr")
+    landing = _landing("fr")
+    assert f'"{content.SITE}/logo-512.png"' in landing
+    caddy = (ROOT / "Caddyfile").read_text(encoding="utf-8")
+    assert "handle /logo-76.png {" in caddy and "handle /logo-512.png {" in caddy
+
+
+def test_llms_full_txt_exports_every_guide_and_tool_in_clean_markdown():
+    full = hub.render_llms_full_txt()
+    assert "<p>" not in full and "<strong>" not in full and 'href="' not in full
+    for lang in ("fr", "en"):
+        for guide in GUIDES[lang]:
+            url = f"{content.SITE}{content.CHROME[lang]['guides_path']}/{guide.slug}"
+            assert f"### {guide.heading}" in full
+            assert f"URL: {url}" in full
+        for tool in TOOLS[lang]:
+            url = f"{content.SITE}{content.CHROME[lang]['tools_path']}/{tool.slug}"
+            assert f"URL: {url}" in full
+    assert "handle /llms-full.txt {" in (ROOT / "Caddyfile").read_text(encoding="utf-8")

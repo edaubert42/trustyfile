@@ -240,7 +240,7 @@ trustyfile/
 ├── mcp_server/               # MCP server people install to analyse a PDF from Claude: one Node
 │                             # file + the manifest of its Claude Desktop bundle (.mcpb)
 ├── public/                   # Files served as they are: guides/, tools/, legal/ (generated),
-│                             # static/ (icons, sample PDF), sitemap.xml, robots.txt
+│                             # static/ (icons, sample PDF), sitemap.xml, llms*.txt, robots.txt
 ├── src/
 │   ├── web/                  # The website
 │   │   ├── app.py            # Pages: upload, results, batch, pricing (FastAPI)

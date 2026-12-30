@@ -1,18 +1,20 @@
 # trustyfile
 
-> Vérificateur de documents PDF gratuit : déposez un PDF et obtenez un score de confiance fondé sur des indices techniques (métadonnées, révisions, polices, texte masqué, 2D-Doc, identifiants d'entreprise). Free online PDF document fraud detector: upload a PDF and get a trust score built from technical evidence.
+> Free online PDF document fraud detector: upload a PDF (invoice, pay slip, bank statement, RIB/IBAN, French tax notice, proof of address, ID) and get a trust score from 0 to 100 built from 18 technical evidence modules (metadata, incremental revisions, producer fingerprints, fonts, covered/invisible text, arithmetic, company identifiers, offline PAdES signatures and French 2D-Doc barcodes).
 
-trustyfile est un outil d'aide à la décision, pas une autorité de certification : un score élevé signale peu de traces de manipulation, il ne prouve pas l'authenticité. Les documents ne sont pas conservés. Decision support, not certification: a high score means few signs of tampering, not proof of authenticity. Documents are not retained.
+Decision-support tool, not a certification authority: a high score means few signs of tampering, not proof of authenticity; a flattened scan with no usable signal is marked unverifiable rather than scored well by default. Uploaded documents are not retained.
 
-## Application
+## Application & Pricing
 
 - [trustyfile (français)](https://www.trustyfile.com/): analyse gratuite d'un PDF, 1 par jour sans inscription, 3 avec un compte gratuit, résultat en quelques secondes.
 - [trustyfile (English)](https://www.trustyfile.com/en): free PDF analysis, 1 a day with no sign-up, 3 with a free account, results in seconds.
+- [Tarifs trustyfile](https://www.trustyfile.com/tarifs): offre gratuite (1 à 3 PDF/jour), packs et abonnements API.
+- [trustyfile pricing](https://www.trustyfile.com/en/pricing): free daily plan (1 to 3 PDFs/day), packs and API plans.
 
-## API
+## API & MCP Server
 
-- [Documentation de l'API / API docs](https://www.trustyfile.com/api/docs): POST /api/v1/analyze — un PDF en entrée, le rapport d'analyse JSON en sortie (le même que le téléchargement de la page de résultats) ; 1 PDF par jour sans clé, 3 avec celle d'un compte gratuit. One PDF in, the JSON analysis report out — same schema as the results-page download; 1 PDF a day without a key, 3 with the key of a free account.
-- [Serveur MCP / MCP server](https://www.trustyfile.com/api/docs): analyser un PDF de son ordinateur depuis Claude Desktop, Claude Code ou un autre client MCP, sans clé pour 1 PDF par jour. Analyse a PDF saved on your computer from Claude Desktop, Claude Code or another MCP client, without a key for 1 PDF a day.
+- [API documentation (English)](https://www.trustyfile.com/api/docs): `POST /api/v1/analyze` takes one PDF and returns the JSON analysis report (`schema_version` 1); 1 PDF/day without a key, 3/day with a free account key.
+- [MCP server for Claude, ChatGPT & coding agents](https://www.trustyfile.com/api/docs): local Node MCP server (`/trustyfile.mcpb` and `/trustyfile-mcp.mjs`) to check local PDFs directly inside assistant conversations.
 
 ## Guides (français)
 
@@ -74,5 +76,6 @@ trustyfile est un outil d'aide à la décision, pas une autorité de certificati
 
 ## Optional
 
+- [Full site reference in Markdown (llms-full.txt)](https://www.trustyfile.com/llms-full.txt)
 - [Sitemap](https://www.trustyfile.com/sitemap.xml)
 - [Contact](mailto:contact@trustyfile.com)

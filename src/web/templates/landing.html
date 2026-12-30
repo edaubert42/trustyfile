@@ -6,8 +6,8 @@
         <section class="tf-hero">
             <div class="tf-hero-main">
                 <span class="tf-kicker tf-badge"><i aria-hidden="true"></i>{{ t('landing_badge') }}</span>
-                <h1>{{ t('landing_headline_lead') }}<br><span>{{ t('landing_headline_accent') }}</span></h1>
-                <p class="tf-lead">{{ t('landing_tagline') }}</p>
+                <p class="tf-land-headline">{{ t('landing_headline_lead') }}<br><span>{{ t('landing_headline_accent') }}</span></p>
+                <h1 class="tf-lead">{{ t('landing_tagline') }}</h1>
                 <form id="tf-upload" class="tf-uploader" method="post" action="/analyse" enctype="multipart/form-data"
                       data-max-bytes="{{ max_bytes }}">
                     <input type="hidden" name="lang" value="{{ lang }}">
@@ -18,7 +18,7 @@
                             <select id="tf-type" name="document_type">
                                 <option value="">{{ t('doctype_pick_auto') }}</option>
 {% for type in declarable_types %}
-                                <option value="{{ type }}">{{ t('doctype_pick_' ~ type) }}</option>
+                                <option value="{{ type }}"{% if type == picked_type %} selected{% endif %}>{{ t('doctype_pick_' ~ type) }}</option>
 {% endfor %}
                             </select>
                         </div>
@@ -127,6 +127,31 @@
                         <p>{{ t('landing_check4_desc') }}</p>
                     </div>
                 </div>
+                <div class="tf-land-hubs">
+                    <a class="tf-land-hub" href="{{ guides_prefix }}#individuals">
+                        <h3>{{ t('landing_hub1_title') }}</h3>
+                        <p>{{ t('landing_hub1_desc') }}</p>
+                    </a>
+                    <a class="tf-land-hub" href="{{ guides_prefix }}#business">
+                        <h3>{{ t('landing_hub2_title') }}</h3>
+                        <p>{{ t('landing_hub2_desc') }}</p>
+                    </a>
+                    <a class="tf-land-hub" href="{{ guides_prefix }}#outils">
+                        <h3>{{ t('landing_hub3_title') }}</h3>
+                        <p>{{ t('landing_hub3_desc') }}</p>
+                    </a>
+                </div>
+{% if landing_faq %}
+                <div class="tf-land-faq">
+                    <h2>{{ t('landing_faq_title') }}</h2>
+{% for q, a in landing_faq %}
+                    <details class="tf-land-faq-item">
+                        <summary>{{ q }}</summary>
+                        <p>{{ a }}</p>
+                    </details>
+{% endfor %}
+                </div>
+{% endif %}
                 {# Direct links from the home page to every guide and checker tool:
                    without them those pages sit one hop further from it. Folded,
                    so they stay out of the way of the design. #}

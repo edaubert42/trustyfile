@@ -104,6 +104,13 @@ def test_openapi_is_served_under_the_api_prefix(client):
     for path in ("/trustyfile.mcpb", "/trustyfile-mcp.mjs"):
         assert f'href="{path}"' in docs.text
         assert f"handle {path} {{" in caddy
+    # Open Graph + WebAPI structured data for answer and search engines.
+    assert '<meta property="og:type" content="website">' in docs.text
+    import json as json_mod
+    import re as re_mod
+
+    ld = json_mod.loads(re_mod.search(r'<script type="application/ld\+json">(.*?)</script>', docs.text, re_mod.S).group(1))
+    assert ld["@type"] == "WebAPI" and ld["provider"]["@id"] == "https://www.trustyfile.com/#organization"
 
 
 # --------------------------------------------------------------------------
