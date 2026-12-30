@@ -161,6 +161,18 @@ def _may_be_retyped(text: _Text, others: list[_Text]) -> bool:
             and any(_same_role(text, other) for other in others))
 
 
+def _retyped(kind: str, found: _Text, page: int, written: list[_Text]) -> Flag:
+    """The finding quotes one text. `written`: all those that may be of the same hand, none when they are many or long.
+
+    twod_doc/signed_text.py reads them: a signed name says nothing of the amount written beside it.
+    """
+    flag = finding(CODE, kind, found.text, page)
+    texts = [text.text for text in written]
+    if len(texts) > MAX_USES or max(map(len, texts)) > MAX_LENGTH:
+        texts = []
+    return replace(flag, severity="medium", details={**flag.details, "written": texts})
+
+
 def check_font_not_in_file(doc: fitz.Document) -> Flag | None:
     """kind "font": one text in a font the file only names, its neighbours in one it describes.
 
@@ -176,7 +188,9 @@ def check_font_not_in_file(doc: fitz.Document) -> Flag | None:
         others = [text for text in texts if text.font not in named and re.search(r"\w", text.text)]
         for text in texts:
             if text.font in named and uses[font_family(text.font)] <= MAX_USES and _may_be_retyped(text, others):
-                return replace(finding(CODE, "font", text.text, page.number), severity="medium")
+                written = [text for _page, named, texts in read for text in texts
+                           if text.font in named and uses[font_family(text.font)] <= MAX_USES]
+                return _retyped("font", text, page.number, written)
     return None
 
 
@@ -313,11 +327,11 @@ def check_added_font(doc: fitz.Document) -> Flag | None:
                 continue
             fields = _field_fonts(page)
             if row := _added_row([text for text in last if text.copy not in fields], before):
-                return replace(finding(CODE, "added", row.text, page.number), severity="medium")
+                return _retyped("added", row, page.number, last)
             for text in last:
                 if (text.copy not in fields and _inside_the_page(text, before) and _may_be_retyped(text, before)
                         and not any(_cuts_a_word(text, other) for other in before)):
-                    return replace(finding(CODE, "added", text.text, page.number), severity="medium")
+                    return _retyped("added", text, page.number, last)
     return None
 
 
