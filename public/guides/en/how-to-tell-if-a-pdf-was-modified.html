@@ -96,6 +96,11 @@ form.tool input, form.tool textarea {
     font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
 }
 form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
 form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 form.tool button {
     padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;

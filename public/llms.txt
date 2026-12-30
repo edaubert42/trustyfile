@@ -39,11 +39,14 @@ Decision-support tool, not a certification authority: a high score means few sig
 
 - [Vérifier un IBAN : clé de contrôle et clé RIB](https://www.trustyfile.com/outils/verifier-un-iban): Vérifiez gratuitement la clé de contrôle d'un IBAN (mod 97), sa longueur selon le pays et la clé RIB d'un IBAN français. Le calcul reste dans votre navigateur.
 - [Calculer une clé RIB et vérifier un RIB](https://www.trustyfile.com/outils/calculer-une-cle-rib): Calculez la clé d'un RIB à partir du code banque, du guichet et du compte, ou vérifiez un RIB complet et obtenez son IBAN. Gratuit, dans votre navigateur.
+- [Vérifier un ICS SEPA (Identifiant Créancier SEPA)](https://www.trustyfile.com/outils/verifier-un-ics-sepa): Vérifiez gratuitement la clé ISO 7064 (mod 97) d'un Identifiant Créancier SEPA (ICS) français ou européen, code activité exclu, dans votre navigateur.
 - [Vérifier un SIRET : clé de Luhn et exception La Poste](https://www.trustyfile.com/outils/verifier-un-siret): Vérifiez la clé d'un numéro SIRET (14 chiffres, formule de Luhn), y compris la règle spécifique aux établissements de La Poste. Calcul local, sans envoi.
 - [Vérifier un SIREN et retrouver le numéro de TVA](https://www.trustyfile.com/outils/verifier-un-siren): Vérifiez la clé de Luhn d'un numéro SIREN (9 chiffres) et obtenez le numéro de TVA intracommunautaire correspondant. Calcul dans votre navigateur, sans envoi.
 - [Vérifier un numéro de TVA intracommunautaire français](https://www.trustyfile.com/outils/verifier-un-numero-de-tva): Vérifiez la clé d'un numéro de TVA français (FR + clé + SIREN) et sa cohérence avec le SIREN. Calcul local, sans envoi ; pour l'existence du numéro, VIES.
+- [Vérifier un numéro fiscal (NIF / SPI) et sa clé](https://www.trustyfile.com/outils/verifier-un-numero-fiscal): Vérifiez gratuitement la clé de contrôle d'un numéro fiscal français à 13 chiffres (modulo 511), ou calculez-la sur 10 chiffres dans votre navigateur.
 - [Calcul et vérification de la clé NIR (sécurité sociale)](https://www.trustyfile.com/outils/verifier-un-numero-de-securite-sociale): Calculez ou vérifiez la clé d'un numéro de sécurité sociale (NIR) : 13 chiffres, Corse 2A/2B comprise. Gratuit, le numéro reste dans votre navigateur.
 - [Vérifier et calculer la MRZ d'un passeport ou d'une carte](https://www.trustyfile.com/outils/verifier-une-mrz): Contrôlez gratuitement chaque chiffre de contrôle de la MRZ d'un passeport ou d'une carte d'identité, ancienne ou nouvelle, et voyez celui attendu.
+- [Vérifier les métadonnées et révisions d'un PDF](https://www.trustyfile.com/outils/verifier-metadonnees-pdf): Inspectez gratuitement les métadonnées d'un PDF (Producer, Creator, dates, nombre de révisions %%EOF, signature) 100 % localement dans votre navigateur.
 
 ## Guides (English)
 
@@ -68,11 +71,14 @@ Decision-support tool, not a certification authority: a high score means few sig
 
 - [IBAN checker: validate the check digits and the length](https://www.trustyfile.com/en/tools/iban-checker): Free IBAN checker: validates the mod-97 check digits, the expected length for the country and, for French IBANs, the RIB key. Everything runs in your browser.
 - [French RIB Key Calculator and RIB Checker](https://www.trustyfile.com/en/tools/rib-key-calculator): Compute the key of a French RIB from its bank, branch and account codes, or check a full RIB and get its IBAN. Free; the calculation stays in your browser.
+- [SEPA Creditor Identifier Checker (ICS / AT-02 Mod 97)](https://www.trustyfile.com/en/tools/sepa-creditor-identifier-checker): Validate the ISO 7064 mod-97 check digits of a French or European SEPA Creditor Identifier (ICS / AT-02), ignoring the business code, in your browser.
 - [SIRET checker: Luhn check digit and the La Poste rule](https://www.trustyfile.com/en/tools/siret-checker): Free SIRET checker: validates the 14-digit French establishment number with the Luhn formula, including the rule for La Poste establishments. Runs locally.
 - [SIREN checker: Luhn check and matching French VAT number](https://www.trustyfile.com/en/tools/siren-checker): Free SIREN checker: validates the 9-digit company number with the Luhn formula and derives its intra-EU VAT number. Runs in your browser; nothing is sent.
 - [French VAT number checker: key and SIREN consistency](https://www.trustyfile.com/en/tools/vat-number-checker): Free French VAT number checker: validates the two-digit key against the SIREN and the SIREN's own Luhn digit. Runs in your browser; use VIES for registration.
+- [French Tax Number Checker (NIF / SPI Modulo 511)](https://www.trustyfile.com/en/tools/french-tax-number-checker): Check the 3-digit modulo-511 control key of a 13-digit French tax number (NIF / SPI), or compute it from the first 10 digits right in your browser.
 - [French NIR Key Calculator and Checker (Social Security)](https://www.trustyfile.com/en/tools/french-social-security-number-checker): Compute or check the two-digit key of a French social security number (NIR), Corsica's 2A/2B included. Free; the number stays in your browser.
 - [MRZ Checker and Check Digit Calculator (Passport, ID)](https://www.trustyfile.com/en/tools/mrz-checker): Free MRZ checker for passports and ID cards: each check digit is recomputed and the expected one shown. Nothing leaves your browser.
+- [PDF Metadata & Revisions Checker (100% In-Browser)](https://www.trustyfile.com/en/tools/pdf-metadata-checker): Inspect a PDF's metadata (Producer, Creator, dates, %%EOF revision count, signature flag) locally in your browser with zero file upload.
 
 ## Optional
 

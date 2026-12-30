@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <script>(function(){var r=document.documentElement,s=null;try{s=localStorage.getItem("tf-theme")}catch(e){}if(s!=="dark"&&s!=="light")s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";r.dataset.theme=s})();</script>
+    <link rel="preload" href="/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/chrome.css?v=73bb7fc320">
+    <script defer src="/assets/chrome.js?v=73bb7fc320"></script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="50120522-6e98-4433-9238-81c6ba8358c1"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>French Tax Number Checker (NIF / SPI Modulo 511)</title>
+    <meta name="description" content="Check the 3-digit modulo-511 control key of a 13-digit French tax number (NIF / SPI), or compute it from the first 10 digits right in your browser.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="canonical" href="https://www.trustyfile.com/en/tools/french-tax-number-checker">
+    <link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/tools/french-tax-number-checker">
+    <link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/outils/verifier-un-numero-fiscal">
+    <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/outils/verifier-un-numero-fiscal">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="French Tax Number Checker (NIF / SPI Modulo 511)">
+    <meta property="og:description" content="Check the 3-digit modulo-511 control key of a 13-digit French tax number (NIF / SPI), or compute it from the first 10 digits right in your browser.">
+    <meta property="og:url" content="https://www.trustyfile.com/en/tools/french-tax-number-checker">
+    <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:site_name" content="trustyfile">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="French Tax Number Checker (NIF / SPI Modulo 511)">
+    <meta name="twitter:description" content="Check the 3-digit modulo-511 control key of a 13-digit French tax number (NIF / SPI), or compute it from the first 10 digits right in your browser.">
+    <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
+    <style>
+/* The fonts, the two themes, the page background, the header and the footer
+   come from /assets/chrome.css (src/web/static), shared with the whole site;
+   this styles what sits between them. */
+* { box-sizing: border-box; }
+main.guide {
+    display: block; max-width: 760px; margin: 0 auto; padding: 1.5rem 24px 4rem;  /* header gutter */
+    color: var(--soft-text); line-height: 1.65;
+}
+h1 { color: var(--text); font-size: 1.9rem; line-height: 1.25; margin: 0 0 0.5rem; letter-spacing: -0.02em; }
+h2 { color: var(--text); font-size: 1.25rem; margin: 2.5rem 0 0.75rem; }
+h3 { color: var(--text); font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+strong, b { color: var(--text); }
+p.intro { font-size: 1.08rem; color: var(--soft-text); }
+p.updated { font-size: 0.8rem; color: var(--muted); margin: 0 0 2rem; }
+ul { padding-left: 1.25rem; }
+li { margin: 0.4rem 0; }
+aside.key-points {
+    background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px;
+    padding: 0.9rem 1.1rem; margin: 1.5rem 0;
+}
+aside.key-points p { margin: 0; font-weight: 600; color: var(--text); }
+aside.key-points ul { margin: 0.4rem 0 0; }
+p.inline-cta {
+    margin: 1rem 0 1.5rem; padding: 0.7rem 1rem; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--card); font-size: 0.93rem;
+}
+p.inline-cta a { font-weight: 600; text-decoration: none; }
+p.inline-cta a:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; margin: 1.1rem 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.table-wrap th, .table-wrap td { padding: 0.6rem 0.85rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table-wrap tbody tr:last-child td { border-bottom: 0; }
+.table-wrap th { color: var(--text); font-weight: 600; background: var(--accent-soft); }
+ol.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1rem 1rem 2.25rem; }
+ol.toc li { margin: 0.25rem 0; }
+a { color: var(--accent); }
+.cta {
+    display: block; margin: 3rem 0 1rem; padding: 1.25rem; text-align: center;
+    background: var(--accent); color: var(--ink); border-radius: 10px;
+    text-decoration: none; font-weight: 600;
+}
+.cta:hover { filter: brightness(1.08); }
+.card {
+    display: block; padding: 1.1rem 1.25rem; margin: 0.85rem 0;
+    background: var(--card); border-radius: 10px; text-decoration: none; color: inherit;
+    border: 1px solid var(--line);
+}
+.card:hover { border-color: var(--accent); }
+.card h2 { margin: 0 0 0.35rem; font-size: 1.1rem; color: var(--text); }
+.card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; color: var(--text); }
+.card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.card .more { color: var(--accent); font-size: 0.88rem; }
+/* Guides index FAQ */
+dl.faq dt { font-weight: 600; color: var(--text); margin-top: 1.25rem; }
+dl.faq dd { margin: 0.3rem 0 0; color: var(--muted); }
+/* Checker tools */
+form.tool { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 1.5rem 0 0.75rem; }
+form.tool input, form.tool textarea {
+    flex: 1 1 260px; font-size: 1.05rem; padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text);
+    font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
+}
+form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
+form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+form.tool button {
+    padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
+    background: var(--accent); color: var(--ink); font-weight: 600; cursor: pointer;
+}
+form.tool button:hover { filter: brightness(1.08); }
+.result { display: none; border-radius: 10px; padding: 1rem 1.1rem; margin: 0 0 0.75rem; }
+.result.show { display: block; }
+.result.ok { background: var(--ok-bg); border: 1px solid var(--ok); }
+.result.ko { background: var(--sus-bg); border: 1px solid var(--red); }
+.result.warn { background: var(--amber-bg); border: 1px solid var(--amber); }
+.result .verdict { margin: 0; font-weight: 600; color: var(--text); }
+.result ul { margin: 0.5rem 0 0; }
+.result .fine { color: var(--muted); font-size: 0.9rem; margin: 0.7rem 0 0; }
+p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
+@media (max-width: 480px) {
+    h1 { font-size: 1.55rem; }
+}
+    </style>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "French Tax Number Checker (NIF / SPI Modulo 511)",
+        "url": "https://www.trustyfile.com/en/tools/french-tax-number-checker",
+        "description": "Check the 3-digit modulo-511 control key of a 13-digit French tax number (NIF / SPI), or compute it from the first 10 digits right in your browser.",
+        "applicationCategory": "UtilityApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": {
+                "@type": "Offer",
+                "price": "0",
+                "priceCurrency": "EUR"
+        },
+        "inLanguage": "en",
+        "dateModified": "2026-12-30",
+        "publisher": {
+                "@type": "Organization",
+                "@id": "https://www.trustyfile.com/#organization",
+                "name": "trustyfile",
+                "url": "https://www.trustyfile.com"
+        }
+}
+    </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+                {
+                        "@type": "ListItem",
+                        "position": 1,
+                        "name": "trustyfile",
+                        "item": "https://www.trustyfile.com/en"
+                },
+                {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": "Free tools",
+                        "item": "https://www.trustyfile.com/en/guides/#outils"
+                },
+                {
+                        "@type": "ListItem",
+                        "position": 3,
+                        "name": "French Tax Number Checker (NIF / SPI Modulo 511)"
+                }
+        ]
+}
+    </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+                {
+                        "@type": "Question",
+                        "name": "Where is the tax number printed on a French tax notice?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "The 13-digit numéro fiscal appears in the top-left box labelled \"Vos références\" on the first page of the avis d'impôt, right above the notice reference (référence de l'avis)."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Does a valid French tax number prove the document is genuine?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "No. The modulo-511 check only catches typos or made-up numbers; it cannot detect edited income figures on a real notice. Always confirm the notice on SVAIR or verify its signed 2D-Doc barcode."
+                        }
+                },
+                {
+                        "@type": "Question",
+                        "name": "Is the tax number sent to any server?",
+                        "acceptedAnswer": {
+                                "@type": "Answer",
+                                "text": "No. The modulo-511 calculation runs locally in your browser in JavaScript and nothing is uploaded."
+                        }
+                }
+        ]
+}
+    </script>
+</head>
+<body>
+    <header class="tf-header">
+        <a class="tf-brand" href="/en">
+            <img src="/logo-76.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
+        </a>
+        <nav class="tf-nav" aria-label="Main navigation">
+            <a class="tf-navlink" href="/en/guides/">Guides</a>
+            <a class="tf-navlink" href="/en/guides/#outils">Free tools</a>
+            <a class="tf-navlink" href="/api/docs">API</a>
+            <a class="tf-navlink" href="/en/pricing">Pricing</a>
+            <span class="tf-chips">
+            <a class="tf-chip tf-account-link" href="/en/account" aria-label="My account"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>My account</span></a><script>(function(a){var m=document.cookie.match(/(?:^|; )__Host-name=([^;]+)/);if(!m)return;var n=decodeURIComponent(m[1]),i=document.createElement("i");i.className="tf-avatar";i.textContent=n[0].toUpperCase();a.replaceChild(i,a.firstChild);a.lastChild.textContent=n;a.setAttribute("aria-label",a.getAttribute("aria-label")+", "+n)})(document.currentScript.previousElementSibling)</script>
+            <button type="button" class="tf-chip tf-theme-toggle" aria-label="Switch theme">
+                <svg class="tf-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+                <svg class="tf-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+            <span class="tf-chip tf-lang"><a href="/outils/verifier-un-numero-fiscal" hreflang="fr" lang="fr">FR</a> · <span aria-current="true">EN</span></span>
+            </span>
+        </nav>
+    </header>
+    <main class="guide">
+
+    <h1>Check a French tax number</h1>
+    <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
+    <p class="intro">Paste a 13-digit French tax identification number (numéro fiscal / SPI) to check its last three digits, or paste the first 10 digits to compute the control key. It appears in the top-left corner of a French tax notice. Everything runs in your browser: nothing is sent anywhere.</p>
+    <form class="tool" id="tf-form" autocomplete="off">
+        <input id="tf-input" type="text" spellcheck="false" placeholder="30 23 217 600 053" aria-label="Check a French tax number">
+        <button type="submit">Check</button>
+    </form>
+    <div id="tf-result" class="result" role="status" aria-live="polite"></div>
+    <p class="privacy">The calculation runs in your browser: the number you type is not sent to any server.</p>
+    <aside class="key-points">
+        <p>In short</p>
+        <ul>
+            <li>A French personal tax number (NIF or SPI) has 13 digits starting with 0, 1, 2 or 3, where the last 3 digits equal the first 10 digits modulo 511.</li>
+            <li>An invalid key catches typos and invented numbers, but a valid key never proves that a French tax notice or its income figures are genuine.</li>
+            <li>To verify an actual tax notice, check both the tax number and notice reference on the official SVAIR portal or verify the signed 2D-Doc barcode.</li>
+        </ul>
+    </aside>
+    <h2 id="what-this-check-proves">What this check proves</h2>
+    <p>A French personal tax number (NIF, also called SPI) starts with 0, 1, 2 or 3 and has 13 digits: a 10-digit identifier followed by a 3-digit check key. When those last three digits equal the remainder of the first ten divided by 511, the number is well-formed.</p>
+    <p>A mistyped digit, swapped digits or a made-up number almost always fail. Entering only the first 10 digits switches the tool to calculator mode and shows the expected 3-digit key.</p>
+    <h2 id="what-it-does-not-prove">What it does not prove</h2>
+    <p>That a taxpayer record exists for this number, or that the income printed on the tax notice has not been altered. The modulo-511 rule is public, and a forged notice often keeps a real tax number while inflating the declared income.</p>
+    <p>To verify a French tax notice, enter the tax number and the notice reference on the <a href="https://www.impots.gouv.fr/verifavis2-api/front" rel="noopener noreferrer" target="_blank">official impots.gouv.fr SVAIR verification service</a>, and inspect the signed <a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc barcode</a> printed on the page.</p>
+    <ul>
+        <li><a href="/en/guides/how-to-verify-a-french-tax-notice">How to verify a French tax notice</a>: SVAIR, 2D-Doc and cross-checks.</li>
+        <li><a href="/en/guides/how-to-spot-a-fake-rental-application">How to spot a fake rental application</a>: checking tax notices alongside pay slips and proof of address.</li>
+    </ul>
+    <h2 id="how-the-modulo-511-key-works">How the modulo-511 key works</h2>
+    <p>The format of the French TIN is documented in the <a href="https://ec.europa.eu/taxation_customs/tin/#/tin-country" rel="noopener noreferrer" target="_blank">European Commission TIN on-line check reference</a>.</p>
+    <ul>
+        <li>Strip spaces, dots and hyphens: you need 13 digits (or 10 to compute the key) starting with 0, 1, 2 or 3.</li>
+        <li>Take the integer formed by the first 10 digits.</li>
+        <li>Divide it by 511 and left-pad the remainder with zeros to 3 digits.</li>
+        <li>Example: 3023217600 mod 511 is 53, giving the key 053 and the full number 30 23 217 600 053.</li>
+    </ul>
+    <h2 id="check-the-whole-tax-notice-not-only-the-number">Check the whole tax notice, not only the number</h2>
+    <p>trustyfile checks the tax number key inside a PDF automatically, decodes and verifies the signed 2D-Doc barcode, and inspects the PDF structure (revisions, covered text, font switches and metadata) to catch edited amounts.</p>
+    <h2>Frequently asked questions</h2>
+    <dl class="faq">
+        <dt>Where is the tax number printed on a French tax notice?</dt>
+        <dd>The 13-digit numéro fiscal appears in the top-left box labelled &quot;Vos références&quot; on the first page of the avis d&#x27;impôt, right above the notice reference (référence de l&#x27;avis).</dd>
+        <dt>Does a valid French tax number prove the document is genuine?</dt>
+        <dd>No. The modulo-511 check only catches typos or made-up numbers; it cannot detect edited income figures on a real notice. Always confirm the notice on SVAIR or verify its signed 2D-Doc barcode.</dd>
+        <dt>Is the tax number sent to any server?</dt>
+        <dd>No. The modulo-511 calculation runs locally in your browser in JavaScript and nothing is uploaded.</dd>
+    </dl>
+    <h2>Other tools</h2>
+    <a class="card" href="/en/tools/iban-checker">
+        <h3>IBAN checker: validate the check digits and the length</h3>
+        <p>Free IBAN checker: validates the mod-97 check digits, the expected length for the country and, for French IBANs, the RIB key. Everything runs in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/rib-key-calculator">
+        <h3>French RIB Key Calculator and RIB Checker</h3>
+        <p>Compute the key of a French RIB from its bank, branch and account codes, or check a full RIB and get its IBAN. Free; the calculation stays in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/sepa-creditor-identifier-checker">
+        <h3>SEPA Creditor Identifier Checker (ICS / AT-02 Mod 97)</h3>
+        <p>Validate the ISO 7064 mod-97 check digits of a French or European SEPA Creditor Identifier (ICS / AT-02), ignoring the business code, in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/siret-checker">
+        <h3>SIRET checker: Luhn check digit and the La Poste rule</h3>
+        <p>Free SIRET checker: validates the 14-digit French establishment number with the Luhn formula, including the rule for La Poste establishments. Runs locally.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/siren-checker">
+        <h3>SIREN checker: Luhn check and matching French VAT number</h3>
+        <p>Free SIREN checker: validates the 9-digit company number with the Luhn formula and derives its intra-EU VAT number. Runs in your browser; nothing is sent.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/vat-number-checker">
+        <h3>French VAT number checker: key and SIREN consistency</h3>
+        <p>Free French VAT number checker: validates the two-digit key against the SIREN and the SIREN&#x27;s own Luhn digit. Runs in your browser; use VIES for registration.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/french-social-security-number-checker">
+        <h3>French NIR Key Calculator and Checker (Social Security)</h3>
+        <p>Compute or check the two-digit key of a French social security number (NIR), Corsica&#x27;s 2A/2B included. Free; the number stays in your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/mrz-checker">
+        <h3>MRZ Checker and Check Digit Calculator (Passport, ID)</h3>
+        <p>Free MRZ checker for passports and ID cards: each check digit is recomputed and the expected one shown. Nothing leaves your browser.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <a class="card" href="/en/tools/pdf-metadata-checker">
+        <h3>PDF Metadata &amp; Revisions Checker (100% In-Browser)</h3>
+        <p>Inspect a PDF&#x27;s metadata (Producer, Creator, dates, %%EOF revision count, signature flag) locally in your browser with zero file upload.</p>
+        <p class="more">Open the tool &rarr;</p>
+    </a>
+    <h2>More guides</h2>
+    <a class="card" href="/en/guides/how-to-verify-a-french-tax-notice">
+        <h3>How to verify a French tax notice (avis d&#x27;imposition)</h3>
+        <p>Landlord or agency: verify a tenant&#x27;s French income-tax notice with the tax office&#x27;s online service (SVAIR), the signed 2D-Doc code and the rest of the file.</p>
+        <p class="more">Read the guide &rarr;</p>
+    </a>
+    <a class="card" href="/en/guides/how-to-spot-a-fake-rental-application">
+        <h3>How to Spot a Fake Rental Application in France</h3>
+        <p>Pay slips, tax notice, ID: how to check a French rental application document by document, and the papers a landlord is not allowed to ask for.</p>
+        <p class="more">Read the guide &rarr;</p>
+    </a>
+    <a class="cta" href="https://www.trustyfile.com/en">Analyse a document for free</a>
+    <script type="application/json" id="tf-i18n">{"format_iban": "Unexpected format: an IBAN starts with two letters (country) and two digits (check), followed by 11 to 30 characters.", "valid_iban": "Check digits valid (mod 97)", "invalid_iban": "Check digits invalid: this is not a well-formed IBAN — a wrong digit, a missing character or a made-up number.", "country": "Country: {country}", "length_ok": "Length matches {country} ({n} characters)", "length_ko": "Unusual length for {country}: {n} characters instead of {expected}", "length_unknown": "Length not checked: country outside the reference table", "rib_ok": "RIB key valid (French IBAN)", "rib_ko": "RIB key invalid: the last two digits do not match the account", "format_siret": "A SIRET has exactly 14 digits", "valid_siret": "Check digit valid", "invalid_siret": "Check digit invalid: this is not a well-formed SIRET", "siren_part": "SIREN {siren} · NIC {nic}", "la_poste": "La Poste establishment: specific rule applied (digit sum is a multiple of 5)", "format_siren": "A SIREN has exactly 9 digits", "valid_siren": "Check digit valid", "invalid_siren": "Check digit invalid: this is not a well-formed SIREN", "vat_hint": "Matching intra-EU VAT number: FR{key} {siren}", "format_vat": "Unexpected format: a French VAT number is FR, a two-digit key, then the 9 digits of the SIREN. Keys containing letters (rare) are not checked by this tool.", "valid_vat": "Check key valid: the key matches the SIREN", "invalid_vat": "Check key invalid: this VAT number is not self-consistent", "vat_parts": "Key {key} · SIREN {siren}", "vat_siren_ko": "The SIREN inside the number fails the Luhn formula itself: the number was miscopied or made up", "vat_key_expected": "The SIREN is well-formed but its VAT key should be {expected}", "format_nir": "Unexpected format: a French social security number is 13 digits (the département may read 2A or 2B) followed by a two-digit key — 15 characters (13 without the key, to compute it).", "valid_nir": "Check key valid", "invalid_nir": "Check key invalid: this is not a well-formed NIR — a wrong digit or a made-up number", "nir_parts": "{sex} · born {month}/{year} · département or country {dept}", "nir_male": "Male", "nir_female": "Female", "nir_temporary": "Provisional number", "nir_key_expected": "Expected key for these 13 digits: {expected}", "format_rib": "Unexpected format: a French RIB is a bank code (5 digits), a branch code (5 digits), an account number (11 digits or letters) and a key (2 digits). Leave the key out and the tool computes it.", "valid_rib": "Valid RIB key", "invalid_rib": "Invalid RIB key: the account, branch or bank code was mistyped or altered", "computed_rib": "Computed RIB key: {key}", "computed_nir": "Computed key for these 13 characters: {key}", "rib_parts": "Bank {bank} · Branch {branch} · Account {account}", "rib_key_expected": "Expected key for this account: {expected}", "rib_iban": "Matching IBAN: {iban}", "reminder_rib": "A valid key only proves the RIB is well-formed — not that the account exists, nor that it belongs to the person or company who sent it.", "format_mrz": "Format not recognised: paste the 2 lines (passport, 44 characters each; old French ID card, 36) or the 3 lines (card-size ID, 30 characters), using only letters, digits and < chevrons.", "valid_mrz": "Every check digit is valid", "invalid_mrz": "At least one check digit is wrong: the MRZ was mistyped, misread or altered", "mrz_format_TD3": "Format: passport (2 lines of 44 characters)", "mrz_format_TD1": "Format: card-size ID document (3 lines of 30 characters)", "mrz_format_TD2": "Format: ID document with 2 lines of 36 characters", "mrz_format_FR1988": "Format: French ID card issued 1988-2021 (2 lines of 36 characters)", "mrz_field_number": "Document number", "mrz_field_birth": "Date of birth", "mrz_field_expiry": "Expiry date", "mrz_field_personal": "Optional data", "mrz_field_composite": "Overall check", "mrz_expected": "expected check digit: {digit}", "reminder_mrz": "Valid check digits only prove the MRZ is consistent: the algorithm is public, and a careful forger can recompute them. Compare the MRZ with the name and dates printed on the document too.", "reminder_nir": "A valid key only proves the number is well-formed — not that it was ever assigned, nor that it belongs to the person named on the document.", "format_nif": "Unexpected format: a French tax number has 13 digits starting with 0, 1, 2 or 3 (or enter the first 10 digits to compute the control key).", "valid_nif": "Check key valid (modulo 511)", "invalid_nif": "Check key invalid: the last three digits do not match the first ten", "computed_nif": "Computed tax number key: {key}", "nif_key_expected": "Expected key for these 10 digits: {expected}", "reminder_nif": "A valid modulo-511 key only proves the tax number is well-formed — not that the tax notice is genuine. Verify the notice on impots.gouv.fr (SVAIR) or via its 2D-Doc barcode.", "format_ics": "Unexpected format: a SEPA Creditor Identifier starts with 2 letters (country), 2 check digits, a 3-character business code (often ZZZ) and 1 to 28 national ID characters.", "valid_ics": "Check digits valid (ISO 7064 mod 97)", "invalid_ics": "Check digits invalid: this SEPA Creditor Identifier has a typo or was made up", "ics_parts": "Country {country} · Business code {code} · National ID {id}", "ics_key_expected": "Expected check digits for this identifier: {expected}", "reminder_ics": "Valid check digits only prove the ICS is well-formed — not that the creditor exists or that a SEPA direct debit is authorised.", "format_pdfmeta": "Unrecognised file: select a genuine PDF file (%PDF-1.x or %PDF-2.x header).", "valid_pdfmeta": "Metadata read — no basic warning detected", "invalid_pdfmeta": "Could not read metadata from this PDF file", "warn_pdfmeta": "Warning signals found in PDF metadata or revisions", "pdfmeta_no_file": "Select a PDF file from your device first.", "pdfmeta_file": "File: {name} · PDF {version} · {kb} KB", "pdfmeta_revisions_ok": "Revisions (%%EOF): {n} (single save)", "pdfmeta_revisions_warn": "Revisions (%%EOF): {n} — incremental updates present", "pdfmeta_producer": "Producer software: {value}", "pdfmeta_creator": "Creator tool: {value}", "pdfmeta_editor_warn": "Online PDF editor or converter detected: {editor}", "pdfmeta_created": "Creation date: {value}", "pdfmeta_modified": "Modification date: {value}", "pdfmeta_dates_warn": "Modification date is more than 1 hour after creation", "pdfmeta_author": "Author: {value}", "pdfmeta_title": "Title: {value}", "pdfmeta_empty_meta": "No uncompressed Info or XMP metadata fields found in this file", "pdfmeta_signed_yes": "Digital signature markers detected (/ByteRange + /Sig)", "pdfmeta_signed_no": "No digital signature detected", "pdfmeta_encrypted": "Encrypted PDF (/Encrypt): some fields may be unreadable locally", "reminder_pdfmeta": "This inspector reads raw metadata locally in your browser only. To detect covered text, mid-line font switches, revision diffs and 2D-Doc signatures, run a full trustyfile analysis.", "reminder": "A valid check digit only proves the number is well-formed — not that the account or company exists, nor that it belongs to whoever issued the document.", "kind": "nif"}</script>
+    <script>
+// trustyfile checksum validators. Generated by scripts/build_guides.py —
+// mirrors src/modules/content/check_digits.py; both are held to tests/fixtures/checksum_vectors.json.
+(function (root) {
+  'use strict';
+  var LA_POSTE_SIREN = '356000000';
+  var IBAN_LENGTHS = { AT: 20, BE: 16, CH: 21, DE: 22, ES: 24, FR: 27, GB: 22, IE: 22,
+                       IT: 27, LU: 20, MC: 27, NL: 18, PL: 28, PT: 25 };
+
+  function stripSeparators(text) { return String(text == null ? '' : text).replace(/[\s.\-]/g, ''); }
+
+  // Luhn as check_digits.py applies it: for 14 digits the doubled positions are the
+  // even indexes from the left (0, 2, ... 12); for 9 digits the odd ones (1, 3, 5, 7).
+  function luhnOk(digits, doubleEvenIndexes) {
+    var total = 0;
+    for (var i = 0; i < digits.length; i++) {
+      var d = digits.charCodeAt(i) - 48;
+      if ((i % 2 === 0) === doubleEvenIndexes) { d *= 2; if (d > 9) { d -= 9; } }
+      total += d;
+    }
+    return total % 10 === 0;
+  }
+  function digitSum(digits) {
+    var s = 0;
+    for (var i = 0; i < digits.length; i++) { s += digits.charCodeAt(i) - 48; }
+    return s;
+  }
+  // Remainder of a long decimal string divided by 97, digit by digit (no BigInt needed).
+  function mod97(digits) {
+    var m = 0;
+    for (var i = 0; i < digits.length; i++) { m = (m * 10 + (digits.charCodeAt(i) - 48)) % 97; }
+    return m;
+  }
+
+  function sirenCheck(text) {
+    var siren = stripSeparators(text);
+    if (!/^\d{9}$/.test(siren)) { return { ok: false, reason: 'format', value: siren }; }
+    var ok = luhnOk(siren, false);
+    // French VAT key, as check_digits.py's validate_french_vat computes it.
+    var key = (12 + 3 * mod97(siren)) % 97;
+    return { ok: ok, reason: ok ? null : 'checksum', value: siren, vatKey: (key < 10 ? '0' : '') + key };
+  }
+
+  function siretCheck(text) {
+    var siret = stripSeparators(text);
+    if (!/^\d{14}$/.test(siret)) { return { ok: false, reason: 'format', value: siret }; }
+    var luhn = luhnOk(siret, true);
+    var laPoste = siret.indexOf(LA_POSTE_SIREN) === 0;
+    var ok = luhn || (laPoste && digitSum(siret) % 5 === 0);
+    return { ok: ok, reason: ok ? null : 'checksum', value: siret,
+             siren: siret.slice(0, 9), nic: siret.slice(9), laPoste: laPoste && ok && !luhn };
+  }
+
+  // French RIB key: bank (5) branch (5) account (11) key (2). Letters in the
+  // account map to digits (A,J=1 B,K,S=2 ... I,R,Z=9); key = 97 - (BGC x 100 mod 97).
+  function ribKeyOk(bban) {
+    var account = bban.slice(10, 21).toUpperCase().replace(/[A-Z]/g, function (ch) {
+      var n = ch.charCodeAt(0) - 64;
+      return String(n < 10 ? n : (n < 19 ? n - 9 : n - 17));
+    });
+    var remainder = (mod97(bban.slice(0, 10) + account) * 100) % 97;
+    return (97 - remainder) === parseInt(bban.slice(21, 23), 10);
+  }
+
+  function ibanCheck(text) {
+    var iban = stripSeparators(text).toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) { return { ok: false, reason: 'format', value: iban }; }
+    var rearranged = iban.slice(4) + iban.slice(0, 4);
+    var numeric = '';
+    for (var i = 0; i < rearranged.length; i++) {
+      var c = rearranged.charCodeAt(i);
+      numeric += c >= 65 ? String(c - 55) : rearranged.charAt(i);   // A=10 ... Z=35
+    }
+    var ok = mod97(numeric) === 1;
+    var country = iban.slice(0, 2);
+    var expected = IBAN_LENGTHS[country] || null;
+    return { ok: ok, reason: ok ? null : 'checksum', value: iban, country: country,
+             expectedLength: expected, lengthOk: expected ? iban.length === expected : null,
+             formatted: iban.replace(/(.{4})/g, '$1 ').trim(),
+             ribKeyOk: (country === 'FR' && iban.length === 27) ? ribKeyOk(iban.slice(4)) : null };
+  }
+
+  // French VAT number: FR + two-digit key + SIREN; key = (12 + 3 x (SIREN mod 97)) mod 97,
+  // as check_digits.py's validate_french_vat computes it. Keys with letters (another
+  // algorithm) are a format failure here, never a guess.
+  function vatCheck(text) {
+    var vat = stripSeparators(text).toUpperCase();
+    if (!/^FR\d{11}$/.test(vat)) { return { ok: false, reason: 'format', value: vat }; }
+    var key = vat.slice(2, 4), siren = vat.slice(4);
+    var sirenOk = luhnOk(siren, false);
+    var expected = (12 + 3 * mod97(siren)) % 97;
+    var expectedKey = (expected < 10 ? '0' : '') + expected;
+    var ok = sirenOk && key === expectedKey;
+    return { ok: ok, reason: ok ? null : 'checksum', value: vat, key: key, siren: siren,
+             sirenOk: sirenOk, expectedKey: expectedKey };
+  }
+
+  // French social security number (NIR): 13 characters + 2-digit key; key = 97 - (13 digits mod 97),
+  // Corsica's 2A / 2B read as 19 / 18 (INSEE). Mirrors check_digits.py's is_valid_nir.
+  // 13 characters (no key yet) gets its key computed, like the RIB.
+  function nirCheck(text) {
+    var nir = stripSeparators(text).toUpperCase();
+    var m = /^([1-8]\d{4}(?:\d{2}|2A|2B)\d{6})(\d{2})?$/.exec(nir);
+    if (!m) { return { ok: false, reason: 'format', value: nir }; }
+    var dept = nir.slice(5, 7);
+    var digits = nir.slice(0, 5) + (dept === '2A' ? '19' : (dept === '2B' ? '18' : dept)) + nir.slice(7, 13);
+    var expected = 97 - mod97(digits);
+    var keyText = (expected < 10 ? '0' : '') + expected;
+    var ok = !!m[2] && expected === parseInt(m[2], 10);
+    return { ok: ok, reason: ok ? null : (m[2] ? 'checksum' : 'compute'), value: nir, sex: nir.charAt(0),
+             year: nir.slice(1, 3), month: nir.slice(3, 5), dept: dept, expectedKey: keyText,
+             formatted: (m[1] + keyText).replace(/^(.)(..)(..)(..)(...)(...)(..)$/, '$1 $2 $3 $4 $5 $6 $7') };
+  }
+
+  // RIB key of bank (5) + branch (5) + account (11). Mirrors check_digits.py's rib_key.
+  function ribKey(bga) {
+    var account = bga.slice(10).replace(/[A-Z]/g, function (ch) {
+      var n = ch.charCodeAt(0) - 64;
+      return String(n < 10 ? n : (n < 19 ? n - 9 : n - 17));
+    });
+    return 97 - (mod97(bga.slice(0, 10) + account) * 100) % 97;
+  }
+  // French IBAN for a full BBAN (23 characters): check digits = 98 - (BBAN + "FR00" mod 97).
+  function frenchIban(bban) {
+    var numeric = (bban + 'FR00').replace(/[A-Z]/g, function (ch) { return String(ch.charCodeAt(0) - 55); });
+    var check = 98 - mod97(numeric);
+    return ('FR' + (check < 10 ? '0' : '') + check + bban).replace(/(.{4})/g, '$1 ').trim();
+  }
+  // French RIB: 23 characters is checked (is_valid_rib); 21 (no key yet) gets its key computed.
+  function ribCheck(text) {
+    var rib = stripSeparators(text).toUpperCase();
+    var m = /^(\d{5})(\d{5})([0-9A-Z]{11})(\d{2})?$/.exec(rib);
+    if (!m) { return { ok: false, reason: 'format', value: rib }; }
+    var key = ribKey(m[1] + m[2] + m[3]);
+    var keyText = (key < 10 ? '0' : '') + key;
+    var full = m[1] + m[2] + m[3] + keyText;
+    var base = { value: rib, bank: m[1], branch: m[2], account: m[3], expectedKey: keyText, iban: frenchIban(full) };
+    if (!m[4]) { base.ok = false; base.reason = 'compute'; return base; }
+    base.ok = m[4] === keyText;
+    base.reason = base.ok ? null : 'checksum';
+    base.key = m[4];
+    return base;
+  }
+
+  // ICAO 9303 check digit: weights 7-3-1, A=10 ... Z=35, '<' = 0.
+  function mrzDigit(data) {
+    var total = 0, weights = [7, 3, 1];
+    for (var i = 0; i < data.length; i++) {
+      var c = data.charCodeAt(i);
+      var v = c >= 65 ? c - 55 : (c >= 48 && c <= 57 ? c - 48 : 0);
+      total += v * weights[i % 3];
+    }
+    return total % 10;
+  }
+  // MRZ of a passport (TD3), an ID card (TD1, TD2) or the French card of 1988-2021,
+  // told apart by length once whitespace is removed. Mirrors identity.py's mrz_text_checks.
+  function mrzCheck(text) {
+    var mrz = String(text == null ? '' : text).replace(/\s/g, '').toUpperCase();
+    if (!/^[A-Z0-9<]+$/.test(mrz)) { return { ok: false, reason: 'format', value: mrz }; }
+    var fmt, l1, l2, f, birth, expiry = null;
+    if (mrz.length === 88) {
+      fmt = 'TD3'; l1 = mrz.slice(0, 44); l2 = mrz.slice(44);
+      f = [['number', l2.slice(0, 9), l2[9]], ['birth', l2.slice(13, 19), l2[19]],
+           ['expiry', l2.slice(21, 27), l2[27]], ['personal', l2.slice(28, 42), l2[42]],
+           ['composite', l2.slice(0, 10) + l2.slice(13, 20) + l2.slice(21, 43), l2[43]]];
+      birth = l2.slice(13, 19); expiry = l2.slice(21, 27);
+    } else if (mrz.length === 90) {
+      fmt = 'TD1'; l1 = mrz.slice(0, 30); l2 = mrz.slice(30, 60);
+      f = [['number', l1.slice(5, 14), l1[14]], ['birth', l2.slice(0, 6), l2[6]],
+           ['expiry', l2.slice(8, 14), l2[14]],
+           ['composite', l1.slice(5, 30) + l2.slice(0, 7) + l2.slice(8, 15) + l2.slice(18, 29), l2[29]]];
+      birth = l2.slice(0, 6); expiry = l2.slice(8, 14);
+    } else if (mrz.length === 72 && mrz.indexOf('IDFRA') === 0) {
+      fmt = 'FR1988'; l1 = mrz.slice(0, 36); l2 = mrz.slice(36);
+      f = [['number', l2.slice(0, 12), l2[12]], ['birth', l2.slice(27, 33), l2[33]],
+           ['composite', l1 + l2.slice(0, 35), l2[35]]];
+      birth = l2.slice(27, 33);
+    } else if (mrz.length === 72) {
+      fmt = 'TD2'; l1 = mrz.slice(0, 36); l2 = mrz.slice(36);
+      f = [['number', l2.slice(0, 9), l2[9]], ['birth', l2.slice(13, 19), l2[19]],
+           ['expiry', l2.slice(21, 27), l2[27]],
+           ['composite', l2.slice(0, 10) + l2.slice(13, 20) + l2.slice(21, 35), l2[35]]];
+      birth = l2.slice(13, 19); expiry = l2.slice(21, 27);
+    } else {
+      return { ok: false, reason: 'format', value: mrz };
+    }
+    var checks = f.map(function (x) {
+      var c = x[2], d = mrzDigit(x[1]);
+      return { field: x[0], expected: d, ok: c === '<' ? d === 0 : (/^\d$/.test(c) && d === +c) };
+    });
+    var ok = checks.every(function (c) { return c.ok; });
+    return { ok: ok, reason: ok ? null : 'checksum', value: mrz, format: fmt, checks: checks,
+             birth: birth, expiry: expiry };
+  }
+
+  // French tax number (NIF / SPI): 13 digits starting with 0..3; last 3 digits =
+  // first 10 digits mod 511. 10 digits (no key yet) computes the key. Mirrors stdnum.fr.nif.
+  function nifCheck(text) {
+    var nif = stripSeparators(text);
+    var m = /^([0-3]\d{9})(\d{3})?$/.exec(nif);
+    if (!m) { return { ok: false, reason: 'format', value: nif }; }
+    var expected = ('00' + (parseInt(m[1], 10) % 511)).slice(-3);
+    var formatted = (m[1] + expected).replace(/^(..)(..)(...)(...)(...)$/, '$1 $2 $3 $4 $5');
+    if (!m[2]) { return { ok: false, reason: 'compute', value: nif, expectedKey: expected, formatted: formatted }; }
+    var ok = m[2] === expected;
+    return { ok: ok, reason: ok ? null : 'checksum', value: nif, key: m[2], expectedKey: expected, formatted: formatted };
+  }
+
+  function alphaToDigits(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      out += c >= 65 ? String(c - 55) : str.charAt(i);
+    }
+    return out;
+  }
+
+  // SEPA Creditor Identifier (ICS / AT-02): country (2) + check (2) + business code (3,
+  // excluded from checksum) + national ID (1..28). ISO 7064 Mod 97-10. Mirrors stdnum.eu.at_02.
+  function icsCheck(text) {
+    var ics = stripSeparators(text).toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(ics)) {
+      return { ok: false, reason: 'format', value: ics };
+    }
+    var country = ics.slice(0, 2), key = ics.slice(2, 4), code = ics.slice(4, 7), id = ics.slice(7);
+    var ok = mod97(alphaToDigits(id + country + key)) === 1;
+    var exp = 98 - mod97(alphaToDigits(id + country + '00'));
+    var expectedKey = (exp < 10 ? '0' : '') + exp;
+    var expectedLength = country === 'FR' ? 13 : null;
+    return {
+      ok: ok, reason: ok ? null : 'checksum', value: ics,
+      country: country, key: key, businessCode: code, nationalId: id,
+      expectedKey: expectedKey, expectedLength: expectedLength,
+      lengthOk: expectedLength ? ics.length === expectedLength : null,
+      formatted: country + key + ' ' + code + ' ' + id
+    };
+  }
+
+  // Browser-side raw PDF metadata & revisions inspector (zero upload, pure JS).
+  var PDF_EDITORS_RE = /(ilovepdf|smallpdf|sejda|pdf24|canva|nitro|pdffiller|sodapdf|foxit phantompdf)/i;
+
+  function bytesToLatin1(u8) {
+    var parts = [], step = 32768;
+    for (var i = 0; i < u8.length; i += step) {
+      parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + step)));
+    }
+    return parts.join('');
+  }
+  function decodeUtf16Be(raw, offset) {
+    var out = '';
+    for (var i = offset; i + 1 < raw.length; i += 2) {
+      var code = (raw.charCodeAt(i) << 8) | raw.charCodeAt(i + 1);
+      if (code !== 0) { out += String.fromCharCode(code); }
+    }
+    return out;
+  }
+  function readPdfLiteral(text, start) {
+    var out = '', depth = 1, i = start + 1;
+    while (i < text.length && depth > 0) {
+      var ch = text.charAt(i);
+      if (ch === '\\') {
+        var next = text.charAt(i + 1);
+        if (next === 'n') { out += '\n'; i += 2; }
+        else if (next === 'r') { out += '\r'; i += 2; }
+        else if (next === 't') { out += '\t'; i += 2; }
+        else if (next === 'b') { out += '\b'; i += 2; }
+        else if (next === 'f') { out += '\f'; i += 2; }
+        else if (next === '\r' && text.charAt(i + 2) === '\n') { i += 3; }
+        else if (next === '\n' || next === '\r') { i += 2; }
+        else if (/[0-7]/.test(next)) {
+          var oct = next;
+          if (/[0-7]/.test(text.charAt(i + 2))) { oct += text.charAt(i + 2); }
+          if (oct.length === 2 && /[0-7]/.test(text.charAt(i + 3))) { oct += text.charAt(i + 3); }
+          out += String.fromCharCode(parseInt(oct, 8) & 255);
+          i += 1 + oct.length;
+        } else { out += next; i += 2; }
+      } else if (ch === '(') { depth++; out += '('; i++; }
+      else if (ch === ')') { depth--; if (depth > 0) { out += ')'; } i++; }
+      else { out += ch; i++; }
+    }
+    if (out.length >= 2 && out.charCodeAt(0) === 0xFE && out.charCodeAt(1) === 0xFF) {
+      return decodeUtf16Be(out, 2);
+    }
+    return out;
+  }
+  function readPdfHex(text, start) {
+    if (text.charAt(start + 1) === '<') { return null; }
+    var end = text.indexOf('>', start + 1);
+    if (end === -1) { return null; }
+    var hex = text.slice(start + 1, end).replace(/\s+/g, '');
+    if (!/^[0-9A-Fa-f]*$/.test(hex)) { return null; }
+    if (hex.length % 2 === 1) { hex += '0'; }
+    var raw = '';
+    for (var i = 0; i < hex.length; i += 2) {
+      raw += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+    }
+    if (raw.length >= 2 && raw.charCodeAt(0) === 0xFE && raw.charCodeAt(1) === 0xFF) {
+      return decodeUtf16Be(raw, 2);
+    }
+    return raw;
+  }
+  function extractInfoField(text, key) {
+    var re = new RegExp('/' + key + '(?=[\\s(<])\\s*([(<])', 'g');
+    var m, found = null;
+    while ((m = re.exec(text)) !== null) {
+      var openPos = m.index + m[0].length - 1;
+      var val = m[1] === '(' ? readPdfLiteral(text, openPos) : readPdfHex(text, openPos);
+      if (val !== null) {
+        val = val.replace(/\0/g, '').trim();
+        if (val) { found = val; }
+      }
+    }
+    return found;
+  }
+  function unescapeXml(str) {
+    return str.replace(/&(amp|lt|gt|quot|apos);/g, function (_, e) {
+      return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[e];
+    }).trim();
+  }
+  function extractXmpField(text, tag) {
+    var reTag = new RegExp('<' + tag + '(?:\\s[^>]*)?>([^<]+)</' + tag + '>', 'g');
+    var m, found = null;
+    while ((m = reTag.exec(text)) !== null) {
+      var v = unescapeXml(m[1]);
+      if (v) { found = v; }
+    }
+    if (found) { return found; }
+    var reAttr = new RegExp(tag + '="([^"]+)"', 'g');
+    while ((m = reAttr.exec(text)) !== null) {
+      var a = unescapeXml(m[1]);
+      if (a) { found = a; }
+    }
+    return found;
+  }
+  function parsePdfDate(raw) {
+    if (!raw) { return null; }
+    var s = raw.trim();
+    var m = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(?:([Zz])|([+-])(\d{2})'?(\d{2})?'?)?/.exec(s);
+    if (m && !/^\d{4}-/.test(s)) {
+      var y = m[1], mo = m[2] || '01', d = m[3] || '01', h = m[4] || '00', mi = m[5] || '00', sec = m[6] || '00';
+      var off = 0;
+      if (m[8]) { off = (m[8] === '+' ? 1 : -1) * (parseInt(m[9], 10) * 60 + parseInt(m[10] || '0', 10)) * 60000; }
+      return { formatted: y + '-' + mo + '-' + d + ' ' + h + ':' + mi,
+               ms: Date.UTC(+y, +mo - 1, +d, +h, +mi, +sec) - off };
+    }
+    var iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:([Zz])|([+-])(\d{2}):?(\d{2}))?)?/.exec(s);
+    if (iso) {
+      var iy = iso[1], imo = iso[2], id = iso[3], ih = iso[4] || '00', imi = iso[5] || '00', isec = iso[6] || '00';
+      var ioff = 0;
+      if (iso[8]) { ioff = (iso[8] === '+' ? 1 : -1) * (parseInt(iso[9], 10) * 60 + parseInt(iso[10], 10)) * 60000; }
+      return { formatted: iy + '-' + imo + '-' + id + ' ' + ih + ':' + imi,
+               ms: Date.UTC(+iy, +imo - 1, +id, +ih, +imi, +isec) - ioff };
+    }
+    return { formatted: s, ms: null };
+  }
+  function inspectPdfBytes(inputBytes) {
+    var u8 = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || 0);
+    var head = bytesToLatin1(u8.subarray(0, Math.min(u8.length, 1024)));
+    var hm = /%PDF-([12]\.\d+)/.exec(head);
+    if (!hm) { return { ok: false, reason: 'format', size: u8.length }; }
+    var text = bytesToLatin1(u8);
+    var revisions = (text.match(/(?:^|[\r\n])%%EOF(?=$|[\r\n\s])/g) || []).length;
+    var producer = extractInfoField(text, 'Producer') || extractXmpField(text, 'pdf:Producer');
+    var creator = extractInfoField(text, 'Creator') || extractXmpField(text, 'xmp:CreatorTool');
+    var rawCreationDate = extractInfoField(text, 'CreationDate') || extractXmpField(text, 'xmp:CreateDate');
+    var rawModDate = extractInfoField(text, 'ModDate') || extractXmpField(text, 'xmp:ModifyDate');
+    var author = extractInfoField(text, 'Author');
+    var title = extractInfoField(text, 'Title');
+    var signed = /\/ByteRange\b/.test(text) && /\/Sig\b/.test(text);
+    var encrypted = /\/Encrypt\b/.test(text);
+    var cDate = parsePdfDate(rawCreationDate), mDate = parsePdfDate(rawModDate);
+    var ed = PDF_EDITORS_RE.exec((producer || '') + ' ' + (creator || ''));
+    var editorMatch = ed ? ed[1] : null;
+    var warnings = [];
+    if (editorMatch) { warnings.push('editor'); }
+    if (revisions > 1) { warnings.push('revisions'); }
+    if (cDate && mDate && cDate.ms !== null && mDate.ms !== null && (mDate.ms - cDate.ms > 3600000)) {
+      warnings.push('dates');
+    }
+    return {
+      ok: true, reason: null, version: hm[1], size: u8.length, revisions: revisions,
+      producer: producer, creator: creator,
+      creationDate: cDate ? cDate.formatted : null,
+      modDate: mDate ? mDate.formatted : null,
+      author: author, title: title,
+      signed: signed, encrypted: encrypted,
+      editorMatch: editorMatch, warnings: warnings
+    };
+  }
+
+  var api = { ibanCheck: ibanCheck, siretCheck: siretCheck, sirenCheck: sirenCheck, vatCheck: vatCheck,
+              nirCheck: nirCheck, ribCheck: ribCheck, mrzCheck: mrzCheck,
+              nifCheck: nifCheck, icsCheck: icsCheck, inspectPdfBytes: inspectPdfBytes };
+  root.TFChecks = api;
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
+})(typeof window !== 'undefined' ? window : this);
+(function () {
+  'use strict';
+  var M = JSON.parse(document.getElementById('tf-i18n').textContent);
+  var kind = M.kind;
+  var form = document.getElementById('tf-form');
+  var input = document.getElementById('tf-input');
+  var out = document.getElementById('tf-result');
+  var check = { iban: TFChecks.ibanCheck, siret: TFChecks.siretCheck, siren: TFChecks.sirenCheck,
+                vat: TFChecks.vatCheck, nir: TFChecks.nirCheck, rib: TFChecks.ribCheck,
+                mrz: TFChecks.mrzCheck, nif: TFChecks.nifCheck, ics: TFChecks.icsCheck }[kind];
+  var minLength = { iban: 15, siret: 14, siren: 9, vat: 13, nir: 13, rib: 21, mrz: 72, nif: 10, ics: 8 }[kind];
+  // YYMMDD -> DD/MM/YY, as the MRZ stores dates.
+  function mrzDate(d) { return d.slice(4, 6) + '/' + d.slice(2, 4) + '/' + d.slice(0, 2); }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(template, values) {
+    return template.replace(/\{(\w+)\}/g, function (_, k) { return values[k] == null ? '' : values[k]; });
+  }
+  if (kind === 'pdfmeta') {
+    function renderPdf(r, fileName) {
+      var cls, title, lines = [];
+      if (!r.ok) {
+        cls = 'ko';
+        title = r.reason === 'format' ? M.format_pdfmeta : M.invalid_pdfmeta;
+      } else {
+        cls = r.warnings.length ? 'warn' : 'ok';
+        title = r.warnings.length ? M.warn_pdfmeta : M.valid_pdfmeta;
+        lines.push(fmt(M.pdfmeta_file, { name: fileName, version: r.version, kb: Math.max(1, Math.round(r.size / 1024)) }));
+        lines.push(fmt(r.revisions > 1 ? M.pdfmeta_revisions_warn : M.pdfmeta_revisions_ok, { n: r.revisions }));
+        if (r.producer) { lines.push(fmt(M.pdfmeta_producer, { value: r.producer })); }
+        if (r.creator) { lines.push(fmt(M.pdfmeta_creator, { value: r.creator })); }
+        if (r.editorMatch) { lines.push(fmt(M.pdfmeta_editor_warn, { editor: r.editorMatch })); }
+        if (r.creationDate) { lines.push(fmt(M.pdfmeta_created, { value: r.creationDate })); }
+        if (r.modDate) { lines.push(fmt(M.pdfmeta_modified, { value: r.modDate })); }
+        if (r.warnings.indexOf('dates') !== -1) { lines.push(M.pdfmeta_dates_warn); }
+        if (r.author) { lines.push(fmt(M.pdfmeta_author, { value: r.author })); }
+        if (r.title) { lines.push(fmt(M.pdfmeta_title, { value: r.title })); }
+        if (!r.producer && !r.creator && !r.creationDate && !r.modDate && !r.author && !r.title) {
+          lines.push(M.pdfmeta_empty_meta);
+        }
+        lines.push(r.signed ? M.pdfmeta_signed_yes : M.pdfmeta_signed_no);
+        if (r.encrypted) { lines.push(M.pdfmeta_encrypted); }
+      }
+      var items = lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+      out.className = 'result show ' + cls;
+      out.innerHTML = '<p class="verdict">' + esc(title) + '</p>' + (items ? '<ul>' + items + '</ul>' : '') +
+                      '<p class="fine">' + esc(M.reminder_pdfmeta) + '</p>';
+    }
+    function inspectSelected(showEmpty) {
+      var file = input.files && input.files[0];
+      if (!file) {
+        if (showEmpty) {
+          out.className = 'result show ko';
+          out.innerHTML = '<p class="verdict">' + esc(M.pdfmeta_no_file) + '</p>';
+        } else {
+          out.className = 'result';
+          out.innerHTML = '';
+        }
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () { renderPdf(TFChecks.inspectPdfBytes(new Uint8Array(reader.result)), file.name); };
+      reader.readAsArrayBuffer(file);
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); inspectSelected(true); });
+    input.addEventListener('change', function () { inspectSelected(false); });
+    return;
+  }
+  function render(r) {
+    if (!r.value) { out.className = 'result'; out.innerHTML = ''; return; }
+    var cls, title, lines = [];
+    if (r.reason === 'format') { cls = 'ko'; title = M['format_' + kind]; }
+    else if (r.reason === 'compute') { cls = 'ok'; title = fmt(M['computed_' + kind], { key: r.expectedKey }); }
+    else if (r.ok) { cls = 'ok'; title = M['valid_' + kind]; }
+    else { cls = 'ko'; title = M['invalid_' + kind]; }
+    if (kind === 'iban' && r.reason !== 'format') {
+      lines.push(r.formatted);
+      lines.push(fmt(M.country, { country: r.country }));
+      if (r.expectedLength) {
+        lines.push(fmt(r.lengthOk ? M.length_ok : M.length_ko,
+                       { country: r.country, n: r.value.length, expected: r.expectedLength }));
+        if (r.ok && !r.lengthOk) { cls = 'warn'; }
+      } else {
+        lines.push(M.length_unknown);
+      }
+      if (r.ribKeyOk !== null) { lines.push(r.ribKeyOk ? M.rib_ok : M.rib_ko); if (r.ok && !r.ribKeyOk) { cls = 'warn'; } }
+    }
+    if (kind === 'siret' && r.reason !== 'format') {
+      lines.push(fmt(M.siren_part, { siren: r.siren, nic: r.nic }));
+      if (r.laPoste) { lines.push(M.la_poste); }
+    }
+    if (kind === 'siren' && r.ok) { lines.push(fmt(M.vat_hint, { key: r.vatKey, siren: r.value })); }
+    if (kind === 'vat' && r.reason !== 'format') {
+      lines.push(fmt(M.vat_parts, { key: r.key, siren: r.siren }));
+      if (!r.sirenOk) { lines.push(M.vat_siren_ko); }
+      else if (!r.ok) { lines.push(fmt(M.vat_key_expected, { expected: r.expectedKey })); }
+    }
+    if (kind === 'nir' && r.reason !== 'format') {
+      lines.push(r.formatted);
+      var sexLabel = r.sex === '1' ? M.nir_male : (r.sex === '2' ? M.nir_female : M.nir_temporary);
+      lines.push(fmt(M.nir_parts, { sex: sexLabel, month: r.month, year: r.year, dept: r.dept }));
+      if (r.reason === 'checksum') { lines.push(fmt(M.nir_key_expected, { expected: r.expectedKey })); }
+    }
+    if (kind === 'rib' && r.reason !== 'format') {
+      lines.push(fmt(M.rib_parts, { bank: r.bank, branch: r.branch, account: r.account }));
+      if (r.reason === 'checksum') { lines.push(fmt(M.rib_key_expected, { expected: r.expectedKey })); }
+      else { lines.push(fmt(M.rib_iban, { iban: r.iban })); }
+    }
+    if (kind === 'mrz' && r.reason !== 'format') {
+      lines.push(M['mrz_format_' + r.format]);
+      r.checks.forEach(function (c) {
+        var label = M['mrz_field_' + c.field];
+        if (c.field === 'birth') { label += ' (' + mrzDate(r.birth) + ')'; }
+        if (c.field === 'expiry') { label += ' (' + mrzDate(r.expiry) + ')'; }
+        lines.push(c.ok ? '✓ ' + label : '✗ ' + label + ' — ' + fmt(M.mrz_expected, { digit: c.expected }));
+      });
+    }
+    if (kind === 'nif' && r.reason !== 'format') {
+      lines.push(r.formatted);
+      if (r.reason === 'checksum') { lines.push(fmt(M.nif_key_expected, { expected: r.expectedKey })); }
+    }
+    if (kind === 'ics' && r.reason !== 'format') {
+      lines.push(r.formatted);
+      lines.push(fmt(M.ics_parts, { country: r.country, code: r.businessCode, id: r.nationalId }));
+      if (r.expectedLength) {
+        lines.push(fmt(r.lengthOk ? M.length_ok : M.length_ko,
+                       { country: r.country, n: r.value.length, expected: r.expectedLength }));
+        if (r.ok && !r.lengthOk) { cls = 'warn'; }
+      }
+      if (!r.ok) { lines.push(fmt(M.ics_key_expected, { expected: r.expectedKey })); }
+    }
+    var items = lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+    out.className = 'result show ' + cls;
+    out.innerHTML = '<p class="verdict">' + esc(title) + '</p>' + (items ? '<ul>' + items + '</ul>' : '') +
+                    '<p class="fine">' + esc(M['reminder_' + kind] || M.reminder) + '</p>';
+  }
+  function run() { render(check(input.value)); }
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+  input.addEventListener('input', function () {
+    var compact = input.value.replace(/[\s.\-]/g, '');
+    if (compact.length >= minLength) { run(); }
+    else { out.className = 'result'; out.innerHTML = ''; }
+  });
+})();
+    </script>
+    </main>
+    <footer class="tf-footer">
+        <a href="/en/guides/">Guides</a> · <a href="/en/guides/#outils">Free tools</a> · <a href="/api/docs">API</a> · <a href="mailto:contact@trustyfile.com">contact@trustyfile.com</a> · <a href="/en/legal-notice">Legal notice</a> · <a href="/en/privacy">Privacy</a><br>
+        Only the file hash and company identifiers (SIRET, VAT) may be sent to external APIs (VirusTotal, INSEE, VIES) to verify the document.
+    </footer>
+</body>
+</html>

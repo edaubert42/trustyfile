@@ -95,17 +95,21 @@ def render_tool(lang: str, tool: Tool) -> str:
         f"    {updated_line(lang, tool.modified)}",
         f'    <p class="intro">{tool.intro}</p>',
         '    <form class="tool" id="tf-form" autocomplete="off">',
-        # An MRZ is two or three lines, so it gets a textarea; every other
-        # number fits on one line.
+        # An MRZ is two or three lines (textarea); PDF metadata takes a local
+        # file input; every other checker takes a single-line text input.
         (
             f'        <textarea id="tf-input" rows="3" spellcheck="false" placeholder="{esc(tool.placeholder)}" aria-label="{esc(tool.heading)}"></textarea>'
             if tool.kind == "mrz"
-            else f'        <input id="tf-input" type="text" spellcheck="false" placeholder="{esc(tool.placeholder)}" aria-label="{esc(tool.heading)}">'
+            else (
+                f'        <input id="tf-input" type="file" accept=".pdf,application/pdf" aria-label="{esc(tool.heading)}">'
+                if tool.kind == "pdfmeta"
+                else f'        <input id="tf-input" type="text" spellcheck="false" placeholder="{esc(tool.placeholder)}" aria-label="{esc(tool.heading)}">'
+            )
         ),
         f'        <button type="submit">{esc(chrome["tool_button"])}</button>',
         "    </form>",
         '    <div id="tf-result" class="result" role="status" aria-live="polite"></div>',
-        f'    <p class="privacy">{esc(chrome["tool_privacy"])}</p>',
+        f'    <p class="privacy">{esc(chrome.get("tool_privacy_" + tool.kind, chrome["tool_privacy"]))}</p>',
     ]
     parts.extend(key_points_html(lang, tool.key_points))
     parts.extend(sections_html(tool.sections))

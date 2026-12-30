@@ -351,7 +351,7 @@ def test_tool_counterparts_are_reciprocal():
 def test_tool_messages_exist_in_both_languages():
     fr, en = content.CHROME["fr"]["tool_i18n"], content.CHROME["en"]["tool_i18n"]
     assert set(fr) == set(en), set(fr) ^ set(en)
-    kinds = {"iban", "siret", "siren", "vat", "nir", "rib", "mrz"}
+    kinds = {"iban", "siret", "siren", "vat", "nir", "rib", "mrz", "nif", "ics", "pdfmeta"}
     for kind in kinds:
         for prefix in ("format_", "valid_", "invalid_"):
             assert prefix + kind in fr
@@ -365,10 +365,11 @@ def test_tool_messages_exist_in_both_languages():
 
 
 def test_mrz_tool_takes_several_lines():
-    """An MRZ is 2 or 3 lines: its page needs a textarea, the others an input."""
+    """An MRZ uses a textarea, pdfmeta uses a file input, the others a text input."""
     for tool in TOOLS["fr"]:
         page = tool_page.render_tool("fr", tool)
         assert ('<textarea id="tf-input"' in page) is (tool.kind == "mrz"), tool.slug
+        assert ('<input id="tf-input" type="file"' in page) is (tool.kind == "pdfmeta"), tool.slug
 
 
 @pytest.mark.parametrize("lang", ["fr", "en"])

@@ -192,8 +192,204 @@
              birth: birth, expiry: expiry };
   }
 
+  // French tax number (NIF / SPI): 13 digits starting with 0..3; last 3 digits =
+  // first 10 digits mod 511. 10 digits (no key yet) computes the key. Mirrors stdnum.fr.nif.
+  function nifCheck(text) {
+    var nif = stripSeparators(text);
+    var m = /^([0-3]\d{9})(\d{3})?$/.exec(nif);
+    if (!m) { return { ok: false, reason: 'format', value: nif }; }
+    var expected = ('00' + (parseInt(m[1], 10) % 511)).slice(-3);
+    var formatted = (m[1] + expected).replace(/^(..)(..)(...)(...)(...)$/, '$1 $2 $3 $4 $5');
+    if (!m[2]) { return { ok: false, reason: 'compute', value: nif, expectedKey: expected, formatted: formatted }; }
+    var ok = m[2] === expected;
+    return { ok: ok, reason: ok ? null : 'checksum', value: nif, key: m[2], expectedKey: expected, formatted: formatted };
+  }
+
+  function alphaToDigits(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      out += c >= 65 ? String(c - 55) : str.charAt(i);
+    }
+    return out;
+  }
+
+  // SEPA Creditor Identifier (ICS / AT-02): country (2) + check (2) + business code (3,
+  // excluded from checksum) + national ID (1..28). ISO 7064 Mod 97-10. Mirrors stdnum.eu.at_02.
+  function icsCheck(text) {
+    var ics = stripSeparators(text).toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{3}[A-Z0-9]{1,28}$/.test(ics)) {
+      return { ok: false, reason: 'format', value: ics };
+    }
+    var country = ics.slice(0, 2), key = ics.slice(2, 4), code = ics.slice(4, 7), id = ics.slice(7);
+    var ok = mod97(alphaToDigits(id + country + key)) === 1;
+    var exp = 98 - mod97(alphaToDigits(id + country + '00'));
+    var expectedKey = (exp < 10 ? '0' : '') + exp;
+    var expectedLength = country === 'FR' ? 13 : null;
+    return {
+      ok: ok, reason: ok ? null : 'checksum', value: ics,
+      country: country, key: key, businessCode: code, nationalId: id,
+      expectedKey: expectedKey, expectedLength: expectedLength,
+      lengthOk: expectedLength ? ics.length === expectedLength : null,
+      formatted: country + key + ' ' + code + ' ' + id
+    };
+  }
+
+  // Browser-side raw PDF metadata & revisions inspector (zero upload, pure JS).
+  var PDF_EDITORS_RE = /(ilovepdf|smallpdf|sejda|pdf24|canva|nitro|pdffiller|sodapdf|foxit phantompdf)/i;
+
+  function bytesToLatin1(u8) {
+    var parts = [], step = 32768;
+    for (var i = 0; i < u8.length; i += step) {
+      parts.push(String.fromCharCode.apply(null, u8.subarray(i, i + step)));
+    }
+    return parts.join('');
+  }
+  function decodeUtf16Be(raw, offset) {
+    var out = '';
+    for (var i = offset; i + 1 < raw.length; i += 2) {
+      var code = (raw.charCodeAt(i) << 8) | raw.charCodeAt(i + 1);
+      if (code !== 0) { out += String.fromCharCode(code); }
+    }
+    return out;
+  }
+  function readPdfLiteral(text, start) {
+    var out = '', depth = 1, i = start + 1;
+    while (i < text.length && depth > 0) {
+      var ch = text.charAt(i);
+      if (ch === '\\') {
+        var next = text.charAt(i + 1);
+        if (next === 'n') { out += '\n'; i += 2; }
+        else if (next === 'r') { out += '\r'; i += 2; }
+        else if (next === 't') { out += '\t'; i += 2; }
+        else if (next === 'b') { out += '\b'; i += 2; }
+        else if (next === 'f') { out += '\f'; i += 2; }
+        else if (next === '\r' && text.charAt(i + 2) === '\n') { i += 3; }
+        else if (next === '\n' || next === '\r') { i += 2; }
+        else if (/[0-7]/.test(next)) {
+          var oct = next;
+          if (/[0-7]/.test(text.charAt(i + 2))) { oct += text.charAt(i + 2); }
+          if (oct.length === 2 && /[0-7]/.test(text.charAt(i + 3))) { oct += text.charAt(i + 3); }
+          out += String.fromCharCode(parseInt(oct, 8) & 255);
+          i += 1 + oct.length;
+        } else { out += next; i += 2; }
+      } else if (ch === '(') { depth++; out += '('; i++; }
+      else if (ch === ')') { depth--; if (depth > 0) { out += ')'; } i++; }
+      else { out += ch; i++; }
+    }
+    if (out.length >= 2 && out.charCodeAt(0) === 0xFE && out.charCodeAt(1) === 0xFF) {
+      return decodeUtf16Be(out, 2);
+    }
+    return out;
+  }
+  function readPdfHex(text, start) {
+    if (text.charAt(start + 1) === '<') { return null; }
+    var end = text.indexOf('>', start + 1);
+    if (end === -1) { return null; }
+    var hex = text.slice(start + 1, end).replace(/\s+/g, '');
+    if (!/^[0-9A-Fa-f]*$/.test(hex)) { return null; }
+    if (hex.length % 2 === 1) { hex += '0'; }
+    var raw = '';
+    for (var i = 0; i < hex.length; i += 2) {
+      raw += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+    }
+    if (raw.length >= 2 && raw.charCodeAt(0) === 0xFE && raw.charCodeAt(1) === 0xFF) {
+      return decodeUtf16Be(raw, 2);
+    }
+    return raw;
+  }
+  function extractInfoField(text, key) {
+    var re = new RegExp('/' + key + '(?=[\\s(<])\\s*([(<])', 'g');
+    var m, found = null;
+    while ((m = re.exec(text)) !== null) {
+      var openPos = m.index + m[0].length - 1;
+      var val = m[1] === '(' ? readPdfLiteral(text, openPos) : readPdfHex(text, openPos);
+      if (val !== null) {
+        val = val.replace(/\0/g, '').trim();
+        if (val) { found = val; }
+      }
+    }
+    return found;
+  }
+  function unescapeXml(str) {
+    return str.replace(/&(amp|lt|gt|quot|apos);/g, function (_, e) {
+      return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[e];
+    }).trim();
+  }
+  function extractXmpField(text, tag) {
+    var reTag = new RegExp('<' + tag + '(?:\\s[^>]*)?>([^<]+)</' + tag + '>', 'g');
+    var m, found = null;
+    while ((m = reTag.exec(text)) !== null) {
+      var v = unescapeXml(m[1]);
+      if (v) { found = v; }
+    }
+    if (found) { return found; }
+    var reAttr = new RegExp(tag + '="([^"]+)"', 'g');
+    while ((m = reAttr.exec(text)) !== null) {
+      var a = unescapeXml(m[1]);
+      if (a) { found = a; }
+    }
+    return found;
+  }
+  function parsePdfDate(raw) {
+    if (!raw) { return null; }
+    var s = raw.trim();
+    var m = /^(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(?:([Zz])|([+-])(\d{2})'?(\d{2})?'?)?/.exec(s);
+    if (m && !/^\d{4}-/.test(s)) {
+      var y = m[1], mo = m[2] || '01', d = m[3] || '01', h = m[4] || '00', mi = m[5] || '00', sec = m[6] || '00';
+      var off = 0;
+      if (m[8]) { off = (m[8] === '+' ? 1 : -1) * (parseInt(m[9], 10) * 60 + parseInt(m[10] || '0', 10)) * 60000; }
+      return { formatted: y + '-' + mo + '-' + d + ' ' + h + ':' + mi,
+               ms: Date.UTC(+y, +mo - 1, +d, +h, +mi, +sec) - off };
+    }
+    var iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:([Zz])|([+-])(\d{2}):?(\d{2}))?)?/.exec(s);
+    if (iso) {
+      var iy = iso[1], imo = iso[2], id = iso[3], ih = iso[4] || '00', imi = iso[5] || '00', isec = iso[6] || '00';
+      var ioff = 0;
+      if (iso[8]) { ioff = (iso[8] === '+' ? 1 : -1) * (parseInt(iso[9], 10) * 60 + parseInt(iso[10], 10)) * 60000; }
+      return { formatted: iy + '-' + imo + '-' + id + ' ' + ih + ':' + imi,
+               ms: Date.UTC(+iy, +imo - 1, +id, +ih, +imi, +isec) - ioff };
+    }
+    return { formatted: s, ms: null };
+  }
+  function inspectPdfBytes(inputBytes) {
+    var u8 = inputBytes instanceof Uint8Array ? inputBytes : new Uint8Array(inputBytes || 0);
+    var head = bytesToLatin1(u8.subarray(0, Math.min(u8.length, 1024)));
+    var hm = /%PDF-([12]\.\d+)/.exec(head);
+    if (!hm) { return { ok: false, reason: 'format', size: u8.length }; }
+    var text = bytesToLatin1(u8);
+    var revisions = (text.match(/(?:^|[\r\n])%%EOF(?=$|[\r\n\s])/g) || []).length;
+    var producer = extractInfoField(text, 'Producer') || extractXmpField(text, 'pdf:Producer');
+    var creator = extractInfoField(text, 'Creator') || extractXmpField(text, 'xmp:CreatorTool');
+    var rawCreationDate = extractInfoField(text, 'CreationDate') || extractXmpField(text, 'xmp:CreateDate');
+    var rawModDate = extractInfoField(text, 'ModDate') || extractXmpField(text, 'xmp:ModifyDate');
+    var author = extractInfoField(text, 'Author');
+    var title = extractInfoField(text, 'Title');
+    var signed = /\/ByteRange\b/.test(text) && /\/Sig\b/.test(text);
+    var encrypted = /\/Encrypt\b/.test(text);
+    var cDate = parsePdfDate(rawCreationDate), mDate = parsePdfDate(rawModDate);
+    var ed = PDF_EDITORS_RE.exec((producer || '') + ' ' + (creator || ''));
+    var editorMatch = ed ? ed[1] : null;
+    var warnings = [];
+    if (editorMatch) { warnings.push('editor'); }
+    if (revisions > 1) { warnings.push('revisions'); }
+    if (cDate && mDate && cDate.ms !== null && mDate.ms !== null && (mDate.ms - cDate.ms > 3600000)) {
+      warnings.push('dates');
+    }
+    return {
+      ok: true, reason: null, version: hm[1], size: u8.length, revisions: revisions,
+      producer: producer, creator: creator,
+      creationDate: cDate ? cDate.formatted : null,
+      modDate: mDate ? mDate.formatted : null,
+      author: author, title: title,
+      signed: signed, encrypted: encrypted,
+      editorMatch: editorMatch, warnings: warnings
+    };
+  }
+
   var api = { ibanCheck: ibanCheck, siretCheck: siretCheck, sirenCheck: sirenCheck, vatCheck: vatCheck,
-              nirCheck: nirCheck, ribCheck: ribCheck, mrzCheck: mrzCheck };
+              nirCheck: nirCheck, ribCheck: ribCheck, mrzCheck: mrzCheck,
+              nifCheck: nifCheck, icsCheck: icsCheck, inspectPdfBytes: inspectPdfBytes };
   root.TFChecks = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
 })(typeof window !== 'undefined' ? window : this);

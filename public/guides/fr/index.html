@@ -96,6 +96,11 @@ form.tool input, form.tool textarea {
     font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
 }
 form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
 form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 form.tool button {
     padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
@@ -388,6 +393,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Calculez la clé d&#x27;un RIB à partir du code banque, du guichet et du compte, ou vérifiez un RIB complet et obtenez son IBAN. Gratuit, dans votre navigateur.</p>
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
+    <a class="card" href="/outils/verifier-un-ics-sepa">
+        <h3>Vérifier un ICS SEPA (Identifiant Créancier SEPA)</h3>
+        <p>Vérifiez gratuitement la clé ISO 7064 (mod 97) d&#x27;un Identifiant Créancier SEPA (ICS) français ou européen, code activité exclu, dans votre navigateur.</p>
+        <p class="more">Ouvrir l'outil &rarr;</p>
+    </a>
     <a class="card" href="/outils/verifier-un-siret">
         <h3>Vérifier un SIRET : clé de Luhn et exception La Poste</h3>
         <p>Vérifiez la clé d&#x27;un numéro SIRET (14 chiffres, formule de Luhn), y compris la règle spécifique aux établissements de La Poste. Calcul local, sans envoi.</p>
@@ -403,6 +413,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <p>Vérifiez la clé d&#x27;un numéro de TVA français (FR + clé + SIREN) et sa cohérence avec le SIREN. Calcul local, sans envoi ; pour l&#x27;existence du numéro, VIES.</p>
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
+    <a class="card" href="/outils/verifier-un-numero-fiscal">
+        <h3>Vérifier un numéro fiscal (NIF / SPI) et sa clé</h3>
+        <p>Vérifiez gratuitement la clé de contrôle d&#x27;un numéro fiscal français à 13 chiffres (modulo 511), ou calculez-la sur 10 chiffres dans votre navigateur.</p>
+        <p class="more">Ouvrir l'outil &rarr;</p>
+    </a>
     <a class="card" href="/outils/verifier-un-numero-de-securite-sociale">
         <h3>Calcul et vérification de la clé NIR (sécurité sociale)</h3>
         <p>Calculez ou vérifiez la clé d&#x27;un numéro de sécurité sociale (NIR) : 13 chiffres, Corse 2A/2B comprise. Gratuit, le numéro reste dans votre navigateur.</p>
@@ -411,6 +426,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <a class="card" href="/outils/verifier-une-mrz">
         <h3>Vérifier et calculer la MRZ d&#x27;un passeport ou d&#x27;une carte</h3>
         <p>Contrôlez gratuitement chaque chiffre de contrôle de la MRZ d&#x27;un passeport ou d&#x27;une carte d&#x27;identité, ancienne ou nouvelle, et voyez celui attendu.</p>
+        <p class="more">Ouvrir l'outil &rarr;</p>
+    </a>
+    <a class="card" href="/outils/verifier-metadonnees-pdf">
+        <h3>Vérifier les métadonnées et révisions d&#x27;un PDF</h3>
+        <p>Inspectez gratuitement les métadonnées d&#x27;un PDF (Producer, Creator, dates, nombre de révisions %%EOF, signature) 100 % localement dans votre navigateur.</p>
         <p class="more">Ouvrir l'outil &rarr;</p>
     </a>
     <h2>Questions fréquentes</h2>
