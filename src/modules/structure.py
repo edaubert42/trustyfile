@@ -45,10 +45,10 @@ from src.modules.metadata import check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.acrobat_marks import explain_last_save
 from src.modules.editor_marks import find_editor_marks
+from src.modules.delivery import explain_delivery
 from src.modules.einvoice_traces import check_einvoice_traces
 from src.modules.form_fields import check_form_fields
 from src.modules.hand_signature import ink_strokes, without_signatures
-from src.modules.itext_delivery import explain_delivery
 from src.modules.kept_text import check_kept_text
 from src.modules.later_dates import check_later_dates
 from src.modules.other_version import check_other_versions

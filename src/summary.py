@@ -920,9 +920,9 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         "The file's information was updated after creation, but its pages look "
         "exactly like the original."
         if f.details and f.details.get('visible_content_changed') is False
-        else "The file was saved again by iText, a tool used by servers. "
+        else f"The file was saved again by {f.details['delivered_by']}, a tool used by servers. "
         "It added nothing to the pages."
-        if f.details and f.details.get('itext_delivery')
+        if f.details and f.details.get('delivered_by')
         else "The file was made in one go from a Word document, whose dates it copies."
         if f.details and f.details.get('word_dates')
         else f"The document was modified "
@@ -1799,9 +1799,9 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         "Les informations du fichier ont été mises à jour après sa création, "
         "mais ses pages sont identiques à l'original."
         if f.details and f.details.get('visible_content_changed') is False
-        else "Le fichier a été réenregistré par iText, un outil de serveur. "
+        else f"Le fichier a été réenregistré par {f.details['delivered_by']}, un outil de serveur. "
         "Il n'a rien ajouté aux pages."
-        if f.details and f.details.get('itext_delivery')
+        if f.details and f.details.get('delivered_by')
         else "Le fichier a été produit en une fois à partir d'un document Word, dont il reprend les dates."
         if f.details and f.details.get('word_dates')
         else f"Le document a été modifié "
