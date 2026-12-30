@@ -49,7 +49,7 @@ from pathlib import Path
 
 from src.modules.content import validate_siren_checksum
 from src.modules.parties import is_the_buyers
-from src.modules.signed_version import MAX_STEPS, holds_what_was_signed
+from src.modules.signed_version import MAX_STEPS, holds_what_was_signed, viewers_read_another_file
 
 logger = logging.getLogger(__name__)
 
@@ -268,8 +268,10 @@ def _check_one(embedded, roots: tuple, pdf_path: str, steps: Iterator) -> Signat
     expired = cert.not_valid_after < datetime.now(timezone.utc)
     level = status.modification_level
     whole_file = status.coverage == SignatureCoverageLevel.ENTIRE_FILE
+    # pyHanko and our comparison read a file alike: first, is that what a viewer shows?
+    misread = not whole_file and viewers_read_another_file(embedded.signed_revision, pdf_path, steps)
     # Below ENTIRE_REVISION, bytes of the version it signed are left out: that version is not a reference.
-    modified = (not status.intact) or (level is not None and level >= ModificationLevel.OTHER and not (
+    modified = (not status.intact) or misread or (level is not None and level >= ModificationLevel.OTHER and not (
         status.coverage >= SignatureCoverageLevel.ENTIRE_REVISION
         and holds_what_was_signed(embedded.reader, embedded.signed_revision, pdf_path, steps)))
     return SignatureCheck(
@@ -278,7 +280,7 @@ def _check_one(embedded, roots: tuple, pdf_path: str, steps: Iterator) -> Signat
         trusted=bool(status.trusted),
         cert_expired=expired,
         whole_file=whole_file,
-        untouched=whole_file or (level is not None and level <= ModificationLevel.LTA_UPDATES),
+        untouched=whole_file or (not misread and level is not None and level <= ModificationLevel.LTA_UPDATES),
         modified_after=modified,
         signer=cert.subject.human_friendly,
         organisation=_attribute(cert, "organization_name"),
