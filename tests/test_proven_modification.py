@@ -337,6 +337,11 @@ def test_editor_marks_on_an_article_are_only_a_hint():
         assert res.forced_codes == {}, code
 
 
+def test_each_forced_code_is_recorded_with_its_band():
+    flags = [_flag("META_ONLINE_CONVERTER"), _flag("META_VIRTUAL_PRINTER", "low")]
+    assert _result(flags).forced_codes == {"META_ONLINE_CONVERTER": "SUSPICIOUS", "META_VIRTUAL_PRINTER": "REVIEW"}
+
+
 # --- three levels of proof, three ceilings (2026-11-13) -------------------------
 
 def test_each_level_of_proof_has_its_own_ceiling():
