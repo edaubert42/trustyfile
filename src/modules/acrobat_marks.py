@@ -3,8 +3,8 @@ What Acrobat added to the page and says so: a "COPIE" watermark, blacked-out zon
 
 An accountant marks the duplicate of an invoice, a tenant hides an account
 number before sending a statement. The file was then saved again by Acrobat,
-days after its creation: two findings that make an issued document SUSPICIOUS.
-Both are true, and both are explained by what the page shows.
+days after its creation: two findings that, beside any other one, make an issued
+document SUSPICIOUS. Both are true, and both are explained by what the page shows.
 
 How each one is recognised (Acrobat 2023, files made with the real program):
     watermark   a form XObject labelled /PieceInfo /ADBE_CompoundType /Private

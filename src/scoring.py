@@ -190,6 +190,43 @@ def modification_level(proven: list[str]) -> str | None:
     return "not_original"
 
 
+# The two traces that a mere save leaves: a later date, a desktop editor named in
+# the XMP. People open and save honest papers in Acrobat, so alone they ask for a
+# check, they do not accuse (user decision 2026-12-30, see only_saved_again).
+SAVE_TRACE_CODES: frozenset[str] = frozenset({
+    "META_DOCUMENT_MODIFIED", "STRUCT_XMP_EDITOR_MISMATCH",
+})
+
+
+def only_saved_again(flags: list[Flag], proven: list[str]) -> bool:
+    """Whether the file was saved again and nothing else is found.
+
+    Any other finding keeps the document SUSPICIOUS: a date gap beside a retyped
+    amount is no longer a mere save. So does an online editor (user rule 2026-11-12),
+    an origin already in doubt, even graded "low" (a page printed to PDF, then saved),
+    and a module that crashed: what it looks for may be there.
+    A company number missing from the page says nothing about a change.
+
+    Args:
+        flags: The flags as scored.
+        proven: Result of proven_modification_codes().
+
+    Examples:
+        >>> late = Flag("high", "META_DOCUMENT_MODIFIED", "")
+        >>> only_saved_again([late], ["META_DOCUMENT_MODIFIED"])
+        True
+        >>> only_saved_again([late, Flag("medium", "FONTS_MIDLINE_CHANGE", "")], ["META_DOCUMENT_MODIFIED"])
+        False
+    """
+    from src.evidence import GENUINE_CODES
+
+    harmless = SAVE_TRACE_CODES | GENUINE_CODES | {"CONTENT_MISSING_COMPANY_ID"}
+    return bool(proven) and SAVE_TRACE_CODES.issuperset(proven) and not any(
+        f.code in UNVERIFIED_ORIGIN_CODES | {"MODULE_ERROR"}
+        or f.severity != "low" and (f.code not in harmless or (f.details or {}).get("online_editor"))
+        for f in flags)
+
+
 # The provenance codes that a legitimate re-save pipeline also produces
 # (signing, attaching Factur-X XML, a library that skips the field).
 _PIPELINE_EXCUSABLE_CODES: frozenset[str] = frozenset({
@@ -406,7 +443,8 @@ def proven_modification_codes(flags: list[Flag], document_type: str,
     """Return the flag codes proving the file is not the issuer's original.
 
     A non-empty result forces the SUSPICIOUS band (see
-    evidence.PROVEN_MODIFICATION_CEILING). Low-severity flags never count:
+    evidence.PROVEN_MODIFICATION_CEILING), unless the file was only saved
+    again (only_saved_again): then REVIEW. Low-severity flags never count:
     a module grades a finding "low" exactly when it judged it harmless (a
     re-save that changed nothing, a scanner-to-viewer pipeline).
 
@@ -681,6 +719,9 @@ def create_analysis_result(
     unverified += edited_unknown_codes(scored_flags, document_type, einvoice_xml)
     unverified += sorted({f.code for f in scored_flags
                           if _asks_for_a_check(f, verified) and f.code not in outweighed})
+    if not coverage_blind and only_saved_again(scored_flags, proven):
+        unverified += proven
+        proven = []
     level = modification_level(proven)
     agg = aggregate_evidence(evidence, analyzable=analyzable,
                              coverage_blind=coverage_blind,

@@ -45,14 +45,13 @@ _INTARSYS = ("Intarsys sample invoice whose text was retouched by hand in Acroba
              "5 forged invoices carry the same lone signal once their file "
              "history is wiped, and they must stay SUSPICIOUS")
 _RESAVED = ("received invoice re-saved in Acrobat after it was issued (XMP says so). "
-            "Rule cost accepted (2026-12-14): the forgeries ccb70c60e835 and "
-            "12722691790c carry the very same two signals and must stay SUSPICIOUS")
+            "Only saved again: REVIEW since 2026-12-30 (scoring.only_saved_again), "
+            "and so are the forgeries that carry nothing else")
 _PRINTER = "virtual printer: origin unverifiable, REVIEW is the ceiling"
 BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
-    "b00195e97f8c": ({"GENUINE", "SUSPICIOUS"},
+    "b00195e97f8c": ({"GENUINE", "REVIEW"},
         "law firm invoice from a Word template, re-saved by an unknown tool 26 h "
-        "after export. Rule cost accepted (2026-11-12): 5 forged editor files "
-        "have the same lone date signal, and they must stay SUSPICIOUS"),
+        "after export: only saved again (scoring.only_saved_again)"),
     "a3b700e2db9b": ({"SUSPICIOUS"},
         "example of an e-invoice library: its printed total is wrong, its XML is of another "
         "invoice, and it was changed after its creation"),
@@ -73,14 +72,13 @@ BAND_EXCEPTIONS: dict[str, tuple[set[str], str]] = {
     "08d514685557": ({"REVIEW"}, _PRINTER + " (PDFCreator)"),
     "53e766242184": ({"REVIEW"}, _PRINTER + " (Microsoft Print To PDF)"),
     "54f943609994": ({"GENUINE", "UNVERIFIABLE"}, _SCAN),
-    "d2f941c8c54e": ({"GENUINE", "SUSPICIOUS"}, _RESAVED),
+    "d2f941c8c54e": ({"GENUINE", "REVIEW"}, _RESAVED),
     "9f3b1a1635d2": ({"GENUINE", "REVIEW", "SUSPICIOUS"}, _RESAVED),
     "b42a6005af09": ({"GENUINE", "SUSPICIOUS"},
         "the client name was retyped in Acrobat (STRUCT_ACROBAT_TEXT_EDIT is true); "
         "the same file also sits in samples/suspicious/"),
-    "6931ca370401": ({"GENUINE", "SUSPICIOUS"},
-        "invoice drawn in Illustrator, saved again 1 h 47 after creation. Same lone "
-        "date signal as b00195e97f8c, same accepted cost"),
+    "6931ca370401": ({"GENUINE", "REVIEW"},
+        "invoice drawn in Illustrator, saved again 1 h 47 after creation: only saved again"),
     "908e17861007": ({"GENUINE", "SUSPICIOUS"},
         "Orange invoice made by OpenPDF without a CreationDate. User rule "
         "(2026-11-12): a missing CreationDate is very suspect"),

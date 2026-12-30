@@ -4,6 +4,8 @@ lands in SUSPICIOUS, whatever the sum of the other hints says.
 Plan: docs/superpowers/plans/2026-11-12-scoring-provenance-rules.md (step 1).
 """
 
+import pytest
+
 from src.evidence import PROVEN_MODIFICATION_CEILING, aggregate_evidence, flag_to_evidence
 from src.models import Flag, ModuleResult
 from src.scoring import create_analysis_result, proven_modification_codes
@@ -163,6 +165,30 @@ def test_acrobat_edit_on_unknown_genre_is_review_not_genuine():
     r = _result(flags, "unknown")
     assert r.band == "REVIEW"
     assert r.forced_codes == {"STRUCT_XMP_EDITOR_MISMATCH": "REVIEW"}
+
+
+# --- a file that was only saved again -> REVIEW (only_saved_again) -----------
+
+SAVED_AGAIN = [_flag("META_DOCUMENT_MODIFIED"), _flag("STRUCT_XMP_EDITOR_MISMATCH")]
+
+
+@pytest.mark.parametrize("flags", [SAVED_AGAIN[:1], SAVED_AGAIN[1:], SAVED_AGAIN,
+                                   [*SAVED_AGAIN, _flag("FONTS_SYSTEM_FONTS", "low"),
+                                    _flag("CONTENT_MISSING_COMPANY_ID", "medium")]])
+@pytest.mark.parametrize("document_type", ["invoice", "payslip", "bank_statement"])
+def test_a_file_only_saved_again_is_to_check(flags, document_type):
+    r = _result(flags, document_type)
+    assert (r.band, r.modification_level) == ("REVIEW", None)
+    assert set(r.forced_codes.values()) == {"REVIEW"}
+
+
+@pytest.mark.parametrize("other", [
+    _flag("FONTS_MIDLINE_CHANGE", "medium"), _flag("OVERLAY_COVER_AND_RETYPE"),
+    _flag("LAYOUT_VALUE_APART", "medium"), _flag("STRUCT_ACROBAT_TEXT_EDIT"), _flag("META_ONLINE_CONVERTER"),
+    _flag("META_VIRTUAL_PRINTER", "low"), _flag("MODULE_ERROR", "low"),
+    Flag("high", "STRUCT_XMP_EDITOR_MISMATCH", "", {"detected_editor": "Sejda", "online_editor": True})])
+def test_a_save_beside_another_finding_stays_suspicious(other):
+    assert _result([SAVED_AGAIN[0], other]).band == "SUSPICIOUS", other.code
 
 
 def test_online_converter_on_unknown_genre_is_review():
