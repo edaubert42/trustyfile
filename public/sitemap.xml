@@ -66,10 +66,37 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.trustyfile.com/guides/verifier-une-facture-factur-x</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile</loc>
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/guides/verifier-une-quittance-de-loyer</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-quittance-de-loyer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-rent-receipt" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-quittance-de-loyer" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/guides/verifier-un-contrat-de-travail</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-un-contrat-de-travail" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-an-employment-contract" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-un-contrat-de-travail" />
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -88,6 +115,15 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-pdf-digital-signature" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf" />
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -169,6 +205,15 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-an-urssaf-vigilance-certificate" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/guides/verifier-une-attestation-d-assurance</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-attestation-d-assurance" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-an-insurance-certificate" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-attestation-d-assurance" />
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -300,10 +345,37 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address</loc>
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/en/guides/how-to-verify-a-rent-receipt</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-quittance-de-loyer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-rent-receipt" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-quittance-de-loyer" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/en/guides/how-to-verify-an-employment-contract</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-un-contrat-de-travail" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-an-employment-contract" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-un-contrat-de-travail" />
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -322,6 +394,15 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/en/guides/how-to-verify-a-pdf-digital-signature</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-a-pdf-digital-signature" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf" />
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -403,6 +484,15 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-an-urssaf-vigilance-certificate" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf" />
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.trustyfile.com/en/guides/how-to-verify-an-insurance-certificate</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://www.trustyfile.com/guides/verifier-une-attestation-d-assurance" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.trustyfile.com/en/guides/how-to-verify-an-insurance-certificate" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-attestation-d-assurance" />
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

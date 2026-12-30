@@ -7,14 +7,19 @@ The guides, as plain data: one module per guide, holding both languages.
 from src.site.content import Guide
 from src.site.guides import (
     bank_statement,
+    employment_contract,
+    factur_x,
     fake_iban,
     how_it_works,
     id_card,
+    insurance_certificate,
     kbis,
     modified_pdf,
     pay_slip,
     payment_proof,
+    pdf_signature,
     proof_of_address,
+    rent_receipt,
     rental_application,
     supplier_fraud,
     tampered_invoice,
@@ -27,9 +32,13 @@ from src.site.guides import (
 _PAGES = (
     rental_application,
     tampered_invoice,
+    factur_x,
     proof_of_address,
+    rent_receipt,
+    employment_contract,
     modified_pdf,
     two_d_doc,
+    pdf_signature,
     pay_slip,
     bank_statement,
     payment_proof,
@@ -39,6 +48,7 @@ _PAGES = (
     kbis,
     tax_notice,
     urssaf,
+    insurance_certificate,
     how_it_works,
 )
 

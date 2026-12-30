@@ -155,6 +155,68 @@ En cas de doute sur un RIB, aucune analyse de fichier ne remplace un appel au fo
 - **Une facture passée par iLovePDF ou Smallpdf est-elle forcément fausse ?** Non, le passage par iLovePDF ou Smallpdf ne prouve pas une fraude à lui seul, car de nombreux fournisseurs compressent ou fusionnent leurs pièces jointes avant envoi. C'est un signal d'alerte qu'il faut croiser avec les polices, les révisions du PDF, la cohérence des totaux et les coordonnées bancaires.
 - **Peut-on retrouver le montant d'origine d'une facture retouchée ?** On retrouve souvent le montant d'origine d'une facture PDF mal retouchée. Si l'éditeur a enregistré une mise à jour incrémentale, l'état initial reste stocké dans le fichier. Si le fraudeur a simplement posé un rectangle blanc sur le total, le chiffre initial demeure dans la couche texte sous le cache.
 
+### Comment vérifier une facture électronique Factur-X
+
+URL: https://www.trustyfile.com/guides/verifier-une-facture-factur-x
+Updated: 2026-12-30
+
+Une facture Factur-X est un fichier hybride : un PDF/A-3 lisible par un humain qui embarque un fichier XML structuré lisible par un logiciel comptable. Cette double représentation complique la vie des fraudeurs — mais crée aussi une faille classique lorsqu'un attaquant retouche le montant ou l'IBAN sur la page visible sans mettre à jour le XML, ou supprime le XML en laissant ses traces dans les métadonnées.
+
+#### En bref
+
+- Une facture Factur-X (ou ZUGFeRD / Peppol UBL) stocke ses données deux fois : sur la page PDF visible et dans une pièce jointe XML conforme à la norme européenne EN 16931.
+- Si un fraudeur modifie le total TTC ou l'IBAN dans un éditeur PDF, la page visible contredit le XML embarqué — et souvent aussi le QR code de paiement EPC069-12.
+- Retirer ou remplacer le fichier XML laisse fréquemment des traces : nom du fichier encore annoncé dans les métadonnées XMP, ou empreinte /CheckSum et taille /Size qui ne correspondent plus.
+- Un XML cohérent ne garantit pas l'identité du bénéficiaire : vérifiez toujours le SIRET, le numéro de TVA et la clé de l'IBAN, et contre-appelez le fournisseur pour tout changement de RIB.
+
+#### Ce qu'est une facture Factur-X, ZUGFeRD ou Peppol UBL
+
+Le standard [Factur-X](https://fnfe-mpe.org/factur-x/) — développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé `factur-x.xml` ou `zugferd-invoice.xml`). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol.
+
+Dans le cadre de la [réforme française de la facturation électronique](https://www.impots.gouv.fr/professionnel/la-facturation-electronique), Factur-X fait partie des formats socles échangés entre entreprises assujetties à la TVA. En pratique, la pièce jointe XML porte les mêmes montants, taxes, dates, identifiants d'entreprise et coordonnées bancaires que la page imprimée.
+
+#### Pourquoi la double couche PDF + XML trahit les retouches
+
+Pour détourner un virement ou gonfler une facture, un attaquant ouvre presque toujours le PDF dans un éditeur visuel. Il change le total TTC ou remplace l'IBAN à l'écran et réenregistre le fichier. L'éditeur modifie le flux graphique de la page, mais laisse intact le XML embarqué — deux versions de la même facture coexistent alors dans un seul fichier.
+
+Un fraudeur plus averti tente de contourner cette contradiction en supprimant la pièce jointe XML ou en la remplaçant par un XML réécrit. Là encore, la structure PDF trahit souvent la manœuvre : les métadonnées XMP du document continuent d'annoncer le fichier via la propriété `DocumentFileName` alors qu'aucun XML de facture n'est plus attaché, ou bien les paramètres de la pièce jointe (`/CheckSum` MD5 ou `/Size`) conservent les valeurs du fichier d'origine.
+
+Comme pour tout indice technique, ces signaux demandent du discernement : certains outils de compression PDF suppriment les pièces jointes sans intention malveillante, ou réécrivent un flux sans recalculer son `/CheckSum`. Ils doivent déclencher une vérification, jamais une accusation automatique.
+
+#### Les contradictions à chercher entre le PDF et le XML
+
+Comparer systématiquement la couche visuelle, le XML structuré et les métadonnées de la pièce jointe révèle les principales manipulations rencontrées sur une facture hybride.
+
+| Contradiction détectée | Ce que montre le PDF visible | Ce que dit la structure interne / XML | Risque principal |
+| --- | --- | --- | --- |
+| Écart sur le montant total | Total TTC ou net à payer affiché sur la page | `GrandTotalAmount`, `DuePayableAmount` ou `TaxBasisTotalAmount` différent dans le XML | Montant gonflé ou modifié visuellement sans mise à jour du XML |
+| Arithmétique interne du XML cassée | Totaux apparemment cohérents à l'écran | Dans le XML, base HT + TVA ne correspond pas au `GrandTotalAmount` | XML bricolé à la main sur un seul champ sans recalculer la somme |
+| IBAN différent entre page, XML et QR | Nouveau RIB affiché en pied de facture | IBAN du XML ou du QR code EPC069-12 absent de la page visible | Détournement de virement ([fraude au changement de RIB](https://www.trustyfile.com/guides/fraude-au-faux-fournisseur-changement-de-rib)) |
+| XML annoncé mais absent | Facture d'apparence normale | Les métadonnées XMP déclarent `DocumentFileName` mais aucun XML de facture n'est attaché | Suppression du XML pour masquer une retouche visuelle, ou recompression destructrice |
+| Pièce jointe remplacée | XML bien présent dans le PDF | La taille `/Size` ou l'empreinte `/CheckSum` ne correspond plus au flux attaché | Substitution du XML d'origine par un fichier modifié |
+
+#### Contrôler les calculs, l'IBAN, le QR code et les identifiants
+
+Même lorsque le XML est absent ou cohérent, les contrôles classiques d'une facture restent indispensables. Ils portent sur des relations mathématiques et sur des registres externes que le fraudeur ne contrôle pas :
+
+- **HT + TVA = TTC** : vérifiez la somme des lignes, le calcul de la TVA et le total TTC, sur la page comme dans le XML (avec une tolérance de quelques centimes pour les arrondis par ligne).
+- **IBAN et clé modulo 97** : contrôlez le format et la clé avec notre outil pour [vérifier un IBAN](https://www.trustyfile.com/outils/verifier-un-iban), puis assurez-vous que l'IBAN affiché concorde avec celui du XML et avec celui connu pour ce fournisseur ([détecter un faux RIB](https://www.trustyfile.com/guides/detecter-un-faux-rib)).
+- **QR code de paiement EPC069-12 (« Girocode »)** : beaucoup de factures européennes impriment un QR code SEPA contenant en texte clair le bénéficiaire, l'IBAN et le montant. Un fraudeur qui retouche le PDF oublie presque toujours de régénérer le QR code : l'IBAN ou le montant du QR code trahit alors la modification.
+- **SIRET et numéro de TVA** : vérifiez les clés de contrôle et l'existence réelle de l'émetteur au registre public afin de recouper l'identité inscrite dans le XML et sur la page.
+
+#### Vérifier le fichier avec trustyfile et confirmer hors ligne
+
+Déposer une facture Factur-X, ZUGFeRD ou Peppol UBL sur trustyfile permet d'exécuter automatiquement ces contrôles en une passe : lecture sécurisée du XML embarqué, cohérence arithmétique interne et croisée avec le total visible, vérification de l'IBAN et du QR code EPC069-12, détection d'un XML retiré ou remplacé, ainsi que l'ensemble des contrôles décrits dans notre guide pour [vérifier une facture falsifiée](https://www.trustyfile.com/guides/verifier-une-facture-falsifiee).
+
+Si la facture introduit de nouvelles coordonnées bancaires, aucune conformité Factur-X ne remplace un contre-appel au fournisseur sur un numéro déjà présent dans votre référentiel — jamais celui figurant sur la facture reçue.
+
+#### Questions fréquentes
+
+- **Qu'est-ce qu'une facture Factur-X ?** Une facture Factur-X est un fichier PDF/A-3 hybride qui combine une facture visuelle lisible par un humain et une pièce jointe XML structurée conforme à la norme européenne EN 16931. Elle repose sur la syntaxe UN/CEFACT CII, partagée avec le standard allemand ZUGFeRD, et fait partie des formats socles de la réforme française.
+- **Une facture Factur-X peut-elle être falsifiée ?** Oui. Un fraudeur peut modifier le montant ou l'IBAN sur la page PDF visible sans mettre à jour le XML embarqué, ou supprimer le XML pour éviter une contradiction. Ces manipulations laissent toutefois des écarts entre le PDF, le XML, les métadonnées XMP et les empreintes de pièce jointe.
+- **Comment savoir si le XML d'une facture Factur-X a été supprimé ou remplacé ?** Plusieurs traces internes le signalent : les métadonnées XMP continuent parfois d'annoncer le nom du fichier XML alors qu'aucun XML de facture n'est plus attaché, ou les paramètres /CheckSum et /Size de la pièce jointe ne correspondent plus au contenu réel. Une simple compression PDF peut aussi provoquer ce retrait.
+- **À quoi sert le QR code EPC069-12 dans la vérification d'une facture ?** Le QR code SEPA au format EPC069-12 contient en texte clair l'IBAN du bénéficiaire et souvent le montant à payer. Lorsqu'un fraudeur modifie le RIB ou le total sur la page PDF, il pense rarement à régénérer le QR code : comparer les deux révèle immédiatement la contradiction.
+
 ### Comment vérifier un justificatif de domicile
 
 URL: https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile
@@ -219,6 +281,130 @@ De nombreux grands fournisseurs d'énergie et opérateurs apposent désormais un
 - **Un justificatif de domicile scanné peut-il être vérifié ?** Pas sur le plan technique. Un justificatif imprimé puis scanné ou photographié perd sa couche texte, ses polices embarquées, ses métadonnées et son historique de révisions. L'absence d'anomalie visible ne prouve alors rien, puisqu'il ne reste aucun signal interne à analyser : trustyfile classe donc ces copies aplaties comme non vérifiables.
 - **Que demander pour pouvoir vérifier un justificatif de domicile ?** Exigez le fichier PDF original tel qu'il est téléchargé depuis l'espace client du fournisseur d'énergie, d'eau, de téléphonie ou d'accès Internet, sans réimpression ni capture d'écran. Ce fichier natif conserve l'empreinte technique de la chaîne de facturation et, chez de nombreux grands opérateurs français, un code 2D-Doc signé vérifiable hors ligne.
 - **Quels documents valent justificatif de domicile pour une location ?** Dans un dossier de location régi par le décret n° 2015-1437, le bailleur peut demander les trois dernières quittances de loyer, une attestation sur l'honneur d'hébergement, le dernier avis de taxe foncière ou un titre de propriété. En pratique administrative courante, une facture d'énergie ou de télécom de moins de trois mois est également acceptée.
+
+### Comment vérifier une quittance de loyer
+
+URL: https://www.trustyfile.com/guides/verifier-une-quittance-de-loyer
+Updated: 2026-12-30
+
+La quittance de loyer joue un double rôle dans un dossier de location : elle sert de justificatif de domicile et montre que le candidat payait régulièrement son logement précédent. Parce qu'un bailleur particulier peut la rédiger sur un simple traitement de texte, c'est aussi l'une des pièces les plus faciles à fabriquer — et pourtant plusieurs contrôles simples permettent d'en repérer les incohérences.
+
+#### En bref
+
+- L'article 21 de la loi du 6 juillet 1989 impose à la quittance de loyer de détailler les sommes versées en distinguant le loyer nu et les charges, et d'être transmise gratuitement sur demande.
+- Un appel de loyer (avis d'échéance) demande un paiement à venir et ne prouve pas que le locataire a payé ; un reçu constate seulement un règlement partiel.
+- Vérifiez les calculs (loyer + charges = total), l'existence et le SIRET de l'agence immobilière sur l'Annuaire des Entreprises, et la concordance d'adresse avec l'avis d'imposition et les bulletins de salaire.
+- Des montants recouverts par un rectangle blanc, un éditeur PDF grand public sur une quittance d'agence ou trois mois créés à la même minute sont des signaux d'alerte classiques.
+
+#### Les mentions obligatoires selon la loi du 6 juillet 1989
+
+En France, la quittance de loyer est encadrée par [l'article 21 de la loi n° 89-462 du 6 juillet 1989](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000028806696) et détaillée sur [service-public.fr](https://www.service-public.fr/particuliers/vosdroits/F31699). Dès que le locataire a payé l'intégralité de son loyer et de ses charges, le bailleur ou son mandataire doit lui remettre gratuitement une quittance s'il en fait la demande.
+
+La loi n'impose pas de modèle graphique unique, mais le document doit faire apparaître des informations précises :
+
+- **L'identité du bailleur** (nom et adresse du propriétaire, ou raison sociale, adresse et SIRET de l'agence immobilière gestionnaire).
+- **L'identité du locataire** et l'adresse complète du logement loué.
+- **La période concernée** (par exemple du 1er au 31 octobre) et la date d'émission de la quittance.
+- **La séparation explicite entre loyer et charges** : montant du loyer nu d'une part, provisions ou forfait de charges d'autre part, et total réglé.
+
+#### Quittance, appel de loyer ou reçu partiel : ne pas confondre
+
+Dans les dossiers de location, beaucoup de candidats fournissent un avis d'échéance en pensant envoyer une quittance — ou un candidat en impayé transmet volontairement l'appel de loyer parce qu'il n'a pas obtenu la quittance correspondante. Les trois documents n'ont pas du tout la même portée juridique.
+
+| Document | Quand il est émis | Ce qu'il prouve | Valeur dans un dossier de location |
+| --- | --- | --- | --- |
+| Quittance de loyer | Après paiement intégral du loyer et des charges de la période | Le locataire s'est acquitté de la totalité des sommes dues pour le mois indiqué | Acceptée comme justificatif de domicile et preuve de paiement régulier |
+| Appel de loyer (avis d'échéance) | Avant la date de paiement, pour inviter le locataire à régler | Uniquement qu'un bail existe et qu'une somme est réclamée ; aucune preuve de paiement | Insuffisant pour attester l'absence d'impayés ; vérifier la quittance du mois précédent |
+| Reçu de paiement partiel | En cas de règlement incomplet du loyer ou des charges | Le montant partiel effectivement encaissé à une date donnée | Signale un reste à payer ou un retard : à éclaircir avant toute décision |
+
+#### Vérifier l'émetteur : agence immobilière ou particulier
+
+Si la quittance provient d'une agence immobilière ou d'un bailleur social, contrôlez son numéro SIRET avec notre outil pour [vérifier un SIRET](https://www.trustyfile.com/outils/verifier-un-siret) puis vérifiez son activité et son adresse sur [l'Annuaire des Entreprises](https://annuaire-entreprises.data.gouv.fr). Une agence réelle dispose d'une activité d'administration d'immeubles ou d'agence immobilière (codes NAF 68.31Z ou 68.32A) et mentionne sa carte professionnelle sur ses documents.
+
+Si le bailleur est un particulier, aucun SIRET n'est attendu. La vérification passe alors par la cohérence interne du dossier : même adresse de logement que sur l'avis d'imposition et les bulletins de salaire, cohérence du loyer avec le marché local et la typologie du bien, et éventuelle prise de contact avec le bailleur si le candidat a donné son accord.
+
+#### Les indices d'une fausse quittance dans le PDF
+
+Qu'elle vienne d'un modèle retouché ou d'une vraie quittance d'agence modifiée au nom du candidat, une falsification laisse souvent des anomalies visibles ou structurelles :
+
+- **Erreur d'arithmétique** : le loyer nu plus les charges ne donne pas le total affiché, ou le solde antérieur reporté sur une quittance d'agence ne colle pas d'un mois à l'autre.
+- **Éditeur PDF sur une quittance d'agence** : une agence génère ses quittances depuis un logiciel de gestion locative (ICS, Crypto, Powimo, Thetranet...), pas depuis iLovePDF, Canva ou Smallpdf — voir notre guide pour [savoir si un PDF a été modifié](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie).
+- **Montants ou noms recouverts** : un rectangle blanc masquant l'ancien nom du locataire, la date ou le montant, avec un changement de police sur le texte rajouté.
+- **Trois quittances créées en même temps** : des quittances mensuelles censées être émises en janvier, février et mars mais portant toutes la même date de création PDF à quelques secondes d'écart méritent une question (elles peuvent venir d'un export groupé d'agence, ou d'une fabrication en série).
+- **Adresse incohérente** : l'adresse indiquée sur la quittance ne correspond pas à celle de l'avis d'imposition ou des autres justificatifs du dossier.
+
+#### Recouper la quittance avec le reste du dossier
+
+Une quittance de loyer ne s'analyse jamais isolément. Croisez le nom du locataire, l'adresse et les périodes avec les autres pièces autorisées du dossier — voir [notre guide sur le dossier de location](https://www.trustyfile.com/guides/reperer-un-faux-dossier-de-location) et [la vérification d'un justificatif de domicile](https://www.trustyfile.com/guides/verifier-un-justificatif-de-domicile). Déposer les PDF sur trustyfile contrôle automatiquement les métadonnées, les révisions, le texte recouvert, la clé SIRET de l'agence et la cohérence des coordonnées bancaires lorsqu'un IBAN figure sur le document.
+
+#### Questions fréquentes
+
+- **Quelles mentions sont obligatoires sur une quittance de loyer en France ?** Selon l'article 21 de la loi du 6 juillet 1989, une quittance de loyer doit détailler les sommes versées par le locataire en distinguant clairement le loyer nu et les charges. Elle doit aussi identifier le bailleur, le locataire, l'adresse du logement, la période réglée et sa date d'émission.
+- **Quelle différence entre une quittance de loyer et un appel de loyer ?** Un appel de loyer (ou avis d'échéance) est envoyé avant le paiement pour réclamer la somme due : il ne prouve pas que le locataire a payé. Une quittance de loyer n'est délivrée qu'après encaissement intégral du loyer et des charges pour la période concernée.
+- **Comment vérifier si une quittance de loyer est authentique ?** Vérifiez l'addition loyer plus charges, contrôlez le SIRET et l'activité de l'agence immobilière sur l'Annuaire des Entreprises, et comparez l'adresse à l'avis d'imposition et aux bulletins de salaire. Examinez enfin le PDF pour repérer un logiciel d'édition grand public, des révisions ou du texte recouvert.
+- **Une quittance de loyer faite sur Word par un propriétaire est-elle suspecte ?** Non, pas en soi. Un bailleur particulier utilise souvent Word, LibreOffice ou un modèle en ligne pour rédiger ses quittances. En revanche, un éditeur PDF grand public sur une quittance portant l'en-tête d'une grande agence immobilière, ou des traces de texte masqué, constituent un vrai signal d'alerte.
+
+### Comment vérifier un contrat de travail ou une attestation employeur
+
+URL: https://www.trustyfile.com/guides/verifier-un-contrat-de-travail
+Updated: 2026-12-30
+
+Dans un dossier de location ou une demande de crédit, le contrat de travail (CDI ou CDD) — ou à défaut une attestation de l'employeur précisant l'emploi, la rémunération et la date d'entrée en fonctions — sert à apprécier la stabilité professionnelle du candidat. Comme ces documents n'ont pas de format standardisé ni de portail public de vérification, leur contrôle repose sur le registre des entreprises, le recoupement avec les autres pièces et l'analyse du PDF.
+
+#### En bref
+
+- Le décret n° 2015-1437 autorise un bailleur à demander le contrat de travail ou une attestation employeur, mais interdit toute pièce hors de cette liste officielle.
+- Vérifiez toujours le SIRET de l'employeur, son statut actif et son code NAF sur l'Annuaire des Entreprises : une société radiée ou sans rapport avec le poste est un signal décisif.
+- Croisez date d'embauche, salaire brut et convention collective avec les bulletins de salaire et l'avis d'imposition : un faux contrat résiste rarement à cette comparaison.
+- En matière d'appel à l'employeur, le RGPD et la CNIL encadrent la collecte de données personnelles et l'entreprise n'a aucune obligation de vous répondre sans accord du salarié.
+
+#### Ce que la loi autorise à demander
+
+Pour une location d'habitation, la liste des pièces autorisées est strictement fixée par le [décret n° 2015-1437 du 5 novembre 2015](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493) et résumée par la [CNIL](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs). Au titre du justificatif d'activité professionnelle, le bailleur peut demander le contrat de travail ou de stage, ou, à défaut, une attestation de l'employeur précisant l'emploi et la rémunération proposée, la date d'entrée en fonctions envisagée et, le cas échéant, la durée de la période d'essai.
+
+Cette précision sur la période d'essai compte : un CDI signé la semaine précédente avec une période d'essai de quatre mois renouvelable n'offre pas la même visibilité qu'un contrat confirmé depuis deux ans. Les banques, en revanche, ne relèvent pas du décret location et demandent souvent le contrat complet accompagné des avenants de rémunération.
+
+#### Vérifier l'employeur au registre public
+
+Le premier contrôle se fait hors du fichier, sur des données publiques que le candidat ne maîtrise pas. Contrôlez d'abord la clé du numéro SIRET, puis consultez la fiche de l'entreprise sur [l'Annuaire des Entreprises](https://annuaire-entreprises.data.gouv.fr) :
+
+- **Statut actif** : vérifiez que l'entreprise et l'établissement ne sont pas fermés ou radiés avant la date de signature du contrat.
+- **Dénomination et adresse** : elles doivent correspondre à celles de l'en-tête du contrat et des bulletins de salaire.
+- **Code NAF / APE et effectif** : une société déclarée sans salarié ou dans un secteur sans rapport avec le poste décrit mérite une vérification approfondie.
+- **Date de création** : un contrat daté de 2023 pour une entreprise immatriculée en 2025 est immédiatement contradictoire.
+
+#### Croiser le contrat avec la paie, les impôts et le registre
+
+Un faux contrat de travail ou une attestation employeur rédigée sur mesure peut sembler soigné pris isolément. Il se fissure presque toujours lorsqu'on aligne ses données avec les [bulletins de salaire](https://www.trustyfile.com/guides/verifier-un-bulletin-de-salaire) et [l'avis d'imposition](https://www.trustyfile.com/guides/verifier-un-avis-d-imposition).
+
+| Élément du contrat | À comparer avec les bulletins de paie | À comparer avec l'avis d'imposition / registre | Incohérence typique |
+| --- | --- | --- | --- |
+| SIRET et raison sociale | Même SIRET employeur et même adresse d'établissement en en-tête | Statut actif, adresse et code NAF cohérents sur l'Annuaire des Entreprises | Entreprise fermée, SIRET invalide ou différent entre contrat et paie |
+| Date d'embauche et période d'essai | Date d'entrée et ancienneté reprises sur chaque fiche de paie | Cohérence avec la date de création de l'entreprise au registre | Ancienneté différente sur les bulletins, ou embauche antérieure à la création de la société |
+| Salaire brut et part variable | Brut mensuel, cumul brut annuel et net imposable cohérents (hors primes exceptionnelles) | Ordre de grandeur compatible avec les salaires déclarés sur l'avis d'imposition (avec décalage d'un an) | Salaire brut gonflé dans le contrat sans reflet sur le brut ou les cumuls des fiches de paie |
+| Convention collective et intitulé de poste | Code IDCC / convention collective, classification et statut (cadre / non-cadre) identiques | Convention compatible avec le code NAF de l'employeur | Convention collective absente ou sans rapport avec le secteur d'activité |
+| Signature et fichier PDF | Cohérence du format et des dates d'émission des pièces | Vérification d'une vraie signature PAdES si le document se dit signé électroniquement | Tampon visuel sans signature cryptographique ([guide signature PDF](https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf)) |
+
+#### Les traces de retouche dans le fichier PDF
+
+Un contrat de travail authentique peut légitimement provenir de Word ou d'une plateforme de signature électronique (qui appose alors une vraie signature PAdES). Certains indices restent toutefois révélateurs d'une modification après coup :
+
+- **Montant de salaire ou date recouverts** : un rectangle blanc ou une substitution de police sur le seul chiffre du salaire brut, sur le type de contrat (« CDD » remplacé par « CDI ») ou sur la date d'entrée.
+- **Mention de signature électronique sans signature cryptographique** : un contrat qui affirme être signé électroniquement (eIDAS / PAdES) mais ne contient aucun dictionnaire `/Sig` — voir notre [guide sur la signature électronique PDF](https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf).
+- **Révisions incrémentales après signature** : une modification ajoutée après la signature électronique invalide le scellement d'origine.
+
+#### Peut-on appeler l'employeur ? Les limites RGPD et CNIL
+
+Sur le plan juridique, la [CNIL](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs) rappelle que le bailleur ne peut collecter que des données pertinentes et proportionnées. Appeler un employeur pour confirmer une embauche touche à des données personnelles : l'employeur n'a aucune obligation légale de vous répondre et ne doit pas divulguer d'informations sur un salarié sans l'accord de celui-ci.
+
+Si une vérification téléphonique est envisagée avec l'accord du candidat, n'appelez jamais un numéro de portable ou un numéro direct inscrit sur l'attestation suspecte : passez par le standard officiel trouvé indépendamment. Dans la plupart des cas, croiser l'Annuaire des Entreprises, l'analyse PDF de trustyfile et les autres pièces du [dossier de location](https://www.trustyfile.com/guides/reperer-un-faux-dossier-de-location) suffit à lever ou confirmer le doute sans démarche intrusive.
+
+#### Questions fréquentes
+
+- **Un propriétaire a-t-il le droit de demander mon contrat de travail en France ?** Oui. Le décret n° 2015-1437 autorise un bailleur à demander le contrat de travail ou de stage, ou à défaut une attestation employeur précisant l'emploi, la rémunération, la date d'entrée et la période d'essai. En revanche, il ne peut pas exiger de pièces absentes de cette liste, comme des relevés bancaires.
+- **Comment vérifier si une attestation employeur ou un contrat est vrai ?** Contrôlez d'abord le SIRET, le statut actif, l'adresse et le code NAF de l'employeur sur l'Annuaire des Entreprises. Croisez ensuite la date d'embauche, le salaire brut et la convention collective avec les bulletins de salaire et l'avis d'imposition, puis analysez le PDF pour détecter retouches ou signature absente.
+- **Un bailleur peut-il appeler l'employeur d'un candidat locataire ?** Aucun texte n'oblige un employeur à répondre à un bailleur, et la protection des données personnelles (RGPD et CNIL) interdit de communiquer des informations confidentielles sur un salarié sans son accord. Mieux vaut privilégier les vérifications officielles (Annuaire des Entreprises, SVAIR) et demander l'accord du candidat avant tout appel.
+- **Quelle différence entre vérifier un CDI et un CDD dans un dossier ?** Pour un CDI, vérifiez si la période d'essai est terminée ou toujours en cours et si l'ancienneté concorde avec les bulletins de salaire. Pour un CDD, contrôlez la date de fin prévue, le motif et la durée restante, tout en croisant toujours SIRET, rémunération et intégrité du fichier PDF.
 
 ### Comment savoir si un PDF a été modifié
 
@@ -342,6 +528,82 @@ Règle générale : quand l'émetteur offre un moyen de vérifier directement au
 - **Un 2D-Doc est-il un QR code ?** Non, un 2D-Doc n'est pas un QR code mais un code-barres DataMatrix obéissant au standard français de l'ANTS. Une application générique affiche parfois une chaîne brute de caractères, mais elle ne vérifie pas la signature ECDSA de l'organisme émetteur et ne compare pas ces champs au document.
 - **Un 2D-Doc valide prouve-t-il que le document est authentique ?** Une signature 2D-Doc valide prouve avec certitude mathématique que les données inscrites dans le code ont été signées par l'émetteur officiel sans modification ultérieure. En revanche, elle ne garantit pas les zones de la page absentes du code, ni que la personne qui présente le justificatif en est le titulaire.
 - **Que conclure si un document n'a pas de 2D-Doc ?** L'absence de code 2D-Doc ne rend pas un document suspect en soi, car beaucoup d'entreprises, de banques et d'employeurs n'en apposent pas encore sur leurs PDF. Il faut alors analyser la structure technique du fichier PDF et vérifier la pièce directement auprès de l'organisme supposé l'avoir émise.
+
+### Comment vérifier une signature électronique dans un PDF
+
+URL: https://www.trustyfile.com/guides/verifier-une-signature-electronique-pdf
+Updated: 2026-12-30
+
+Une mention « Signé électroniquement » imprimée en bas d'un PDF ne prouve rien par elle-même : n'importe qui peut coller une image de tampon ou une phrase sur une page. Une véritable signature électronique PDF (PAdES) est un objet cryptographique intégré au fichier qui scelle ses octets et identifie son auteur grâce à un certificat — à condition de vérifier à la fois l'intégrité, l'autorité de certification et le nom du signataire.
+
+#### En bref
+
+- Un tampon visuel « Signé électroniquement » sans dictionnaire cryptographique /Sig dans le PDF n'est qu'une image ou du texte modifiable, jamais une signature vérifiable.
+- Une vraie signature PAdES relie les octets du fichier à un certificat : elle révèle si le document a été altéré après signature et si l'autorité figure sur la liste de confiance européenne eIDAS.
+- Vérifiez toujours qui a signé : un fraudeur muni d'un certificat valide, ou le client lui-même, peut signer une fausse facture au nom d'un autre émetteur.
+- Une validation hors ligne ne vérifie ni la révocation en temps réel (CRL/OCSP) ni la date exacte de signature lorsqu'aucun horodatage qualifié n'est joint.
+
+#### Tampon visuel contre vraie signature PAdES
+
+Dans un PDF, deux réalités très différentes se cachent sous l'expression « signature électronique ». La première est un simple élément visuel : une image de paraphe, un bloc texte « Signé électroniquement (eIDAS, PAdES) » ou un certificat d'audit collé en dernière page. Si le fichier ne contient aucun objet de signature PDF (`/FT /Sig`), cette mention ne protège aucun octet du document : elle demande simplement d'être crue sur parole.
+
+La seconde est une signature cryptographique au format PAdES (*PDF Advanced Electronic Signatures*). Le logiciel du signataire calcule une empreinte de tous les octets du fichier — hors l'emplacement réservé à la signature, défini par le champ `/ByteRange` —, chiffre cette empreinte avec sa clé privée et embarque le résultat dans `/Contents` avec son certificat X.509. Tout lecteur compatible peut alors vérifier mathématiquement si les octets signés ont changé d'un seul bit.
+
+Attention aux faux positifs : un PDF légitimement signé puis « réimprimé en PDF » perd sa signature cryptographique tout en gardant son tampon visuel. L'absence de signature face à une mention eIDAS ou PAdES est donc un signal qui impose de demander le fichier original, jamais une preuve automatique de falsification.
+
+#### Le cadre eIDAS et la liste de confiance européenne
+
+Le [règlement européen eIDAS (UE n° 910/2014)](https://eur-lex.europa.eu/eli/reg/2014/910/oj) distingue trois niveaux de signature (simple, avancée, qualifiée) ainsi que les cachets électroniques utilisés par les entreprises pour sceller automatiquement factures et attestations. La différence décisive tient à qui a vérifié l'identité du titulaire du certificat.
+
+N'importe qui peut générer un certificat auto-signé portant le nom d'une grande entreprise ou d'une banque : la signature sera mathématiquement « intacte », mais aucun tiers de confiance n'a contrôlé l'identité inscrite dedans. À l'inverse, un certificat qui remonte à une autorité de certification qualifiée inscrite sur la [liste de confiance européenne (EU Trusted List)](https://eidas.ec.europa.eu/efda/tl-browser/) atteste que cette autorité a contrôlé l'organisation ou la personne avant d'émettre le certificat.
+
+Pour garder les documents confidentiels, trustyfile réalise cette validation entièrement hors ligne avec pyHanko, contre un magasin embarqué de 770 autorités de certification qualifiées issues de la liste européenne. Le fichier ne quitte jamais la machine.
+
+#### Ce que les différents états de signature signifient
+
+Un lecteur PDF ou un outil d'analyse n'affiche pas un simple « vrai » ou « faux ». Chaque état répond à une question précise sur l'intégrité du fichier et sur la confiance accordée au signataire.
+
+| État observé | Ce qui est présent dans le PDF | Ce que cela prouve | Conduite à tenir |
+| --- | --- | --- | --- |
+| Tampon visuel sans `/Sig` | Texte ou image « Signé électroniquement », aucun dictionnaire de signature | Rien sur l'intégrité ni sur l'identité ; le fichier a pu être édité ou réimprimé en PDF | Demander le PDF original signé ; contrôler les traces de retouche ([PDF modifié](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie)) |
+| Certificat auto-signé | Signature PAdES intacte, mais émetteur et sujet identiques hors liste eIDAS | Les octets n'ont pas bougé depuis la signature, mais personne n'a vérifié le nom du signataire | Ne pas se fier au nom affiché ; recouper l'émetteur hors du fichier |
+| PAdES qualifié intact | Empreinte valide couvrant le fichier, chaîne remontant à la liste eIDAS | L'organisme certifié a scellé ces octets exacts (sous réserve d'identité conforme à l'émetteur) | Vérifier que le titulaire du certificat est bien l'émetteur du document |
+| Modifié après signature | Octets signés altérés ou révision ajoutée changeant le contenu au-delà des mises à jour LTV | Le document affiché n'est plus celui que le signataire a scellé | Rejeter la pièce ou comparer avec la révision signée d'origine |
+
+#### Vérifier que le signataire est bien l'émetteur
+
+C'est le piège le plus souvent oublié : une signature qualifiée parfaitement valide prouve uniquement que son titulaire a signé le fichier, pas qu'il est l'auteur légitime de la facture ou de l'attestation. Une entreprise peut utiliser son propre cachet eIDAS pour signer une facture falsifiée au nom d'un fournisseur, ou un client dont le nom apparaît dans le bloc « Facturé à » peut signer le PDF qu'il a modifié.
+
+Pour éviter cette substitution, comparez les champs du certificat — raison sociale (`O=`) et identifiant d'organisation (`organizationIdentifier` au format ETSI, qui porte le numéro de TVA ou le SIREN) — aux mentions de l'émetteur sur la page, en excluant le bloc client et les mentions « N° TVA client ». Vous pouvez croiser l'identifiant avec notre outil pour [vérifier un SIRET](https://www.trustyfile.com/outils/verifier-un-siret).
+
+#### Révisions après signature et signatures supprimées
+
+Le format PDF autorise des mises à jour incrémentales après une signature : ajout d'un horodatage de longue durée (données LTV/LTA), remplissage d'un champ de formulaire prévu ou ajout d'une seconde signature. En revanche, une révision postérieure qui modifie un montant, un IBAN ou un texte rompt la garantie. L'analyse différentielle de pyHanko distingue les ajouts autorisés des modifications de contenu et vérifie que le lecteur affiche bien la version signée.
+
+Pour contourner l'alerte « document modifié », certains fraudeurs suppriment ou vident la signature avant d'éditer le PDF. Un éditeur qui retire seulement le champ laisse souvent des vestiges dans la structure interne :
+
+- **`/SigFlags` à 3** : le formulaire déclare encore que le fichier est signé alors qu'aucun champ ne porte plus de signature.
+- **Dictionnaire `/DSS`** : le magasin de certificats de validation de longue durée reste présent sans signature associée.
+- **Permissions `/Perms /DocMDP`** : les restrictions de modification liées à une signature subsistent dans le catalogue.
+- **`/ByteRange` orphelin ou vidé** : une valeur de signature devenue inutilisée, ou remplie de zéros dans `/Contents` afin que le lecteur affiche une erreur plutôt qu'une altération.
+
+#### Ce que la vérification hors ligne ne contrôle pas
+
+Une vérification hors ligne garantit la confidentialité du document, mais comporte deux limites techniques qu'il faut connaître pour interpréter le résultat avec rigueur :
+
+- **La révocation en temps réel (CRL / OCSP)** : interroger les listes de révocation exige une connexion réseau vers l'autorité de certification. Hors ligne, un certificat révoqué avant sa date d'expiration reste accepté.
+- **La date réelle de signature** : sans jeton d'horodatage qualifié, la date inscrite dans la signature est simplement celle déclarée par le logiciel du signataire. Les certificats étant contrôlés à cette date déclarée, un certificat aujourd'hui expiré peut encore valider pour un document ancien — ce qui est déclaré, pas prouvé.
+
+#### Compléter le contrôle avec les autres preuves
+
+La signature PAdES n'est qu'un mécanisme parmi d'autres. Sur les avis d'imposition, bulletins ou justificatifs publics français, l'authenticité repose souvent sur un cachet [2D-Doc](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel) plutôt que sur une signature PDF. Pour comprendre comment trustyfile combine PAdES, détection de signatures retirées et analyse structurelle du PDF, consultez [le fonctionnement de trustyfile](https://www.trustyfile.com/guides/comment-fonctionne-trustyfile).
+
+#### Questions fréquentes
+
+- **Un tampon « Signé électroniquement » sur un PDF suffit-il à prouver son authenticité ?** Non. Une mention visuelle ou une image de signature sans objet cryptographique /Sig dans la structure du PDF ne protège aucun octet du fichier. N'importe qui peut l'ajouter avec un éditeur. Elle peut aussi résulter d'un PDF signé puis réimprimé : il faut toujours réclamer le fichier original pour vérifier la signature cryptographique.
+- **Comment savoir si le certificat d'un PDF signé est fiable ?** Vérifiez que la chaîne de certification remonte à une autorité qualifiée inscrite sur la liste de confiance européenne eIDAS, et non à un certificat auto-signé créé par l'expéditeur. Contrôlez ensuite que la raison sociale et le SIREN ou numéro de TVA du certificat correspondent bien à l'émetteur du document, et non au client.
+- **Une modification après signature invalide-t-elle toujours un PDF signé ?** Pas toujours. Le format PDF autorise certaines mises à jour incrémentales après signature, comme l'ajout de données de validation longue durée (LTV/LTA) ou le remplissage d'un champ prévu. En revanche, toute révision qui modifie un montant, un IBAN ou le texte visible contredit ce que le signataire a scellé.
+- **Que ne vérifie pas une validation PAdES hors ligne ?** Une validation hors ligne ne consulte pas les serveurs CRL ou OCSP de l'autorité de certification : un certificat révoqué avant son échéance n'est pas détecté. De plus, sans horodatage qualifié, la date de signature provient seulement de l'horloge du signataire et n'est donc pas prouvée indépendamment.
 
 ### Comment vérifier un bulletin de salaire
 
@@ -907,6 +1169,66 @@ Qu'une entreprise soit à jour de ses cotisations aujourd'hui ne dit rien de sa 
 - **Comment vérifier une attestation de vigilance Urssaf ?** Saisissez le code de sécurité de quinze caractères, sans espace, sur le module officiel de vérification d'attestation du site urssaf.fr. Vérifiez ensuite que la raison sociale, le numéro SIRET, l'effectif déclaré et la date de délivrance affichés par l'Urssaf correspondent exactement au PDF transmis par votre cocontractant.
 - **Combien de temps une attestation de vigilance est-elle valable ?** Une attestation de vigilance Urssaf est valable six mois à compter de sa délivrance. Pour tout contrat d'au moins 5 000 euros hors taxes, l'article L.8222-1 du code du travail oblige le donneur d'ordre à la recueillir et à la vérifier lors de la signature, puis tous les six mois.
 - **Quelle différence avec l'attestation de régularité fiscale ?** L'attestation de vigilance est délivrée par l'Urssaf et certifie que l'entreprise déclare et règle ses cotisations sociales, tandis que l'attestation de régularité fiscale est délivrée par la DGFiP et porte sur la TVA et l'impôt sur les sociétés. Ces deux pièces proviennent d'émetteurs distincts et ne se remplacent pas.
+
+### Comment vérifier une attestation d'assurance
+
+URL: https://www.trustyfile.com/guides/verifier-une-attestation-d-assurance
+Updated: 2026-12-30
+
+Une attestation d'assurance décennale, de responsabilité civile professionnelle (RC Pro) ou d'assurance habitation est l'un des documents les plus souvent retouchés — souvent par simple prolongation de date après une résiliation pour impayé. Or, en cas de sinistre, une attestation fausse ou incomplète ne couvre rien : il faut contrôler à la fois le fichier, les activités garanties et l'existence réelle du contrat auprès de l'assureur.
+
+#### En bref
+
+- En construction, l'assurance décennale est obligatoire avant l'ouverture du chantier (article L.241-1 du code des assurances) et doit couvrir exactement les métiers réalisés.
+- Si l'attestation passe par un courtier ou un agent, vérifiez son immatriculation active sur le registre officiel ORIAS avant d'accepter le document.
+- Croisez toujours le SIRET, la raison sociale et l'adresse avec l'extrait Kbis et l'attestation de vigilance Urssaf, puis vérifiez que la période couvre la date d'ouverture de chantier.
+- Une attestation PDF retouchée sur la date (année prolongée par recouvrement) ne se détecte vraiment qu'en combinant analyse du PDF et appel direct à l'assureur sur un numéro trouvé par vous.
+
+#### Décennale BTP, RC Pro, habitation : ce qu'il faut vérifier
+
+Le terme « attestation d'assurance » recouvre trois usages courants aux règles distinctes. Dans le bâtiment, [l'article L.241-1 du code des assurances](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031011226) impose à tout constructeur de justifier d'une garantie décennale avant le début des travaux ; le contenu minimal de l'attestation est détaillé sur [entreprendre.service-public.gouv.fr](https://entreprendre.service-public.gouv.fr/vosdroits/F2034). Pour les prestataires de services, l'attestation de RC Pro encadre les dommages causés aux tiers ; en location immobilière, l'attestation d'assurance habitation couvre les risques locatifs.
+
+| Type d'attestation | Qui la demande | Points critiques à contrôler | Vérification décisive |
+| --- | --- | --- | --- |
+| Décennale BTP | Maître d'ouvrage, entreprise générale, notaire | Numéro de contrat, SIRET, période couvrant la date d'ouverture de chantier (DOC), activités exactes garanties, zone géographique | Contrôle ORIAS du courtier et appel direct à l'assureur pour confirmer un contrat non résilié |
+| RC Pro | Donneur d'ordre, client B2B lors du référencement | SIRET et dénomination identiques au [Kbis](https://www.trustyfile.com/guides/verifier-un-extrait-kbis), plafonds par sinistre, activités déclarées, dates de validité | Recoupement avec Kbis et [attestation Urssaf](https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf), puis appel assureur sur enjeux importants |
+| Assurance habitation | Bailleur ou agence immobilière à la remise des clés puis chaque année | Nom du locataire, adresse exacte du logement assuré, mention des risques locatifs, dates de couverture | Cohérence d'adresse avec le bail et contrôle des traces de retouche sur la date et l'adresse |
+
+#### Vérifier l'assureur et le courtier sur l'ORIAS
+
+Beaucoup d'attestations professionnelles sont émises par un courtier ou un agent général au nom d'une compagnie d'assurance. Avant de vous fier au logo en haut de page, vérifiez que l'intermédiaire est bien immatriculé et actif sur le registre unique de [l'ORIAS](https://www.orias.fr), avec son numéro à huit chiffres ou sa raison sociale.
+
+Contrôlez également le nom de la compagnie d'assurance qui porte réellement le risque (l'assureur, distinct du courtier) et son adresse. Une attestation qui cite un courtier radié, une compagnie introuvable ou un assureur étranger sans libre prestation de services vérifiée en France impose une pause immédiate.
+
+#### Dates, activités garanties et cohérence SIRET
+
+Même une attestation authentique peut ne pas vous protéger si son périmètre ne correspond pas à votre contrat :
+
+- **Période de validité et date d'ouverture de chantier** : en décennale, la garantie applicable est celle en vigueur à la date d'ouverture du chantier (DOC), pas celle du devis ni de la facture finale.
+- **Activités exactement couvertes** : un artisan assuré uniquement pour la peinture ou le second œuvre n'est pas couvert s'il intervient sur la toiture, l'étanchéité ou le gros œuvre. Lisez la liste des métiers ligne par ligne.
+- **SIRET et raison sociale** : vérifiez la clé avec notre outil pour [vérifier un SIRET](https://www.trustyfile.com/outils/verifier-un-siret) et comparez-le au [Kbis](https://www.trustyfile.com/guides/verifier-un-extrait-kbis) et à [l'attestation Urssaf](https://www.trustyfile.com/guides/verifier-une-attestation-de-vigilance-urssaf). Un changement de forme juridique ou de SIREN sans avenant au contrat peut laisser la nouvelle société sans garantie.
+- **Plafonds et sous-traitance** : vérifiez le coût maximal de chantier couvert et si le recours à la sous-traitance est bien prévu au contrat.
+
+#### Repérer une attestation PDF retouchée
+
+La fraude la plus répandue consiste à reprendre l'attestation de l'année précédente — souvent après une résiliation pour cotisation impayée — et à changer uniquement l'année de validité ou le nom du client. Ces retouches rapides laissent souvent des traces dans le fichier :
+
+- **Date prolongée par recouvrement** : un rectangle blanc posé sur l'ancienne date de fin, avec une nouvelle année tapée par-dessus dans une police légèrement différente.
+- **Révisions incrémentales ou éditeur PDF** : un champ *Producer* nommant un éditeur grand public ou un convertisseur en ligne là où l'on attend le système de l'assureur — voir [comment savoir si un PDF a été modifié](https://www.trustyfile.com/guides/savoir-si-un-pdf-a-ete-modifie).
+- **Date d'émission incohérente** : une attestation couvrant toute l'année 2026 mais dont les métadonnées PDF indiquent une création en 2024 et une modification récente.
+
+#### Le contrôle qui tranche : appeler l'assureur directement
+
+L'analyse du fichier dans trustyfile détecte les retouches PDF, les révisions, le texte recouvert et les erreurs de SIRET, mais elle ne peut pas savoir si le contrat a été résilié pour défaut de paiement deux semaines après l'édition de l'attestation.
+
+Pour tout chantier ou contrat à enjeu, appelez directement le service gestion de la compagnie d'assurance — en cherchant son numéro sur son site officiel, jamais sur l'attestation reçue — et demandez confirmation avec le numéro de police, le SIRET de l'entreprise et la date de validité. Un simple appel de deux minutes évite un sinistre non indemnisé.
+
+#### Questions fréquentes
+
+- **Comment vérifier si une attestation d'assurance décennale est vraie ?** Vérifiez d'abord le SIRET de l'entreprise et l'immatriculation du courtier sur orias.fr, puis contrôlez que la période couvre la date d'ouverture du chantier et les métiers exacts prévus. Inspectez enfin le PDF contre les retouches de date et appelez directement la compagnie d'assurance avec le numéro de contrat.
+- **À quoi sert le registre ORIAS pour contrôler une attestation ?** L'ORIAS est le registre officiel français des intermédiaires en assurance, banque et finance. Il permet de vérifier en quelques secondes qu'un courtier ou un agent général qui a émis une attestation est bien immatriculé et actif, et qu'il ne s'agit pas d'un cabinet radié ou usurpé.
+- **Une attestation d'assurance authentique peut-elle ne plus être valable ?** Oui. Un assureur peut délivrer une attestation annuelle en début d'exercice, puis suspendre ou résilier le contrat en cours d'année si l'assuré cesse de payer ses primes. Le PDF d'origine reste techniquement intact : seul un appel à l'assureur confirme que la garantie est toujours en vigueur.
+- **Quels sont les signes les plus courants d'une attestation d'assurance falsifiée ?** Les indices fréquents sont une année de validité modifiée sur un rectangle blanc avec une police différente, un champ Producer mentionnant un éditeur PDF grand public, une date de création PDF ancienne par rapport à la période couverte, ou des activités ajoutées en marge de la mise en page d'origine.
 
 ### Comment trustyfile analyse un document
 
@@ -1593,6 +1915,68 @@ If you have any doubt about bank details, no file analysis replaces phoning the 
 - **Is an invoice that went through iLovePDF or Smallpdf necessarily fake?** No, passing through iLovePDF or Smallpdf does not prove an invoice is fake, because legitimate suppliers routinely compress or merge PDF attachments before emailing them. Treat converter metadata as an initial warning sign and weigh it against font consistency, incremental revisions, VAT and company registration numbers, and arithmetic totals.
 - **Can the original amount of an edited invoice be recovered?** The original amount of a crudely edited invoice PDF can often be recovered directly from the file. When an editor saves an incremental update, the earlier revision remains embedded in the bytes, and when a white rectangle masks the previous total, copying the underlying text layer frequently reveals it.
 
+### How to verify a Factur-X hybrid e-invoice
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice
+Updated: 2026-12-30
+
+A Factur-X invoice is a hybrid file: a human-readable PDF/A-3 carrying an embedded XML file for accounting software. That dual representation makes tampering harder to hide — yet it creates a classic fraud vector when an attacker edits the visible total or IBAN without updating the XML, or strips the XML while leaving its footprint in the metadata.
+
+#### In short
+
+- A Factur-X (or ZUGFeRD / Peppol UBL) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.
+- When someone edits the visible total or IBAN in a PDF editor, the rendered page contradicts the embedded XML — and often the EPC069-12 payment QR code too.
+- Stripping or swapping the XML attachment often leaves internal traces: XMP metadata still announcing DocumentFileName, or attachment /CheckSum and /Size values that no longer match.
+- A matching XML does not guarantee the payee is genuine: always check the SIRET, VAT number and IBAN checksum, and call the supplier on a known number before changing bank details.
+
+#### What Factur-X, ZUGFeRD and Peppol UBL invoices are
+
+The [Factur-X](https://fnfe-mpe.org/factur-x/) specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named `factur-x.xml` or `zugferd-invoice.xml`). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol.
+
+Under [France's e-invoicing reform](https://www.impots.gouv.fr/professionnel/la-facturation-electronique), Factur-X is one of the core formats exchanged between VAT-registered businesses. Because the XML carries the invoice's totals, tax breakdown, dates, supplier identifiers and payment IBAN, it acts as a second witness inside the file.
+
+#### How the PDF + XML split exposes tampering
+
+To divert a payment or inflate an invoice, an attacker almost always opens the file in a visual PDF editor, alters the grand total or swaps the IBAN on screen, and saves. The editor rewrites the page graphics but leaves the embedded XML untouched, leaving two conflicting versions of the invoice inside one file.
+
+A more careful forger may try to hide that mismatch by deleting the XML attachment or replacing it with a rewritten one. That move frequently leaves structural clues: the PDF's XMP metadata still declares the XML file via `DocumentFileName` even though no invoice XML is attached, or the attachment's stored `/CheckSum` (MD5) or `/Size` still reflects the original file.
+
+Treat those clues with judgement: some PDF compressors strip attachments unintentionally or rewrite an attachment stream without updating its checksum. They are triggers for a closer check, not standalone proof of fraud.
+
+#### Discrepancies to look for between PDF and XML
+
+Comparing the visible page, the embedded XML and the attachment parameters catches the main ways hybrid invoices are altered.
+
+| Discrepancy | Visible PDF page | Embedded XML / PDF structure | Main risk |
+| --- | --- | --- | --- |
+| Total mismatch | Printed gross total or amount due | XML `GrandTotalAmount`, `DuePayableAmount` or `TaxBasisTotalAmount` disagrees | Visible total inflated or edited without updating the XML |
+| Broken XML internal sum | Totals look consistent on screen | XML tax basis plus tax does not equal `GrandTotalAmount` | One XML figure edited by hand without recalculating the total |
+| IBAN mismatch across layers | New IBAN printed in the payment footer | XML IBAN or EPC069-12 QR code IBAN appears nowhere on the visible page | Payment redirection ([supplier bank detail fraud](https://www.trustyfile.com/en/guides/supplier-bank-detail-change-fraud)) |
+| Announced XML missing | Invoice looks visually intact | XMP metadata declares `DocumentFileName`, but no invoice XML is attached | XML stripped to conceal a visual edit, or lost during PDF recompression |
+| Attachment replaced | XML attachment is still present | Attachment `/Size` or `/CheckSum` does not match the actual XML bytes | Original XML swapped for an altered file |
+
+#### Checking arithmetic, IBAN, payment QR and company IDs
+
+Even when the XML agrees with the page — or has been removed — standard invoice checks remain essential because they test arithmetic rules and external registries an attacker cannot rewrite:
+
+- **Net + VAT = Gross**: verify line sums, VAT calculation and grand total both on the page and inside the XML (allowing a couple of cents for per-line rounding).
+- **IBAN mod-97 check**: test the bank account number with our [IBAN checker](https://www.trustyfile.com/en/tools/iban-checker), verify it matches the XML and compare it against your existing vendor master data ([spotting a fake IBAN](https://www.trustyfile.com/en/guides/how-to-spot-a-fake-iban)).
+- **EPC069-12 payment QR code ("Girocode")**: many European invoices print a SEPA transfer QR code encoding the beneficiary, IBAN and amount in plain text. Someone editing the PDF page rarely regenerates the QR code, so any mismatch between QR and page is a strong warning.
+- **SIRET and VAT number**: verify check digits and look up the supplier in public business registries to confirm the legal entity matches both the PDF and the XML.
+
+#### Running the check and confirming bank changes out of band
+
+Uploading a Factur-X, ZUGFeRD or Peppol UBL invoice to trustyfile runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our [tampered invoice guide](https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice).
+
+Whenever an invoice introduces new bank details, no Factur-X consistency check replaces phoning the supplier on a number you already hold — never the phone number printed on the invoice itself.
+
+#### Frequently asked questions
+
+- **What is a Factur-X e-invoice?** Factur-X is a hybrid PDF/A-3 invoice format combining a human-readable PDF page with an embedded structured XML file compliant with the European EN 16931 standard. It uses the UN/CEFACT CII syntax shared with Germany's ZUGFeRD standard and is one of the core formats in France's e-invoicing reform.
+- **Can a Factur-X invoice still be forged or tampered with?** Yes. An attacker can edit the visible total or IBAN in a PDF editor without updating the embedded XML, or delete the XML entirely to avoid a mismatch. Both moves usually leave clues across the visible text, the XML figures, XMP metadata and attachment checksums.
+- **How can I tell if the XML attachment of a Factur-X invoice was stripped or replaced?** Look at the PDF's internal metadata and attachment parameters. The XMP block often still declares DocumentFileName when no invoice XML remains attached, or a replaced attachment no longer matches its recorded /CheckSum or /Size. Note that ordinary PDF compression tools can also strip attachments innocently.
+- **Why check the EPC069-12 payment QR code on a hybrid invoice?** An EPC069-12 SEPA QR code stores the payee IBAN and often the exact euro amount in plain text so banking apps can pre-fill the transfer. Forgers who edit the printed IBAN or total rarely regenerate the QR code, making any mismatch between QR and page immediately visible.
+
 ### How to verify a proof of address
 
 URL: https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address
@@ -1657,6 +2041,130 @@ Many major French energy and telecom suppliers stamp bills with a barcode under 
 - **Can a scanned proof of address be verified?** Not technically. Once a bill is printed and scanned or photographed, it loses its text layer, embedded fonts, producer metadata and revision history. Finding no technical anomaly on a flat image proves nothing because the underlying evidence is gone, which is why trustyfile marks flattened scans as unverifiable rather than scoring them clean.
 - **What should I ask for to be able to verify a proof of address?** Ask for the original born-digital PDF downloaded straight from the electricity, gas, water, phone or internet provider's customer portal, without re-saving or printing to PDF. That untouched file preserves the billing pipeline's technical fingerprint and, for many major French providers, carries a cryptographically signed 2D-Doc barcode that vouches for the holder's name and address.
 - **Which documents count as proof of address for a French rental?** Under French decree no. 2015-1437, a landlord may ask for the last three rent receipts, a sworn hosting certificate from the person housing the applicant, the latest property-tax notice or a title deed. For public services and everyday checks, a utility, telecom or internet bill dated within the past three months is the standard choice.
+
+### How to verify a French rent receipt
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-rent-receipt
+Updated: 2026-12-30
+
+In a French rental application, a rent receipt (*quittance de loyer*) serves two purposes: it acts as proof of address and shows that the applicant paid their previous rent on time. Because private landlords can type one in a word processor, it is also one of the easiest documents to fabricate — yet a few structured checks catch most inconsistencies.
+
+#### In short
+
+- Article 21 of France's Act of 6 July 1989 requires a rent receipt to break down base rent and service charges separately, and to be issued free of charge on request.
+- A rent demand (appel de loyer) asks for upcoming payment and proves nothing about actual payment; a partial receipt (reçu) records only an incomplete payment.
+- Check the arithmetic (base rent plus charges equals total), verify any letting agency's SIRET on Annuaire des Entreprises, and cross-check the address against the tax notice and pay slips.
+- Covered-up figures under white boxes, a consumer PDF editor on a letting agency receipt or mismatched fonts are classic signs of tampering.
+
+#### Mandatory elements under French tenancy law
+
+In France, rent receipts are governed by [Article 21 of Act no. 89-462 of 6 July 1989](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000028806696) and summarised on [service-public.fr](https://www.service-public.fr/particuliers/vosdroits/F31699). Once a tenant has paid rent and charges in full, the landlord or managing agent must provide a receipt free of charge whenever requested.
+
+The law does not enforce a fixed layout, but a valid *quittance de loyer* must state:
+
+- **Landlord details**: private landlord's name and address, or the managing agency's legal name, address and SIRET.
+- **Tenant details**: tenant's full name and the exact address of the rented property.
+- **Period covered and issue date**: the exact rental month or dates settled and the date the receipt was issued.
+- **Separate base rent and charges**: base rent (*loyer nu*) listed separately from service charges (*provisions sur charges*), together with the total paid.
+
+#### Quittance vs rent demand vs partial receipt
+
+Applicants frequently attach a rent demand (*appel de loyer* or *avis d'échéance*) instead of a receipt — sometimes by mistake, and sometimes because rent went unpaid so no receipt was issued. The three documents carry very different legal weight.
+
+| Document | When it is issued | What it proves | Value in a rental file |
+| --- | --- | --- | --- |
+| Quittance de loyer (rent receipt) | After full payment of rent and service charges for the period | The tenant settled all amounts due for that rental period | Accepted as proof of address and evidence of on-time rent payment |
+| Appel de loyer (rent demand) | Before the due date, requesting payment from the tenant | Only that a lease exists and payment was billed; proves no payment | Not proof that rent was paid; ask for the actual receipt |
+| Reçu (partial receipt) | When the tenant pays only part of the rent or charges | The exact partial sum received on a given date | Signals a balance still owed or arrears to clarify before deciding |
+
+#### Checking the issuer: agency or private landlord
+
+When the receipt comes from a letting agency or social housing provider, validate its SIRET with our [SIRET checker](https://www.trustyfile.com/en/tools/siret-checker) and look up its active status and address on [Annuaire des Entreprises](https://annuaire-entreprises.data.gouv.fr). A genuine agency is registered under property management or real-estate agency activity codes (NAF 68.31Z or 68.32A) and prints its professional licence details.
+
+Private landlords do not have a SIRET. Verification then relies on cross-checking the file: matching the property address against the tax notice and pay slips, checking that the rent fits local levels for that type of flat, and — if the applicant agrees — confirming with the landlord.
+
+#### Common red flags in rent receipt PDFs
+
+Whether built from an online template or adapted from a genuine agency PDF edited to show a different tenant, forged receipts often expose themselves through predictable flaws:
+
+- **Broken arithmetic**: base rent plus charges does not equal the total printed, or running balances on an agency statement do not reconcile from one month to the next.
+- **Consumer PDF editor on an agency receipt**: property agencies export receipts from property-management software, not iLovePDF, Canva or Smallpdf — see our [modified PDF guide](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified).
+- **Covered-up amounts or names**: a white box hiding the original tenant name, date or total, paired with a substituted font on the new text.
+- **Three monthly receipts created at the same second**: receipts for three consecutive months sharing identical PDF creation timestamps can come from a bulk agency export, or from a batch forgery — worth checking.
+- **Address mismatch**: the rented address on the receipt contradicts the address on the tax notice or pay slips.
+
+#### Cross-checking against the rest of the application
+
+Never evaluate a rent receipt in isolation. Cross-check names, addresses and dates across the full application — see our [rental application guide](https://www.trustyfile.com/en/guides/how-to-spot-a-fake-rental-application) and [proof of address guide](https://www.trustyfile.com/en/guides/how-to-verify-a-proof-of-address). Uploading the PDFs to trustyfile checks metadata, revisions, covered text, agency SIRET check digits and any IBAN printed on the receipt automatically.
+
+#### Frequently asked questions
+
+- **What must a French rent receipt (quittance de loyer) include?** Under Article 21 of Act no. 89-462 of 6 July 1989, a rent receipt must break down the tenant's payment into base rent and service charges separately. It must also identify the landlord and tenant, state the rented property's address, specify the period settled and carry an issue date.
+- **What is the difference between a quittance de loyer and an appel de loyer?** An appel de loyer (or avis d'échéance) is a payment demand sent before rent is paid, so it proves nothing about whether the tenant actually paid. A quittance de loyer can only be issued once the landlord has received the full rent and charges for that period.
+- **How can I verify whether a rent receipt is genuine?** Check that base rent plus charges equals the total, verify any letting agency's SIRET and registered activity on Annuaire des Entreprises, and confirm the address matches the tax notice and pay slips. Then inspect the PDF for consumer editing software, appended revisions or text hidden under white rectangles.
+- **Is a rent receipt typed in Word by a private landlord suspicious?** Not on its own. Private landlords commonly issue receipts using Word, LibreOffice or an online template. By contrast, a consumer PDF editor listed as Producer on a receipt carrying a large property agency's letterhead — or hidden text under a white box — is a serious warning sign.
+
+### How to verify a French employment contract or employer letter
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-an-employment-contract
+Updated: 2026-12-30
+
+In a French rental application or mortgage file, an employment contract (permanent *CDI* or fixed-term *CDD*) — or an employer certificate (*attestation employeur*) — shows job stability and agreed pay. Because contracts have no standard government template or verification portal, checking one relies on public company records, cross-checking the rest of the file and inspecting the PDF.
+
+#### In short
+
+- French Decree no. 2015-1437 allows landlords to request an employment contract or employer letter, while banning documents outside that closed official list.
+- Always look up the employer's SIRET, active status and NAF activity code on Annuaire des Entreprises: a dissolved company or unrelated sector is a decisive red flag.
+- Cross-check hire date, gross salary and collective agreement against the pay slips and tax notice: fabricated contracts rarely stay consistent across all three.
+- Under GDPR and CNIL guidance, an employer has no obligation to answer a landlord's phone call and must not disclose employee data without the employee's consent.
+
+#### What French law allows a landlord to request
+
+For residential leases, the documents a landlord may ask for are strictly limited by [Decree no. 2015-1437 of 5 November 2015](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031444493) and summarised by France's data protection authority, the [CNIL](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs). As proof of occupation, a landlord may request the employment or internship contract, or else an employer letter stating the job, offered salary, expected start date and any trial period.
+
+The trial period (*période d'essai*) matters in practice: a permanent CDI signed a week earlier with a four-month renewable probation carries different risk from a confirmed role held for two years. Mortgage lenders are outside the rental decree and typically ask for the full contract plus any salary amendments.
+
+#### Checking the employer in public company records
+
+Start outside the PDF with official public data the applicant cannot alter. Validate the SIRET check digit, then look up the company on [Annuaire des Entreprises](https://annuaire-entreprises.data.gouv.fr):
+
+- **Active status**: check that neither the company nor the specific establishment was closed or struck off before the contract date.
+- **Legal name and address**: confirm they match the contract header and the employer block on the pay slips.
+- **NAF activity code and headcount**: a company registered with zero employees or in an unrelated industry warrants closer scrutiny.
+- **Incorporation date**: a contract dated 2023 from a company incorporated in 2025 is an immediate contradiction.
+
+#### Cross-checking contract, pay slips, tax notice and registry
+
+A fabricated contract or employer letter can look polished on its own, but contradictions quickly surface when lined up against [pay slips](https://www.trustyfile.com/en/guides/how-to-verify-a-pay-slip) and the [French tax notice](https://www.trustyfile.com/en/guides/how-to-verify-a-french-tax-notice).
+
+| Contract field | Check against pay slips | Check against tax notice / registry | Typical red flag |
+| --- | --- | --- | --- |
+| Employer SIRET & legal name | Identical employer SIRET and establishment address on every pay slip | Active status, address and NAF code confirmed on Annuaire des Entreprises | Closed company, invalid SIRET, or mismatch between contract and pay slips |
+| Hire date & trial period | Entry date and seniority printed on each monthly pay slip | Hire date cannot predate the company's incorporation date | Different seniority on pay slips, or hire date before the employer existed |
+| Gross salary & variable pay | Monthly gross, year-to-date gross and taxable net align (allowing for bonuses) | Consistent scale with declared wages on the tax notice (allowing for the one-year lag) | Inflated gross salary in the contract with no match in pay-slip totals |
+| Collective agreement & job title | Same IDCC collective agreement, job classification and cadre/non-cadre status | Collective agreement fits the employer's NAF sector | Missing or mismatched collective agreement for that industry |
+| Signature & PDF integrity | Consistent document formats and issue timeline | Real cryptographic PAdES signature if the file claims electronic signing | Visual stamp without a cryptographic signature ([PDF signature guide](https://www.trustyfile.com/en/guides/how-to-verify-a-pdf-digital-signature)) |
+
+#### PDF tampering traces to look for
+
+A genuine employment contract can legitimately come from Word or an electronic signing platform (which embeds a real PAdES signature). Certain PDF signals still stand out as warnings of post-issue alteration:
+
+- **Covered salary or contract type**: a white rectangle or font substitution sitting solely over the gross salary figure, the contract type (changing "CDD" to "CDI") or the start date.
+- **Claimed electronic signature with no cryptographic object**: text claiming eIDAS or PAdES signing in a file with no `/Sig` dictionary — see our [PDF digital signature guide](https://www.trustyfile.com/en/guides/how-to-verify-a-pdf-digital-signature).
+- **Edits appended after signing**: incremental revisions changing contract terms after an electronic signature was applied.
+
+#### Calling the employer: GDPR and CNIL limits
+
+Under GDPR and [CNIL guidance](https://www.cnil.fr/fr/location-dun-bien-immobilier-quels-justificatifs), a landlord may only collect proportionate data. Phoning an employer touches personal data: the employer has no legal duty to answer a landlord and must not share confidential information about an employee without their consent.
+
+If you do call with the applicant's permission, never use a mobile or direct line printed on a suspicious letter — look up the company's official switchboard independently. In most cases, combining Annuaire des Entreprises, trustyfile's PDF checks and the cross-checks in our [rental application guide](https://www.trustyfile.com/en/guides/how-to-spot-a-fake-rental-application) is enough to confirm or clear a doubt without an intrusive call.
+
+#### Frequently asked questions
+
+- **May a landlord in France ask for my employment contract?** Yes. Decree no. 2015-1437 permits landlords to request an employment or internship contract, or an employer letter stating the role, pay, start date and trial period. However, landlords cannot require documents left off that list, such as bank statements or medical records.
+- **How can I check whether a French employment contract or employer letter is genuine?** First verify the employer's SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips and tax notice, and inspect the PDF for edits or a missing digital signature.
+- **Can a landlord phone an applicant's employer in France?** No law requires an employer to answer a landlord, and GDPR and CNIL rules prevent employers from disclosing confidential employee details without consent. Rely first on official cross-checks such as Annuaire des Entreprises and SVAIR, and ask the applicant's permission before calling.
+- **What is the difference between checking a CDI and a CDD in a rental file?** For a permanent CDI, check whether the trial period is over and whether seniority matches the pay slips. For a fixed-term CDD, check the end date, remaining duration and reason for the contract, while still verifying the employer's SIRET, pay figures and PDF integrity.
 
 ### How to tell whether a PDF has been modified
 
@@ -1780,6 +2288,82 @@ General rule: when the issuer offers a way to verify directly with them, pair th
 - **Is a 2D-Doc a QR code?** No, a 2D-Doc is a DataMatrix barcode governed by the French ANTS specification rather than an ordinary QR code. Generic barcode apps may display a raw string of characters, but they neither verify the issuer's ECDSA digital signature nor compare the decoded values against the document.
 - **Does a valid 2D-Doc prove the document is genuine?** A valid 2D-Doc signature mathematically proves that the specific fields encoded inside the barcode were signed by the authorised issuer and have not been altered since. However, it does not cover surrounding figures omitted from the barcode, nor does it confirm the identity of the person submitting it.
 - **What if a document has no 2D-Doc?** The absence of a 2D-Doc barcode is not suspicious on its own, because many private employers, banks and commercial suppliers do not print one on their PDFs. When no barcode is present, rely on structural PDF analysis and verify key identifiers directly with the issuing organisation.
+
+### How to verify a PDF digital signature
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-a-pdf-digital-signature
+Updated: 2026-12-30
+
+A visible "Digitally signed" stamp printed at the bottom of a PDF proves nothing on its own: anyone can paste an image or a line of text onto a page. A genuine PDF digital signature (PAdES) is a cryptographic object embedded in the file that seals its bytes and identifies the signer through a certificate — provided you check integrity, the certificate authority and who actually signed.
+
+#### In short
+
+- A visual "Digitally signed" stamp with no /Sig cryptographic dictionary in the PDF is just editable text or an image, never a verifiable signature.
+- A genuine PAdES signature binds the file bytes to a certificate: it shows whether the document was altered after signing and whether the issuer chains to the EU eIDAS Trusted List.
+- Always verify who signed: someone with their own valid certificate, or even the customer listed on the page, can sign a forged invoice bearing another company's name.
+- Offline validation does not query live CRL or OCSP revocation services, and the signing time is only self-reported unless a qualified timestamp is embedded.
+
+#### Visual stamp versus a real PAdES signature
+
+Two very different things travel under the label "electronic signature" in a PDF. The first is purely visual: a scanned signature, a box saying "Electronically signed (eIDAS, PAdES)", or an audit trail pasted on the last page. When the file contains no PDF signature field (`/FT /Sig`), that sentence protects zero bytes — it simply asks to be taken at its word.
+
+The second is a cryptographic PAdES (*PDF Advanced Electronic Signatures*) signature. The signing software hashes every byte of the file except the placeholder hole declared in `/ByteRange`, signs that hash with its private key and stores the result in `/Contents` alongside its X.509 certificate. Any compatible validator can then test mathematically whether a single signed byte has changed.
+
+Mind the honest edge case: a legitimately signed PDF that someone re-printed to PDF loses its cryptographic signature while keeping the visible stamp. A missing signature next to an eIDAS or PAdES claim is therefore a prompt to request the original file, not automatic proof of forgery.
+
+#### The eIDAS framework and the EU Trusted List
+
+The [EU eIDAS Regulation (EU No 910/2014)](https://eur-lex.europa.eu/eli/reg/2014/910/oj) defines simple, advanced and qualified electronic signatures, as well as electronic seals used by organisations to seal invoices and certificates automatically. The crucial question is who verified the identity printed inside the certificate.
+
+Anyone can generate a self-signed certificate claiming to belong to a utility company or a bank: the signature will verify as mathematically intact, yet no authority ever checked the name. By contrast, a certificate chaining to a qualified trust service provider listed on the [EU Trusted List](https://eidas.ec.europa.eu/efda/tl-browser/) means a regulated authority verified that organisation before issuing the certificate.
+
+So documents never leave your machine, trustyfile runs this check completely offline with pyHanko against a bundled store of 770 EU qualified certificate authorities drawn from the Trusted List.
+
+#### What each signature state means
+
+A PDF reader or validator does not return a simple true or false. Each state answers a specific question about file integrity and trust in the signer.
+
+| Observed state | What is inside the PDF | What it proves | Recommended action |
+| --- | --- | --- | --- |
+| Visual stamp without `/Sig` | Text or image claiming eIDAS/electronic signing, no signature dictionary | Nothing about integrity or identity; the file may have been edited or re-printed to PDF | Ask for the original signed PDF; check for edit traces ([modified PDF guide](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified)) |
+| Self-signed certificate | Intact PAdES signature, but issuer and subject are identical and outside eIDAS | The signed bytes have not changed since signing, but no authority verified the signer's name | Do not trust the displayed identity; verify the issuer out of band |
+| Intact qualified PAdES | Valid hash covering the file, chain reaching an EU Trusted List CA | The certified organisation sealed these exact bytes (once matched to the issuer) | Confirm the certificate subject is the document's issuer, not another party |
+| Modified after signing | Signed bytes altered, or an appended revision changed content beyond LTV updates | The document on screen is no longer what the signer sealed | Reject the file or compare it against the originally signed revision |
+
+#### Confirming the signer is the issuer, not the customer
+
+A valid qualified signature proves only that its certificate holder sealed the file — not that they are the legitimate issuer printed at the top of the page. Someone holding any EU qualified certificate can sign a forged invoice in another company's name, and a customer whose name appears under "Billed to" can sign a tampered invoice themselves.
+
+Always compare the certificate's subject — its organisation name (`O=`) and ETSI `organizationIdentifier` (carrying a VAT number or national company register number such as a French SIREN) — against the issuer details on the page, ignoring buyer blocks and customer VAT fields. For French issuers, you can cross-check the identifier with our [SIRET checker](https://www.trustyfile.com/en/tools/siret-checker).
+
+#### Post-signing revisions and removed signatures
+
+The PDF specification allows certain incremental updates after signing, such as adding long-term validation data (LTV/LTA timestamps), filling designated form fields or applying a counter-signature. Appending a revision that changes an amount, a date or an IBAN breaks that guarantee. pyHanko's diff analysis separates permitted updates from real content changes and checks that viewers render the signed version.
+
+To avoid triggering a "document modified" banner, a forger may strip or empty the signature before editing. An editor that drops the field often leaves structural leftovers behind:
+
+- **`/SigFlags 3`**: the form dictionary still declares the file signed even though no signature field remains.
+- **`/DSS` dictionary**: long-term validation certificates remain in the catalog with no signature left to validate.
+- **`/Perms /DocMDP` permissions**: modification rules set by a former signature stay in the file.
+- **Orphan or emptied `/ByteRange`**: an unreferenced signature object, or a `/Contents` value overwritten with zeros so a reader reports an unreadable signature instead of tampering.
+
+#### What offline validation cannot check
+
+Running validation offline protects document confidentiality, but comes with two technical boundaries you should factor in when interpreting a green result:
+
+- **Live revocation (CRL / OCSP)**: checking whether a certificate was revoked early requires contacting the certificate authority over the network. Offline validation accepts a revoked certificate.
+- **Unproven signing time**: unless a qualified timestamp token is embedded, the signing date comes solely from the signer's software clock. Because offline validators check certificates at that claimed time, an older document signed with a certificate that has since expired can still validate — claimed, not proven.
+
+#### Combining PAdES with other verification signals
+
+A PDF signature is only one authenticity layer. Many French public documents such as tax notices and utility proofs rely on a signed [2D-Doc barcode](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents) instead of PAdES. To see how trustyfile combines PAdES checks, removed-signature detection and PDF structural analysis, read [how trustyfile works](https://www.trustyfile.com/en/guides/how-trustyfile-works).
+
+#### Frequently asked questions
+
+- **Does a visible "Digitally signed" stamp on a PDF prove authenticity?** No. A visible stamp or line of text without a cryptographic /Sig dictionary in the PDF structure protects none of the file's bytes and can be added in any editor. It can also happen when a signed PDF is re-printed to PDF, so always ask for the original signed file.
+- **How can I tell whether a PDF signature certificate is trustworthy?** Check that the certificate chains to a qualified certificate authority listed on the EU eIDAS Trusted List rather than being self-signed. Then confirm that the organisation name and company identifier inside the certificate match the document's issuer printed on the page, not the customer or an unrelated party.
+- **Does every incremental update after signing mean the PDF was tampered with?** No. The PDF format permits certain post-signing incremental updates, such as adding long-term validation data (LTV/LTA timestamps), filling allowed form fields or adding a second signature. Tampering occurs when a later revision alters the visible text, figures, dates or bank details that the signer sealed.
+- **What are the limits of offline PAdES signature verification?** Offline validation keeps the document private, but it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer's software claimed rather than an independently proven time.
 
 ### How to verify a pay slip
 
@@ -2345,6 +2929,66 @@ That a business is up to date with its contributions today says nothing about it
 - **How do I verify an URSSAF vigilance certificate?** Enter the fifteen-character security code, without spaces, into the public verification tool on urssaf.fr. Once URSSAF recognises the code, compare the displayed company name, SIRET numbers, declared employee count and certification date line by line against the PDF your subcontractor sent you.
 - **How long is a vigilance certificate valid?** An URSSAF vigilance certificate remains valid for six months from its date of issue. Under article L.8222-1 of the French labour code, any client signing a contract worth at least 5,000 euros excluding VAT must collect and verify it at contract signature and renew that check every six months.
 - **What is the difference with the tax-compliance certificate?** The URSSAF vigilance certificate covers social-security declarations and payroll contributions collected by URSSAF, whereas the French tax-compliance certificate (attestation de régularité fiscale) is issued separately by the DGFiP tax authority for corporate income tax and VAT. They come from different agencies and require separate checks.
+
+### How to verify a French insurance certificate
+
+URL: https://www.trustyfile.com/en/guides/how-to-verify-an-insurance-certificate
+Updated: 2026-12-30
+
+An insurance certificate — whether ten-year construction liability (*assurance décennale*), professional indemnity (*RC Pro*) or tenant home insurance — is one of the documents most frequently edited, often by extending its expiry year after a policy lapsed for non-payment. In a claim, a forged or mismatched certificate covers nothing: you need to check the PDF, the covered activities and the policy's live status with the insurer.
+
+#### In short
+
+- In French construction, ten-year liability cover (assurance décennale) is mandatory before work starts under Article L.241-1 of the Insurance Code and must list the exact trades performed.
+- Whenever a broker or agent issued the certificate, verify their active registration on France's official ORIAS register before accepting the document.
+- Cross-check the insured company's SIRET, legal name and address against its Kbis extract and URSSAF certificate, and confirm the policy period covers the site opening date.
+- A PDF whose expiry date was extended by cover-and-retype is best caught by combining PDF forensic checks with a direct call to the insurer on an independently found number.
+
+#### Décennale, RC Pro and home insurance: what to check
+
+In France, "insurance certificate" covers three everyday cases with different rules. For building works, [Article L.241-1 of the French Insurance Code](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031011226) requires every contractor to hold ten-year structural liability cover before work begins; the mandatory certificate details are set out on [entreprendre.service-public.gouv.fr](https://entreprendre.service-public.gouv.fr/vosdroits/F2034). For B2B service providers, an *RC Pro* certificate covers third-party professional liability, while landlords require a home insurance certificate covering tenant risks.
+
+| Certificate type | Who asks for it | Critical fields to verify | Decisive check |
+| --- | --- | --- | --- |
+| Décennale BTP (construction) | Project owner, main contractor, notary | Policy number, SIRET, validity covering site start date (DOC), exact trades covered, geographic scope | ORIAS broker check plus direct call to the insurer confirming the policy is active |
+| RC Pro (professional liability) | B2B client during supplier onboarding | SIRET and legal name matching the [Kbis](https://www.trustyfile.com/en/guides/how-to-verify-a-kbis-extract), claim ceilings, declared activities, validity dates | Cross-check with Kbis and [URSSAF certificate](https://www.trustyfile.com/en/guides/how-to-verify-an-urssaf-vigilance-certificate), plus insurer call on large contracts |
+| Assurance habitation (home) | Landlord or agency at key handover and annually | Tenant name, exact insured property address, rental liability clause (risques locatifs), coverage dates | Address match against the lease plus PDF check for edited dates or address |
+
+#### Checking the insurer and broker on ORIAS
+
+Many commercial insurance certificates are issued by a broker or tied agent on behalf of an underwriting company. Before trusting the header logo, verify that the intermediary holds an active registration on France's official [ORIAS register](https://www.orias.fr) using their eight-digit number or company name.
+
+Also check the identity of the actual risk-bearing insurer (separate from the broker) and its registered address. A certificate naming a struck-off broker, an unidentifiable company or an overseas insurer whose authorisation in France cannot be verified should halt onboarding immediately.
+
+#### Validity dates, covered trades and SIRET match
+
+Even a genuine certificate leaves you unprotected if its scope does not match the job:
+
+- **Site opening date (DOC)**: for *décennale* cover, the policy in force on the site opening date is the one that responds — not the date of the quote or final invoice.
+- **Exact covered activities**: a contractor insured only for painting or interior finishing is not covered for roofing, waterproofing or structural masonry. Read the listed trades line by line.
+- **SIRET and legal entity**: validate the check digit with our [SIRET checker](https://www.trustyfile.com/en/tools/siret-checker) and match it against the [Kbis extract](https://www.trustyfile.com/en/guides/how-to-verify-a-kbis-extract) and [URSSAF certificate](https://www.trustyfile.com/en/guides/how-to-verify-an-urssaf-vigilance-certificate). A newly incorporated company under a different SIREN is not covered by the old entity's policy.
+- **Project ceilings and subcontracting**: check maximum project value caps and whether subcontracting is permitted under the policy.
+
+#### Spotting PDF tampering on an insurance certificate
+
+The most frequent forgery takes last year's certificate — often after cancellation for unpaid premiums — and alters only the validity year or client name. Those quick edits regularly leave forensic clues in the PDF:
+
+- **Cover-and-retype date extension**: a white rectangle placed over the old expiry date with a new year typed on top in a slightly different font.
+- **Appended revisions or consumer editors**: a *Producer* field naming a consumer PDF editor or online converter where an insurer's document system is expected — see [how to tell if a PDF was modified](https://www.trustyfile.com/en/guides/how-to-tell-if-a-pdf-was-modified).
+- **Contradictory PDF dates**: a certificate claiming coverage for all of 2026 whose PDF creation date goes back to 2024 with a recent modification timestamp.
+
+#### The check that settles it: calling the insurer directly
+
+Uploading the PDF to trustyfile checks for cover-and-retype edits, incremental revisions, editor metadata and SIRET check digits, yet no file inspection can tell whether the insurer cancelled the policy for non-payment two weeks after issuing the PDF.
+
+For any construction site or material contract, phone the insurer directly — using a number found on its official website, never the number printed on the certificate — and verify the policy number, insured SIRET and live validity. A two-minute call prevents an uninsured loss.
+
+#### Frequently asked questions
+
+- **How do I verify whether a French décennale insurance certificate is genuine?** Check the contractor's SIRET against its Kbis, verify any broker's active registration on orias.fr, and confirm the validity period covers the site opening date and exact trades involved. Then inspect the PDF for edited dates and call the insurer directly using the policy number.
+- **Why check the ORIAS register for an insurance certificate?** ORIAS is France's official register of insurance, banking and finance intermediaries. Looking up the broker or agent who issued a certificate confirms in seconds that they are currently authorised and active, rather than struck off or impersonated on a fabricated letterhead.
+- **Can a genuine insurance certificate PDF still be invalid?** Yes. An insurer may issue an annual certificate at the start of the year and later suspend or cancel the policy if premiums go unpaid. Because the original PDF stays technically untouched, calling the insurer directly is the only way to confirm live cover.
+- **What are the most common signs of a tampered insurance certificate PDF?** Typical clues include an expiry year typed over a white rectangle in a mismatched font, a Producer field naming a consumer PDF editor or online converter, an old PDF creation date compared with the stated coverage year, or extra trades squeezed outside the original alignment.
 
 ### How trustyfile analyses a document
 
