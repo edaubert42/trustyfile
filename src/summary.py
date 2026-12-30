@@ -2095,7 +2095,8 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     ),
     "STRUCT_EMBEDDED_FILES": lambda f: (
         f"Le PDF contient {_count(f.details.get('file_count', '?'), 'fichier embarqué', 'fichiers embarqués')}, "
-        f"qui pourraient être malveillants."
+        + ("qui pourrait être malveillant." if f.details.get('file_count') == 1
+           else "qui pourraient être malveillants.")
         if f.details else "Le PDF contient des fichiers embarqués."
     ),
     "STRUCT_ATTACHMENT_REPLACED": lambda f: (

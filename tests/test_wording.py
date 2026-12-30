@@ -159,6 +159,16 @@ def test_counts_have_no_bracketed_plural(code, key, lang):
         assert "(s)" not in get_flag_sentence(_flag(code, **{key: number}), lang)
 
 
+@pytest.mark.parametrize("number, ending", [
+    (1, "1 fichier embarqué, qui pourrait être malveillant."),
+    (3, "3 fichiers embarqués, qui pourraient être malveillants."),
+])
+def test_the_french_verb_agrees_with_the_number_of_attachments(number, ending):
+    flag = _flag("STRUCT_EMBEDDED_FILES", file_count=number)
+
+    assert get_flag_sentence(flag, "fr").endswith(ending)
+
+
 def test_no_translation_has_a_bracketed_plural():
     for lang in LANGS:
         texts = json.loads(Path(f"src/translations/{lang}.json").read_text(encoding="utf-8"))
