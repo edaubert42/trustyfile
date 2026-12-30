@@ -112,8 +112,6 @@ FILE_LABELS: dict[str, frozenset[str]] = {
 # Path under samples/ -> why the classifier gets it wrong today.
 KNOWN_MISSES: dict[str, str] = {
     # Baseline 2026-11-12, before the classifier rework
-    "2d_doc/id.pdf":
-        "ANTS spec quoting invoice, tax and payslip fields: invoice wins on count",
     "doctypes/certificate/carrlane-ec-conformity.pdf":
         "'hereby certifies' alone; one keyword is below the 3-hit minimum",
     "legitimate/web/zugferd/ZUGFeRDv1__correct__Intarsys__ZUGFeRD_1p0_COMFORT_Kraftfahrversicherung_Bruttopreise.pdf":

@@ -1,5 +1,8 @@
 """Tests for the keyword document-type classifier (audit item 24)."""
+import time
+
 import fitz
+import pytest
 
 from src.document_type import DECLARABLE_TYPES, detect_document_type
 
@@ -169,6 +172,52 @@ def test_english_bank_statement_is_a_bank_statement():
     assert detect_document_type(FakePDFData(text)) == "bank_statement"
 
 
+_BANK_FOOT = "BANQUE EXEMPLE SA RCS PARIS 732 829 320 N° TVA FR44732829320 IBAN BIC TVA 20% facture HT TTC solde 12,00 EUR"
+
+
+@pytest.mark.parametrize("text", [
+    f"M. EXEMPLE\n1 rue Haute\n{_FILLER}\nRELEVE DE COMPTE\nSOLDE PRECEDENT 120,00\nNOUVEAU SOLDE 87,50\n{_BANK_FOOT}",
+    f"{_FILLER}\nExtrait de vos comptes n° 3\nDate Valeur Débit Crédit\n03/02 12,00\n{_BANK_FOOT}",
+    f"{_FILLER}\nDATE OPERATION DEBIT euros CREDIT euros\nSOLDE CREDITEUR AU 02.02.2026 120,00\nSOLDE DEBITEUR AU 02.03.2026 8,10\n{_BANK_FOOT}",
+], ids=["name and balances", "name and columns", "columns and balances"])
+def test_statement_whose_foot_reads_like_an_invoice(text):
+    assert detect_document_type(FakePDFData(text)) == "bank_statement"
+
+
+@pytest.mark.parametrize("line", ["Solde précédent 120,00\nNouveau solde 87,50", "Paid by debit or credit card", "RELEVE DE COMPTE joint"])
+def test_invoice_with_one_sign_of_a_statement(line):
+    text = f"{_FILLER}\nVotre facture\n{line}\nTotal HT 10,00 EUR TVA 20% Total TTC 12,00 EUR\nSIRET 732 829 320 00074"
+    assert detect_document_type(FakePDFData(text)) == "invoice"
+
+
+@pytest.mark.parametrize("text, kind", [
+    (f"{_FILLER}\nATTESTATION\nJe soussigné, gérant de EXEMPLE SARL, certifie... SIRET TVA IBAN 500,00 EUR facture HT", "attestation"),
+    (f"{_FILLER}\nATTESTATION D’HEBERGEMENT\nLa société atteste loger... SIRET TVA IBAN 500,00 EUR facture HT", "attestation"),
+    ("EXTRAIT KBIS\nImmatriculation principale au registre du commerce et des sociétés\nLe greffe SARL 1 000,00 EUR RCS", "official_record"),
+    ("DIRECTION GENERALE DES FINANCES PUBLIQUES\nCFE 2026 mise en recouvrement\nSIRET 1 200,00 EUR SARL", "tax_document"),
+    (f"URSSAF\n{_FILLER}\nCotisations et contributions sociales SIRET TVA 1 200,00 EUR HT SARL solde", "tax_document"),
+    (f"ATTESTATION DE REGULARITE\n{_FILLER}\nbonne foi finances publiques impots.gouv.fr numéro fiscal", "attestation"),
+    ("Urssaf\nDéclaration de cotisations\nCotisations sociales SIRET 1 200,00 EUR SARL", "tax_document"),
+])
+def test_french_official_papers(text, kind):
+    assert detect_document_type(FakePDFData(text)) == kind
+
+
+def test_words_of_a_gentle_kind_keep_their_accents():
+    text = f"{_FILLER}\nRéférences : dossier 12\nLe résumé de vos droits\nFigure 1"       # not "references", "resume"
+    assert detect_document_type(FakePDFData(text)) == "unknown"
+
+
+def test_title_of_a_gentle_kind_does_not_break_a_tie():
+    text = f"CONDITIONS GÉNÉRALES\n{_FILLER}\nfacture total ttc tva mentions légales"
+    assert detect_document_type(FakePDFData(text)) == "unknown"
+
+
+def test_attestation_named_in_a_sentence_is_not_the_document():
+    text = f"{_FILLER}\nLe client certifie avoir joint son attestation de TVA.\nfacture total ttc tva iban montant dû"
+    assert detect_document_type(FakePDFData(text)) == "invoice"
+
+
 def test_french_bank_statement_is_a_bank_statement():
     text = ("RELEVÉ DE COMPTE n° 11 du 01/10/2026 au 31/10/2026 " + _FILLER
             + "Date d'opération Date de valeur Libellé Débit Crédit "
@@ -315,3 +364,45 @@ def test_undeclared_id_scan_with_a_hidden_text_copy_keeps_the_mrz_exemption(tmp_
     assert "coverage" not in [module.module for module in analyzer.analyze(path).modules]
     declared = analyzer.analyze(path, document_type="invoice")
     assert "coverage" in [module.module for module in declared.modules]
+
+
+@pytest.mark.parametrize("foot", [
+    "Attestation employeur\nL'employeur certifie exact ce bulletin",
+    "Ancien solde 1 Nouveau solde 2 débit crédit",
+    "Cotisations et contributions sociales\nCode de la sécurité sociale\nImpôt sur le revenu\nRevenus",
+])
+def test_a_payslip_keeps_its_checks_whatever_is_written_at_its_foot(foot):
+    text = "BULLETIN DE PAIE\nSalaire de base 2000,00\nNet imposable 1600,00\n" + foot
+    assert detect_document_type(FakePDFData(text)) == "payslip"
+
+
+def test_a_payslip_without_its_name_is_not_an_urssaf_notice():
+    text = ("Salaire brut\nNet imposable\nNet social\nMatricule 12\nCotisations et contributions\n"
+            "Cotisations sociales\nContributions sociales\nCode de la sécurité sociale")
+    assert detect_document_type(FakePDFData(text)) == "payslip"
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("Facture\nTotal TTC 88,00 € TVA 10%\nAttestation de TVA à retourner\nJe soussigné certifie", "invoice"),
+    ("Facture mobile\nRelevé des opérations\nAncien solde 10 €\nNouveau solde 20 €\nTotal TTC 20 € TVA 20%", "invoice"),
+    ("Documentation technique API\nendpoint JSON XML\nAttestation de vigilance\nLe service certifie", "technical"),
+    (_FILLER + "\nEntreprise certifiée\nAttestation de conformité gaz", "unknown"),
+    ("CONTRAT\nSociété immatriculée au registre du commerce et des sociétés, greffe du tribunal", "unknown"),
+], ids=["VAT attestation", "phone bill", "guide", "certified company", "contract"])
+def test_words_of_another_paper_do_not_change_the_kind(text, kind):
+    assert detect_document_type(FakePDFData(text)) == kind
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("AVIS DE TAXES FONCIÈRES 2026\nNuméro fiscal", "tax_document"),
+    ("Relevé - Compte Courant\nDate Débit Crédit", "bank_statement"),
+    ("Greffe du Tribunal de Commerce de Paris\n1 quai de la Corse\nExtrait Kbis", "official_record"),
+])
+def test_other_french_titles(text, kind):
+    assert detect_document_type(FakePDFData(text)) == kind
+
+
+def test_a_page_of_blank_lines_is_read_fast():
+    start = time.perf_counter()
+    detect_document_type(FakePDFData("\n" * 50_000 + "x"))
+    assert time.perf_counter() - start < 5
