@@ -126,4 +126,6 @@ def test_marked_document_is_to_check(pdf, document_type):
     def band(flags):
         return create_analysis_result("h", [ModuleResult("structure", flags, 50, 0.95)], 1, document_type).band
     assert band(explain_last_save([LATE, ACROBAT], path, SAVED)) == "REVIEW"
-    assert band([LATE, ACROBAT]) == ("REVIEW" if document_type == "unknown" else "SUSPICIOUS")
+    other = Flag("medium", "FONTS_MIDLINE_CHANGE", "")      # beside another finding, a save not explained accuses
+    assert band([*explain_last_save([LATE, ACROBAT], path, SAVED), other]) == "REVIEW"
+    assert band([LATE, ACROBAT, other]) == ("REVIEW" if document_type == "unknown" else "SUSPICIOUS")

@@ -41,7 +41,7 @@ from src.dates import parse_xmp_date
 from src.models import Flag, ModuleResult
 from src.render_safety import safe_zoom
 from src.extractors.pdf_extractor import PDFData
-from src.modules.metadata import check_dates
+from src.modules.metadata import HIGHLY_SUSPICIOUS_PRODUCERS, check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.acrobat_marks import explain_last_save
 from src.modules.editor_marks import find_editor_marks
@@ -916,6 +916,10 @@ XMP_DECLARED_EDITORS: list[tuple[re.Pattern, tuple[str, ...], str]] = [
     (re.compile(r"dochub", re.I), ("dochub",), "DocHub"),
     (re.compile(r"soda ?pdf", re.I), ("soda",), "Soda PDF"),
     (re.compile(r"pdf ?candy", re.I), ("candy",), "PDF Candy"),
+    # The other online tools of metadata.HIGHLY_SUSPICIOUS_PRODUCERS
+    *((re.compile(name, re.I), (name,), name) for name in (
+        "lightpdf", "pdf24", "pdf2go", "combinepdf", "freepdfconvert",
+        "raptorpdf", "qwikpdf", "fixmypdf", "cleanpdf")),
 ]
 
 # pdf:Producer and xmp:CreatorTool, in attribute or element form (same two
@@ -968,23 +972,24 @@ def check_xmp_declared_editor(pdf_path: str, producer: str | None,
         creator: Creator from /Info.
 
     Returns:
-        At most one STRUCT_XMP_EDITOR_MISMATCH flag: high, or medium when
-        /Info names a scanner.
+        At most one STRUCT_XMP_EDITOR_MISMATCH flag, for the online editor if
+        there is one: high, or medium when /Info names a scanner.
 
     Example:
         /Info says "wkhtmltopdf", XMP says <pdf:Producer>Nitro Pro</pdf:Producer>
         -> one high flag with details["detected_editor"] == "Nitro PDF".
     """
     info = f"{producer or ''} {creator or ''}".lower()
+    flags = []
     for match in _XMP_TOOL_FIELD_RE.finditer(_read_catalog_xmp(pdf_path)):
         value = (match.group(2) or match.group(3) or "").strip()
         for pattern, info_words, editor in XMP_DECLARED_EDITORS:
             if pattern.search(value) and not any(w in info for w in info_words):
-                return [_xmp_editor_flag(producer, creator, editor, {
+                flags.append(_xmp_editor_flag(producer, creator, editor, {
                     "xmp_field": match.group(1),
                     "xmp_value": value,
-                })]
-    return []
+                }))
+    return sorted(flags, key=lambda f: not f.details["online_editor"])[:1]
 
 
 def _xmp_editor_flag(producer: str | None, creator: str | None, editor: str,
@@ -1033,6 +1038,7 @@ def _xmp_editor_flag(producer: str | None, creator: str | None, editor: str,
             "original_creator": creator,
             **evidence,
             "detected_editor": editor,
+            "online_editor": editor.lower().replace(" ", "") in HIGHLY_SUSPICIOUS_PRODUCERS,
             "is_scanned": is_scanner,
             "explanation": explanation,
         },
@@ -2608,12 +2614,13 @@ def analyze_structure(pdf_data: PDFData, verify_signatures: bool = True) -> Modu
     all_flags.extend(explain_word_dates(late, pdf_data.file_path, pdf_data.metadata.producer,
                                         pdf_data.metadata.creator))
 
-    # Check if the XMP reveals a hidden editor: by its toolkit string, else by
-    # the editor's name in pdf:Producer / xmp:CreatorTool (one flag at most)
+    # Check if the XMP reveals a hidden editor: by its name in pdf:Producer /
+    # xmp:CreatorTool, else by the toolkit string (one flag at most). The name
+    # first: an online editor may keep the toolkit string Adobe wrote before it
     xmp_args = (pdf_data.file_path, pdf_data.metadata.producer,
                 pdf_data.metadata.creator)
-    all_flags.extend(check_xmp_toolkit_mismatch(*xmp_args)
-                     or check_xmp_declared_editor(*xmp_args))
+    all_flags.extend(check_xmp_declared_editor(*xmp_args)
+                     or check_xmp_toolkit_mismatch(*xmp_args))
 
     # Check if the visible dates were moved earlier than their XMP copies
     all_flags.extend(check_xmp_info_date_mismatch(

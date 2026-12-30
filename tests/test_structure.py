@@ -638,8 +638,16 @@ class TestXmpDeclaredEditor:
     def test_editor_without_xmptk_is_flagged(self, tmp_path, body, editor):
         flags = [f for f in _structure_flags(_pdf_with_xmp(tmp_path, body))
                  if f.code == "STRUCT_XMP_EDITOR_MISMATCH"]
-        assert [(f.severity, f.details["detected_editor"]) for f in flags] == [
-            ("high", editor)]
+        assert [(f.severity, f.details["detected_editor"], f.details["online_editor"]) for f in flags] == [
+            ("high", editor, editor == "Sejda")]
+
+    def test_an_online_editor_is_named_before_acrobat(self, tmp_path):
+        """Whichever comes first, and even when it kept the toolkit string Adobe wrote."""
+        for body in ("<pdf:Producer>Adobe Acrobat 23</pdf:Producer><xmp:CreatorTool>LightPDF</xmp:CreatorTool>",
+                     '<x:xmpmeta x:xmptk="Adobe XMP Core 9.1-c001"/><pdf:Producer>Sejda</pdf:Producer>'):
+            flag, = [f for f in _structure_flags(_pdf_with_xmp(tmp_path, body))
+                     if f.code == "STRUCT_XMP_EDITOR_MISMATCH"]
+            assert flag.details["online_editor"], body
 
     @pytest.mark.parametrize("body, producer", [
         ("<pdf:Producer>Nitro Pro 13</pdf:Producer>", "Nitro Pro 13"),

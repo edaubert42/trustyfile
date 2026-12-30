@@ -167,7 +167,8 @@ PROVEN_MODIFICATION_CEILING = BAND_REVIEW_MIN - 1
 #                    under BAND_SUSPICIOUS_CRITICAL_MAX: risk CRITICAL.
 #   page_edited      an editor wrote on the page; what it changed is not known.
 #   not_original     the file was saved again by another tool; nothing shows
-#                    that the page changed.
+#                    that the page changed. Saved again by a desktop program and
+#                    nothing else found: no proof, REVIEW (scoring.only_saved_again).
 MODIFICATION_CEILINGS: dict[str, int] = {
     "content_changed": HARD_NEGATIVE_CEILING,
     "page_edited": 35,
