@@ -295,7 +295,7 @@ trustyfile/
 │   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py  # traces of a signature removed or emptied
 │   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
-│   │   ├── delivery.py       # a later date set by the server that delivers the file
+│   │   ├── delivery.py       # what the issuer's own programs leave: a later date, Adobe's library
 │   │   ├── word_dates.py     # the dates of a Word document, copied by Aspose.Words
 │   │   ├── clipped_text.py   # texts of a page that a clip hides entirely (twod_doc/letter_template.py)
 │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts

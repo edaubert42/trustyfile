@@ -1,5 +1,7 @@
 """
-A later date set by the server that delivers the file, not by someone who edited it.
+What the programs of the issuer leave in a file, and that looks like an edit.
+
+First, a later date set by the server that delivers the file.
 
 A bank keeps the statements its printing software made. When a customer downloads
 one, months later, the server passes it through iText (permissions, encryption),
@@ -11,6 +13,8 @@ Nothing on the page changed, yet that date alone makes an issued document SUSPIC
 Limits: a program written with iText can replace the stream of a page instead of
 adding one, and the mark of these tools can be typed in by hand. Whoever does that can
 as well set the modification date back, which leaves no finding either.
+
+Then, the name of Adobe's library in a file made in one go (`made_in_one_go`).
 """
 
 import logging
@@ -20,6 +24,8 @@ from pathlib import Path
 
 import fitz  # PyMuPDF
 
+from src.dates import parse_xmp_date, seconds_between
+from src.extractors.pdf_extractor import parse_pdf_date
 from src.models import Flag
 from src.modules.pdf_objects import find_eof_positions
 
@@ -33,6 +39,9 @@ _SECURITY_TOOL = re.compile(r"3-Heights\S* PDF Security (?:Shell|API|Service) [\
 _SECURITY_END = re.compile(
     rb"trailer(\r?\n)<<\1/Size \d+\1(?:/Root \d+ 0 R\1/Info \d+ 0 R|/Info \d+ 0 R\1/Root \d+ 0 R)\1"
     rb"/ID \[<[0-9A-F]+> ?<[0-9A-F]+>\]\1>>\1startxref\1\d+\1%%EOF\1\Z")
+# The three dates of an XMP packet, as an attribute or as an element ("xap" before 2004).
+_XMP_DATE = re.compile(r"""(?<!/)(?:xmp|xap):(Create|Modify|Metadata)Date(?:\s*=\s*["']([^"']*)|>\s*([^<]*))""")
+_SAME_SAVE_S = 2
 
 
 def _last_writer(data: bytes, producer: str) -> str | None:
@@ -83,3 +92,31 @@ def explain_delivery(flags: list[Flag], pdf_path: str, producer: str | None) -> 
     return [replace(f, severity="low", message=f"{f.message} (saved again by {tool}, which added nothing to the pages)",
                     details={**(f.details or {}), "delivered_by": tool})
             if f.code == "META_DOCUMENT_MODIFIED" else f for f in flags]
+
+
+def made_in_one_go(doc: fitz.Document) -> bool:
+    """True when the file records no save after its creation, by all of its five dates.
+
+    The programs of some issuers (a bank, a payroll service) call Adobe's library
+    while they make the file: its name in the XMP is then not the one of an editor.
+    Acrobat, used on a finished file, writes the date of that save in /Info and in
+    the XMP. A date that is missing, or an XMP that cannot be read, proves nothing.
+
+    Limits: a program that changes a page and keeps the dates leaves no trace here.
+    Acrobat gives new dates to the pages it extracts to a new file.
+
+    Example:
+        created at 10:00:00, saved at 10:00:01 in /Info and in the XMP -> True
+        created at 10:00:00, saved at 10:03:20 -> False
+    """
+    info = doc.metadata or {}
+    try:
+        text = doc.get_xml_metadata() or ""
+    except Exception as exc:  # /Metadata that is not a stream
+        logger.debug("XMP not readable: %s", exc)
+        return False
+    xmp = [(kind, attribute or element) for kind, attribute, element in _XMP_DATE.findall(text)]
+    created = parse_pdf_date(info.get("creationDate"))
+    later = [parse_pdf_date(info.get("modDate")), *(parse_xmp_date(day) for _, day in xmp)]
+    gaps = [seconds_between(created, date) for date in later]
+    return len({kind for kind, _ in xmp}) == 3 and all(gap is not None and gap <= _SAME_SAVE_S for gap in gaps)

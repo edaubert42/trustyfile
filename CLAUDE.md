@@ -222,7 +222,8 @@ trustyfile/
 │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
 │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
 │   │   ├── hand_signature.py # Shared helper: a pen stroke in the place kept for a signature (structure, overlay)
-│   │   ├── delivery.py       # A later date set by the server that delivers the file (iText, 3-Heights), not an edit
+│   │   ├── delivery.py       # What the issuer's own programs leave, not an edit: a later date set by the server that delivers
+│   │   │                     # the file (iText, 3-Heights), Adobe's library in a file made in one go
 │   │   ├── word_dates.py     # The dates of a Word document copied into its PDF (Aspose.Words), not an edit
 │   │   ├── kept_text.py      # A text kept out of sight (comment, /ActualText, XFA data, property,
 │   │   │                     # earlier title) that the page contradicts

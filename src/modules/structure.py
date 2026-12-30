@@ -45,7 +45,7 @@ from src.modules.metadata import HIGHLY_SUSPICIOUS_PRODUCERS, check_dates
 from src.modules.acrobat_edit import find_acrobat_text_edits
 from src.modules.acrobat_marks import explain_last_save
 from src.modules.editor_marks import find_editor_marks
-from src.modules.delivery import explain_delivery
+from src.modules.delivery import explain_delivery, made_in_one_go
 from src.modules.einvoice_traces import check_einvoice_traces
 from src.modules.form_fields import check_form_fields
 from src.modules.hand_signature import ink_strokes, without_signatures
@@ -1082,6 +1082,7 @@ def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str
                             break
                 except Exception:
                     continue
+            one_go = made_in_one_go(doc)
         finally:
             doc.close()
 
@@ -1107,8 +1108,11 @@ def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str
         xmp_tools = " ".join((m.group(2) or m.group(3) or "").lower()
                              for m in _XMP_TOOL_FIELD_RE.finditer(xmp_text))
         for boilerplate, library in XMP_TOOLKIT_LIBRARY_BOILERPLATE.items():
-            if boilerplate in xmptk_lower and library in f"{producer_creator} {xmp_tools}":
-                return flags
+            if boilerplate in xmptk_lower:
+                if library in f"{producer_creator} {xmp_tools}":
+                    return flags
+                # TCPDF under another name. Word's string is the one of Adobe's library too.
+                one_go = one_go and library != "tcpdf"
 
         # Check if the toolkit belongs to a known editor
         detected_editor = None
@@ -1121,6 +1125,8 @@ def check_xmp_toolkit_mismatch(pdf_path: str, producer: str | None, creator: str
             return flags  # Unknown toolkit, can't determine mismatch
         if detected_editor == "Adobe Acrobat" and not _ACROBAT_TOOLKIT_RE.search(xmptk):
             return flags  # A port of Adobe's toolkit inside another library
+        if detected_editor == "Adobe Acrobat" and one_go:
+            return flags  # The program that made the file runs Adobe's library
 
         # Check if this editor is different from the Producer/Creator
         # If the Producer already says "Adobe", then Acrobat in xmptk is expected

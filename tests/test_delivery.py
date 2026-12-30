@@ -167,3 +167,52 @@ def test_a_broken_file_explains_nothing(tmp_path):
     broken.write_bytes(b"%PDF-1.4\n%iText-5.5.10\nstartxref\n9\n%%EOF\n")
     assert explain_delivery([LATE], str(broken), STAMPED) == [LATE]
     assert explain_delivery([LATE], str(tmp_path / "missing.pdf"), STAMPED) == [LATE]
+
+
+ADOBE = "Adobe XMP Core 9.1-c001 79.675d0f7, 2023/06/11-19:21:16"
+MADE, SAVED_LATER = "2026-03-05T10:10:10+01:00", "2026-03-05T10:13:30+01:00"
+
+
+def _with_adobe_library(path, toolkit=ADOBE, info="D:20260305091011Z", create=MADE, modify=MADE, metadata=MADE,
+                        producer="Payroll Print 7.2"):
+    """A document whose XMP was written by Adobe's library, as attributes or (create) as an element."""
+    _statement(path, producer, signed=False)
+    dates = "".join(f' xmp:{kind}Date="{day}"' for kind, day in (("Modify", modify), ("Metadata", metadata)) if day)
+    with fitz.open(path) as doc:
+        doc.set_metadata({"producer": producer, "creationDate": "D:20260305101010+01'00'", "modDate": info})
+        doc.set_xml_metadata(
+            f'<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="{toolkit}"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+            f'<rdf:Description{dates}><xmp:CreateDate>{create}</xmp:CreateDate></rdf:Description></rdf:RDF></x:xmpmeta>')
+        doc.save(f"{path}.pdf")
+    return f"{path}.pdf"
+
+
+def _editor_flags(path):
+    result = TrustyFileAnalyzer(enable_external=False).analyze(path)
+    return [f.code for m in result.modules for f in m.flags if f.code == "STRUCT_XMP_EDITOR_MISMATCH"]
+
+
+@pytest.mark.parametrize("toolkit", [ADOBE, "Adobe XMP Core 5.6-c016 91.163616, 2018/10/29-16:58:49"])
+def test_the_library_that_made_the_file_is_not_an_editor(tmp_path, toolkit):
+    assert _editor_flags(_with_adobe_library(tmp_path / "a", toolkit)) == []
+
+
+@pytest.mark.parametrize("case", [
+    {"info": "D:20260305101330+01'00'", "modify": SAVED_LATER, "metadata": SAVED_LATER},
+    {"metadata": SAVED_LATER},                       # the dates of /Info alone were set back
+    {"modify": ""},                                  # a date is missing
+    {"info": ""},
+    {"create": "2026"},
+    {"toolkit": "Adobe XMP Core 4.2.1-c043 52.372728, 2009/01/18-15:08:04"},   # what TCPDF writes, under another name
+    {"modify": "2026-03-05T10:10:13+01:00"},         # three seconds are a save of their own
+])
+def test_an_editor_that_may_have_come_later_is_still_reported(tmp_path, case):
+    assert _editor_flags(_with_adobe_library(tmp_path / "a", **case)) == ["STRUCT_XMP_EDITOR_MISMATCH"]
+
+
+def test_an_editor_is_reported_when_the_xmp_of_the_file_is_broken(tmp_path):
+    path = _with_adobe_library(tmp_path / "a", toolkit="Foxit PDF Editor 13")
+    with fitz.open(path) as doc:
+        doc.xref_set_key(doc.pdf_catalog(), "Metadata", "<</Type/Metadata>>")
+        doc.save(tmp_path / "broken.pdf")
+    assert _editor_flags(str(tmp_path / "broken.pdf")) == ["STRUCT_XMP_EDITOR_MISMATCH"]
