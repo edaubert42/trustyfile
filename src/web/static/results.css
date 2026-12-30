@@ -102,8 +102,9 @@ body:has(.tf-halo) { background-image: none; }
 .tf-nowrap { white-space: nowrap; }
 .tf-pill { flex: none; margin-right: 6px; padding: 3px 9px; border-radius: 999px; background: var(--edge); color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 
-.tf-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 16px 0 0; text-align: left; }
-.tf-fact { padding: 16px 18px; border-radius: 20px; background: var(--edge); font-size: 14px; color: var(--label); }
+.tf-facts { --per-row: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; margin: 16px 0 0; text-align: left; }
+/* The width of a row that is full, whatever the number of tiles: fewer are centred. */
+.tf-fact { width: calc((100% - 12px * (var(--per-row) - 1)) / var(--per-row)); padding: 16px 18px; border-radius: 20px; background: var(--edge); font-size: 14px; color: var(--label); }
 .tf-fact dd { margin: 0; overflow-wrap: anywhere; }
 .tf-fact .tf-fact-value { margin-top: 1px; color: var(--text); font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
 .tf-fact .tf-fact-long { font-size: 17px; }
@@ -277,7 +278,9 @@ body:has(.tf-halo) { background-image: none; }
     .tf-verdict .tf-verdict-sub { font-size: 16px; }
     .tf-verdict .tf-verdict-score { font-size: 20px; }
     .tf-verdict-score b { font-size: 52px; }
-    .tf-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+    .tf-facts { --per-row: 2; margin-top: 12px; }
+    /* Two per row; a tile left alone takes the whole row. */
+    .tf-fact { flex-grow: 1; }
     .tf-below { grid-template-columns: minmax(0, 1fr); gap: 34px; }
     .tf-clean, .tf-props-wide { grid-template-columns: minmax(0, 1fr); }
     .tf-clean li:nth-child(2), .tf-props-wide .tf-row:nth-child(2) { border-top: 1px solid var(--line); }
