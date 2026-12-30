@@ -1086,6 +1086,13 @@ def _signal_shadow_duplicate_text(page, page_num: int) -> list[Flag]:
                     # Line boxes are taller than the line pitch, so they touch.
                     if dx <= SHADOW_MIN_OFFSET_PT and dy >= 0.9 * span.get("size", 0):
                         continue
+                    # The same label, after a text of another width: it starts a
+                    # little further right, a full font size lower, so the letters
+                    # do not touch. A date or an amount shifted that way stays a paste.
+                    size = span.get("size", 0)
+                    if (line.get("dir") == (1.0, 0.0) and dx < size / 2 and dy >= size
+                            and not any(c.isdigit() for c in text)):
+                        continue
                     if rect.intersects(other) and offset > SHADOW_MIN_OFFSET_PT:
                         hits.append({"text": text[:60], "offset_pt": round(offset, 1)})
                 seen.setdefault(text, []).append(rect)
