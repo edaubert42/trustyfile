@@ -11,7 +11,7 @@ from datetime import date
 from src.evidence import GENUINE_CODES
 from src.i18n import translator
 from src.models import AnalysisResult
-from src.summary import get_flag_sentence
+from src.summary import SCAN_RESTATING_CODES, get_flag_sentence
 from src.web.viewmodel import DocumentView
 from src.web.views.common import esc
 from src.web.views.links import guide_url_for_flag, tool_url_for_flag
@@ -51,12 +51,14 @@ def _checks_by_status(checks: list[tuple[str, str, int]], t) -> list[tuple[str, 
     return pairs
 
 
-def other_points_html(view: DocumentView, lang: str) -> str:
-    """The findings that are not among the reasons, one line each, most severe first."""
+def other_points_html(view: DocumentView, band: str, lang: str) -> str:
+    """The findings the page does not give as reasons, one line each, most severe first."""
     t = translator(lang)
+    # On an unverifiable scan, the reasons already say it is one (findings.reasons_html).
+    scan_said = band == "UNVERIFIABLE" and any(f.code == "COVERAGE_NO_TEXT_LAYER" for f in view.all_flags)
     items = ""
     for flag in view.all_flags:
-        if flag in view.reasons:
+        if flag in view.reasons or (scan_said and flag.code in SCAN_RESTATING_CODES):
             continue
         if flag.code in GENUINE_CODES:
             status, meaning = "ok", t("check_ok")
@@ -149,7 +151,7 @@ def all_details_html(result: AnalysisResult, view: DocumentView,
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
         '</summary><div class="tf-foldbody">'
         + _rows(by_status)
-        + _section(t("detail_points_title"), other_points_html(view, lang))
+        + _section(t("detail_points_title"), other_points_html(view, result.band, lang))
         + _section(t("detail_file_title"), _rows(verified_rows(result, lang)))
         + _links_html(view, result.document_type, lang)
         + '</div></details>'
