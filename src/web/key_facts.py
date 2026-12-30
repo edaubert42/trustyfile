@@ -119,7 +119,8 @@ def key_facts(result: AnalysisResult, view: DocumentView, lang: str) -> list[Fac
     sums = flags.get("ARITH_VISIBLE_TOTALS_MISMATCH")
     if sums and sums.details:
         add(0, "fact_total_shown", _money(sums.details["gross"], lang), t("fact_total_shown_note"))
-        add(0, "fact_total_computed", _money(sums.details["expected"], lang), t("fact_total_computed_note"))
+        if sums.details["vat"]:         # without it, the total worked out is only the net
+            add(0, "fact_total_computed", _money(sums.details["expected"], lang), t("fact_total_computed_note"))
     if "TWOD_DOC_SIGNATURE_VALID" in flags:
         add(1, "check_twod_doc", t("fact_code_valid"), t("fact_code_valid_note"))
     scan = flags.get("COVERAGE_NO_TEXT_LAYER")
