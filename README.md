@@ -307,6 +307,7 @@ trustyfile/
 │   │   ├── revision_diff.py  # values replaced between two saved revisions
 │   │   ├── outlined_total.py # grand total drawn as shapes, no text
 │   │   ├── annotation_values.py  # value typed over another one in a text box
+│   │   ├── picture_value.py  # value that a picture shows over another one (OCR)
 │   │   ├── invisible.py      # invisible / hidden text mismatch
 │   │   ├── layout/           # a value written apart: drawing_order.py, ink.py, typeface.py (chunks.py: the texts, in drawing order)
 │   │   ├── readings/         # the page as seen, against the file: seen_value.py (OCR), kept_value.py

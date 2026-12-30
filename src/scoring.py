@@ -98,6 +98,7 @@ MODIFICATION_PROOF_CODES: frozenset[str] = frozenset({
     "OVERLAY_REVISION_VALUE_CHANGED",  # an amount/date/ID differs between revisions
     "OVERLAY_ANNOTATION_OVER_VALUE",   # an amount/date/IBAN typed over another one
                                        # in an annotation: the page still holds the old
+    "OVERLAY_IMAGE_SHOWS_OTHER_VALUE",  # the same, with a picture of the new value
     "FONTS_MIDWORD_CHANGE",            # two font families inside ONE word
                                        # (no legit hit, local corpus 2026-11-12)
     "STRUCT_SIGNATURE_MODIFIED_AFTER_SIGNING",  # signed bytes changed, or a
@@ -286,6 +287,7 @@ def outweighed_codes(flags: list[Flag]) -> set[str]:
         outweighed |= codes & PROVENANCE_BREAK_CODES
     if codes & ISSUER_SIGNED_CODES:
         never = GENUINE_CODES | HARD_NEGATIVE_CODES | MODIFICATION_PROOF_CODES | {"MODULE_ERROR"}
+        never -= {"OVERLAY_IMAGE_SHOWS_OTHER_VALUE"}    # the picture was there when the issuer signed
         outweighed |= {c for c in codes if c not in never}
     return outweighed
 

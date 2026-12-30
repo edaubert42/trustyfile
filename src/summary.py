@@ -122,6 +122,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "OVERLAY_REVISION_VALUE_CHANGED_CONFIRMED": "tampering",
     "OVERLAY_REVISION_TEXT_CHANGED": "tampering",
     "OVERLAY_IMAGE_OVER_VALUE": "tampering",
+    "OVERLAY_IMAGE_SHOWS_OTHER_VALUE": "tampering",
     "OVERLAY_IMAGE_OVER_TEXT": "tampering",
     "OVERLAY_DUPLICATED_TEXT": "tampering",
     "OVERLAY_FREEHAND_DRAWING": "tampering",
@@ -736,6 +737,10 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
     "OVERLAY_VECTOR_OUTLINED_TOTAL": lambda f: (
         "The total to pay is drawn as shapes, not written: no text stands behind "
         "its digits, unlike the rest of the page."
+    ),
+    "OVERLAY_IMAGE_SHOWS_OTHER_VALUE": lambda f: (
+        f"A picture shows \"{f.details['new_value']}\" over \"{f.details['old_value']}\", "
+        f"which the page still holds underneath."
     ),
     "OVERLAY_IMAGE_OVER_VALUE": lambda f: (
         f"An image is placed over a still-present value "
@@ -1608,6 +1613,10 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
     "OVERLAY_VECTOR_OUTLINED_TOTAL": lambda f: (
         "Le total à payer est dessiné, pas écrit : aucun texte ne se trouve derrière "
         "ses chiffres, contrairement au reste de la page."
+    ),
+    "OVERLAY_IMAGE_SHOWS_OTHER_VALUE": lambda f: (
+        f"Une image montre « {f.details['new_value']} » par-dessus "
+        f"« {f.details['old_value']} », que la page contient encore dessous."
     ),
     "OVERLAY_IMAGE_OVER_VALUE": lambda f: (
         f"Une image est placée sur une valeur toujours présente "
