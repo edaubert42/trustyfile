@@ -209,3 +209,16 @@ def test_document_leaves_genuine(tmp_path):
     result = TrustyFileAnalyzer().analyze(_pdf_file(tmp_path, lines))
     assert result.document_type == "payslip"
     assert result.band == "REVIEW"
+
+
+@pytest.mark.parametrize("total", ["Total charges salariales   {}", "Total des charges salariales   {}"])
+def test_other_names_of_the_total(total):
+    contributions = total.format("700,00")
+    assert _flags(contributions=contributions) == []
+    assert _flags(contributions=contributions, net="3 000,00", paid="2 817,14") == ["PAYSLIP_GROSS_CONTRIB_MISMATCH"]
+
+
+def test_total_retenues_alone_is_not_the_contributions():
+    """It may total what is taken from the net (vouchers, health cover)."""
+    rows = "Cotisations Urssaf   700,00   1 302,00\nTotal retenues   42,00   63,00"
+    assert _flags(contributions=rows) == []
