@@ -8,7 +8,7 @@ import pytest
 
 from src.evidence import PROVEN_MODIFICATION_CEILING, aggregate_evidence, flag_to_evidence
 from src.models import Flag, ModuleResult
-from src.modules.metadata import check_producer
+from src.modules.metadata.producers import check_producer
 from src.scoring import create_analysis_result, proven_modification_codes
 
 
@@ -144,7 +144,7 @@ def test_virtual_printer_plus_date_gap_is_suspicious():
 
 
 def test_virtual_printer_detection():
-    from src.modules.metadata import check_virtual_printer
+    from src.modules.metadata.producers import check_virtual_printer
     assert [f.code for f in check_virtual_printer("Microsoft: Print To PDF", None)] \
         == ["META_VIRTUAL_PRINTER"]
     assert [f.code for f in check_virtual_printer("PDFCreator 2.5.3", None)] \
