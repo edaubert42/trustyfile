@@ -13,7 +13,7 @@ from datetime import date, timedelta
 from src.models import Flag
 from src.modules.coherence.document_day import Written, written_dates
 from src.modules.coherence.sheet import Sheet
-from src.modules.run_checks import finding
+from src.modules.shared.run_checks import finding
 
 CODE = "COHERENCE_CALENDAR"
 

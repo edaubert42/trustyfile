@@ -1,4 +1,4 @@
-"""A payment QR code the file keeps and no page shows (src/modules/kept_payment_qr.py)."""
+"""A payment QR code the file keeps and no page shows (src/modules/visual/kept_payment_qr.py)."""
 
 import io
 import time
@@ -11,7 +11,7 @@ from PIL import Image
 
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.kept_payment_qr import check_kept_payment_qr
+from src.modules.visual.kept_payment_qr import check_kept_payment_qr
 from src.modules.visual import analyze_visual
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 

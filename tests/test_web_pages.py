@@ -748,8 +748,9 @@ def test_landing_offers_a_2d_doc_scan_that_opens_the_camera(client):
 
 def _scan(client, monkeypatch, status: str, again: int = 0):
     """POST /scan with a code whose signature check is known in advance."""
-    from src.modules import twod_doc, twod_doc_photo
-    from src.modules.twod_doc_crypto import SignatureCheck
+    from src.modules import twod_doc
+    from src.modules.twod_doc import photo as twod_doc_photo
+    from src.modules.twod_doc.crypto import SignatureCheck
 
     monkeypatch.setattr(twod_doc_photo, "verify_twod_doc_signature", lambda code, store: SignatureCheck(status))
     code = "DC03FR000001234523450101" + "10JEAN DUPONT" + twod_doc.GS + twod_doc.US + "SIG"

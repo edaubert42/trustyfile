@@ -1,12 +1,12 @@
 """One list of total labels for the two modules that read them (issue #156)."""
 import pytest
 
-from src.modules.invoice import total_labels
+from src.modules.shared import total_labels
 from src.modules.invoice.checks import check_rows
 from src.modules.invoice.reading import label_kind as _label_kind
-from src.modules.page_rows import normalize
-from src.modules.invoice.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, NET_LABELS
-from src.modules.visible_total import read_totals
+from src.modules.shared.page_rows import normalize
+from src.modules.shared.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, NET_LABELS
+from src.modules.shared.visible_total import read_totals
 
 TOTALS = "ARITH_VISIBLE_TOTALS_MISMATCH"
 LINES = ["Conseil   3   200,00   600,00", "Support   2   200,00   400,00"]

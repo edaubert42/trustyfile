@@ -8,8 +8,9 @@ from src.modules.twod_doc.model import ComparisonMatch, TwoDocData, TwoDocVerifi
 from src.modules.twod_doc.persons import (
     _cut_fields, _find_other_first_names, _holder_identity_comparisons, _person_comparisons,
     find_name_in_pdf)
-from src.modules.twod_doc_values import (
-    find_amount_in_pdf, find_bic_in_pdf, find_number_in_pdf, find_text_in_pdf, normalize_amount)
+from src.modules.twod_doc.values import (
+    find_amount_in_pdf, find_bic_in_pdf, find_number_in_pdf, find_text_in_pdf, normalize_amount,
+)
 
 
 def verify_2d_doc_against_pdf(

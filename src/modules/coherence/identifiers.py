@@ -19,7 +19,7 @@ from stdnum.fr import nif
 
 from src.models import Flag
 from src.modules.coherence.sheet import Sheet, placeholder
-from src.modules.run_checks import finding
+from src.modules.shared.run_checks import finding
 
 CODE = "COHERENCE_IDENTIFIER"
 

@@ -4,8 +4,8 @@ import re
 
 from src.models import Flag
 from src.modules.coherence.sheet import Sheet, placeholder
-from src.modules.iban import validate_iban_checksum
-from src.modules.run_checks import finding
+from src.modules.shared.iban import validate_iban_checksum
+from src.modules.shared.run_checks import finding
 
 CODE = "COHERENCE_BANK_DETAILS"
 

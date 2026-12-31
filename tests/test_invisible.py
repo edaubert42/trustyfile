@@ -3,7 +3,7 @@ import fitz
 import pytest
 
 from src.modules.invisible import analyze_invisible, _is_digital_native, _split_spans
-from src.modules.span_conflict import span_text
+from src.modules.shared.span_conflict import span_text
 
 
 class _PdfData:

@@ -443,7 +443,7 @@ _LATER_EN = {
     "toolkit": "the tool that wrote its properties{name} was built later",
     "software": "the software it names{name} came out later",
 }
-# Where a kept text was found (src/modules/kept_text.py).
+# Where a kept text was found (src/modules/structure/kept_text.py).
 _KEPT_TEXT_EN = {
     "drawing": "a line of text switched off in its drawing instructions",
     "screen reader text": "a text meant for screen readers",

@@ -5,9 +5,9 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.models import Flag
-from src.modules import picture_value
+from src.modules.overlay import picture_value
 from src.modules.overlay import analyze_overlay
-from src.modules.picture_value import CODE, MAX_READ, replaced_value
+from src.modules.overlay.picture_value import CODE, MAX_READ, replaced_value
 from src.scoring import outweighed_codes
 
 AT = (300, 400)                 # where the value stands on the page

@@ -15,8 +15,8 @@ from src.modules.arithmetic import (
     analyze_arithmetic,
     xml_totals, internal_check, cross_check, check_due, check_iban, _xml_ibans, TOLERANCE,
 )
-from src.modules import visible_total
-from src.modules.visible_total import read_totals, read_visible_total
+from src.modules.shared import visible_total
+from src.modules.shared.visible_total import read_totals, read_visible_total
 from src.scoring import create_analysis_result
 from src.summary import get_flag_sentence
 
@@ -394,7 +394,7 @@ class TestVisibleIbans:
     def test_visible_ibans_reference_number_prose_is_not_an_iban(self):
         """Regression (2026-07-12 review): the length brute-force fabricated
         'AB123456789012345POURVO' from this text -> false ARITH_IBAN_MISMATCH."""
-        from src.modules.iban import visible_ibans
+        from src.modules.shared.iban import visible_ibans
         text = ("Facture 2025-0421. Reference AB123456789012345 pour votre "
                 "commande. Merci de votre confiance.")
         assert visible_ibans(text) == set()
@@ -402,7 +402,7 @@ class TestVisibleIbans:
     def test_visible_ibans_trailing_prose_truncated_to_canonical_length(self):
         """The greedy regex swallows ' merci'; canonical-length truncation
         recovers the true IBAN (this was the original false negative)."""
-        from src.modules.iban import visible_ibans
+        from src.modules.shared.iban import visible_ibans
         assert visible_ibans("Payez sur IBAN DE89370400440532013000 merci") == \
             {"DE89370400440532013000"}
 

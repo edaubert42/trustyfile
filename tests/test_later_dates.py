@@ -1,4 +1,4 @@
-"""Dates in the file after its last recorded save (src/modules/later_dates/__init__.py)."""
+"""Dates in the file after its last recorded save (src/modules/structure/later_dates/__init__.py)."""
 
 import time
 
@@ -7,7 +7,7 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.dates import parse_xmp_date
-from src.modules.later_dates import check_later_dates
+from src.modules.structure.later_dates import check_later_dates
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 SAVED = "D:20260105100000+01'00'"

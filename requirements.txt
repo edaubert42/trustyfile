@@ -12,7 +12,7 @@
 # Capped at the next MINOR, not major: PyMuPDF is the core parser, stays on
 # 1.x indefinitely (so <2 would be no bound at all), and has changed APIs
 # between minors. Green on 1.28.0. From 1.25 on, get_text leaves out the text a
-# clip hides (src/modules/clipped_text.py).
+# clip hides (src/modules/twod_doc/clipped_text.py).
 PyMuPDF>=1.25.0,<1.29    # fitz - Fast PDF parsing
 
 # OCR
@@ -40,7 +40,7 @@ python-stdnum>=2.2,<3    # Check digits of VAT numbers, SEPA creditors, referenc
 # XML (e-invoice / Factur-X) — SAFE parsing of untrusted embedded XML
 defusedxml>=0.7.1,<0.8   # Hardened XML: blocks XXE + billion-laughs (Module arithmetic)
 cryptography>=48,<50     # 2D-Doc ECDSA (twod_doc_crypto), Fernet (src/history.py); >=48 is pyHanko's floor
-pyhanko>=0.38.1,<0.39    # PAdES signature validation, offline (structure.py)
+pyhanko>=0.38.1,<0.39    # PAdES signature validation, offline (structure/__init__.py)
 
 # Website and API (src/web/app.py): one uvicorn process on :8000 behind Caddy.
 # Starlette comes with FastAPI, which pins the range it supports.

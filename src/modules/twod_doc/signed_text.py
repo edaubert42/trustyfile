@@ -12,7 +12,7 @@ import re
 from dataclasses import replace
 
 from src.models import Flag, ModuleResult
-from src.modules.page_rows import normalize
+from src.modules.shared.page_rows import normalize
 
 _CODE = "LAYOUT_VALUE_APART"
 _MIN_LENGTH = 5             # a shorter text ("FR", "12") is found in any code

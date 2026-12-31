@@ -8,7 +8,9 @@ import pytest
 
 from src.kind_sentences import kind_sentence
 from src.models import Flag, ModuleResult
-from src.modules.page_dialect import CODE, CODE_APART, check_page_dialect, other_page_writer, page_compressed_apart
+from src.modules.provenance.page_dialect import (
+    CODE, CODE_APART, check_page_dialect, other_page_writer, page_compressed_apart,
+)
 from src.scoring import CONTRADICTION_CODES, create_analysis_result, edited_unknown_codes, proven_modification_codes
 
 WORD = "Microsoft® Word 2021"
@@ -295,7 +297,7 @@ def test_macos_keeps_the_pages_that_adobe_made(tmp_path):
 def test_no_more_streams_are_read_than_the_limit(tmp_path, monkeypatch):
     path = _compressed_by(tmp_path / "edited.pdf", zlib.compress, OWN[ADOBE])
     assert check_page_dialect(path, ADOBE)
-    monkeypatch.setattr("src.modules.page_dialect.MAX_STREAMS", 1)
+    monkeypatch.setattr("src.modules.provenance.page_dialect.MAX_STREAMS", 1)
     assert check_page_dialect(path, ADOBE) == []
 
 

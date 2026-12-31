@@ -7,7 +7,7 @@ import fitz  # PyMuPDF
 
 from src.models import Flag
 from src.modules.layout.chunks import IBAN, VALUE, Chunk, from_a_web_page, read_chunks, upright_pages
-from src.modules.run_checks import finding
+from src.modules.shared.run_checks import finding
 
 CODE = "LAYOUT_VALUE_APART"
 MIN_CHUNKS = 12       # fewer texts: no order to speak of

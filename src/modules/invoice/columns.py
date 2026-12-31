@@ -31,7 +31,7 @@ from src.modules.invoice.reading import (
     ANY_MONEY, CHARGE, CURRENCY_CODE, MAX_ROW_LENGTH, MONEY, NOTICE, NOT_TAXED, OUTSIDE_THE_NET, PERCENT,
     SAME_CODE, cell_readings, label_kind, parse_amount,
 )
-from src.modules.page_rows import Cell, line_percents, normalize, page_cells, row_text
+from src.modules.shared.page_rows import Cell, line_percents, normalize, page_cells, row_text
 
 logger = logging.getLogger(__name__)
 

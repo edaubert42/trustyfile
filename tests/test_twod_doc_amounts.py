@@ -7,7 +7,7 @@ page 1. The old pattern used \\s and glued the column into one number.
 """
 import pytest
 
-from src.modules.twod_doc_values import find_amount_in_pdf
+from src.modules.twod_doc.values import find_amount_in_pdf
 
 TAX_NOTICE = (
     "Impôt sur le revenu net\n       6215\n___________\n       6215\n"

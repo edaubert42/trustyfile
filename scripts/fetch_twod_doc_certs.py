@@ -10,7 +10,7 @@ a document analysis NEVER touches the network: the trust material must ship
 with the repo.
 
 So this script runs at BUILD time (a developer runs it, reviews the diff,
-commits the result), and the runtime verifier (src/modules/twod_doc_crypto)
+commits the result), and the runtime verifier (src/modules/twod_doc/crypto.py)
 reads only the committed files.
 
     python scripts/fetch_twod_doc_certs.py

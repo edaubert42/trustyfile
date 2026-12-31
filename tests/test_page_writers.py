@@ -1,5 +1,5 @@
 """
-A page written by two programs (src/modules/page_writers.py, issue #216).
+A page written by two programs (src/modules/structure/page_writers.py, issue #216).
 
 The issuer's software writes /Filter before /Length in the pieces of its pages, PyMuPDF
 the other way round: typing a line with PyMuPDF is enough to leave both on the page.
@@ -12,7 +12,7 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.page_writers import check_page_writers
+from src.modules.structure.page_writers import check_page_writers
 from src.summary import FLAG_THEME_MAP, SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 CODE = "STRUCT_PAGE_TWO_WRITERS"

@@ -1,8 +1,8 @@
 """Swiss amounts, with an apostrophe between the thousands (issue #288)."""
 import pytest
 
-from src.modules.span_conflict import amount_token, money_value
-from src.modules.visible_total import Reading, read_totals
+from src.modules.shared.span_conflict import amount_token, money_value
+from src.modules.shared.visible_total import Reading, read_totals
 from tests.test_arithmetic import _cii_xml, _codes, _pdf
 
 SWISS_AMOUNTS = [

@@ -8,7 +8,7 @@ import fitz
 import pytest
 
 from src.modules.overlay import analyze_overlay
-from src.modules.revision_diff import _revision_value_flag
+from src.modules.overlay.revision_diff import _revision_value_flag
 
 NON_EDITOR = "ReportLab PDF Library"
 EDITOR = "Adobe Acrobat Pro DC 24"

@@ -5,7 +5,7 @@ on an honest applicant.
 """
 import re
 
-from src.modules.page_rows import PERCENT_RE, line_amounts, line_percents, normalize
+from src.modules.shared.page_rows import PERCENT_RE, line_amounts, line_percents, normalize
 from src.modules.payslip.labels import (
     ADJUSTMENT_WORDS, BEFORE_TAX_LABELS, MEAL_VOUCHER_RE, PAS_LABELS, RATE_LABEL, SHORT_CONTRACT, SHORT_CONTRACT_CUT,
     TAXABLE_NET_LABELS, YEAR_TO_DATE_WORDS,

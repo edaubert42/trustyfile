@@ -6,10 +6,9 @@ import fitz
 import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.digit_shapes import PageImage, reads_as_another
-from src.modules.font_swaps import (
-    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES,
-    find_font_swaps, parse_to_unicode,
+from src.modules.fonts.digit_shapes import PageImage, reads_as_another
+from src.modules.fonts.font_swaps import (
+    MAIN_FONT_MIN_OPERATIONS, MAX_AMOUNT_CODES, MAX_CMAP_BYTES, find_font_swaps, parse_to_unicode,
 )
 from src.modules.fonts import analyze_fonts
 from src.scoring import create_analysis_result

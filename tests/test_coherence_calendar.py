@@ -14,7 +14,7 @@ from src.modules.coherence import analyze_coherence
 from src.modules.coherence.calendar_days import CODE, check_calendar
 from src.modules.coherence.document_day import dates, written_dates
 from src.modules.coherence.sheet import Sheet
-from src.modules.page_rows import normalize
+from src.modules.shared.page_rows import normalize
 from src.scoring import CONTRADICTION_CODES
 
 

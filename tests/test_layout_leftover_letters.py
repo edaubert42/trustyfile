@@ -7,7 +7,7 @@ import fitz
 import pytest
 
 from src.models import Flag, ModuleResult
-from src.modules.font_swaps import MAX_DECLARED, declared_characters
+from src.modules.fonts.font_swaps import MAX_DECLARED, declared_characters
 from src.modules.layout import analyze_layout, leftover_letters
 from src.modules.layout.leftover_letters import check_leftover_letters
 from src.scoring import create_analysis_result

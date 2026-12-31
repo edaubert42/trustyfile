@@ -20,8 +20,8 @@ import pytesseract
 from PIL import Image
 
 from src.models import Flag
-from src.modules.iban import visible_ibans
-from src.modules.run_checks import finding
+from src.modules.shared.iban import visible_ibans
+from src.modules.shared.run_checks import finding
 from src.render_safety import safe_zoom
 
 CODE = "READINGS_DIFFER"

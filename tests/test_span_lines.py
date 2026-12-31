@@ -7,7 +7,7 @@ import fitz
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.invisible import analyze_invisible
 from src.modules.overlay import analyze_overlay
-from src.modules.span_conflict import span_text, split_lines
+from src.modules.shared.span_conflict import span_text, split_lines
 
 BLOCK = ["Client : Dupont", "IBAN : FR76 3000 6000 0112 3456 7890 189",
          "Total : 1 200,00", "Merci de votre confiance"]

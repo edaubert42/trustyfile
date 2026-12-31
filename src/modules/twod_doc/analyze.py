@@ -4,13 +4,13 @@
 import logging
 
 from src.models import Flag, ModuleResult
-from src.modules import twod_doc_crypto
+from src.modules.twod_doc import crypto as twod_doc_crypto
 from src.modules.twod_doc.compare import verify_2d_doc_against_pdf
 from src.modules.twod_doc.datamatrix import PYLIBDMTX_AVAILABLE
 from src.modules.twod_doc.flags import _POSITIVE_CODES, _flags_from_verification, _signature_flags
 from src.modules.twod_doc.model import TwoDocVerificationResult
 from src.modules.twod_doc.scan import FITZ_AVAILABLE, fitz, scan_pdf_for_2d_doc
-from src.modules.twod_doc_other_document import check_other_document
+from src.modules.twod_doc.other_document import check_other_document
 
 
 logger = logging.getLogger(__package__)

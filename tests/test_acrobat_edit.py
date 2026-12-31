@@ -1,15 +1,12 @@
-"""Tests for src/modules/acrobat_edit.py (Acrobat "Edit text" marker)."""
+"""Tests for src/modules/structure/acrobat_edit.py (Acrobat "Edit text" marker)."""
 
 import fitz
 import pytest
 
 from src.modules.structure import check_acrobat_text_edit
-from src.modules.acrobat_edit import (
-    blank_blocks,
-    blocks_next_to_markers,
-    find_acrobat_text_edits,
-    text_blocks_and_markers,
-    tokenize,
+from src.modules.shared.content_stream import tokenize
+from src.modules.structure.acrobat_edit import (
+    blank_blocks, blocks_next_to_markers, find_acrobat_text_edits, text_blocks_and_markers,
 )
 
 

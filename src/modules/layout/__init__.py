@@ -12,7 +12,7 @@ A finding is not proof of a forgery: it caps the band at REVIEW
 
 from src.models import ModuleResult
 from src.modules.layout import drawing_order, ink, leftover_letters, typeface
-from src.modules.run_checks import run_checks
+from src.modules.shared.run_checks import run_checks
 
 _CHECKS = (*drawing_order.CHECKS, *ink.CHECKS, *typeface.CHECKS, *leftover_letters.CHECKS)
 

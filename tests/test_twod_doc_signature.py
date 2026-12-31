@@ -41,11 +41,7 @@ from src.modules.twod_doc import (
     parse_twod_doc,
     verify_2d_doc_against_pdf,
 )
-from src.modules.twod_doc_crypto import (
-    CertificateStore,
-    SignatureCheck,
-    verify_twod_doc_signature,
-)
+from src.modules.twod_doc.crypto import CertificateStore, SignatureCheck, verify_twod_doc_signature
 
 US = "\x1f"
 GS = "\x1d"

@@ -13,10 +13,10 @@ import re
 import fitz  # PyMuPDF
 
 from src.models import Flag
-from src.modules.iban import validate_iban_checksum
+from src.modules.shared.iban import validate_iban_checksum
 from src.modules.layout.chunks import IBAN
 from src.modules.readings.seen_value import CODE, MONEY, plain
-from src.modules.run_checks import finding
+from src.modules.shared.run_checks import finding
 
 MAX_PAGES = 20
 MAX_LINE = 300          # characters read in a line

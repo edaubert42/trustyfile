@@ -5,8 +5,8 @@ import time
 import fitz
 import pytest
 
-from src.modules import text_operators
-from src.modules.text_operators import MAX_DRAWN_BYTES, page_fonts, resource_names, string_bytes, text_operations
+from src.modules.shared import text_operators
+from src.modules.shared.text_operators import MAX_DRAWN_BYTES, page_fonts, resource_names, string_bytes, text_operations
 
 
 def _with_forms(forms: dict[int, tuple[str, bytes]], first: str) -> tuple:

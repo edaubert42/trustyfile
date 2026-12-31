@@ -1,4 +1,4 @@
-"""PAdES: offline PDF signature verification (src/modules/pades.py).
+"""PAdES: offline PDF signature verification (src/modules/structure/pades.py).
 
 Every signed PDF here is built in the test: a throwaway CA signs a seal
 certificate for a fictitious company, pyHanko signs a PyMuPDF invoice with
@@ -22,9 +22,9 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
 
-from src.modules import pades
-from src.modules.pades import company_identifiers, signer_on_page, verify_signatures
-from src.modules.signature_removed import check_removed_signature
+from src.modules.structure import pades
+from src.modules.structure.pades import company_identifiers, signer_on_page, verify_signatures
+from src.modules.structure.signature_removed import check_removed_signature
 from src.modules.structure import check_signature, verify_signature
 
 # Fictitious issuer: the textbook SIREN of the demo invoice. FR VAT key 44.

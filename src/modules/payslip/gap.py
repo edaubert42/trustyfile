@@ -7,7 +7,7 @@ costs an honest applicant more than a missed forgery.
 import math
 import re
 
-from src.modules.page_rows import line_amounts, normalize
+from src.modules.shared.page_rows import line_amounts, normalize
 from src.modules.payslip.labels import (
     ADDITION_WORDS, ADJUSTMENT_WORDS, BEFORE_TAX_LABELS, BOTH_TOTALS_LABELS, CHILDMINDER_WORDS, CONTRIBUTION_DETAILS,
     CONTRIBUTION_LABELS, EMPLOYER_TRANSPORT_TAX, GROSS_LABELS, MEAL_VOUCHER_RE, NET_PAID_LABELS, TAXABLE_NET_LABELS, YEAR_TO_DATE_WORDS,

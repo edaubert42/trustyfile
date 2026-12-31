@@ -1,4 +1,4 @@
-"""An e-invoice whose XML was taken out or replaced (src/modules/einvoice_traces.py)."""
+"""An e-invoice whose XML was taken out or replaced (src/modules/structure/einvoice_traces.py)."""
 
 import hashlib
 import time
@@ -7,7 +7,7 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.einvoice_traces import check_einvoice_traces
+from src.modules.structure.einvoice_traces import check_einvoice_traces
 
 XML = "<?xml version='1.0'?><Invoice><Total>1200,00 é</Total></Invoice>".encode()
 MD5 = hashlib.md5(XML).hexdigest()
@@ -130,7 +130,7 @@ def test_ways_to_pack_a_file(tmp_path, key, value, codes):
 
 
 def test_file_over_the_limit_is_not_judged(tmp_path, monkeypatch):
-    monkeypatch.setattr("src.modules.einvoice_traces.MAX_BYTES", 20)
+    monkeypatch.setattr("src.modules.structure.einvoice_traces.MAX_BYTES", 20)
     assert _codes(_file(tmp_path, params="<</Size 12>>")) == []
 
 

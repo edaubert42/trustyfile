@@ -3,7 +3,7 @@ import re
 from datetime import date
 
 from src.models import Flag
-from src.modules.page_rows import line_amounts, normalize
+from src.modules.shared.page_rows import line_amounts, normalize
 from src.modules.payslip.gap import childminder_sums, contribution_totals, explained_gaps
 from src.modules.payslip.labels import (
     ADDITION_WORDS, BEFORE_TAX_LABELS, CORRECTION_WORDS, EMPLOYER_TRANSPORT_TAX, GROSS_BONUS, GROSS_LABELS,

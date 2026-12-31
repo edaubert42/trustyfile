@@ -4,7 +4,7 @@ Before/after: the earlier version of a PDF still inside the file, as images.
 An editor that saves "incrementally" appends its changes after the original
 bytes and ends them with a new ``%%EOF``. Cutting the file at an earlier
 ``%%EOF`` therefore gives back the document as it was before the edit
-(`src/modules/structure.py` already does this to diff the text). Here we
+(`src/modules/structure/` already does this to diff the text). Here we
 render that earlier version, compare it page by page with the submitted one,
 and keep the pages that look different, with the regions that changed. The
 results page shows them side by side under a draggable bar.
@@ -30,7 +30,7 @@ import cv2
 import fitz
 import numpy as np
 
-from src.modules.pdf_objects import find_eof_positions
+from src.modules.shared.pdf_objects import find_eof_positions
 from src.render_safety import MAX_SCAN_PAGES, safe_zoom
 
 logger = logging.getLogger(__name__)

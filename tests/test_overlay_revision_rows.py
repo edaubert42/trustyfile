@@ -9,12 +9,9 @@ from types import SimpleNamespace
 import fitz
 import pytest
 
-from src.modules import revision_diff
-from src.modules.iban import iban_spans
-from src.modules.revision_diff import (
-    _is_value_change,
-    _signal_revision_value_changed,
-)
+from src.modules.overlay import revision_diff
+from src.modules.shared.iban import iban_spans
+from src.modules.overlay.revision_diff import _is_value_change, _signal_revision_value_changed
 from src.summary import get_flag_sentence
 
 LINES = [

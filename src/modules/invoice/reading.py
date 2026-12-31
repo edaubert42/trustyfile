@@ -9,8 +9,8 @@ checks.py and columns.py compare what is read here.
 import re
 from typing import NamedTuple
 
-from src.modules.invoice.total_labels import DISCOUNT_WORDS, DUE_WORDS, NET_WORDS, SAME_WORDS, TAX_INCLUDED_WORDS, VAT_WORDS
-from src.modules.page_rows import line_percents, normalize
+from src.modules.shared.total_labels import DISCOUNT_WORDS, DUE_WORDS, NET_WORDS, SAME_WORDS, TAX_INCLUDED_WORDS, VAT_WORDS
+from src.modules.shared.page_rows import line_percents, normalize
 
 TOLERANCE = 0.02            # each printed amount is rounded to the cent
 MAX_ROW_LENGTH = 300        # a longer row is not read: slow patterns, numbers too big for a float

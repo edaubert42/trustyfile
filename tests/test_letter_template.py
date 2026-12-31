@@ -7,7 +7,7 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.models import Flag, ModuleResult
-from src.modules import twod_doc_crypto
+from src.modules.twod_doc import crypto as twod_doc_crypto
 from src.modules.overlay import analyze_overlay
 from src.modules.twod_doc import GS, PYLIBDMTX_AVAILABLE, US, letter_template
 from src.modules.twod_doc.letter_template import explain_template

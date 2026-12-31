@@ -11,7 +11,7 @@ import fitz
 import pytest
 
 from src.document_type import detect_document_type
-from src.modules.page_rows import line_amounts, visual_lines
+from src.modules.shared.page_rows import line_amounts, visual_lines
 from src.modules.payslip import analyze_payslip
 from src.modules.payslip.reading import read_pas_line
 
@@ -302,7 +302,7 @@ class _FilePDF(_PDF):
 
 def test_plain_text_splits_table_cells_so_rows_are_rebuilt(tmp_path):
     from src.extractors.pdf_extractor import extract_pdf_data
-    from src.modules.page_rows import visual_lines
+    from src.modules.shared.page_rows import visual_lines
 
     path = _table_pdf(tmp_path, _table_rows())
     assert "Net payé en euros\n2 217,14" in extract_pdf_data(path).text_by_page[0]
@@ -328,7 +328,7 @@ def test_another_columns_label_on_the_row_rejects_the_value(tmp_path):
 
 
 def test_column_gap_never_glues_two_numbers_into_one_amount(tmp_path):
-    from src.modules.page_rows import line_amounts, visual_lines
+    from src.modules.shared.page_rows import line_amounts, visual_lines
 
     path = _table_pdf(tmp_path, [("Heures", "35", "", "100,00")])
     row = next(r for r in visual_lines(path) if r.startswith("Heures"))
