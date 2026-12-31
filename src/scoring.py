@@ -326,6 +326,7 @@ _SIGNATURE_PRESENT_CODES: frozenset[str] = frozenset({
 UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
     "META_VIRTUAL_PRINTER", "PROVENANCE_WRITER_UNVERIFIED",
     "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "CONTENT_REMADE_AFTER_ISSUE",
+    "META_NAMES_ERASED",                    # an earlier version names other software
     "STRUCT_SIGNATURE_SELF_SIGNED",         # anyone can write any name in such a certificate
     "STRUCT_ACROBAT_MARK",                  # "COPIE" or a black box explains the last save,
                                             # not what may have been done before it
@@ -557,8 +558,8 @@ def edited_unknown_codes(flags: list[Flag], document_type: str,
     found = _unexcused_provenance_codes(flags, einvoice_xml) & EDITOR_TRACE_CODES
     codes = {f.code for f in flags}
     if not codes & VERIFIED_DOCUMENT_CODES:
-        # A mark that explains the save, but Acrobat was there; a program that changes PDF files
-        found |= codes & {"STRUCT_ACROBAT_MARK", "META_PDF_EDITOR", "META_REOPENED_IN_DRAW"}
+        # A mark that explains the save, but Acrobat was there; a program that changes PDF files; a name taken out
+        found |= codes & {"STRUCT_ACROBAT_MARK", "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "META_NAMES_ERASED"}
     return sorted(found)
 
 

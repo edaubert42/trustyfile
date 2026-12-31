@@ -193,7 +193,8 @@ trustyfile/
 │   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
 │   ├── modules/              # 18 analysis modules + helpers (see Analysis Modules)
-│   │   ├── metadata.py           # Module A
+│   │   ├── metadata/             # Module A (also calls erased_names)
+│   │   │   └── erased_names.py   # The name of the software, erased or replaced, that an earlier version still holds
 │   │   ├── content/              # Module B (also calls amount_words)
 │   │   │   ├── date_formats.py   # The dates written in a text
 │   │   │   ├── dates.py          # What each date is: invoice, service, due, payment
@@ -363,11 +364,12 @@ were specified below but never built — see Analysis Modules.
 
 ## Analysis Modules
 
-### Module A: Metadata Analysis (`src/modules/metadata.py`) — MVP
+### Module A: Metadata Analysis (`src/modules/metadata/`) — MVP
 - Extract CreationDate, ModDate, Producer, Creator, Author
 - Flag online converters: smallpdf, ilovepdf, sejda, pdf24, canva, nitro
 - Flag date inconsistencies (ModDate >> CreationDate)
 - Flag author/company mismatches
+- The name of the software erased or replaced, while an earlier version of the file holds it (`metadata/erased_names.py`)
 
 ### Module B: Content Analysis (`src/modules/content/`) — MVP
 - Extract all dates using datefinder + regex

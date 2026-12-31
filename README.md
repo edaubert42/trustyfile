@@ -275,7 +275,8 @@ trustyfile/
 │   ├── models.py             # Data structures (Flag, ModuleResult)
 │   ├── i18n.py, translations/  # EN/FR summary theme strings
 │   ├── modules/              # 17 detection modules (see table above)
-│   │   ├── metadata.py
+│   │   ├── metadata/
+│   │   │   └── erased_names.py   # the software name erased or replaced, that an earlier version still holds
 │   │   ├── content/              # dates, amounts (also in words), references, company numbers, IBAN, NIR: one file each
 │   │   ├── visual/
 │   │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page

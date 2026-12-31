@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from src.dates import to_aware_utc
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData, parse_pdf_date
+from src.modules.metadata.erased_names import earlier_names, erased_names_flag
 
 
 # =============================================================================
@@ -612,6 +613,28 @@ def check_virtual_printer(producer: str | None, creator: str | None) -> list[Fla
     return []
 
 
+def check_erased_names(pdf_data: PDFData) -> list[Flag]:
+    """
+    Judge the software an earlier version of the file names, when the last one hides it.
+
+    Example:
+        A file made by iLovePDF, whose metadata were then erased with exiftool:
+        [META_NAMES_ERASED, META_ONLINE_CONVERTER]
+    """
+    producer, creator = pdf_data.metadata.producer, pdf_data.metadata.creator
+    try:
+        earlier = earlier_names(pdf_data.file_path, producer, creator)
+    except OSError:
+        return []
+    if earlier is None:
+        return []
+    known = {flag.code for flag in check_producer(producer, creator)}
+    found = [flag for flag in check_producer(*earlier) if flag.code not in known]
+    for flag in found:
+        flag.details["read_in"] = "earlier version"
+    return [erased_names_flag(producer, creator, earlier), *found]
+
+
 def analyze_metadata(pdf_data: PDFData) -> ModuleResult:
     """
     Main function: Analyze PDF metadata for signs of manipulation.
@@ -643,6 +666,8 @@ def analyze_metadata(pdf_data: PDFData) -> ModuleResult:
         pdf_data.metadata.producer,
         pdf_data.metadata.creator,
     ))
+
+    all_flags.extend(check_erased_names(pdf_data))
 
     # Date checks (creation vs modification gap) are now in structure module
     # because they relate to document modifications, not metadata quality

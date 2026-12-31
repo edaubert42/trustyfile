@@ -23,6 +23,7 @@ THEMES: dict[str, str] = {
     "STRUCT_ACROBAT_MARK": "tampering",
     "PROVENANCE_PAGE_OTHER_WRITER": "origin",
     "PROVENANCE_PAGE_APART": "origin",
+    "META_NAMES_ERASED": "origin",
 }
 
 SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
@@ -123,6 +124,12 @@ SENTENCES: dict[str, dict[str, tuple[str, str]]] = {
                       "La mention « {found} » a été posée sur la page dans Acrobat après la création du fichier : comparez avec l'original."),
         "blackout": ("Part of the page was blacked out in Acrobat: the file no longer holds what was there. Ask for the original.",
                      "Une partie de la page a été noircie dans Acrobat : le fichier ne contient plus ce qui s'y trouvait. Demandez l'original."),
+    },
+    "META_NAMES_ERASED": {
+        "erased": ("The name of the software was erased from the file, but an earlier version still in it says {found}.",
+                   "Le nom du logiciel a été effacé du fichier, mais une version précédente, encore dedans, indique {found}."),
+        "replaced": ("The file names {declared}, but an earlier version still in it says {found}: the name was changed.",
+                     "Le fichier indique {declared}, mais une version précédente, encore dedans, indique {found} : le nom a été changé."),
     },
     "PROVENANCE_PAGE_APART": {
         "recompressed": ("One page was saved again by another program than the rest of the file, made by {declared}: its text may have been changed.",
