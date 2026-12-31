@@ -38,6 +38,7 @@ def _form(tmp_path, change=None, salary="16000", total="18400", **total_options)
     _widget(page, box, "yes", (60, 200, 72, 212), False)
     _widget(page, box, "no", (140, 200, 152, 212), True)
     path = tmp_path / "form.pdf"
+    doc.set_metadata({"producer": "Acme Forms 3"})      # with no name, the origin is to check
     doc.save(path)
     doc.close()
     if change:

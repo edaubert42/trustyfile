@@ -25,6 +25,7 @@ def _pdf(tmp_path, *rows: str) -> str:
         for i, row in enumerate(rows):
             for j, cell in enumerate(row.split("|")):
                 page.insert_text((50 + 130 * j, 80 + 20 * i), cell, fontsize=11)
+        doc.set_metadata({"producer": "Acme Letters 3"})        # with no name, the origin is to check
         doc.save(path)
     return str(path)
 

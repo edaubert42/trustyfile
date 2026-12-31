@@ -560,6 +560,9 @@ def edited_unknown_codes(flags: list[Flag], document_type: str,
     if not codes & VERIFIED_DOCUMENT_CODES:
         # A mark that explains the save, but Acrobat was there; a program that changes PDF files; a name taken out
         found |= codes & {"STRUCT_ACROBAT_MARK", "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "META_NAMES_ERASED"}
+        # Written by a PDF library, and nobody says for which program: qpdf after the names were erased
+        found |= {f.code for f in flags if f.code == "PROVENANCE_WRITER_UNVERIFIED"
+                  and (f.details or {}).get("reason") == "no_name"}
     return sorted(found)
 
 
