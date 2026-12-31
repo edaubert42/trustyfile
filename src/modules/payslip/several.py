@@ -7,11 +7,43 @@ nothing is checked.
 import re
 
 from src.modules.payslip.gap import contribution_totals
-from src.modules.payslip.labels import GROSS_LABELS, YEAR_TO_DATE_WORDS
+from src.modules.payslip.labels import (
+    BEFORE_TAX_LABELS, BOTH_TOTALS_LABELS, CONTRIBUTION_LABELS, GROSS_LABELS, NET_PAID_LABELS, PAS_LABELS,
+    TAXABLE_CUMUL_LABELS, TAXABLE_NET_LABELS, TRANSFER_LABELS, YEAR_TO_DATE_WORDS,
+)
 from src.modules.payslip.reading import label_remainders, net_before_tax, with_decimal_comma
 from src.modules.shared.page_rows import line_amounts, normalize
 
 SUMMARY_TITLES = ("recap", "synthese")  # how the title starts
+
+# The figures the checks read. On another page, they are not those of the payslip being checked.
+FIGURE_LABELS = (GROSS_LABELS + BEFORE_TAX_LABELS + NET_PAID_LABELS + CONTRIBUTION_LABELS + BOTH_TOTALS_LABELS
+                 + PAS_LABELS + TAXABLE_NET_LABELS + TAXABLE_CUMUL_LABELS + TRANSFER_LABELS)
+
+
+def is_figure_row(row: str) -> bool:
+    """Whether this row prints a figure the checks read, which explains nothing on another payslip.
+
+    Example:
+        >>> is_figure_row("Net payé   2 217,14"), is_figure_row("Titres restaurant   160,00")
+        (True, False)
+    """
+    return any(label in normalize(row) for label in FIGURE_LABELS)
+
+
+def _is_summary(rows: list[str]) -> bool:
+    """Whether the title of a summary stands above the gross pay: lower down, it heads a box of a payslip.
+
+    Example:
+        >>> _is_summary(["Salaire brut   3 100,00", "Récapitulatif"])
+        False
+    """
+    for row in map(normalize, rows):
+        if row.startswith(SUMMARY_TITLES):
+            return True
+        if any(label in row for label in GROSS_LABELS):
+            break
+    return False
 
 
 def _is_whole(rows: list[str]) -> bool:
@@ -23,7 +55,7 @@ def _is_whole(rows: list[str]) -> bool:
         >>> _is_whole(["Salaire brut   3 100,00", "Net à payer avant impôt   2 400,00"])
         False
     """
-    if any(normalize(row).startswith(SUMMARY_TITLES) for row in rows):
+    if _is_summary(rows):
         return False
     gross = label_remainders(rows, GROSS_LABELS, exclude=YEAR_TO_DATE_WORDS)
     return bool(net_before_tax(rows) and contribution_totals(rows) and any(map(line_amounts, gross)))

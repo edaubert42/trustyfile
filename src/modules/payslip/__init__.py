@@ -47,7 +47,7 @@ from src.modules.payslip.checks import (
     check_gross, check_net, check_paid_before_period, check_pas_rate, check_taxable_cumul, check_transfer,
 )
 from src.modules.payslip.reading import read_pas_line, with_decimal_comma
-from src.modules.payslip.several import payslips_of
+from src.modules.payslip.several import is_figure_row, payslips_of
 
 logger = logging.getLogger(__name__)
 
@@ -73,9 +73,15 @@ def _check(lines: list[str], text: str) -> tuple[list[Flag], bool]:
     return flags, pas is not None
 
 
-def _check_pages(pages: list[list[str]], texts: list[str], numbers: list[int]) -> tuple[list[Flag], bool]:
-    """`_check` on these pages of the file, read as one payslip."""
-    return _check([line for i in numbers for line in pages[i]], "\n".join(texts[i] for i in numbers))
+def _check_pages(pages: list[list[str]], texts: list[str], numbers: list[int],
+                 others: list[int]) -> tuple[list[Flag], bool]:
+    """`_check` on the pages of one payslip, with what the other pages may explain.
+
+    Their own gross pay or net is left out: two values under one label would silence the check.
+    """
+    every = sorted(numbers + others)
+    lines = [line for i in every for line in pages[i] if i in numbers or not is_figure_row(line)]
+    return _check(lines, "\n".join(texts[i] for i in every))
 
 
 def _question(flag: Flag) -> str:
@@ -105,12 +111,14 @@ def analyze_payslip(pdf_data) -> ModuleResult:
     try:
         payslips, others = payslips_of(pages)
         for numbers in payslips:
-            found, checked = _check_pages(pages, texts, numbers)
+            found, checked = _check_pages(pages, texts, numbers, [])
             checked_anything |= checked
             if found and others:
                 # An appendix may explain the figures: only what it leaves unexplained counts.
-                left = {_question(flag) for flag in _check_pages(pages, texts, sorted(numbers + others))[0]}
-                found = [flag for flag in found if _question(flag) in left]
+                # The dates of a payslip are its own: another page only adds other dates.
+                left = {_question(flag) for flag in _check_pages(pages, texts, numbers, others)[0]}
+                found = [flag for flag in found
+                         if flag.code == "PAYSLIP_PAID_BEFORE_PERIOD" or _question(flag) in left]
             for flag in found:
                 if any(f.code == flag.code for f in flags):
                     continue    # the same finding in two months is one reason, not two
