@@ -11,7 +11,7 @@ from src.models import Flag
 from src.modules.overlay.geometry import (
     CONTAINMENT_MIN, LOCALIZED_FILL_MAX_AREA_FRAC, _box_on_span_row, containment,
 )
-from src.modules.overlay.revision_diff import _is_value_bearing
+from src.modules.overlay.revision_diff.row_values import _is_value_bearing
 from src.modules.shared.span_conflict import (
     amount_token, boxes_disjoint, is_placeholder, money_value, span_text,
 )

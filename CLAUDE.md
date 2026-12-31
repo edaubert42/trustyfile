@@ -278,7 +278,10 @@ trustyfile/
 │   │   │   ├── stacked_text.py   # Two texts at the same place, or the same line drawn twice
 │   │   │   ├── image_cover.py    # A picture pasted over a text that is still in the file
 │   │   │   ├── freehand.py       # A pen stroke flattened into the page
-│   │   │   ├── revision_diff.py  # Values replaced between two saved revisions of the file
+│   │   │   ├── revision_diff/    # Values replaced between two saved revisions of the file
+│   │   │   │   ├── row_values.py # The values of a row, each as one word, and what counts as another value
+│   │   │   │   ├── row_changes.py # What was replaced or removed between two versions of one row
+│   │   │   │   └── row_pairs.py  # Which row of the new page is which row of the old one
 │   │   │   ├── outlined_total.py # Grand total drawn as shapes, no text
 │   │   │   ├── annotation_values.py # Value typed over another one in a text box
 │   │   │   ├── picture_value.py  # Value that a picture shows over another one, read by OCR

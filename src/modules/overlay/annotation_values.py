@@ -27,7 +27,7 @@ import fitz  # PyMuPDF
 from src.models import Flag
 from src.modules.structure.form_fields import numbers
 from src.modules.shared.values import MONTH
-from src.modules.overlay.revision_diff import _split_values
+from src.modules.overlay.revision_diff.row_values import _split_values
 from src.modules.shared.span_conflict import norm
 
 # Part of the smaller of two values that the other one must cover to be typed
