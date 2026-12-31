@@ -12,9 +12,9 @@ FR = Guide(
     tools=["verifier-un-iban", "verifier-un-siret", "verifier-un-numero-de-tva"],
     title="Vérifier une facture Factur-X : PDF visible et XML",
     description=(
-        "Factur-X, ZUGFeRD et Peppol UBL : comment vérifier une facture "
-        "électronique hybride, comparer le PDF au XML embarqué et repérer "
-        "un IBAN ou un montant retouché."
+        "Factur-X et ZUGFeRD : comment vérifier une facture électronique "
+        "hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un "
+        "montant retouché."
     ),
     heading="Comment vérifier une facture électronique Factur-X",
     intro=(
@@ -28,9 +28,9 @@ FR = Guide(
     ),
     key_points=[
         (
-            "Une facture Factur-X (ou ZUGFeRD / Peppol UBL) stocke ses "
-            "données deux fois : sur la page PDF visible et dans une pièce "
-            "jointe XML conforme à la norme européenne EN 16931."
+            "Une facture Factur-X (ou ZUGFeRD) stocke ses données deux "
+            "fois : sur la page PDF visible et dans une pièce jointe XML "
+            "conforme à la norme européenne EN 16931."
         ),
         (
             "Si un fraudeur modifie le total TTC ou l'IBAN dans un éditeur "
@@ -52,7 +52,7 @@ FR = Guide(
     ],
     sections=[
         Section(
-            heading="Ce qu'est une facture Factur-X, ZUGFeRD ou Peppol UBL",
+            heading="Ce qu'est une facture Factur-X ou ZUGFeRD",
             paragraphs=[
                 "Le standard <a href=\"https://fnfe-mpe.org/factur-x/\">"
                 "Factur-X</a> — développé conjointement par la France et "
@@ -62,7 +62,9 @@ FR = Guide(
                 "structuré en syntaxe UN/CEFACT CII (généralement nommé "
                 "<code>factur-x.xml</code> ou <code>zugferd-invoice.xml</code>"
                 "). En Europe, l'autre syntaxe EN 16931 largement déployée est "
-                "OASIS UBL, utilisée notamment sur le réseau Peppol.",
+                "OASIS UBL, utilisée notamment sur le réseau Peppol. Une "
+                "facture Peppol UBL n'est pas un fichier hybride : c'est un "
+                "fichier XML seul, sans page PDF à comparer.",
                 "Dans le cadre de la <a href=\"https://www.impots.gouv.fr/"
                 "professionnel/la-facturation-electronique\">réforme française "
                 "de la facturation électronique</a>, Factur-X fait partie des "
@@ -177,9 +179,10 @@ FR = Guide(
         Section(
             heading="Vérifier le fichier avec trustyfile et confirmer hors ligne",
             paragraphs=[
-                "Déposer une facture Factur-X, ZUGFeRD ou Peppol UBL sur "
-                "trustyfile permet d'exécuter automatiquement ces contrôles "
-                "en une passe : lecture sécurisée du XML embarqué, cohérence "
+                "Déposer le PDF d'une facture Factur-X ou ZUGFeRD sur "
+                "trustyfile (qui n'accepte pas un fichier XML seul) permet "
+                "d'exécuter automatiquement ces contrôles en une passe : "
+                "lecture sécurisée du XML embarqué, cohérence "
                 "arithmétique interne et croisée avec le total visible, "
                 "vérification de l'IBAN et du QR code EPC069-12, détection "
                 "d'un XML retiré ou remplacé, ainsi que l'ensemble des "
@@ -241,9 +244,9 @@ EN = Guide(
     tools=["iban-checker", "siret-checker", "vat-number-checker"],
     title="How to Verify a Factur-X E-Invoice (PDF and XML)",
     description=(
-        "Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid "
-        "e-invoice, compare visible PDF figures against the embedded XML "
-        "and catch tampered IBANs or totals."
+        "Factur-X and ZUGFeRD: how to verify a hybrid e-invoice, compare "
+        "visible PDF figures against the embedded XML and catch tampered "
+        "IBANs or totals."
     ),
     heading="How to verify a Factur-X hybrid e-invoice",
     intro=(
@@ -256,7 +259,7 @@ EN = Guide(
     ),
     key_points=[
         (
-            "A Factur-X (or ZUGFeRD / Peppol UBL) invoice stores its figures "
+            "A Factur-X (or ZUGFeRD) invoice stores its figures "
             "twice: on the visible PDF page and inside an embedded XML file "
             "following the European EN 16931 standard."
         ),
@@ -278,7 +281,7 @@ EN = Guide(
     ],
     sections=[
         Section(
-            heading="What Factur-X, ZUGFeRD and Peppol UBL invoices are",
+            heading="What Factur-X and ZUGFeRD invoices are",
             paragraphs=[
                 "The <a href=\"https://fnfe-mpe.org/factur-x/\">Factur-X</a> "
                 "specification — developed jointly by France and Germany, "
@@ -287,7 +290,9 @@ EN = Guide(
                 "the visual invoice and a structured UN/CEFACT CII XML "
                 "attachment (typically named <code>factur-x.xml</code> or "
                 "<code>zugferd-invoice.xml</code>). Across Europe, the other "
-                "EN 16931 syntax is OASIS UBL, widely used over Peppol.",
+                "EN 16931 syntax is OASIS UBL, widely used over Peppol. A "
+                "Peppol UBL invoice is not a hybrid file: it is an XML file "
+                "on its own, with no PDF page to compare.",
                 "Under <a href=\"https://www.impots.gouv.fr/professionnel/la-"
                 "facturation-electronique\">France's e-invoicing reform</a>, "
                 "Factur-X is one of the core formats exchanged between "
@@ -394,8 +399,9 @@ EN = Guide(
         Section(
             heading="Running the check and confirming bank changes out of band",
             paragraphs=[
-                "Uploading a Factur-X, ZUGFeRD or Peppol UBL invoice to "
-                "trustyfile runs these checks in one pass: safe parsing of "
+                "Uploading the PDF of a Factur-X or ZUGFeRD invoice to "
+                "trustyfile (which does not accept an XML file on its own) "
+                "runs these checks in one pass: safe parsing of "
                 "the embedded XML, internal and cross-layer total checks, "
                 "IBAN and EPC069-12 QR comparison, missing or replaced XML "
                 "detection, plus the PDF forensic checks detailed in our "

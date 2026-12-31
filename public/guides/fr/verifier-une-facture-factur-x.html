@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vérifier une facture Factur-X : PDF visible et XML</title>
-    <meta name="description" content="Factur-X, ZUGFeRD et Peppol UBL : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.">
+    <meta name="description" content="Factur-X et ZUGFeRD : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -21,7 +21,7 @@
     <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x">
     <meta property="og:type" content="article">
     <meta property="og:title" content="Vérifier une facture Factur-X : PDF visible et XML">
-    <meta property="og:description" content="Factur-X, ZUGFeRD et Peppol UBL : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.">
+    <meta property="og:description" content="Factur-X et ZUGFeRD : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.">
     <meta property="og:url" content="https://www.trustyfile.com/guides/verifier-une-facture-factur-x">
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
     <meta property="og:locale" content="fr_FR">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Vérifier une facture Factur-X : PDF visible et XML">
-    <meta name="twitter:description" content="Factur-X, ZUGFeRD et Peppol UBL : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.">
+    <meta name="twitter:description" content="Factur-X et ZUGFeRD : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.">
     <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
     <style>
 /* The fonts, the two themes, the page background, the header and the footer
@@ -120,7 +120,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": "Vérifier une facture Factur-X : PDF visible et XML",
-        "description": "Factur-X, ZUGFeRD et Peppol UBL : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.",
+        "description": "Factur-X et ZUGFeRD : comment vérifier une facture électronique hybride, comparer le PDF au XML embarqué et repérer un IBAN ou un montant retouché.",
         "inLanguage": "fr",
         "datePublished": "2026-12-30",
         "dateModified": "2026-12-30",
@@ -241,7 +241,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <aside class="key-points">
         <p>En bref</p>
         <ul>
-            <li>Une facture Factur-X (ou ZUGFeRD / Peppol UBL) stocke ses données deux fois : sur la page PDF visible et dans une pièce jointe XML conforme à la norme européenne EN 16931.</li>
+            <li>Une facture Factur-X (ou ZUGFeRD) stocke ses données deux fois : sur la page PDF visible et dans une pièce jointe XML conforme à la norme européenne EN 16931.</li>
             <li>Si un fraudeur modifie le total TTC ou l&#x27;IBAN dans un éditeur PDF, la page visible contredit le XML embarqué — et souvent aussi le QR code de paiement EPC069-12.</li>
             <li>Retirer ou remplacer le fichier XML laisse fréquemment des traces : nom du fichier encore annoncé dans les métadonnées XMP, ou empreinte /CheckSum et taille /Size qui ne correspondent plus.</li>
             <li>Un XML cohérent ne garantit pas l&#x27;identité du bénéficiaire : vérifiez toujours le SIRET, le numéro de TVA et la clé de l&#x27;IBAN, et contre-appelez le fournisseur pour tout changement de RIB.</li>
@@ -250,14 +250,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p class="inline-cta">Vous avez ce document en PDF ? <a href="/?type=invoice">Analyser le fichier gratuitement &rarr;</a></p>
     <h2>Sommaire</h2>
     <ol class="toc">
-        <li><a href="#ce-qu-est-une-facture-factur-x-zugferd-ou-peppol-ubl">Ce qu&#x27;est une facture Factur-X, ZUGFeRD ou Peppol UBL</a></li>
+        <li><a href="#ce-qu-est-une-facture-factur-x-ou-zugferd">Ce qu&#x27;est une facture Factur-X ou ZUGFeRD</a></li>
         <li><a href="#pourquoi-la-double-couche-pdf-xml-trahit-les-retouches">Pourquoi la double couche PDF + XML trahit les retouches</a></li>
         <li><a href="#les-contradictions-a-chercher-entre-le-pdf-et-le-xml">Les contradictions à chercher entre le PDF et le XML</a></li>
         <li><a href="#controler-les-calculs-l-iban-le-qr-code-et-les-identifiants">Contrôler les calculs, l&#x27;IBAN, le QR code et les identifiants</a></li>
         <li><a href="#verifier-le-fichier-avec-trustyfile-et-confirmer-hors-ligne">Vérifier le fichier avec trustyfile et confirmer hors ligne</a></li>
     </ol>
-    <h2 id="ce-qu-est-une-facture-factur-x-zugferd-ou-peppol-ubl">Ce qu&#x27;est une facture Factur-X, ZUGFeRD ou Peppol UBL</h2>
-    <p>Le standard <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> — développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé <code>factur-x.xml</code> ou <code>zugferd-invoice.xml</code>). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol.</p>
+    <h2 id="ce-qu-est-une-facture-factur-x-ou-zugferd">Ce qu&#x27;est une facture Factur-X ou ZUGFeRD</h2>
+    <p>Le standard <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> — développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé <code>factur-x.xml</code> ou <code>zugferd-invoice.xml</code>). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol. Une facture Peppol UBL n'est pas un fichier hybride : c'est un fichier XML seul, sans page PDF à comparer.</p>
     <p>Dans le cadre de la <a href="https://www.impots.gouv.fr/professionnel/la-facturation-electronique">réforme française de la facturation électronique</a>, Factur-X fait partie des formats socles échangés entre entreprises assujetties à la TVA. En pratique, la pièce jointe XML porte les mêmes montants, taxes, dates, identifiants d'entreprise et coordonnées bancaires que la page imprimée.</p>
     <h2 id="pourquoi-la-double-couche-pdf-xml-trahit-les-retouches">Pourquoi la double couche PDF + XML trahit les retouches</h2>
     <p>Pour détourner un virement ou gonfler une facture, un attaquant ouvre presque toujours le PDF dans un éditeur visuel. Il change le total TTC ou remplace l'IBAN à l'écran et réenregistre le fichier. L'éditeur modifie le flux graphique de la page, mais laisse intact le XML embarqué — deux versions de la même facture coexistent alors dans un seul fichier.</p>
@@ -284,7 +284,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>SIRET et numéro de TVA</strong> : vérifiez les clés de contrôle et l'existence réelle de l'émetteur au registre public afin de recouper l'identité inscrite dans le XML et sur la page.</li>
     </ul>
     <h2 id="verifier-le-fichier-avec-trustyfile-et-confirmer-hors-ligne">Vérifier le fichier avec trustyfile et confirmer hors ligne</h2>
-    <p>Déposer une facture Factur-X, ZUGFeRD ou Peppol UBL sur trustyfile permet d'exécuter automatiquement ces contrôles en une passe : lecture sécurisée du XML embarqué, cohérence arithmétique interne et croisée avec le total visible, vérification de l'IBAN et du QR code EPC069-12, détection d'un XML retiré ou remplacé, ainsi que l'ensemble des contrôles décrits dans notre guide pour <a href="/guides/verifier-une-facture-falsifiee">vérifier une facture falsifiée</a>.</p>
+    <p>Déposer le PDF d'une facture Factur-X ou ZUGFeRD sur trustyfile (qui n'accepte pas un fichier XML seul) permet d'exécuter automatiquement ces contrôles en une passe : lecture sécurisée du XML embarqué, cohérence arithmétique interne et croisée avec le total visible, vérification de l'IBAN et du QR code EPC069-12, détection d'un XML retiré ou remplacé, ainsi que l'ensemble des contrôles décrits dans notre guide pour <a href="/guides/verifier-une-facture-falsifiee">vérifier une facture falsifiée</a>.</p>
     <p>Si la facture introduit de nouvelles coordonnées bancaires, aucune conformité Factur-X ne remplace un contre-appel au fournisseur sur un numéro déjà présent dans votre référentiel — jamais celui figurant sur la facture reçue.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">

@@ -164,14 +164,14 @@ Une facture Factur-X est un fichier hybride : un PDF/A-3 lisible par un humain q
 
 #### En bref
 
-- Une facture Factur-X (ou ZUGFeRD / Peppol UBL) stocke ses données deux fois : sur la page PDF visible et dans une pièce jointe XML conforme à la norme européenne EN 16931.
+- Une facture Factur-X (ou ZUGFeRD) stocke ses données deux fois : sur la page PDF visible et dans une pièce jointe XML conforme à la norme européenne EN 16931.
 - Si un fraudeur modifie le total TTC ou l'IBAN dans un éditeur PDF, la page visible contredit le XML embarqué — et souvent aussi le QR code de paiement EPC069-12.
 - Retirer ou remplacer le fichier XML laisse fréquemment des traces : nom du fichier encore annoncé dans les métadonnées XMP, ou empreinte /CheckSum et taille /Size qui ne correspondent plus.
 - Un XML cohérent ne garantit pas l'identité du bénéficiaire : vérifiez toujours le SIRET, le numéro de TVA et la clé de l'IBAN, et contre-appelez le fournisseur pour tout changement de RIB.
 
-#### Ce qu'est une facture Factur-X, ZUGFeRD ou Peppol UBL
+#### Ce qu'est une facture Factur-X ou ZUGFeRD
 
-Le standard [Factur-X](https://fnfe-mpe.org/factur-x/) — développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé `factur-x.xml` ou `zugferd-invoice.xml`). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol.
+Le standard [Factur-X](https://fnfe-mpe.org/factur-x/) — développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé `factur-x.xml` ou `zugferd-invoice.xml`). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol. Une facture Peppol UBL n'est pas un fichier hybride : c'est un fichier XML seul, sans page PDF à comparer.
 
 Dans le cadre de la [réforme française de la facturation électronique](https://www.impots.gouv.fr/professionnel/la-facturation-electronique), Factur-X fait partie des formats socles échangés entre entreprises assujetties à la TVA. En pratique, la pièce jointe XML porte les mêmes montants, taxes, dates, identifiants d'entreprise et coordonnées bancaires que la page imprimée.
 
@@ -206,7 +206,7 @@ Même lorsque le XML est absent ou cohérent, les contrôles classiques d'une fa
 
 #### Vérifier le fichier avec trustyfile et confirmer hors ligne
 
-Déposer une facture Factur-X, ZUGFeRD ou Peppol UBL sur trustyfile permet d'exécuter automatiquement ces contrôles en une passe : lecture sécurisée du XML embarqué, cohérence arithmétique interne et croisée avec le total visible, vérification de l'IBAN et du QR code EPC069-12, détection d'un XML retiré ou remplacé, ainsi que l'ensemble des contrôles décrits dans notre guide pour [vérifier une facture falsifiée](https://www.trustyfile.com/guides/verifier-une-facture-falsifiee).
+Déposer le PDF d'une facture Factur-X ou ZUGFeRD sur trustyfile (qui n'accepte pas un fichier XML seul) permet d'exécuter automatiquement ces contrôles en une passe : lecture sécurisée du XML embarqué, cohérence arithmétique interne et croisée avec le total visible, vérification de l'IBAN et du QR code EPC069-12, détection d'un XML retiré ou remplacé, ainsi que l'ensemble des contrôles décrits dans notre guide pour [vérifier une facture falsifiée](https://www.trustyfile.com/guides/verifier-une-facture-falsifiee).
 
 Si la facture introduit de nouvelles coordonnées bancaires, aucune conformité Factur-X ne remplace un contre-appel au fournisseur sur un numéro déjà présent dans votre référentiel — jamais celui figurant sur la facture reçue.
 
@@ -1924,14 +1924,14 @@ A Factur-X invoice is a hybrid file: a human-readable PDF/A-3 carrying an embedd
 
 #### In short
 
-- A Factur-X (or ZUGFeRD / Peppol UBL) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.
+- A Factur-X (or ZUGFeRD) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.
 - When someone edits the visible total or IBAN in a PDF editor, the rendered page contradicts the embedded XML — and often the EPC069-12 payment QR code too.
 - Stripping or swapping the XML attachment often leaves internal traces: XMP metadata still announcing DocumentFileName, or attachment /CheckSum and /Size values that no longer match.
 - A matching XML does not guarantee the payee is genuine: always check the SIRET, VAT number and IBAN checksum, and call the supplier on a known number before changing bank details.
 
-#### What Factur-X, ZUGFeRD and Peppol UBL invoices are
+#### What Factur-X and ZUGFeRD invoices are
 
-The [Factur-X](https://fnfe-mpe.org/factur-x/) specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named `factur-x.xml` or `zugferd-invoice.xml`). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol.
+The [Factur-X](https://fnfe-mpe.org/factur-x/) specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named `factur-x.xml` or `zugferd-invoice.xml`). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol. A Peppol UBL invoice is not a hybrid file: it is an XML file on its own, with no PDF page to compare.
 
 Under [France's e-invoicing reform](https://www.impots.gouv.fr/professionnel/la-facturation-electronique), Factur-X is one of the core formats exchanged between VAT-registered businesses. Because the XML carries the invoice's totals, tax breakdown, dates, supplier identifiers and payment IBAN, it acts as a second witness inside the file.
 
@@ -1966,7 +1966,7 @@ Even when the XML agrees with the page — or has been removed — standard invo
 
 #### Running the check and confirming bank changes out of band
 
-Uploading a Factur-X, ZUGFeRD or Peppol UBL invoice to trustyfile runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our [tampered invoice guide](https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice).
+Uploading the PDF of a Factur-X or ZUGFeRD invoice to trustyfile (which does not accept an XML file on its own) runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our [tampered invoice guide](https://www.trustyfile.com/en/guides/how-to-spot-a-tampered-invoice).
 
 Whenever an invoice introduces new bank details, no Factur-X consistency check replaces phoning the supplier on a number you already hold — never the phone number printed on the invoice itself.
 
