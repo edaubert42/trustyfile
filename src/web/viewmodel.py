@@ -202,7 +202,8 @@ def software_rows(view: DocumentView) -> list[tuple[str, str]]:
 def _doubtful_software(view: DocumentView, flag: Flag) -> str:
     """Label of the row a finding about the software speaks of, among software_rows()."""
     names = {label: name.lower() for label, name in software_rows(view)}
-    tool = ((flag.details or {}).get("detected_tool") or "").lower()
+    # LibreOffice Draw signs "Draw"
+    tool = ((flag.details or {}).get("detected_tool") or "").lower().removeprefix("libreoffice ")
     if "label_creator" in names and (
             "label_producer" not in names
             or tool and tool in names["label_creator"] and tool not in names["label_producer"]):
