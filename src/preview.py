@@ -20,7 +20,7 @@ def _flag_geometry(flag: Flag) -> Iterator[tuple[int, BBox]]:
     Flags carry geometry in one of three shapes (all display-only, never
     consulted by scoring):
       - flat: details == {..., "page": int, "bbox": (x0,y0,x1,y1), ...}
-        (overlay/__init__.py's 5 geometry-bearing flags)
+        (the overlay package's 5 geometry-bearing flags)
       - instances: details == {..., "instances": [{"page": int,
         "bbox": (x0,y0,x1,y1), ...}, ...], ...} (invisible.py, one flag can
         cover several regions)

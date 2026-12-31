@@ -2,7 +2,7 @@
 Comparison of two saved revisions of a PDF: which values were replaced.
 
 Signal 4 of the overlay module, which calls it (this module must not import
-overlay back). The other signals are in overlay/__init__.py.
+overlay back). The other signals have a file each, next to this one.
 """
 import difflib
 import itertools
@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 # reopen the version that existed BEFORE the edit and diff its extracted
 # words, position-by-position, against the version AFTER.
 #
-# HARD vs SOFT mirrors Task 4's C2 gate exactly (see `_corroboration` in overlay/__init__.py):
+# HARD vs SOFT mirrors Task 4's C2 gate exactly (see `_corroboration` in corroboration.py):
 # only an interactive-editor Producer/Creator on the revision that made the
 # change may escalate to a `_CONFIRMED` HARD code. The same document resaved
 # by the SAME non-editor tool (e.g. a report engine correcting a value across

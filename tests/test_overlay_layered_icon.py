@@ -7,7 +7,8 @@ import fitz
 import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.overlay import _is_layered_icon, analyze_overlay
+from src.modules.overlay import analyze_overlay
+from src.modules.overlay.stacked_text import _is_layered_icon
 
 
 def _stacked(tmp_path, first, second, size=40):

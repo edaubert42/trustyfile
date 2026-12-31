@@ -7,7 +7,8 @@ opaque image, then writes its labels inside. Signal 5 reported the labels as
 import fitz
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.overlay import _text_painted_over_image, analyze_overlay
+from src.modules.overlay import analyze_overlay
+from src.modules.overlay.image_cover import _text_painted_over_image
 
 
 def _box_image(width=200, height=120):

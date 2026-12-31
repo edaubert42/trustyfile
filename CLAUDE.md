@@ -252,12 +252,18 @@ trustyfile/
 │   │   │   └── page_drawings.py  # What this other program draws on a line of the page (page_writers)
 │   │   ├── external.py           # Module G (opt-in, network)
 │   │   ├── forensics.py          # Module H (ELA)
-│   │   ├── overlay/              # Cover-and-retype (also calls revision_diff, outlined_total,
-│   │   │                         # annotation_values, picture_value)
+│   │   ├── overlay/              # Cover-and-retype: runs its signals on each page, one file per kind of signal
+│   │   │   ├── covered_text.py   # A box painted over a text, and what is typed on it
+│   │   │   ├── stacked_text.py   # Two texts at the same place, or the same line drawn twice
+│   │   │   ├── image_cover.py    # A picture pasted over a text that is still in the file
+│   │   │   ├── freehand.py       # A pen stroke flattened into the page
 │   │   │   ├── revision_diff.py  # Values replaced between two saved revisions of the file
-│   │   │   ├── outlined_total.py # Grand total drawn as shapes, no text (called by overlay)
-│   │   │   ├── annotation_values.py # Value typed over another one in a text box (called by overlay)
-│   │   │   └── picture_value.py  # Value that a picture shows over another one, read by OCR (called by overlay)
+│   │   │   ├── outlined_total.py # Grand total drawn as shapes, no text
+│   │   │   ├── annotation_values.py # Value typed over another one in a text box
+│   │   │   ├── picture_value.py  # Value that a picture shows over another one, read by OCR
+│   │   │   ├── page_parts.py     # What the signals read on a page: painted texts, boxes that could cover one
+│   │   │   ├── geometry.py       # How much a box covers another, which ones may hide a value
+│   │   │   └── corroboration.py  # Was the file saved by an editing tool? (turns a finding into a proof)
 │   │   ├── invisible.py          # Invisible / hidden text mismatch
 │   │   ├── layout/               # A value written apart from the rest of its page
 │   │   │   ├── drawing_order.py  # Out of turn, or in several pieces
