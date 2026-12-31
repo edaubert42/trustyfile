@@ -177,8 +177,8 @@ def test_a_program_that_changes_pdf_files_asks_for_a_check(producer, creator):
     assert _result(signed, "unknown").band == "GENUINE"       # the issuer signed what the page shows
 
 
-@pytest.mark.parametrize("reason, band", [("no_name", "REVIEW"), ("unknown_name", "GENUINE"), ("rewritten", "GENUINE")])
-def test_a_file_written_by_a_library_for_nobody_asks_for_a_check(reason, band):
+@pytest.mark.parametrize("reason, band", [("no_name", "REVIEW"), ("unknown_name", "GENUINE"), ("rewritten", "REVIEW")])
+def test_a_file_written_again_by_a_library_asks_for_a_check(reason, band):
     flag = Flag("low", "PROVENANCE_WRITER_UNVERIFIED", "", {"reason": reason})
     assert _result([flag], "unknown").band == band
     assert _result([flag], "scientific").band == "GENUINE"
