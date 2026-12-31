@@ -342,7 +342,7 @@ html:not(.tf-js) .tf-dz-scan { display: none; }
 .tf-land-hub:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tf-land-hub h3 { font-size: 0.98rem; font-weight: 600; margin: 0 0 4px; color: var(--text); }
 .tf-land-hub p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
-.tf-land-faq { margin-top: 40px; max-width: 780px; }
+.tf-land-faq { margin-top: 40px; }
 .tf-land-faq h2 { font-size: 1.35rem; margin: 0 0 14px; }
 .tf-land-faq-item {
     border: 1px solid var(--line);
