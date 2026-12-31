@@ -5,15 +5,10 @@ from collections.abc import Iterator
 
 from src.models import Flag
 from src.modules.content.company_ids import extract_french_vat, extract_siret
-from src.modules.iban import (
-    extract_iban,
-    iban_spans,
-    may_be_an_account,
-    validate_iban_checksum,
-    visible_ibans,
-    without_ibans,
+from src.modules.shared.iban import (
+    extract_iban, iban_spans, may_be_an_account, validate_iban_checksum, visible_ibans, without_ibans,
 )
-from src.modules.parties import is_the_buyers
+from src.modules.shared.parties import is_the_buyers
 
 
 def _after_its_label(iban: str, context: str) -> bool:

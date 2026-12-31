@@ -7,7 +7,7 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.annotation_values import _same_value
+from src.modules.overlay.annotation_values import _same_value
 from src.modules.overlay import analyze_overlay
 from src.summary import get_flag_sentence
 

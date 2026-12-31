@@ -12,10 +12,10 @@ from collections import Counter
 import fitz  # PyMuPDF
 
 from src.models import Flag
-from src.modules.acrobat_edit import tokenize
+from src.modules.shared.content_stream import tokenize
 from src.modules.layout.chunks import MAX_CHUNKS, SAID, VALUE, from_a_web_page, upright_pages
-from src.modules.text_operators import string_bytes
-from src.modules.run_checks import finding
+from src.modules.shared.text_operators import string_bytes
+from src.modules.shared.run_checks import finding
 
 CODE = "LAYOUT_VALUE_APART"
 

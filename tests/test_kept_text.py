@@ -1,4 +1,4 @@
-"""A text the file keeps out of sight, that the page contradicts (src/modules/kept_text.py)."""
+"""A text the file keeps out of sight, that the page contradicts (src/modules/structure/kept_text.py)."""
 
 import time
 from itertools import product
@@ -7,7 +7,7 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.kept_text import check_kept_text
+from src.modules.structure.kept_text import check_kept_text
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 LINES = ["ATELIER NOVALIS SAS - SIRET 732 829 320 00074 - TVA FR44732829320", "Facture N° FA-2026-1042", "Client : Horizon Conseil SARL", "69003 Lyon",

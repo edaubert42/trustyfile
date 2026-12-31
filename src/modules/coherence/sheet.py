@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import fitz  # PyMuPDF
 
-from src.modules.page_rows import normalize, page_cells, row_text
+from src.modules.shared.page_rows import normalize, page_cells, row_text
 
 MAX_PAGES = 50
 NEW_PAGE = "\f"                 # no row can be this one: splitlines cuts there

@@ -14,7 +14,7 @@ import logging
 
 from src.i18n import translator
 from src.modules.twod_doc import TwoDocData, document_type_name
-from src.modules.twod_doc_crypto import SignatureCheck, signature_verdict
+from src.modules.twod_doc.crypto import SignatureCheck, signature_verdict
 from src.web.views.common import esc
 from src.web.views.twod_summary import Row, summarize
 
@@ -94,7 +94,7 @@ def photo_result_html(result, level: str, key: str, lang: str) -> str:
     The page of a scanned photo.
 
     Args:
-        result: PhotoScanResult from twod_doc_photo.
+        result: PhotoScanResult from twod_doc/photo.py.
         level, key: photo_verdict(result).
         lang: "fr" or "en".
     """

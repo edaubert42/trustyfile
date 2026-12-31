@@ -5,7 +5,7 @@ import fitz
 import pytest
 
 from src.models import Flag, ModuleResult
-from src.modules.acrobat_marks import CODE, explain_last_save, find_harmless_marks
+from src.modules.structure.acrobat_marks import CODE, explain_last_save, find_harmless_marks
 from src.scoring import create_analysis_result
 
 SAVED = datetime(2026, 12, 26, 12, 0, 1, tzinfo=timezone.utc)

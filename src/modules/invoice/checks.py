@@ -21,7 +21,7 @@ Honest invoices add shipping, deposits, discounts, exempt items... anywhere on
 the page. So a figure is never ignored: one that is neither a known total nor a
 line of the table, where it could count, silences the last two checks. It silences
 the first when its amount may explain the gap (_page_explains). For an e-invoice,
-arithmetic.py drops a finding whose sums are all in the XML.
+arithmetic/__init__.py drops a finding whose sums are all in the XML.
 
 The rows are read by reading.py. Figures side by side under their titles are read by columns.py.
 
@@ -41,8 +41,8 @@ from src.modules.invoice.reading import (
     ANY_MONEY, CHARGE, COLUMN_GAP, CURRENCY_CODE, LAST_NUMBER, MONEY, NOTICE, NOT_TAXED, OUTSIDE_THE_NET,
     SAME_CODE, TOLERANCE, Row, cell_readings, parse_amount, read_row,
 )
-from src.modules.invoice.total_labels import SAME_WORDS, VAT_WORDS
-from src.modules.page_rows import visual_lines
+from src.modules.shared.total_labels import SAME_WORDS, VAT_WORDS
+from src.modules.shared.page_rows import visual_lines
 
 logger = logging.getLogger(__name__)
 

@@ -1,5 +1,5 @@
 """
-What a second program draws on the lines of a page (src/modules/page_drawings.py, issue #218).
+What a second program draws on the lines of a page (src/modules/structure/page_drawings.py, issue #218).
 
 The files are the ones of test_page_writers.py: an invoice, then a change made with PyMuPDF.
 """
@@ -9,7 +9,7 @@ import time
 import fitz
 import pytest
 
-from src.modules.page_writers import _pieces, check_page_writers
+from src.modules.structure.page_writers import _pieces, check_page_writers
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 from tests.test_page_writers import IBAN, LINES, _issued
 

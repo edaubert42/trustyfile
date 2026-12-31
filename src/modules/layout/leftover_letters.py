@@ -13,10 +13,10 @@ import re
 import fitz  # PyMuPDF
 
 from src.models import Flag
-from src.modules.acrobat_edit import MAX_PAGES
-from src.modules.font_swaps import MAX_CMAP_BYTES, declared_characters
-from src.modules.run_checks import finding
-from src.modules.text_operators import character_codes, page_fonts, text_operations
+from src.modules.shared.content_stream import MAX_PAGES
+from src.modules.fonts.font_swaps import MAX_CMAP_BYTES, declared_characters
+from src.modules.shared.run_checks import finding
+from src.modules.shared.text_operators import character_codes, page_fonts, text_operations
 
 CODE = "LAYOUT_VALUE_APART"
 # The programs that keep only the letters used, whatever the document. Of 1,079 honest bills and

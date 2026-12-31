@@ -4,7 +4,7 @@ from src.modules.overlay import (
     char_class, is_horizontal, span_text,
     OPAQUE_FILL_MIN_OPACITY, CONFLICT_IOU_MIN, CONTAINMENT_MIN,
 )
-from src.modules.span_conflict import boxes_disjoint, norm
+from src.modules.shared.span_conflict import boxes_disjoint, norm
 
 
 def test_iou_and_containment():

@@ -128,7 +128,7 @@ def test_is_lone_accented_letter():
 # "CourierNewPSMT" (regular) next to "CourierNewPS-BoldMT" (bold): one family
 # read as "couriernewpsmt" vs "couriernewps". Same for every Word export
 # mixing TimesNewRomanPSMT and TimesNewRomanPS-BoldMT.
-from src.modules.font_names import font_family  # noqa: E402
+from src.modules.shared.font_names import font_family
 
 
 @pytest.mark.parametrize("regular, bold", [

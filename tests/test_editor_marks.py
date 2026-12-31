@@ -1,13 +1,10 @@
-"""Tests for src/modules/editor_marks.py (marks PDF editors leave in the page)."""
+"""Tests for src/modules/structure/editor_marks.py (marks PDF editors leave in the page)."""
 
 import fitz
 
-from src.modules.acrobat_edit import tokenize
-from src.modules.editor_marks import (
-    blank_regions,
-    count_empty_text_operators,
-    find_editor_marks,
-    find_markers,
+from src.modules.shared.content_stream import tokenize
+from src.modules.structure.editor_marks import (
+    blank_regions, count_empty_text_operators, find_editor_marks, find_markers,
 )
 from src.modules.structure import check_editor_marks
 

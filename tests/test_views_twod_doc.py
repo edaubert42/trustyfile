@@ -7,8 +7,8 @@ import pytest
 
 from src.i18n import translator
 from src.modules.twod_doc import FIELDS, GS, RS, US, TwoDocData, TwoDocField, parse_header, parse_twod_doc
-from src.modules.twod_doc_crypto import SignatureCheck
-from src.modules.twod_doc_photo import PhotoScanResult, photo_verdict
+from src.modules.twod_doc.crypto import SignatureCheck
+from src.modules.twod_doc.photo import PhotoScanResult, photo_verdict
 from src.web.views.common import esc
 from src.web.views.twod_doc import photo_result_html, twod_pdf_panel_html
 from src.web.views.twod_summary import format_field, summarize

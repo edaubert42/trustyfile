@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
 from src.models import AnalysisResult
-from src.modules.twod_doc_crypto import SignatureCheck, verify_twod_doc_signature
+from src.modules.twod_doc.crypto import SignatureCheck, verify_twod_doc_signature
 
 logger = logging.getLogger(__name__)
 

@@ -1,4 +1,4 @@
-"""Form fields that contradict the page (src/modules/form_fields.py, issue #145)."""
+"""Form fields that contradict the page (src/modules/structure/form_fields.py, issue #145)."""
 
 import time
 
@@ -6,8 +6,8 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.acrobat_edit import MAX_PAGES
-from src.modules.form_fields import check_form_fields, numbers, same_value
+from src.modules.shared.content_stream import MAX_PAGES
+from src.modules.structure.form_fields import check_form_fields, numbers, same_value
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR, get_flag_sentence
 
 SUM = 'AFSimple_Calculate("SUM", new Array ("salary", "benefits"));'

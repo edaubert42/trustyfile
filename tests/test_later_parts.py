@@ -7,9 +7,9 @@ from datetime import datetime
 import fitz
 import pytest
 
-from src.modules.later_dates import check_later_dates
-from src.modules.later_dates.parts import MAX_PARTS, font_date, profile_date
-from src.modules.later_dates.software import _SOFTWARE, software_releases
+from src.modules.structure.later_dates import check_later_dates
+from src.modules.structure.later_dates.parts import MAX_PARTS, font_date, profile_date
+from src.modules.structure.later_dates.software import _SOFTWARE, software_releases
 from src.models import Flag
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
@@ -180,7 +180,7 @@ def test_a_very_long_producer(tmp_path, producer):
 
 
 def test_fonts_that_are_huge_once_decompressed(tmp_path, monkeypatch):
-    monkeypatch.setattr("src.modules.later_dates.parts.MAX_BYTES", 1000)
+    monkeypatch.setattr("src.modules.structure.later_dates.parts.MAX_BYTES", 1000)
     def change(doc):
         for font in (_font("2010-01-01") + bytes(2000), _font("2023-02-28")):
             _with_font(font)(doc)

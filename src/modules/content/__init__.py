@@ -18,7 +18,7 @@ How it works:
 
 from src.extractors.pdf_extractor import PDFData
 from src.models import ModuleResult
-from src.modules.amount_words import check_amount_in_words
+from src.modules.content.amount_words import check_amount_in_words
 from src.modules.content.amounts import check_duplicate_amounts, extract_amounts
 from src.modules.content.bank_account import check_foreign_iban, check_iban_validity, french_issuer
 from src.modules.content.check_digits import (

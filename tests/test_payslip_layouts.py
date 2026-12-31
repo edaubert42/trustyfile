@@ -6,7 +6,7 @@ withholding tax as a table row without "%". Every figure here is invented.
 import fitz
 import pytest
 
-from src.modules.page_rows import visual_lines
+from src.modules.shared.page_rows import visual_lines
 from src.modules.payslip import analyze_payslip
 from src.modules.payslip.reading import read_pas_line, with_decimal_comma
 from tests.test_payslip import _FilePDF, _PDF

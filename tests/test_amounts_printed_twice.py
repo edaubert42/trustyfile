@@ -7,11 +7,11 @@ import fitz
 import pytest
 
 from src.extractors.pdf_extractor import PDFData, PDFMetadata
-from src.modules.amount_words import check_amount_in_words, french_number
+from src.modules.content.amount_words import check_amount_in_words, french_number
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.bank_statement import _unreadable, check_bank_statement
+from src.modules.arithmetic.bank_statement import _unreadable, check_bank_statement
 from src.modules.content import analyze_content
-from src.modules.page_rows import normalize
+from src.modules.shared.page_rows import normalize
 from src.modules.payslip import analyze_payslip
 from src.modules.payslip.checks import check_transfer
 from src.scoring import create_analysis_result

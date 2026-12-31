@@ -9,7 +9,7 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.kind_sentences import SENTENCES
-from src.modules.leftovers import CODE, KINDS, check_leftovers
+from src.modules.visual.leftovers import CODE, KINDS, check_leftovers
 
 
 def _found(*pages: str) -> list[tuple[str, str]]:

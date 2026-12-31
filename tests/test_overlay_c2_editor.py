@@ -4,7 +4,7 @@ import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.overlay import analyze_overlay
-from src.modules.span_conflict import is_interactive_editor
+from src.modules.shared.span_conflict import is_interactive_editor
 
 ORIGINAL = "Total TTC : 1 200,00 EUR"
 

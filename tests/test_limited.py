@@ -17,7 +17,7 @@ import src.web.api as api_module
 import src.web.app as web_app
 import src.web.documents as documents
 from src.api_keys import DB_ENV, KeyStore
-from src.modules import twod_doc_photo
+from src.modules.twod_doc import photo as twod_doc_photo
 from src.web import limited
 from src.web.store import TTLStore
 from tests import limited_work

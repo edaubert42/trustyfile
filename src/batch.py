@@ -29,7 +29,7 @@ from datetime import datetime
 from src.analyzer import TrustyFileAnalyzer
 from src.intake import check_pdf
 from src.models import AnalysisResult, AnalysisSummary
-from src.modules.twod_doc_crypto import SignatureCheck
+from src.modules.twod_doc.crypto import SignatureCheck
 # should_scan_2d_doc is re-exported: it used to live here and the batch
 # tests import it from this module.
 from src.pipeline import scan_2d_doc as run_2d_doc_scan

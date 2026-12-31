@@ -14,7 +14,7 @@ from itertools import accumulate
 from src.models import Flag
 from src.modules.coherence.document_day import _MONTH as _MONTH_NAME, written_dates
 from src.modules.coherence.sheet import NEW_PAGE, Sheet, sums
-from src.modules.run_checks import finding
+from src.modules.shared.run_checks import finding
 
 CODE = "COHERENCE_SUM"
 

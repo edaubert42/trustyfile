@@ -5,7 +5,7 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.delivery import delivered_by, explain_delivery
+from src.modules.structure.delivery import delivered_by, explain_delivery
 from src.models import Flag
 from src.summary import get_flag_sentence
 

@@ -30,9 +30,9 @@ from typing import NamedTuple
 import fitz  # PyMuPDF
 
 from src.models import Flag, ModuleResult
-from src.modules.clipped_text import ShownText
+from src.modules.twod_doc.clipped_text import ShownText
 from src.modules.content import fold_accents
-from src.modules.revision_diff import value_spans
+from src.modules.shared.values import value_spans
 
 logger = logging.getLogger(__package__)
 

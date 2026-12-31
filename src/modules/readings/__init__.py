@@ -13,7 +13,7 @@ A finding is not proof of a forgery: it caps the band at REVIEW
 
 from src.models import ModuleResult
 from src.modules.readings import kept_value, seen_value
-from src.modules.run_checks import run_checks
+from src.modules.shared.run_checks import run_checks
 
 _CHECKS = (*kept_value.CHECKS, *seen_value.CHECKS)
 

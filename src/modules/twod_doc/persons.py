@@ -5,7 +5,7 @@ import re
 
 from src.modules.twod_doc.model import SPLIT_NAME_DIS, ComparisonMatch, TwoDocData, TwoDocField
 from src.modules.twod_doc.spec import FIELDS
-from src.modules.twod_doc_values import find_date_in_pdf, find_text_in_pdf, normalize_text
+from src.modules.twod_doc.values import find_date_in_pdf, find_text_in_pdf, normalize_text
 
 
 # The title that opens a signed name ("MME/", "M OU MME/"). The page may print

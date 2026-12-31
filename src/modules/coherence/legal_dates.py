@@ -19,7 +19,7 @@ from src.modules.coherence.document_day import Days, dates, document_days
 from src.modules.coherence.legal_facts import (CEILINGS, DESTINATION_RATE_SINCE, FACTS, FRENCH_PAY_SLIP, UNION, UNION_RATES,
                                                VAT_RATES, Rate)
 from src.modules.coherence.sheet import NEW_PAGE, Sheet
-from src.modules.run_checks import finding
+from src.modules.shared.run_checks import finding
 
 CODE = "COHERENCE_DATE"
 

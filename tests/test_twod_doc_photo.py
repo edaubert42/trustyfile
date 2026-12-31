@@ -1,11 +1,11 @@
-"""Tests for src/modules/twod_doc_photo.py — 2D-Doc from a phone photo."""
+"""Tests for src/modules/twod_doc/photo.py — 2D-Doc from a phone photo."""
 
 import io
 
 from PIL import Image
 
-from src.modules import twod_doc_photo
-from src.modules.twod_doc_photo import load_photo
+from src.modules.twod_doc import photo as twod_doc_photo
+from src.modules.twod_doc.photo import load_photo
 
 
 def _jpeg(width: int, height: int, orientation: int | None = None) -> bytes:
@@ -92,9 +92,9 @@ import pytest
 from PIL import ImageFilter
 
 from src.modules.twod_doc import GS, US, PYLIBDMTX_AVAILABLE
-from src.modules.twod_doc_photo import (
-    BINARY, CROP, CROP_RECTIFIED, DEFAULT_ATTEMPTS, RAW,
-    _order_corners, _rectify, binarize, decode_photo, guard_attempts,
+from src.modules.twod_doc.photo import (
+    BINARY, CROP, CROP_RECTIFIED, DEFAULT_ATTEMPTS, RAW, _order_corners, _rectify, binarize, decode_photo,
+    guard_attempts,
 )
 
 _CROPS = (CROP, CROP_RECTIFIED)
@@ -248,7 +248,7 @@ def test_crops_are_cut_from_the_full_resolution_photo():
     # is ~5 px per module at full size. Synthetic codes (perfect square
     # modules) survive the reduction, so the property is pinned directly:
     # a 3000x4000 photo with a 420 px code yields a ~550 px crop, not ~275.
-    from src.modules.twod_doc_photo import _attempts
+    from src.modules.twod_doc.photo import _attempts
     img = _photo(DENSE_PAYLOAD, size=(3000, 4000), code_px=420, at=(0.15, 0.08))
     name, crop, _ = next(_attempts(img, (CROP,)))
     assert name == CROP
@@ -452,8 +452,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from src.modules.twod_doc_crypto import CertificateStore, SignatureCheck
-from src.modules.twod_doc_photo import PhotoScanResult, check_code, photo_verdict, scan_photo
+from src.modules.twod_doc.crypto import CertificateStore, SignatureCheck
+from src.modules.twod_doc.photo import PhotoScanResult, check_code, photo_verdict, scan_photo
 
 cryptography = pytest.importorskip("cryptography")
 from cryptography import x509  # noqa: E402
@@ -642,7 +642,7 @@ def test_every_signature_status_has_a_verdict(status, confirmed, expected):
 
 def test_only_a_confirmed_invalid_signature_can_alert():
     from typing import get_args
-    from src.modules.twod_doc_crypto import SignatureStatus
+    from src.modules.twod_doc.crypto import SignatureStatus
     for status in get_args(SignatureStatus):
         for confirmed in (False, True):
             level, _ = photo_verdict(PhotoScanResult(

@@ -10,10 +10,11 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.kind_sentences import SENTENCES
-from src.modules import twod_doc, twod_doc_crypto
+from src.modules import twod_doc
+from src.modules.twod_doc import crypto as twod_doc_crypto
 from src.modules.twod_doc import GS, US, PYLIBDMTX_AVAILABLE, analyze_twod_doc, parse_twod_doc
-from src.modules.twod_doc_crypto import SignatureCheck
-from src.modules.twod_doc_other_document import CODE, ISSUED_FOR
+from src.modules.twod_doc.crypto import SignatureCheck
+from src.modules.twod_doc.other_document import CODE, ISSUED_FOR
 from src.scoring import create_analysis_result
 
 HOLDER = "Claire Exemple\n12 rue des Lilas\n44000 NANTES\n"

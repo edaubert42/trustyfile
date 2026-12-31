@@ -2,7 +2,7 @@
 
 import re
 
-from src.modules.iban import validate_iban_checksum
+from src.modules.shared.iban import validate_iban_checksum
 
 # La Poste's single SIREN; its SIRETs follow a rule of their own, see
 # validate_siret_checksum.

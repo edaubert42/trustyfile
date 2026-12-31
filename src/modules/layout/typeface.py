@@ -22,10 +22,10 @@ from itertools import repeat, takewhile
 import fitz  # PyMuPDF
 
 from src.models import Flag
-from src.modules.font_names import extract_base_font_name, font_family
+from src.modules.shared.font_names import extract_base_font_name, font_family
 from src.modules.layout.chunks import MAX_CHUNKS, SAID, upright_pages
-from src.modules.run_checks import finding
-from src.modules.text_operators import INVISIBLE, copy_of_each_character, text_operations
+from src.modules.shared.run_checks import finding
+from src.modules.shared.text_operators import INVISIBLE, copy_of_each_character, text_operations
 
 logger = logging.getLogger(__name__)
 

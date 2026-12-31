@@ -12,7 +12,7 @@ from src.modules.coherence.document_day import document_days
 from src.modules.coherence.legal_dates import check_ceiling, check_facts, check_vat_rate
 from src.modules.coherence.legal_facts import CEILINGS, FACTS, VAT_RATES
 from src.modules.coherence.sheet import Sheet
-from src.modules.page_rows import normalize
+from src.modules.shared.page_rows import normalize
 
 
 def _sheet(*pages: str) -> Sheet:

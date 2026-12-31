@@ -10,7 +10,7 @@ import pytest
 from src.modules.coherence.balances import check_balances
 from src.modules.coherence.lists import check_list_total
 from src.modules.coherence.sheet import Sheet
-from src.modules.page_rows import normalize
+from src.modules.shared.page_rows import normalize
 
 
 def _found(check, *pages: list[str]) -> str | None:

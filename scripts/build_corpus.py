@@ -13,7 +13,7 @@ import fitz
 
 # Line 2 of every file PyMuPDF saves, and what stamp_issuer_header puts there
 # instead: 4 placeholder bytes that match no entry of the signature table
-# (src/modules/data/provenance_signatures.json).
+# (src/modules/provenance/data/provenance_signatures.json).
 _PYMUPDF_HEADER = b"%\xc2\xb5\xc2\xb6\n"
 _ISSUER_HEADER = b"%\xf0\xf1\xf2\xf3\n"
 
@@ -246,7 +246,7 @@ def _legit_form_field(dst: str) -> None:
     be mistaken for a cover-and-retype overlay.
     Was a FreeText annotation until 2026-11-12 (widgets looked awkward to
     build headless; PyMuPDF 1.26 builds them fine). A FreeText amount is the
-    "add text" tool of consumer editors, which structure.py now reports as
+    "add text" tool of consumer editors, which structure/__init__.py now reports as
     STRUCT_MARKUP_ANNOTATIONS — so it no longer modelled a legit form."""
     doc = fitz.open(); page = doc.new_page(width=595, height=842)
     stamp_invoice_body(page)

@@ -40,7 +40,7 @@ All checks are SOFT: a typo-level mismatch on a real payslip lands in REVIEW
 import logging
 
 from src.models import Flag, ModuleResult
-from src.modules.page_rows import normalize, visual_lines
+from src.modules.shared.page_rows import normalize, visual_lines
 from src.modules.payslip.checks import (
     check_gross, check_net, check_paid_before_period, check_pas_rate, check_taxable_cumul, check_transfer,
 )

@@ -1,4 +1,4 @@
-"""Edit marks inside form XObjects (acrobat_edit.content_streams and its users).
+"""Edit marks inside form XObjects (content_stream.content_streams and its users).
 
 A form XObject is a small drawing stored apart from the page and painted by
 name ("/Fm0 Do"). Editors often wrap the text they add or rewrite in one, so
@@ -10,9 +10,10 @@ import time
 import fitz
 import pytest
 
-from src.modules import acrobat_edit
-from src.modules.acrobat_edit import content_streams, find_acrobat_text_edits, page_form_xrefs
-from src.modules.editor_marks import find_editor_marks
+from src.modules.shared import content_stream
+from src.modules.shared.content_stream import content_streams, page_form_xrefs
+from src.modules.structure.acrobat_edit import find_acrobat_text_edits
+from src.modules.structure.editor_marks import find_editor_marks
 from src.modules.structure import check_acrobat_text_edit, check_editor_marks
 
 _ACROBAT = (b"BT /helv 11 Tf 72 640 Td (Client : DUPONT SARL) Tj ET\n"
@@ -224,14 +225,14 @@ def test_long_digit_run_in_a_list_does_not_hang_the_scan(tmp_path):
 
 
 def test_nesting_is_followed_down_to_the_limit_only(tmp_path):
-    limit = acrobat_edit.MAX_FORM_DEPTH
+    limit = content_stream.MAX_FORM_DEPTH
     assert find_acrobat_text_edits(_nested(tmp_path, _ACROBAT, limit)).marker_count == 1
     assert find_acrobat_text_edits(_nested(tmp_path, _ACROBAT, limit + 1)).marker_count == 0
 
 
 def test_oversized_form_is_not_scanned(tmp_path, monkeypatch):
     path = _nested(tmp_path, _ACROBAT + b"0 g " * 500, 1)
-    monkeypatch.setattr(acrobat_edit, "MAX_STREAM_BYTES", 1000)
+    monkeypatch.setattr(content_stream, "MAX_STREAM_BYTES", 1000)
 
     assert find_acrobat_text_edits(path).marker_count == 0
 
@@ -267,12 +268,12 @@ def test_editor_marker_written_with_escaped_letters(tmp_path):
 
 def test_blanks_do_not_push_a_marker_out_of_reach(tmp_path, monkeypatch):
     path = _nested(tmp_path, b" " * 5000 + _ACROBAT, 1)
-    monkeypatch.setattr(acrobat_edit, "MAX_STREAM_BYTES", 1000)
+    monkeypatch.setattr(content_stream, "MAX_STREAM_BYTES", 1000)
     assert find_acrobat_text_edits(path).marker_count == 1
 
 
 def test_blanks_and_escaped_names_are_read_in_linear_time():
     start = time.perf_counter()
-    acrobat_edit._readable((b" " * 999 + b"q") * (acrobat_edit.MAX_STREAM_BYTES // 1000 + 100))
-    acrobat_edit.plain_names(b"/a#41 " * 100_000)
+    content_stream._readable((b" " * 999 + b"q") * (content_stream.MAX_STREAM_BYTES // 1000 + 100))
+    content_stream.plain_names(b"/a#41 " * 100_000)
     assert time.perf_counter() - start < 5

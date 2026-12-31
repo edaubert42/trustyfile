@@ -304,7 +304,7 @@ def test_analyze_provenance_flags_laundered_from_bytes(tmp_path, monkeypatch):
 # proven) for Smallpdf. Because the two are indistinguishable at this
 # signature regardless of the underlying reason, they are represented by ONE
 # table entry, "mupdf_online_converter"
-# (src/modules/data/provenance_signatures.json) rather than two entries that
+# (src/modules/provenance/data/provenance_signatures.json) rather than two entries that
 # would only collide and fail open forever.
 #
 # This finding also exposed a real collision: the seeded "acrobat_distiller"
@@ -334,7 +334,7 @@ def test_analyze_provenance_flags_laundered_from_bytes(tmp_path, monkeypatch):
 # PRODUCER_MISMATCH by the pre-fix honesty check (which only recognized a
 # table KEY's display name, never an out-of-band alias). Fixed with a
 # `producer_aliases` field on the entry (provenance_signatures.json) plus
-# `_known_aliases()` in provenance.py; the true-negative tests below verify
+# `_known_aliases()` in provenance/__init__.py; the true-negative tests below verify
 # it against both real fixtures' own real metadata.
 # ============================================================================
 
@@ -580,7 +580,7 @@ def test_local_engines_never_raise_a_converter_flag(tmp_path):
 
 # ============================================================================
 # Rewrite engines (2026-11-13): PyMuPDF or qpdf bytes under another name.
-# See REWRITE_ENGINES in src/modules/provenance.py.
+# See REWRITE_ENGINES in src/modules/provenance/.
 # ============================================================================
 
 from src.modules.provenance import build_rewrite_flags

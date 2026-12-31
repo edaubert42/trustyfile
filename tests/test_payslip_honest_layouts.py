@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from src.modules.page_rows import line_amounts
+from src.modules.shared.page_rows import line_amounts
 from src.modules.payslip import analyze_payslip
 from src.modules.payslip.reading import with_decimal_comma
 from tests.test_payslip import _PDF

@@ -341,7 +341,7 @@ def _scan_photo(data: bytes) -> str:
     """Scan one photo for a 2D-Doc and store the outcome. Returns the token.
 
     Raises limited.Stopped when the scan passed a limit."""
-    from src.modules.twod_doc_photo import photo_verdict, scan_photo
+    from src.modules.twod_doc.photo import photo_verdict, scan_photo
 
     result = limited.run(scan_photo, limited.DISPLAY_LIMIT_S, data)
     return _store_scan(result, *photo_verdict(result))
@@ -362,7 +362,7 @@ def _scan_live(code: bytes, again: bool, lang: str) -> dict | None:
         The verdict the scanner shows and the address of the results page;
         None when it has to go on with the next image.
     """
-    from src.modules.twod_doc_photo import check_code, photo_verdict
+    from src.modules.twod_doc.photo import check_code, photo_verdict
 
     result = check_code(code, again)
     level, message_key = photo_verdict(result)

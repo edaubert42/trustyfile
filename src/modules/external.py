@@ -28,8 +28,8 @@ from src.extractors.pdf_extractor import PDFData
 from src.modules.coherence.document_day import dates, document_days
 from src.modules.coherence.sheet import Sheet, read_sheet
 from src.modules.content import extract_siret, extract_french_vat, extract_siren, validate_siren_checksum
-from src.modules.iban import extract_iban
-from src.modules.page_rows import normalize
+from src.modules.shared.iban import extract_iban
+from src.modules.shared.page_rows import normalize
 
 logger = logging.getLogger(__name__)
 

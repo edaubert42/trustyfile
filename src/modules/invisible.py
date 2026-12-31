@@ -12,9 +12,9 @@ import re
 import fitz
 
 from src.models import Flag, ModuleResult
-from src.modules.span_conflict import (
-    span_text, amount_token, is_placeholder, pair_is_conflict, page_angle,
-    money_value, is_interactive_editor, split_lines,
+from src.modules.shared.span_conflict import (
+    span_text, amount_token, is_placeholder, pair_is_conflict, page_angle, money_value, is_interactive_editor,
+    split_lines,
 )
 
 logger = logging.getLogger(__name__)

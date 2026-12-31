@@ -10,7 +10,7 @@ import pytest
 
 from src.modules.coherence.products import check_table_products, check_written_products
 from src.modules.coherence.sheet import Sheet, read_sheet
-from src.modules.page_rows import normalize
+from src.modules.shared.page_rows import normalize
 
 
 def _found(check, *pages: str) -> str | None:

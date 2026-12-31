@@ -276,78 +276,87 @@ trustyfile/
 │   ├── i18n.py, translations/  # EN/FR summary theme strings
 │   ├── modules/              # 17 detection modules (see table above)
 │   │   ├── metadata.py
-│   │   ├── content/          # dates, amounts, references, company numbers, IBAN, NIR: one file each
-│   │   ├── visual.py
-│   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
-│   │   ├── kept_payment_qr.py  # payment QR code left in the file, that no page shows
-│   │   ├── leftovers.py      # what a generator prints when a value is missing
-│   │   ├── iban.py           # IBANs in a text: finding, checking
-│   │   ├── parties.py        # whose name or number: the issuer's or its customer's
-│   │   ├── fonts.py          # calls font_swaps.py (values replaced through the fonts)
-│   │   ├── font_swaps.py, font_names.py, digit_shapes.py, text_operators.py
+│   │   ├── content/              # dates, amounts (also in words), references, company numbers, IBAN, NIR: one file each
+│   │   ├── visual/
+│   │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
+│   │   │   ├── kept_payment_qr.py # payment QR code left in the file, that no page shows
+│   │   │   └── leftovers.py      # what a generator prints when a value is missing
+│   │   ├── fonts/                # calls font_swaps.py (values replaced through the fonts)
+│   │   │   ├── font_swaps.py     # values replaced through the fonts
+│   │   │   └── digit_shapes.py   # which digit a drawing looks like
 │   │   ├── images.py
-│   │   ├── structure.py
-│   │   ├── acrobat_marks.py  # a "COPIE" watermark or a blacked-out zone explains the last save
-│   │   ├── form_fields.py    # form fields that contradict the page
-│   │   ├── other_version.py  # another version of the page still in the file
-│   │   ├── page_compare.py   # two versions of one page: what differs (other_version)
-│   │   ├── pdf_objects.py    # reads the objects of a PDF, follows their references, finds its versions (shared)
-│   │   ├── signature_claim.py  # "certified signature" said on the page, absent from the file
-│   │   ├── signature_removed.py  # traces of a signature removed or emptied
-│   │   ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
-│   │   ├── delivery.py       # what the issuer's own programs leave: a later date, Adobe's library
-│   │   ├── word_dates.py     # the dates of a Word document, copied by Aspose.Words
-│   │   ├── clipped_text.py   # texts of a page that a clip hides entirely (twod_doc/letter_template.py)
-│   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
-│   │   ├── later_dates/      # what is later in the file than its last recorded save: dates written in it, its fonts and colour profiles (parts.py), the software it names (software.py: release dates)
-│   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
-│   │   ├── page_drawings.py  # what this other program draws on a line of the page (page_writers)
-│   │   ├── einvoice_traces.py  # e-invoice XML announced and absent, or replaced
-│   │   ├── overlay.py        # cover-and-retype detector
-│   │   ├── revision_diff.py  # values replaced between two saved revisions
-│   │   ├── outlined_total.py # grand total drawn as shapes, no text
-│   │   ├── annotation_values.py  # value typed over another one in a text box
-│   │   ├── picture_value.py  # value that a picture shows over another one (OCR)
-│   │   ├── invisible.py      # invisible / hidden text mismatch
-│   │   ├── layout/           # a value written apart: drawing_order.py, ink.py, typeface.py, leftover_letters.py (chunks.py: the texts, in drawing order)
-│   │   ├── readings/         # the page as seen, against the file: seen_value.py (OCR), kept_value.py
-│   │   ├── coherence/        # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, card_statement.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
-│   │   ├── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
-│   │   ├── provenance.py     # producer structural fingerprints
-│   │   ├── page_dialect.py   # a page not written or compressed the way the named software does
-│   │   ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)
-│   │   ├── amount_words.py   # amounts in French words vs figures
-│   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)
-│   │   ├── bank_statement.py # operations vs totals vs balances
-│   │   ├── invoice/          # printed sums of an invoice: net + VAT, rate, lines
-│   │   │   ├── reading.py    # the rows of a page: amounts, labels, kinds of row
-│   │   │   ├── checks.py     # the three checks on those rows
-│   │   │   ├── columns.py    # the same sums printed side by side, under their titles
-│   │   │   └── total_labels.py # the words that name a net, VAT, total, discount
-│   │   ├── visible_total.py  # reads the grand total printed on the page
-│   │   ├── payslip/          # Payslip arithmetic (conditional: payslips only): checks.py, gap.py (what explains gross - contributions vs net), reading.py (one value per label), labels.py
-│   │   ├── page_rows.py      # shared helper: the rows of a page and their amounts, for every table
-│   │   ├── forensics.py      # ELA
-│   │   ├── identity.py       # MRZ checksums
-│   │   ├── twod_doc/         # French 2D-Doc barcodes, one file per job
-│   │   │   ├── spec.py       # The types and fields (src/data/twod_doc_fields.json)
-│   │   │   ├── model.py      # What a code holds, and what comparing it gives
-│   │   │   ├── parsing.py    # Header, fields and signature of a barcode's text
-│   │   │   ├── datamatrix.py # Finding and reading DataMatrix codes (libdmtx)
-│   │   │   ├── scan.py       # The 2D-Docs of a PDF or an image, cached
-│   │   │   ├── persons.py    # The persons a code names, on the page
-│   │   │   ├── income.py     # The income a signed tax amount allows
-│   │   │   ├── compare.py    # The other fields against the visible text
-│   │   │   ├── flags.py      # The scoring flags
+│   │   ├── structure/
+│   │   │   ├── pades.py          # PDF signature (PAdES) verification (offline, pyHanko)
+│   │   │   ├── signed_version.py # does the file still hold the document that was signed? (pades)
+│   │   │   ├── signature_claim.py # "certified signature" said on the page, absent from the file
+│   │   │   ├── signature_removed.py # traces of a signature removed or emptied
+│   │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
+│   │   │   ├── acrobat_marks.py  # a "COPIE" watermark or a blacked-out zone explains the last save
+│   │   │   ├── editor_marks.py   # other editors' marks in the page content stream
+│   │   │   ├── form_fields.py    # form fields that contradict the page
+│   │   │   ├── delivery.py       # what the issuer's own programs leave: a later date, Adobe's library
+│   │   │   ├── word_dates.py     # the dates of a Word document, copied by Aspose.Words
+│   │   │   ├── later_dates/      # what is later in the file than its last recorded save: dates written in it, its fonts and colour profiles (parts.py), the software it names (software.py: release dates)
+│   │   │   ├── einvoice_traces.py # e-invoice XML announced and absent, or replaced
+│   │   │   ├── other_version.py  # another version of the page still in the file
+│   │   │   ├── page_compare.py   # two versions of one page: what differs (other_version)
+│   │   │   ├── kept_text.py      # a text kept out of sight, that the page contradicts
+│   │   │   ├── page_writers.py   # a text that comes from another program than the rest of its page
+│   │   │   └── page_drawings.py  # what this other program draws on a line of the page (page_writers)
+│   │   ├── external.py           # optional: SIREN/SIRET/VAT (opt-in, network)
+│   │   ├── forensics.py          # ELA
+│   │   ├── overlay/              # cover-and-retype detector
+│   │   │   ├── revision_diff.py  # values replaced between two saved revisions
+│   │   │   ├── outlined_total.py # grand total drawn as shapes, no text
+│   │   │   ├── annotation_values.py # value typed over another one in a text box
+│   │   │   └── picture_value.py  # value that a picture shows over another one (OCR)
+│   │   ├── invisible.py          # invisible / hidden text mismatch
+│   │   ├── layout/               # a value written apart: drawing_order.py, ink.py, typeface.py, leftover_letters.py (chunks.py: the texts, in drawing order)
+│   │   ├── readings/             # the page as seen, against the file: seen_value.py (OCR), kept_value.py
+│   │   ├── coherence/            # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, card_statement.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
+│   │   ├── provenance/           # producer structural fingerprints
+│   │   │   ├── page_dialect.py   # a page not written or compressed the way the named software does
+│   │   │   └── data/             # provenance_signatures.json (producer fingerprints)
+│   │   ├── arithmetic/           # e-invoice XML vs visible totals (CII + UBL)
+│   │   │   └── bank_statement.py # operations vs totals vs balances
+│   │   ├── invoice/              # printed sums of an invoice: net + VAT, rate, lines
+│   │   │   ├── reading.py        # the rows of a page: amounts, labels, kinds of row
+│   │   │   ├── checks.py         # the three checks on those rows
+│   │   │   └── columns.py        # the same sums printed side by side, under their titles
+│   │   ├── payslip/              # Payslip arithmetic (conditional: payslips only): checks.py, gap.py (what explains gross - contributions vs net), reading.py (one value per label), labels.py
+│   │   ├── identity.py           # MRZ checksums
+│   │   ├── twod_doc/             # French 2D-Doc barcodes, one file per job
+│   │   │   ├── spec.py           # The types and fields (src/data/twod_doc_fields.json)
+│   │   │   ├── model.py          # What a code holds, and what comparing it gives
+│   │   │   ├── parsing.py        # Header, fields and signature of a barcode's text
+│   │   │   ├── datamatrix.py     # Finding and reading DataMatrix codes (libdmtx)
+│   │   │   ├── scan.py           # The 2D-Docs of a PDF or an image, cached
+│   │   │   ├── persons.py        # The persons a code names, on the page
+│   │   │   ├── income.py         # The income a signed tax amount allows
+│   │   │   ├── compare.py        # The other fields against the visible text
+│   │   │   ├── flags.py          # The scoring flags
 │   │   │   ├── letter_template.py # An older letter hidden in the template of a signed one explains two findings
-│   │   │   ├── signed_text.py # Retyped texts that the code signs are authentic
-│   │   │   └── analyze.py    # Entry points: analyze_twod_doc
-│   │   ├── twod_doc_values.py  # finds a signed amount, number, BIC or date on the page (twod_doc)
-│   │   ├── twod_doc_other_document.py  # a 2D-Doc issued for another kind of document than its page
-│   │   ├── twod_doc_crypto.py  # 2D-Doc ECDSA signature verification (offline)
-│   │   ├── pades.py          # PDF signature (PAdES) verification (offline, pyHanko)
-│   │   ├── signed_version.py # does the file still hold the document that was signed? (pades)
-│   │   └── external.py       # optional: SIREN/SIRET/VAT (opt-in, network)
+│   │   │   ├── signed_text.py    # Retyped texts that the code signs are authentic
+│   │   │   ├── clipped_text.py   # texts of a page that a clip hides entirely (twod_doc/letter_template.py)
+│   │   │   ├── values.py         # finds a signed amount, number, BIC or date on the page (twod_doc)
+│   │   │   ├── other_document.py # a 2D-Doc issued for another kind of document than its page
+│   │   │   ├── crypto.py         # 2D-Doc ECDSA signature verification (offline)
+│   │   │   ├── photo.py          # 2D-Doc from a phone photo, or read by the live scanner
+│   │   │   └── analyze.py        # Entry points: analyze_twod_doc
+│   │   └── shared/               # helpers that several modules read; none raises a flag of its own
+│   │       ├── page_rows.py      # shared helper: the rows of a page and their amounts, for every table
+│   │       ├── values.py         # the IBANs, full dates and amounts written in a text
+│   │       ├── total_labels.py   # the words that name a net, VAT, total, discount
+│   │       ├── visible_total.py  # reads the grand total printed on the page
+│   │       ├── iban.py           # IBANs in a text: finding, checking
+│   │       ├── parties.py        # whose name or number: the issuer's or its customer's
+│   │       ├── pdf_objects.py    # reads the objects of a PDF, follows their references, finds its versions (shared)
+│   │       ├── content_stream.py # the content streams of a page, cut into tokens
+│   │       ├── text_operators.py # what each font of a page writes, in drawing order
+│   │       ├── font_names.py     # subset prefix, font family
+│   │       ├── span_conflict.py  # shared span helper (overlay + revision_diff + invisible)
+│   │       ├── hand_signature.py # is this pen stroke the signature the page asks for? (structure, overlay)
+│   │       └── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   └── extractors/           # PDF data extraction
 │       ├── pdf_extractor.py
 │       └── ocr.py
