@@ -14,6 +14,7 @@ FLAG_THEME_MAP: dict[str, str] = {
     "META_SUSPICIOUS_PRODUCER": "origin",
     "META_PDF_EDITOR": "origin",
     "META_REOPENED_IN_DRAW": "origin",
+    "PROVENANCE_PDF_CONVERTED": "origin",
     "CONTENT_REMADE_AFTER_ISSUE": "origin",
     "META_NO_METADATA": "origin",
     "META_NO_PRODUCER": "origin",

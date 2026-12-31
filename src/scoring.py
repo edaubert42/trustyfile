@@ -330,7 +330,7 @@ _SIGNATURE_PRESENT_CODES: frozenset[str] = frozenset({
 # issued document carries it; all 12 rewritten copies of the 6 forgeries that scored GENUINE do.
 UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
     "META_VIRTUAL_PRINTER", "PROVENANCE_WRITER_UNVERIFIED",
-    "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "CONTENT_REMADE_AFTER_ISSUE",
+    "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "CONTENT_REMADE_AFTER_ISSUE", "PROVENANCE_PDF_CONVERTED",
     "META_NAMES_ERASED",                    # an earlier version names other software
     "STRUCT_SIGNATURE_SELF_SIGNED",         # anyone can write any name in such a certificate
     "STRUCT_ACROBAT_MARK",                  # "COPIE" or a black box explains the last save,
@@ -566,7 +566,8 @@ def edited_unknown_codes(flags: list[Flag], document_type: str,
     codes = {f.code for f in flags}
     if not codes & VERIFIED_DOCUMENT_CODES:
         # A mark that explains the save, but Acrobat was there; a program that changes PDF files; a name taken out
-        found |= codes & {"STRUCT_ACROBAT_MARK", "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "META_NAMES_ERASED"}
+        found |= codes & {"STRUCT_ACROBAT_MARK", "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "META_NAMES_ERASED",
+                          "PROVENANCE_PDF_CONVERTED"}
         # Written again by a PDF library after the program it names, or for no named program at all.
         # A name nobody can check ("unknown_name") may be that of a program built on the library.
         found |= {f.code for f in flags if f.code == "PROVENANCE_WRITER_UNVERIFIED"
