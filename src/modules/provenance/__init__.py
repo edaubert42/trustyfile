@@ -89,6 +89,14 @@ _CONTRADICTION_ENGINES: dict[str, tuple[str, frozenset[str]]] = {
     "pdfium": ("PDFium", frozenset({"pdfium", "chromium", "skia", "foxit"})),
 }
 
+# Names that only the program's own PDF export writes: Word, Excel, LibreOffice, a
+# browser... never print through Ghostscript under them. Left out: what a PDF printer
+# (PDFCreator, Bullzip, PDF24) copies from a print job ("PScript5.dll", "Microsoft Word").
+_OWN_EXPORT_RE = re.compile(
+    r"Microsoft® |Acrobat PDFMaker|(?:Writer|Calc|Impress|Pages|Numbers)$|LibreOffice \d|"
+    r"Crystal Reports$|Powered By Crystal|Adobe Illustrator [\w. ]+\((?:Windows|Macintosh)\)|"
+    r"wkhtmltopdf|Mozilla/|Chromium$|Skia/PDF")
+
 # Software that writes PDF files with its own writer, never through MuPDF or
 # qpdf. A Producer naming one of these on a file laid out by a rewrite engine
 # is a contradiction, not a guess. A name outside this list ("Acme Billing
@@ -491,6 +499,37 @@ def _rewritten_flag(cls: Classification, engine: str, stated: str,
     )
 
 
+def _build_ghostscript_flags(cls: Classification, producer: str | None,
+                             creator: str | None) -> list[Flag]:
+    """Flag Ghostscript's bytes under the name of a program that exports its own PDF files.
+
+    Most honest files written by Ghostscript come from a PDF printer; those names prove
+    nothing. REVIEW at most: Ghostscript is also used to make a file smaller.
+
+    Examples:
+        >>> cls = Classification("ghostscript", "optimizer", 1.0, ("header_magic",))
+        >>> flag = _build_ghostscript_flags(cls, "GPL Ghostscript 9.50", "Writer")[0]
+        >>> flag.code, flag.details["reason"], flag.details["first_writer"]
+        ('PROVENANCE_WRITER_UNVERIFIED', 'rewritten', 'Writer')
+        >>> _build_ghostscript_flags(cls, "GPL Ghostscript 9.05", "PDFCreator Version 1.7.1")
+        []
+    """
+    names = [(n or "").strip() for n in (creator, producer)]
+    first = next((n for n in names if _OWN_EXPORT_RE.match(n)), None)
+    if first is None:
+        return []
+    return [Flag(
+        severity="low",
+        code="PROVENANCE_WRITER_UNVERIFIED",
+        message=(f"The file was written by Ghostscript, but it names '{first}', which writes "
+                 f"its own PDF files, so its origin cannot be verified"),
+        details={"structural_tool": cls.tool, "engine": "Ghostscript",
+                 "claimed_producer": producer, "claimed_creator": creator,
+                 "matched_features": list(cls.matched_features),
+                 "first_writer": first, "reason": "rewritten"},
+    )]
+
+
 def build_rewrite_flags(cls: Classification, producer: str | None,
                         creator: str | None) -> list[Flag]:
     """Flag a file whose bytes were laid out by a rewrite engine.
@@ -510,6 +549,8 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
                "unknown_name"  a name that cannot be checked against the bytes
                                (an app built on the library, or a rewrite)
                "no_name"       no Producer and no Creator at all
+
+    Ghostscript follows _build_ghostscript_flags.
 
     The band consequences live in src/scoring.py (PROVENANCE_BREAK_CODES and
     UNVERIFIED_ORIGIN_CODES); this function only states what the file shows.
@@ -537,6 +578,8 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
         return []
     if cls.tool in _CONTRADICTION_ENGINES:
         return _build_contradiction_flags(cls, producer, creator)
+    if cls.tool == "ghostscript":
+        return _build_ghostscript_flags(cls, producer, creator)
     if cls.tool not in REWRITE_ENGINES:
         return []
     engine = REWRITE_ENGINES[cls.tool]

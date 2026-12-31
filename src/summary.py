@@ -341,7 +341,8 @@ def _rewrite_names(flag: Flag) -> tuple[str, str]:
     """
     details = flag.details or {}
     engine = details.get("engine") or "a PDF library"
-    stated = (details.get("claimed_producer") or details.get("claimed_creator") or "").strip()
+    stated = (details.get("first_writer") or details.get("claimed_producer")
+              or details.get("claimed_creator") or "").strip()
     return engine, stated
 
 
