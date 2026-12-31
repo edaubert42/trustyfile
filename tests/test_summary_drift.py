@@ -3,7 +3,7 @@ Summary drift gate (audit item 22): every flag code emitted anywhere under
 src/ must have a user-facing theme, and the EN/FR template dicts must cover
 identical code sets. This test IS the durable fix — the audit found a
 critical flag (CONTENT_FUTURE_DOCUMENT_DATE) invisible to themes because a
-rename never reached summary.py; that class of bug now fails CI.
+rename never reached src/summary/; that class of bug now fails CI.
 """
 import glob
 import os
@@ -48,8 +48,8 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 def _emitted_codes() -> set[str]:
     codes: set[str] = set()
     for path in glob.glob(str(SRC / "**" / "*.py"), recursive=True):
-        if path.endswith("summary.py"):
-            continue  # summary.py QUOTES every code — it is the map, not an emitter
+        if f"{os.sep}src{os.sep}summary{os.sep}" in path:
+            continue  # src/summary/ QUOTES every code — it is the map, not an emitter
         if f"{os.sep}web{os.sep}" in path:
             continue  # src/web/ displays flags (its docstrings quote example codes), it emits none
         if path.endswith("api.py"):

@@ -269,7 +269,13 @@ trustyfile/
 │   ├── database.py           # The write transaction these two share (one SQLite file)
 │   ├── evidence.py           # Evidence ledger — the scoring engine (log-odds)
 │   ├── scoring.py            # Builds the ledger from module flags
-│   ├── summary.py            # Rich EN/FR summary generation
+│   ├── summary/              # EN/FR verdict and sentences; __init__.py: generate_rich_summary
+│   │   ├── themes.py         # the theme of each finding, and the one that weighs the most
+│   │   ├── verdicts.py       # the verdict in one sentence, and what to do next
+│   │   ├── reasons.py        # which findings are shown with the verdict, and in what order
+│   │   ├── sentences.py      # the sentence of a finding, in one language
+│   │   ├── wording.py        # the parts of sentences that English and French share
+│   │   └── en/, fr/          # one sentence per finding, same file names on both sides (fr/formats.py: French numbers and dates)
 │   ├── kind_sentences.py     # Sentences of the findings that come in several kinds
 │   ├── document_type.py      # Document-genre classifier (FP suppression)
 │   ├── models.py             # Data structures (Flag, ModuleResult)
