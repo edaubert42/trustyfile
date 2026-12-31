@@ -4,6 +4,8 @@ What the signals read on a page: its painted texts and the boxes that could cove
 
 import statistics
 
+import fitz
+
 from src.modules.overlay.geometry import (
     CONTAINMENT_MIN, color_matches_bg, containment, is_localized_fill, is_opaque,
 )
@@ -36,10 +38,30 @@ def _painted_spans(page) -> list[dict]:
     return split_lines(spans)
 
 
+def _as_box(drawing: dict) -> dict:
+    """A thick line covers a text like a filled box does: this is the box it paints.
+
+    A drawing that is filled, or too crooked for one stroke to paint it whole, is returned as it is.
+
+    Example:
+        a white line 14 points thick from (100, 50) to (160, 50)
+        -> {"fill": white, "rect": (100, 43, 160, 57), ...}
+    """
+    rect, width = drawing["rect"], drawing.get("width") or 0
+    if drawing.get("type") != "s" or min(rect.width, rect.height) > width:
+        return drawing
+    side = width / 2
+    end = side if any(drawing.get("lineCap") or ()) else 0      # a butt cap stops where the line does
+    grow = (-end, -side, end, side) if rect.width >= rect.height else (-side, -end, side, end)
+    return {**drawing, "type": "f", "fill": drawing.get("color"), "rect": fitz.Rect(rect) + grow,
+            "fill_opacity": drawing.get("stroke_opacity")}
+
+
 def _candidate_fills(page, bg, median_line_h: float,
                      provenance_rects: list) -> list[dict]:
     """Opaque, value-sized, background-coloured fills NOT owned by a form/annot.
 
+    A thick line counts as the box it paints (_as_box).
     These are the only rectangles that could plausibly be a "cover box". Each
     filter is a false-positive guard:
       - is_opaque:        a translucent tint can't hide text underneath
@@ -48,7 +70,7 @@ def _candidate_fills(page, bg, median_line_h: float,
       - not in provenance: form-field / annotation backgrounds are legitimate
     """
     fills = []
-    for d in page.get_drawings():
+    for d in map(_as_box, page.get_drawings()):
         if d.get("type") not in ("f", "fs") or d.get("fill") is None:
             continue
         rect = d["rect"]
