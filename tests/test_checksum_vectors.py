@@ -2,7 +2,7 @@
 
 The /outils pages (IBAN, SIRET, SIREN checkers) run in the visitor's browser,
 so their validators are a JavaScript *reimplementation* of the Python ones in
-src/modules/content.py. Two implementations of the same rule drift silently —
+src/modules/content/check_digits.py. Two implementations of the same rule drift silently —
 until the same number gets two different answers on the same site. This file
 pins both to tests/fixtures/checksum_vectors.json:
 
@@ -164,7 +164,7 @@ def test_javascript_iban_details_are_consistent(tmp_path):
     assert out["a"]["country"] == "FR" and out["a"]["lengthOk"] is True and out["a"]["ribKeyOk"] is True
     assert out["a"]["formatted"] == "FR76 3000 6000 0112 3456 7890 189"
     assert out["b"]["country"] == "DE" and out["b"]["lengthOk"] is True and out["b"]["ribKeyOk"] is None
-    # FR VAT key for EDF's SIREN is 03 (FR03552081317), the formula content.py uses
+    # FR VAT key for EDF's SIREN is 03 (FR03552081317), the formula check_digits.py uses
     assert out["s"]["vatKey"] == "03"
     # The VAT page explains a wrong key by showing the one the SIREN implies.
     assert out["v"]["ok"] is False and out["v"]["sirenOk"] is True and out["v"]["expectedKey"] == "03"

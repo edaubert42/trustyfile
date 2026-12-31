@@ -14,7 +14,7 @@ from collections import Counter
 import fitz
 
 from src.models import Flag
-from src.modules.content import _fold_accents
+from src.modules.content import fold_accents
 from src.modules.iban import iban_spans
 from src.modules.payment_qr import MONTH
 from src.modules.span_conflict import (
@@ -701,7 +701,7 @@ def _status(row: dict) -> str | None:
 
 def _plain_row(row: dict) -> str:
     """The text of a row in lower case, without accents, one space between words."""
-    return " ".join(_fold_accents(" ".join(word[4] for word in row["words"])).lower().split())
+    return " ".join(fold_accents(" ".join(word[4] for word in row["words"])).lower().split())
 
 
 def _removed_status(old_rows: list[dict], new_rows: list[dict]) -> list[dict]:

@@ -276,7 +276,7 @@ trustyfile/
 │   ├── i18n.py, translations/  # EN/FR summary theme strings
 │   ├── modules/              # 17 detection modules (see table above)
 │   │   ├── metadata.py
-│   │   ├── content.py
+│   │   ├── content/          # dates, amounts, references, company numbers, IBAN, NIR: one file each
 │   │   ├── visual.py
 │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
 │   │   ├── kept_payment_qr.py  # payment QR code left in the file, that no page shows
