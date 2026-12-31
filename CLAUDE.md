@@ -116,7 +116,7 @@ trustyfile/
 │   │   ├── weights.py        # what weighs less, or nothing, in the ledger
 │   │   ├── proofs.py         # the findings that prove a modification, and how far each proof goes
 │   │   ├── modification.py   # proven not to be the original of its issuer, or only edited by someone?
-│   │   ├── saved_again.py    # a file only saved again: REVIEW, not SUSPICIOUS
+│   │   ├── saved_again.py    # a file only saved again: REVIEW, a scan UNVERIFIABLE, not SUSPICIOUS
 │   │   ├── doubts.py         # what proves nothing but asks for a check: REVIEW at best
 │   │   └── authenticity.py   # what a signature, a verified 2D-Doc or an e-invoice outweighs
 │   ├── evidence.py           # Ledger primitives
@@ -403,7 +403,8 @@ trustyfile/
 │   │       └── run_checks.py     # Shared helper: runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   └── extractors/
 │       ├── pdf_extractor.py  # PDF text/image extraction
-│       └── ocr.py            # OCR of scanned IDs only: MRZ (eng), issuance date (fra)
+│       ├── ocr.py            # OCR of scanned IDs only: MRZ (eng), issuance date (fra)
+│       └── scan.py           # Is each page a picture and nothing else, as a scanner writes it
 ├── mcp_server/               # MCP server people install on their computer (Claude Desktop, Claude
 │   │                         # Code...): sends a local PDF to the JSON API
 │   ├── trustyfile-mcp.mjs    # The server: Node, one file, no dependency

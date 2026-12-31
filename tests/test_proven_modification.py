@@ -84,8 +84,8 @@ def test_ceiling_never_raises_a_lower_score():
     assert agg.score <= 15
 
 
-def test_modified_scan_is_suspicious_not_unverifiable():
-    # Investigation doc 2: scan re-saved in Acrobat 844 days later.
+def test_modified_file_without_text_nor_picture_is_suspicious():
+    # Letters turned into drawings, then saved: no scan explains the missing text
     r = _result([_flag("META_DOCUMENT_MODIFIED")], document_type="unknown",
                 coverage_blind=True)
     assert r.band == "SUSPICIOUS"
@@ -206,6 +206,30 @@ def test_a_file_only_saved_again_is_to_check(flags, document_type):
     r = _result(flags, document_type)
     assert (r.band, r.modification_level) == ("REVIEW", None)
     assert set(r.forced_codes.values()) == {"REVIEW"}
+
+
+IMAGE_ONLY = _flag("IMAGES_IMAGE_ONLY_PDF", "medium")
+SCAN = [IMAGE_ONLY, Flag("low", "COVERAGE_NO_TEXT_LAYER", "", {"only_pictures": True})]
+
+
+@pytest.mark.parametrize("flags", [SAVED_AGAIN[:1], SAVED_AGAIN[1:], SAVED_AGAIN])
+def test_a_scan_only_saved_again_cannot_be_verified(flags):
+    r = _result([*flags, *SCAN], "unknown", coverage_blind=True)
+    assert (r.band, r.modification_level) == ("UNVERIFIABLE", None)
+
+
+@pytest.mark.parametrize("other", [
+    _flag("FORENSICS_ELA_MINOR_EDIT", "medium"), _flag("IMAGES_PASTE_NOISE_ANOMALY", "medium"),
+    _flag("IMAGES_EXIF_EDITOR_SOFTWARE", "low"),
+    _flag("META_ONLINE_CONVERTER"), _flag("META_VIRTUAL_PRINTER", "low"), _flag("MODULE_ERROR", "low")])
+def test_a_scan_saved_again_beside_another_finding_stays_suspicious(other):
+    assert _result([SAVED_AGAIN[0], *SCAN, other], "unknown", coverage_blind=True).band == "SUSPICIOUS", other.code
+
+
+def test_a_page_that_is_not_only_a_picture_stays_suspicious():
+    changed = Flag("low", "COVERAGE_NO_TEXT_LAYER", "", {"only_pictures": False})
+    assert _result([SAVED_AGAIN[0], IMAGE_ONLY, changed], "unknown", coverage_blind=True).band == "SUSPICIOUS"
+    assert _result([SAVED_AGAIN[0], IMAGE_ONLY], "invoice").band == "SUSPICIOUS"
 
 
 @pytest.mark.parametrize("other", [
