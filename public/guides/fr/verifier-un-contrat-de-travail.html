@@ -96,6 +96,11 @@ form.tool input, form.tool textarea {
     font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
 }
 form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
 form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 form.tool button {
     padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
@@ -190,7 +195,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "Comment vérifier si une attestation employeur ou un contrat est vrai ?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Contrôlez d'abord le SIRET, le statut actif, l'adresse et le code NAF de l'employeur sur l'Annuaire des Entreprises. Croisez ensuite la date d'embauche, le salaire brut et la convention collective avec les bulletins de salaire et l'avis d'imposition, puis analysez le PDF pour détecter retouches ou signature absente."
+                                "text": "Contrôlez d'abord le SIRET, le statut actif, l'adresse et le code NAF de l'employeur sur l'Annuaire des Entreprises. Croisez ensuite la date d'embauche, le salaire brut et la convention collective avec les bulletins de salaire, et le niveau de salaire avec l'avis d'imposition, puis analysez le PDF pour détecter retouches ou signature absente."
                         }
                 },
                 {
@@ -243,7 +248,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <ul>
             <li>Le décret n° 2015-1437 autorise un bailleur à demander le contrat de travail ou une attestation employeur, mais interdit toute pièce hors de cette liste officielle.</li>
             <li>Vérifiez toujours le SIRET de l&#x27;employeur, son statut actif et son code NAF sur l&#x27;Annuaire des Entreprises : une société radiée ou sans rapport avec le poste est un signal décisif.</li>
-            <li>Croisez date d&#x27;embauche, salaire brut et convention collective avec les bulletins de salaire et l&#x27;avis d&#x27;imposition : un faux contrat résiste rarement à cette comparaison.</li>
+            <li>Croisez date d&#x27;embauche, salaire brut et convention collective avec les bulletins de salaire, et le niveau de salaire avec l&#x27;avis d&#x27;imposition : un faux contrat résiste rarement à cette comparaison.</li>
             <li>En matière d&#x27;appel à l&#x27;employeur, le RGPD et la CNIL encadrent la collecte de données personnelles et l&#x27;entreprise n&#x27;a aucune obligation de vous répondre sans accord du salarié.</li>
         </ul>
     </aside>
@@ -294,7 +299,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <dt>Un propriétaire a-t-il le droit de demander mon contrat de travail en France ?</dt>
         <dd>Oui. Le décret n° 2015-1437 autorise un bailleur à demander le contrat de travail ou de stage, ou à défaut une attestation employeur précisant l&#x27;emploi, la rémunération, la date d&#x27;entrée et la période d&#x27;essai. En revanche, il ne peut pas exiger de pièces absentes de cette liste, comme des relevés bancaires.</dd>
         <dt>Comment vérifier si une attestation employeur ou un contrat est vrai ?</dt>
-        <dd>Contrôlez d&#x27;abord le SIRET, le statut actif, l&#x27;adresse et le code NAF de l&#x27;employeur sur l&#x27;Annuaire des Entreprises. Croisez ensuite la date d&#x27;embauche, le salaire brut et la convention collective avec les bulletins de salaire et l&#x27;avis d&#x27;imposition, puis analysez le PDF pour détecter retouches ou signature absente.</dd>
+        <dd>Contrôlez d&#x27;abord le SIRET, le statut actif, l&#x27;adresse et le code NAF de l&#x27;employeur sur l&#x27;Annuaire des Entreprises. Croisez ensuite la date d&#x27;embauche, le salaire brut et la convention collective avec les bulletins de salaire, et le niveau de salaire avec l&#x27;avis d&#x27;imposition, puis analysez le PDF pour détecter retouches ou signature absente.</dd>
         <dt>Un bailleur peut-il appeler l&#x27;employeur d&#x27;un candidat locataire ?</dt>
         <dd>Aucun texte n&#x27;oblige un employeur à répondre à un bailleur, et la protection des données personnelles (RGPD et CNIL) interdit de communiquer des informations confidentielles sur un salarié sans son accord. Mieux vaut privilégier les vérifications officielles (Annuaire des Entreprises, SVAIR) et demander l&#x27;accord du candidat avant tout appel.</dd>
         <dt>Quelle différence entre vérifier un CDI et un CDD dans un dossier ?</dt>

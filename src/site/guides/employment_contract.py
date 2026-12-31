@@ -46,8 +46,9 @@ FR = Guide(
         ),
         (
             "Croisez date d'embauche, salaire brut et convention collective "
-            "avec les bulletins de salaire et l'avis d'imposition : un faux "
-            "contrat résiste rarement à cette comparaison."
+            "avec les bulletins de salaire, et le niveau de salaire avec "
+            "l'avis d'imposition : un faux contrat résiste rarement à cette "
+            "comparaison."
         ),
         (
             "En matière d'appel à l'employeur, le RGPD et la CNIL encadrent "
@@ -212,8 +213,8 @@ FR = Guide(
             "Contrôlez d'abord le SIRET, le statut actif, l'adresse et le "
             "code NAF de l'employeur sur l'Annuaire des Entreprises. Croisez "
             "ensuite la date d'embauche, le salaire brut et la convention "
-            "collective avec les bulletins de salaire et l'avis "
-            "d'imposition, puis analysez le PDF pour détecter retouches ou "
+            "collective avec les bulletins de salaire, et le niveau de "
+            "salaire avec l'avis d'imposition, puis analysez le PDF pour détecter retouches ou "
             "signature absente.",
         ),
         (
@@ -279,8 +280,9 @@ EN = Guide(
         ),
         (
             "Cross-check hire date, gross salary and collective agreement "
-            "against the pay slips and tax notice: fabricated contracts "
-            "rarely stay consistent across all three."
+            "against the pay slips, and the salary level against the tax "
+            "notice: fabricated contracts rarely stay consistent across all "
+            "three."
         ),
         (
             "Under GDPR and CNIL guidance, an employer has no obligation to "
@@ -434,7 +436,7 @@ EN = Guide(
             "First verify the employer's SIRET, active status, address and "
             "NAF code on Annuaire des Entreprises. Next cross-check the hire "
             "date, gross salary and collective agreement against the pay "
-            "slips and tax notice, and inspect the PDF for edits or a "
+            "slips, and the salary level against the tax notice, and inspect the PDF for edits or a "
             "missing digital signature.",
         ),
         (
