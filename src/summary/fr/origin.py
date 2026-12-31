@@ -41,6 +41,9 @@ SENTENCES: dict[str, callable] = {
     "META_REOPENED_IN_DRAW": lambda f: (
         f"Le document a été exporté par {_get_converter_name(f)}, qui ouvre un PDF pour le modifier."
     ),
+    "PROVENANCE_PDF_CONVERTED": lambda f: (
+        "L'espace entre les lettres ressemble à celui d'un PDF transformé en document modifiable, puis exporté de nouveau par OnlyOffice."
+    ),
     "META_PDF_EDITOR": lambda f: (
         f"Le document a été enregistré par {_get_converter_name(f)}, un logiciel fait pour modifier des PDF."
     ),

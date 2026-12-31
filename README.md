@@ -380,6 +380,7 @@ trustyfile/
 │   │   ├── provenance/           # producer structural fingerprints, one file per subject
 │   │   │   ├── fingerprint.py    # which software wrote the bytes of a PDF: its header and trailer keys
 │   │   │   ├── converters.py     # an online converter under the name of another software, or under none
+│   │   │   ├── converted_pdf.py  # a PDF turned into a document, then exported again by OnlyOffice
 │   │   │   ├── rewrites.py       # a file saved again by a library or an editor after the software it names
 │   │   │   ├── page_dialect.py   # a page not written or compressed the way the named software does
 │   │   │   └── data/             # provenance_signatures.json (producer fingerprints)

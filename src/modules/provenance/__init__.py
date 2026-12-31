@@ -13,7 +13,8 @@ Two families of flags:
     pdftk's structure, the one pass that wipes an edit's file traces; pdf-lib's or
     PDFium's when the Producer names another writer.
 
-The pages themselves are read by src/modules/provenance/page_dialect.py.
+The pages themselves are read by src/modules/provenance/page_dialect.py, and by
+converted_pdf.py for a PDF turned into a document and exported again.
 
 Deferred (do NOT wire here): a "verifiability damper" that caps the GENUINE
 ceiling for converter-rewritten documents belongs in the coverage-gate build;
@@ -22,6 +23,7 @@ this module only emits flags on the default (soft) evidence path.
 import logging
 
 from src.models import Flag, ModuleResult
+from src.modules.provenance.converted_pdf import check_converted_pdf
 from src.modules.provenance.converters import build_flags
 from src.modules.provenance.fingerprint import classify, extract_signature, load_signatures
 from src.modules.provenance.page_dialect import check_page_dialect
@@ -56,6 +58,7 @@ def analyze_provenance(pdf_data) -> ModuleResult:
         # most one of the two calls returns a flag.
         flags += build_rewrite_flags(cls, producer, creator)
         flags += check_editor_header(raw, producer, creator)
+        flags += check_converted_pdf(pdf_data.file_path, producer)
         if not any(f.severity == "high" for f in flags):    # one finding is enough
             flags += check_page_dialect(pdf_data.file_path, producer)
     except Exception as exc:
