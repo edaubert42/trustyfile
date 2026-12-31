@@ -101,6 +101,7 @@ def test_a_changed_value_is_named(value, kind):
     ("Microsoft Word", "iLovePDF", "ilovepdf", "label_producer"),
     ("Canva", "Skia/PDF m120", "canva", "label_creator"),
     ("Canva", "Canva", "canva", "label_creator"),      # one name, one row
+    ("Draw", "GPL Ghostscript 9.50", "LibreOffice Draw", "label_creator"),
     (None, None, None, "label_producer")])              # nothing named: the "—" row
 def test_the_doubt_is_on_the_software_it_speaks_of(creator, producer, tool, row):
     view = _view(_flag("META_ONLINE_CONVERTER", detected_tool=tool), creator=creator, producer=producer)
@@ -108,8 +109,9 @@ def test_the_doubt_is_on_the_software_it_speaks_of(creator, producer, tool, row)
     assert row in dict(software_rows(view)) or not software_rows(view)
 
 
-def test_an_editor_read_in_the_header_puts_no_doubt_on_the_software_the_file_names():
-    flag = _flag("META_PDF_EDITOR", detected_tool="Master PDF Editor", read_in="header")
+@pytest.mark.parametrize("place", ["header", "earlier version"])
+def test_an_editor_read_elsewhere_puts_no_doubt_on_the_software_the_file_names(place):
+    flag = _flag("META_PDF_EDITOR", detected_tool="Master PDF Editor", read_in=place)
     assert doubtful_properties(_view(flag, producer="Skia/PDF m120")) == {}
 
 
