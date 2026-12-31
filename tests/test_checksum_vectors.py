@@ -233,6 +233,7 @@ def test_javascript_pdf_metadata_inspector_on_real_pdfs(tmp_path):
     """inspectPdfBytes handles clean PDFs, incremental updates, online editors and non-PDFs."""
     import fitz
 
+    pikepdf = pytest.importorskip("pikepdf")
     clean_path = tmp_path / "clean.pdf"
     doc = fitz.open()
     doc.new_page().insert_text((72, 72), "Clean invoice")
@@ -268,17 +269,54 @@ def test_javascript_pdf_metadata_inspector_on_real_pdfs(tmp_path):
     not_pdf_path = tmp_path / "not.pdf"
     not_pdf_path.write_bytes(b"Hello, this is plain text, not a PDF.")
 
-    # Synthetic PDF exercising UTF-16BE hex Info field, XMP fallback, /ByteRange + /Sig and /Encrypt.
-    xmp_hex_path = tmp_path / "xmp_hex.pdf"
-    xmp_hex_path.write_bytes(
-        b"%PDF-1.7\n"
-        b"1 0 obj <</Title <FEFF0046006100630074007500720065> /ByteRange [0 1 2 3] /Sig 1 /Encrypt 2 0 R>> endobj\n"
+    # Synthetic PDF exercising UTF-16BE hex Info field, XMP fallback and /ByteRange + /Sig.
+    xmp = (
         b"<pdf:Producer>Canva</pdf:Producer>"
         b"<xmp:CreatorTool>Canva Web</xmp:CreatorTool>"
         b"<xmp:CreateDate>2026-06-01T10:00:00Z</xmp:CreateDate>"
-        b"<xmp:ModifyDate>2026-06-01T12:00:00Z</xmp:ModifyDate>\n"
-        b"%%EOF\n"
+        b"<xmp:ModifyDate>2026-06-01T12:00:00Z</xmp:ModifyDate>"
     )
+    body = (
+        b"%%PDF-1.7\n"
+        b"1 0 obj <</Type /Catalog /Metadata 3 0 R>> endobj\n"
+        b"2 0 obj <</Title <FEFF0046006100630074007500720065>>> endobj\n"
+        b"3 0 obj <</Type /Metadata /Subtype /XML /Length %d>>\nstream\n%s\nendstream endobj\n"
+        b"4 0 obj <</ByteRange [0 1 2 3] /Type /Sig>> endobj\n" % (len(xmp), xmp)
+    )
+    xmp_hex_path = tmp_path / "xmp_hex.pdf"
+    xmp_hex_path.write_bytes(body + b"trailer <</Root 1 0 R /Info 2 0 R>>\n%%EOF\n")
+
+    encrypted_path = tmp_path / "encrypted.pdf"
+    doc4 = fitz.open(clean_path)
+    doc4.save(encrypted_path, encryption=fitz.PDF_ENCRYPT_AES_256, owner_pw="owner")
+    doc4.close()
+
+    # The same keys in a bookmark, a comment and an attached stream: none is the document's.
+    other_path = tmp_path / "other_objects.pdf"
+    doc5 = fitz.open(clean_path)
+    doc5.set_toc([[1, "Bookmark title", 1]])
+    doc5[0].add_text_annot((72, 200), "note").set_info(title="Comment author", modDate="D:20301231000000Z")
+    attached = doc5.get_new_xref()
+    doc5.update_object(attached, "<<>>")
+    doc5.update_stream(
+        attached,
+        b"9 0 obj <</Title (Attached) /ModDate (D:20301231000000Z)>> endobj "
+        b"<xmp:ModifyDate>2030-12-31T00:00:00Z</xmp:ModifyDate>",
+        compress=False,
+    )
+    doc5.save(other_path)
+    doc5.close()
+
+    linear_path = tmp_path / "linear.pdf"
+    with pikepdf.open(clean_path) as pdf:
+        pdf.save(linear_path, linearize=True)
+
+    no_meta_path = tmp_path / "no_meta.pdf"
+    doc6 = fitz.open()
+    doc6.new_page()
+    doc6.set_metadata({})
+    doc6.save(no_meta_path)
+    doc6.close()
 
     harness = """
         const fs = require('fs');
@@ -290,12 +328,17 @@ def test_javascript_pdf_metadata_inspector_on_real_pdfs(tmp_path):
           editor: inspect(process.argv[4]),
           notPdf: inspect(process.argv[5]),
           xmpHex: inspect(process.argv[6]),
+          encrypted: inspect(process.argv[7]),
+          other: inspect(process.argv[8]),
+          linear: inspect(process.argv[9]),
+          noMeta: inspect(process.argv[10]),
         }));
     """
     out = json.loads(subprocess.run(
         [
             "node", "-e", harness, str(_checksums_as_commonjs(tmp_path)),
             str(clean_path), str(incr_path), str(editor_path), str(not_pdf_path), str(xmp_hex_path),
+            str(encrypted_path), str(other_path), str(linear_path), str(no_meta_path),
         ],
         capture_output=True, text=True, timeout=30, check=True,
     ).stdout)
@@ -328,6 +371,20 @@ def test_javascript_pdf_metadata_inspector_on_real_pdfs(tmp_path):
     assert out["xmpHex"]["producer"] == "Canva"
     assert out["xmpHex"]["creator"] == "Canva Web"
     assert out["xmpHex"]["signed"] is True
-    assert out["xmpHex"]["encrypted"] is True
+    assert out["xmpHex"]["encrypted"] is False
     assert "editor" in out["xmpHex"]["warnings"]
     assert "dates" in out["xmpHex"]["warnings"]
+
+    assert out["encrypted"]["encrypted"] is True
+    assert "unread" in out["encrypted"]["warnings"]
+    assert [out["encrypted"][k] for k in ("producer", "creator", "author", "title")] == [None] * 4
+
+    for key in ("title", "modDate", "warnings"):
+        assert out["other"][key] == out["clean"][key], key
+
+    assert linear_path.read_bytes().count(b"%%EOF") == 2
+    assert out["linear"]["revisions"] == 1
+    assert out["linear"]["title"] == "Facture 2026"
+    assert out["linear"]["warnings"] == []
+
+    assert out["noMeta"]["warnings"] == ["unread"]
