@@ -319,10 +319,12 @@ trustyfile/
 │   │   ├── amount_words.py   # amounts in French words vs figures
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL)
 │   │   ├── bank_statement.py # operations vs totals vs balances
-│   │   ├── invoice_sums.py   # printed sums of an invoice: net + VAT, rate, lines
-│   │   ├── invoice_columns.py # the same sums printed side by side, under their titles
+│   │   ├── invoice/          # printed sums of an invoice: net + VAT, rate, lines
+│   │   │   ├── reading.py    # the rows of a page: amounts, labels, kinds of row
+│   │   │   ├── checks.py     # the three checks on those rows
+│   │   │   ├── columns.py    # the same sums printed side by side, under their titles
+│   │   │   └── total_labels.py # the words that name a net, VAT, total, discount
 │   │   ├── visible_total.py  # reads the grand total printed on the page
-│   │   ├── total_labels.py   # the words that name a net, VAT, total, discount
 │   │   ├── payslip/          # Payslip arithmetic (conditional: payslips only): checks.py, gap.py (what explains gross - contributions vs net), reading.py (one value per label), labels.py
 │   │   ├── page_rows.py      # shared helper: the rows of a page and their amounts, for every table
 │   │   ├── forensics.py      # ELA

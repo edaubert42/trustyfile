@@ -4,7 +4,7 @@ The sums of an invoice printed side by side, under the titles of their columns (
     Total HT      TVA        Total TTC          a title row: one net, the VAT, one total
     1 000,00      200,00     1 200,00           1 000 + 200 = 1 200
 
-invoice_sums.py reads one label and its amount per row; here the title is above the
+checks.py reads one label and its amount per row; here the title is above the
 amount, so each figure is matched to a title by its place on the page. The finding is
 the same one, ARITH_VISIBLE_TOTALS_MISMATCH: soft, it asks for a check.
 
@@ -13,7 +13,7 @@ What an honest page may print (a quantity, a discount, a VAT rate without its "%
 tried before a row is said to be wrong, and a difference printed anywhere else on the
 page explains itself: shipping, a deposit, a previous balance, whatever its name.
 
-shortcut: the titles invoice_sums.py knows, amounts with cents or a currency. Extend when real
+shortcut: the titles reading.py knows, amounts with cents or a currency. Extend when real
 invoices with other titles are missed.
 """
 
@@ -26,16 +26,17 @@ import fitz
 
 from src.models import Flag
 from src.modules.identity import _is_digital_native_page
-from src.modules.invoice_sums import (
-    _ANY_MONEY, _CHARGE, _CODE, _NOT_TAXED, _NOTICE, _OUTSIDE_THE_NET, _PERCENT, _SAME_CODE,
-    MAX_CHARGES_COMBINED, MAX_ROW_LENGTH, MAX_VAT_RATE, _MONEY, _amount, _label_kind, _readings,
+from src.modules.invoice.checks import MAX_CHARGES_COMBINED, MAX_VAT_RATE
+from src.modules.invoice.reading import (
+    ANY_MONEY, CHARGE, CURRENCY_CODE, MAX_ROW_LENGTH, MONEY, NOTICE, NOT_TAXED, OUTSIDE_THE_NET, PERCENT,
+    SAME_CODE, cell_readings, label_kind, parse_amount,
 )
 from src.modules.page_rows import Cell, line_percents, normalize, page_cells, row_text
 
 logger = logging.getLogger(__name__)
 
 SLACK = 0.05                # the three figures are rounded one by one, francs to 5 centimes
-WHOLE_SLACK = 1.0           # printed without cents, as in invoice_sums
+WHOLE_SLACK = 1.0           # printed without cents, as in checks.py
 SLACK_PER_ROW = 0.01        # a total adds up the roundings of its rows
 MAX_SLACK = 0.01            # of the total, however many articles there are
 TITLE_ROWS = 3              # "Montant" / "TVA" / "(EUR)", one above the other
@@ -83,10 +84,10 @@ def _title_kind(cell: Cell) -> str:
     """
     if len(cell.text) > MAX_TITLE_LENGTH:
         return "other"
-    text = _PERCENT.sub("", cell.text).strip(" :")
+    text = PERCENT.sub("", cell.text).strip(" :")
     if _BASE_TITLE.fullmatch(text):
         return "base"
-    kind = _label_kind(text)
+    kind = label_kind(text)
     return "rate" if kind == "vat" and _RATE_TITLE.search(text) else kind
 
 
@@ -127,7 +128,7 @@ def _read_titles(rows: list[list[Cell]], last: int) -> tuple[list[Cell], list[st
     """The titles that end on this row, and the kind of each column."""
     for height in range(1, min(TITLE_ROWS, last + 1) + 1):
         first = last - height + 1
-        if any(_ANY_MONEY.search(cell.text) for cell in rows[first]):
+        if any(ANY_MONEY.search(cell.text) for cell in rows[first]):
             return None
         titles = _stacked(rows[first:last + 1])
         if kinds := _column_kinds(titles):
@@ -144,10 +145,10 @@ def _column_of(cell: Cell, titles: list[Cell]) -> int | None:
 
 def _signed_amount(text: str) -> float | None:
     """The amount of a cell that holds nothing else: "1 200,00 €", "-20,00", "(20,00)"."""
-    money = _ANY_MONEY.findall(text)
-    if len(money) != 1 or re.search(r"[a-z%]", _CODE.sub("", text)):
+    money = ANY_MONEY.findall(text)
+    if len(money) != 1 or re.search(r"[a-z%]", CURRENCY_CODE.sub("", text)):
         return None
-    return -_amount(money[0]) if _NEGATIVE.search(text) else _amount(money[0])
+    return -parse_amount(money[0]) if _NEGATIVE.search(text) else parse_amount(money[0])
 
 
 def _read_sums(row: list[Cell], titles: list[Cell], kinds: list[str]) -> Sums | None:
@@ -164,15 +165,15 @@ def _read_sums(row: list[Cell], titles: list[Cell], kinds: list[str]) -> Sums | 
         kind = kinds[column] if column is not None else ""
         if amount is not None and kind in found:
             found[kind].append(amount)
-            cents = cents or bool(re.search(_MONEY, cell.text))
+            cents = cents or bool(re.search(MONEY, cell.text))
         elif amount is not None:
             others.append(amount)
         else:
-            counts += _readings(cell.text.removeprefix("x").strip())        # "3", "2 nuits", "x3"
+            counts += cell_readings(cell.text.removeprefix("x").strip())        # "3", "2 nuits", "x3"
     if [len(found["net"]), len(found["gross"])] != [1, 1] or not 1 <= len(found["vat"]) <= kinds.count("vat"):
         return None
-    codes = chain.from_iterable(_CODE.findall(cell.text) for cell in (*titles, *row))
-    if len({_SAME_CODE.get(code, code) for code in codes}) > 1:
+    codes = chain.from_iterable(CURRENCY_CODE.findall(cell.text) for cell in (*titles, *row))
+    if len({SAME_CODE.get(code, code) for code in codes}) > 1:
         return None                     # two currencies: not one sum
     return Sums(found["net"][0], sum(found["vat"]), found["gross"][0], others, counts, row_text(row),
                 SLACK if cents else WHOLE_SLACK)
@@ -237,7 +238,7 @@ def _tables(rows: list[list[Cell]]) -> list[list[Sums]]:
         elif titles:
             below = [(kinds[column], cell.text) for cell in row if (column := _column_of(cell, titles)) is not None]
             filled = {kind for kind, text in below if _signed_amount(text) is not None}
-            words = any(kind in ("net", "vat", "gross") and re.search(r"[a-z]{2}", _CODE.sub("", text))
+            words = any(kind in ("net", "vat", "gross") and re.search(r"[a-z]{2}", CURRENCY_CODE.sub("", text))
                         for kind, text in below)
             if "gross" not in filled and ("net" in filled or "vat" in filled and not words):
                 titles = []
@@ -274,10 +275,10 @@ def check_columns(pages: list[list[list[Cell]]]) -> Flag | None:
     if not any(tables):
         return None
     texts = [row_text(row) for rows in pages for row in rows]
-    amounts = [(text, _amount(money)) for text in texts for money in _ANY_MONEY.findall(text)]
-    printed = Printed(amounts, [(text, amount) for text, amount in amounts if not _NOTICE.search(text)
-                                and (_CHARGE.search(text) or _OUTSIDE_THE_NET.search(text))],
-                      any(_NOT_TAXED.search(text) for text in texts))
+    amounts = [(text, parse_amount(money)) for text in texts for money in ANY_MONEY.findall(text)]
+    printed = Printed(amounts, [(text, amount) for text, amount in amounts if not NOTICE.search(text)
+                                and (CHARGE.search(text) or OUTSIDE_THE_NET.search(text))],
+                      any(NOT_TAXED.search(text) for text in texts))
     wrong = next(filter(None, (_wrong_row(table, printed) for table in tables)), None)
     if wrong is None:
         return None
@@ -289,7 +290,7 @@ def check_columns(pages: list[list[list[Cell]]]) -> Flag | None:
 
 
 def check_invoice_columns(file_path: str, page_count: int) -> list[Flag]:
-    """The check on a PDF. At most one flag. Never raises. A scan is skipped, as in invoice_sums."""
+    """The check on a PDF. At most one flag. Never raises. A scan is skipped, as in checks.py."""
     try:
         if not all(_is_digital_native_page(file_path, page) for page in range(page_count)):
             return []

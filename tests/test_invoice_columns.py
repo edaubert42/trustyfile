@@ -7,7 +7,7 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.invoice_columns import check_columns
+from src.modules.invoice.columns import check_columns
 from src.modules.page_rows import Cell
 
 TOTALS = "ARITH_VISIBLE_TOTALS_MISMATCH"

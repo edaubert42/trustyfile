@@ -269,12 +269,14 @@ trustyfile/
 │   │   ├── provenance.py     # Producer structural fingerprints (also calls page_dialect)
 │   │   ├── page_dialect.py   # The page is not written, or not compressed, the way the software named by the file does
 │   │   ├── arithmetic.py     # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
-│   │   │                     # invoice_sums, invoice_columns)
+│   │   │                     # invoice/)
 │   │   ├── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
-│   │   ├── invoice_sums.py   # Printed sums of an invoice (net + VAT, rate, lines)
-│   │   ├── invoice_columns.py # The same sums printed side by side, under the titles of their columns
+│   │   ├── invoice/          # Printed sums of an invoice (net + VAT, rate, lines)
+│   │   │   ├── reading.py    # The rows of a page: amounts, labels, kinds of row
+│   │   │   ├── checks.py     # The three checks on those rows
+│   │   │   ├── columns.py    # The same sums printed side by side, under the titles of their columns
+│   │   │   └── total_labels.py # The words that name a net, VAT, total, discount (also visible_total)
 │   │   ├── visible_total.py  # Shared helper: the grand total printed on the page
-│   │   ├── total_labels.py   # The words that name a net, VAT, total, discount (used by the two above)
 │   │   ├── payslip/          # Payslip arithmetic (conditional: payslips only)
 │   │   │   ├── checks.py     # One function per check
 │   │   │   ├── reading.py    # One value per label, or nothing

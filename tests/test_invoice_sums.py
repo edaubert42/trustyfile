@@ -7,7 +7,8 @@ import pytest
 from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.arithmetic import analyze_arithmetic
-from src.modules.invoice_sums import _label_kind, _printed_twice, check_rows, read_row
+from src.modules.invoice.checks import _printed_twice, check_rows
+from src.modules.invoice.reading import label_kind as _label_kind, read_row
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 TOTALS, RATE, LINES = (f"ARITH_VISIBLE_{name}_MISMATCH" for name in ("TOTALS", "VAT_RATE", "LINES"))

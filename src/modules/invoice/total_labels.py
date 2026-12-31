@@ -2,11 +2,11 @@
 The words that name the sums of an invoice: net, VAT, total, amount to pay, discount.
 
 Two modules read these labels: visible_total.py (invoices with an XML) and
-invoice_sums.py (all invoices). A word added here is known to both. What
+invoice/reading.py (all invoices). A word added here is known to both. What
 each one does with a label, or with a word it does not know, stays its own rule.
 
 Lower case, "ß" written "ss". A word with an accent is listed without it too:
-some fonts lose accents, and invoice_sums removes them all.
+some fonts lose accents, and invoice/reading.py removes them all.
 """
 
 # --- Whole labels, looked for inside a line -----------------------------------
@@ -42,7 +42,7 @@ DISCOUNT_WORDS = frozenset({
     "discount", "discounts",
 })
 
-# --- Words of other countries, for invoice_sums.py ----------------------------
+# --- Words of other countries, for the invoice package ----------------------------
 
 # Each one with the word above that means the same: Belgium (in French), Germany,
 # Spain, Italy, the Netherlands. No accents.

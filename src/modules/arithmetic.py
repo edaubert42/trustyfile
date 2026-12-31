@@ -11,7 +11,7 @@ Factur-X / ZUGFeRD / XRechnung XML:
 Both are SOFT in v1 (deterministic, but withheld from HARD until the multi-total
 mapping is corpus-proven — see the design spec, docs/superpowers/specs/
 2026-07-09-arithmetic-consistency-design.md). The printed sums (HT + VAT = TTC)
-are checked by invoice_sums.py, which stays silent when a charge or an unexplained
+are checked by invoice/checks.py, which stays silent when a charge or an unexplained
 amount may explain the gap. The visible net can still be the goods total before
 a charge or a deposit: sums that the XML states too are never a finding. Never
 raises: any failure skips that check and lowers confidence.
@@ -33,8 +33,8 @@ from src.models import Flag, ModuleResult
 # DRY: the e-invoice-attachment recogniser proven in the structure module, and
 # the local mod-97 IBAN validator proven in the content module.
 from src.modules.content import french_issuer
-from src.modules.invoice_columns import check_invoice_columns
-from src.modules.invoice_sums import check_invoice_sums
+from src.modules.invoice.columns import check_invoice_columns
+from src.modules.invoice.checks import check_invoice_sums
 from src.modules.pdf_objects import attachment_info
 from src.modules.structure import is_einvoice_attachment
 from src.modules.iban import validate_iban_checksum, visible_ibans
