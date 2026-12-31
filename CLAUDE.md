@@ -351,8 +351,9 @@ trustyfile/
 │   │   │   ├── other_document.py # A 2D-Doc issued for another kind of document than its page
 │   │   │   ├── crypto.py         # 2D-Doc ECDSA verification (offline, certs
 │   │   │   │                     # committed under src/data/twod_doc_certs/)
-│   │   │   ├── photo.py          # 2D-Doc from a phone photo, or the code read by the live scanner
+│   │   │   ├── photo/            # 2D-Doc from a phone photo, or the code read by the live scanner
 │   │   │   │                     # (memory only, never on disk)
+│   │   │   │   └── decode.py     # Finding and reading the code on the photo
 │   │   │   └── analyze.py        # Entry points: analyze_twod_doc
 │   │   └── shared/               # Helpers that several modules read; none raises a flag of its own
 │   │       ├── page_rows.py      # Shared helper: the rows of a page and their amounts, for every table
@@ -689,7 +690,7 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
       flag names the old and the new IBAN, date or amount
 - [x] Before/after bar on the preview (`src/before_after.py`): the earlier
       revision still in the file, rendered next to the submitted one
-- [x] 2D-Doc from a phone photo (`twod_doc/photo.py`), or live from the camera
+- [x] 2D-Doc from a phone photo (`twod_doc/photo/`), or live from the camera
       (`src/web/static/scan.js`)
 - [x] The uploader may declare the document type instead of the classifier
 - [x] The same amount printed twice must agree: words vs figures

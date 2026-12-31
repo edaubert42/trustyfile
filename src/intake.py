@@ -9,7 +9,7 @@ still carries its own inline checks: they are wired to bespoke error cards,
 and the numbers below are what they must agree with.
 
 The web UI also accepts a PHOTO (JPEG/PNG), but only on its own: a single
-photo opens the 2D-Doc photo scan (src/modules/twod_doc/photo.py). In a batch
+photo opens the 2D-Doc photo scan (src/modules/twod_doc/photo/). In a batch
 a photo is reported as PHOTO instead of being analysed as a PDF. The API stays
 PDF-only.
 

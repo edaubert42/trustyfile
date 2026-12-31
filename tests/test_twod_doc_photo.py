@@ -1,4 +1,4 @@
-"""Tests for src/modules/twod_doc/photo.py — 2D-Doc from a phone photo."""
+"""Tests for src/modules/twod_doc/photo/ — 2D-Doc from a phone photo."""
 
 import io
 
@@ -92,8 +92,8 @@ import pytest
 from PIL import ImageFilter
 
 from src.modules.twod_doc import GS, US, PYLIBDMTX_AVAILABLE
-from src.modules.twod_doc.photo import (
-    BINARY, CROP, CROP_RECTIFIED, DEFAULT_ATTEMPTS, RAW, _order_corners, _rectify, binarize, decode_photo,
+from src.modules.twod_doc.photo.decode import (
+    BINARY, CROP, CROP_RECTIFIED, DEFAULT_ATTEMPTS, RAW, _libdmtx_decoder, _order_corners, _rectify, binarize, decode_photo,
     guard_attempts,
 )
 
@@ -248,7 +248,7 @@ def test_crops_are_cut_from_the_full_resolution_photo():
     # is ~5 px per module at full size. Synthetic codes (perfect square
     # modules) survive the reduction, so the property is pinned directly:
     # a 3000x4000 photo with a 420 px code yields a ~550 px crop, not ~275.
-    from src.modules.twod_doc.photo import _attempts
+    from src.modules.twod_doc.photo.decode import _attempts
     img = _photo(DENSE_PAYLOAD, size=(3000, 4000), code_px=420, at=(0.15, 0.08))
     name, crop, _ = next(_attempts(img, (CROP,)))
     assert name == CROP
@@ -591,7 +591,7 @@ def test_guard_does_not_run_for_a_valid_signature(keypair, store):
 
     def counting(image, timeout_ms):
         calls.append(timeout_ms)
-        return twod_doc_photo._libdmtx_decoder(image, timeout_ms)
+        return _libdmtx_decoder(image, timeout_ms)
 
     result = scan_photo(_jpeg_bytes(_photo(_signed(key))), decoder=counting, store=store)
     assert result.signature.status == "valid"
