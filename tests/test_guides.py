@@ -838,3 +838,40 @@ def test_llms_full_txt_exports_every_guide_and_tool_in_clean_markdown():
             url = f"{content.SITE}{content.CHROME[lang]['tools_path']}/{tool.slug}"
             assert f"URL: {url}" in full
     assert "handle /llms-full.txt {" in (ROOT / "Caddyfile").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "lang,slug",
+    [
+        ("fr", "2d-doc-verifier-un-document-officiel"),
+        ("en", "2d-doc-verifying-official-documents"),
+    ],
+)
+def test_twod_doc_guide_embeds_live_scanner_and_webapp_schema(lang, slug):
+    """The 2D-Doc guide doubles as an interactive 2D-Doc reader at the same URL."""
+    guide = next(g for g in GUIDES[lang] if g.slug == slug)
+    assert guide.scanner is True
+    rendered = guide_page.render_guide(lang, guide)
+    assert 'id="tf-upload"' in rendered and 'action="/analyse"' in rendered
+    assert 'id="tf-dropzone"' in rendered and 'class="tf-dz-scan"' in rendered
+    assert 'id="tf-file"' in rendered and 'id="tf-scan"' in rendered and 'capture="environment"' in rendered
+    assert 'id="tf-cam"' in rendered and "data-analyzing=" in rendered
+    assert 'href="/assets/scan.css?v=' in rendered
+    assert 'src="/assets/app.js?v=' in rendered and 'src="/assets/scan.js?v=' in rendered
+    # Placed above the fold right after the intro, before key points.
+    assert rendered.index('<p class="intro">') < rendered.index('id="tf-upload"') < rendered.index('<aside class="key-points">')
+    blocks = [
+        json.loads(block)
+        for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', rendered, re.S)
+    ]
+    webapp = next(b for b in blocks if b.get("@type") == "WebApplication")
+    assert webapp["publisher"]["@id"] == f"{content.SITE}/#organization"
+    assert webapp["isAccessibleForFree"] is True
+
+
+def test_non_scanner_guides_do_not_load_scanner_assets():
+    plain = next(g for g in GUIDES["fr"] if not g.scanner)
+    rendered = guide_page.render_guide("fr", plain)
+    assert 'id="tf-cam"' not in rendered
+    assert "/assets/scan.js" not in rendered
+    assert "/assets/scan.css" not in rendered

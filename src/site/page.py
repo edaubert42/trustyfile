@@ -195,11 +195,11 @@ def head_inner(
 {extra_head}"""
 
 
-def head(*, lang: str, **kwargs) -> str:
+def head(*, lang: str, body_attrs: str = "", **kwargs) -> str:
     """A generated page from <!DOCTYPE> to <body> (see head_inner for the arguments)."""
     return (
         f'<!DOCTYPE html>\n<html lang="{lang}" data-theme="dark">\n<head>\n'
-        f"{THEME_SCRIPT}\n{HEAD_TAGS}\n{head_inner(lang=lang, **kwargs)}</head>\n<body>"
+        f"{THEME_SCRIPT}\n{HEAD_TAGS}\n{head_inner(lang=lang, **kwargs)}</head>\n<body{body_attrs}>"
     )
 
 

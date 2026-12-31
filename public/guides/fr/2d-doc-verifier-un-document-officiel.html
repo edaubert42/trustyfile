@@ -116,6 +116,36 @@ form.tool button:hover { filter: brightness(1.08); }
 .result ul { margin: 0.5rem 0 0; }
 .result .fine { color: var(--muted); font-size: 0.9rem; margin: 0.7rem 0 0; }
 p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
+/* Embedded 2D-Doc upload and live camera scanner on the 2D-Doc guide */
+.guide-scanner { margin: 1.5rem 0 0.65rem; }
+.guide-dz {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 24px 20px; border: 1.5px dashed var(--dash); border-radius: 14px;
+    background: var(--card); text-align: center; cursor: pointer; transition: border-color 0.2s;
+}
+.guide-dz:hover, .guide-dz.tf-drag { border-color: var(--accent); }
+.guide-dz-text { margin: 0; font-weight: 600; font-size: 1.04rem; color: var(--text); }
+.guide-dz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.guide-scanner .tf-dz-scan, .guide-dz-browse {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 10px; padding: 10px 18px; font-size: 0.96rem; font-weight: 600; cursor: pointer;
+}
+.guide-scanner .tf-dz-scan { border: 0; background: var(--accent); color: var(--ink); }
+.guide-dz-browse { border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.guide-scanner .tf-dz-scan:hover { filter: brightness(1.08); }
+.guide-dz-browse:hover { background: var(--accent-soft); }
+.guide-scanner .tf-dz-scan:focus-visible, .guide-dz-browse:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-js .guide-dz-input { display: none; }
+html:not(.tf-js) .guide-scanner .tf-dz-scan { display: none; }
+.guide-noscript-submit { margin-top: 10px; }
+#tf-splash {
+    position: fixed; inset: 0; z-index: 2147483600; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+}
+#tf-splash img { width: 84px; height: 84px; }
+#tf-splash .tf-label { color: var(--soft-text); font: 500 0.95rem/1.4 system-ui, sans-serif; text-align: center; max-width: 80vw; margin-top: -0.5rem; }
+#tf-splash .tf-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: tf-spin 0.8s linear infinite; }
+@keyframes tf-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) {
     h1 { font-size: 1.55rem; }
 }
@@ -128,7 +158,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "description": "Lisez et vérifiez gratuitement le 2D-Doc d'un avis d'imposition, d'un bulletin de salaire ou d'une attestation, depuis le PDF ou une photo, sans application.",
         "inLanguage": "fr",
         "datePublished": "2026-08-13",
-        "dateModified": "2026-12-30",
+        "dateModified": "2026-12-31",
         "mainEntityOfPage": {
                 "@type": "WebPage",
                 "@id": "https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel"
@@ -180,6 +210,31 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <script type="application/ld+json">
 {
         "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne",
+        "url": "https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel",
+        "description": "Lisez et vérifiez gratuitement le 2D-Doc d'un avis d'imposition, d'un bulletin de salaire ou d'une attestation, depuis le PDF ou une photo, sans application.",
+        "applicationCategory": "UtilityApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "offers": {
+                "@type": "Offer",
+                "price": "0",
+                "priceCurrency": "EUR"
+        },
+        "inLanguage": "fr",
+        "dateModified": "2026-12-31",
+        "publisher": {
+                "@type": "Organization",
+                "@id": "https://www.trustyfile.com/#organization",
+                "name": "trustyfile",
+                "url": "https://www.trustyfile.com"
+        }
+}
+    </script>
+    <script type="application/ld+json">
+{
+        "@context": "https://schema.org",
         "@type": "FAQPage",
         "mainEntity": [
                 {
@@ -217,8 +272,10 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         ]
 }
     </script>
+    <script>document.documentElement.classList.add("tf-js");</script>
+    <link rel="stylesheet" href="/assets/scan.css?v=ce02c75b0b">
 </head>
-<body>
+<body data-analyzing="Analyse de votre document en cours...">
     <header class="tf-header">
         <a class="tf-brand" href="/">
             <img src="/logo-76.png" alt="" width="38" height="38"><span>trusty<span class="tf-brand-file">file</span></span>
@@ -241,8 +298,38 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <main class="guide">
 
     <h1>Code 2D-Doc : le lire, et vérifier qu&#x27;il est authentique</h1>
-    <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
-    <p class="intro">Pour lire un code 2D-Doc, inutile d'installer une application : déposez le PDF, ou une photo du code, et trustyfile le décode puis vérifie sa signature. Tous les contrôles décrits dans les autres guides sont des faisceaux d'indices : ils rendent une fraude probable ou improbable, jamais certaine. Le 2D-Doc est différent — il repose sur de la cryptographie, et permet une réponse tranchée. Pour contrôler un document immédiatement, vous pouvez <a href="/">déposer un PDF ou scanner un 2D-Doc avec la caméra</a>.</p>
+    <p class="updated"><time datetime="2026-12-31">Mis à jour le 31 décembre 2026</time></p>
+    <p class="intro">Pour lire et vérifier un code 2D-Doc sans installer d'application, scannez-le directement ci-dessous avec votre caméra ou déposez le PDF ou une photo du code : trustyfile le décode, vérifie sa signature ECDSA hors ligne et compare ses champs au document.</p>
+    <form id="tf-upload" class="guide-scanner" method="post" action="/analyse" enctype="multipart/form-data" data-max-bytes="10485760">
+        <input type="hidden" name="lang" value="fr">
+        <div class="guide-dz" id="tf-dropzone">
+            <p class="guide-dz-text">Déposez votre PDF ou une photo ici</p>
+            <div class="guide-dz-actions">
+                <button type="button" class="tf-dz-scan"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 9h2v2H9zM13 9h2M9 13v2M13 13h2v2h-2z"/></svg>Scanner un 2D-Doc</button>
+                <button type="button" class="guide-dz-browse">Parcourir</button>
+            </div>
+            <input id="tf-file" class="guide-dz-input" type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-label="Déposez votre PDF ou une photo ici">
+            <input id="tf-scan" class="guide-dz-input" type="file" name="files" accept="image/*" capture="environment" aria-label="Scanner un 2D-Doc">
+        </div>
+        <noscript><button type="submit" class="guide-dz-browse guide-noscript-submit">Parcourir</button></noscript>
+    </form>
+    <p class="privacy">PDF 10 Mo · 20 pages max · photo de 2D-Doc · votre document n&#x27;est pas conservé</p>
+    <dialog id="tf-cam" class="tf-cam" data-theme="dark" data-state="looking" aria-label="Scanner un 2D-Doc" data-aim="Visez le code 2D-Doc" data-found="2D-Doc détecté" data-nothing="Aucun 2D-Doc détecté. Essayez avec une photo bien nette." data-refused="Pas d&#x27;accès à la caméra. Autorisez-la dans votre navigateur, ou envoyez une photo.">
+        <video muted playsinline></video>
+        <canvas class="tf-cam-still" hidden></canvas>
+        <svg class="tf-cam-frame" aria-hidden="true"><path class="tf-cam-fill"/><path class="tf-cam-brackets"/></svg>
+        <div class="tf-cam-top">
+            <p class="tf-cam-status" role="status" tabindex="-1" autofocus></p>
+            <p class="tf-cam-hint">À 25 cm environ, bien à plat, bien éclairé.</p>
+        </div>
+        <button type="button" class="tf-cam-close" aria-label="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <div class="tf-cam-bottom">
+            <button type="button" class="tf-cam-photo">Envoyer une photo</button>
+            <p class="tf-cam-note">Images lues sur votre appareil, jamais envoyées</p>
+        </div>
+    </dialog>
+    <script defer src="/assets/app.js?v=ce02c75b0b"></script>
+    <script defer src="/assets/scan.js?v=ce02c75b0b"></script>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
