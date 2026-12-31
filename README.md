@@ -374,7 +374,7 @@ trustyfile/
 │   │   │   ├── reading.py        # the rows of a page: amounts, labels, kinds of row
 │   │   │   ├── checks.py         # the three checks on those rows
 │   │   │   └── columns.py        # the same sums printed side by side, under their titles
-│   │   ├── payslip/              # Payslip arithmetic (conditional: payslips only): checks.py, gap.py (what explains gross - contributions vs net), reading.py (one value per label), labels.py
+│   │   ├── payslip/              # Payslip arithmetic (conditional: payslips only): checks.py, gap.py (what explains gross - contributions vs net), reading.py (one value per label), several.py (several payslips in one file), labels.py
 │   │   ├── identity/             # Module "identity": the MRZ of an identity document (conditional)
 │   │   │   ├── detection.py      # Is this file likely to be an identity document? Its words, or a face
 │   │   │   ├── mrz_lines.py      # Finding the lines of an MRZ in the text of a PDF

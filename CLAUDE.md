@@ -326,6 +326,7 @@ trustyfile/
 │   │   │   ├── checks.py         # One function per check
 │   │   │   ├── reading.py        # One value per label, or nothing
 │   │   │   ├── gap.py            # The amounts that explain why gross - contributions is not the net
+│   │   │   ├── several.py        # Where each payslip starts and ends, in a file that holds several
 │   │   │   └── labels.py         # The words a French payslip prints
 │   │   ├── identity/             # Module "identity": the MRZ of an identity document (conditional)
 │   │   │   ├── detection.py      # Is this file likely to be an identity document? Its words, or a face
