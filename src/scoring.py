@@ -342,6 +342,8 @@ UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
 # issuer may have made the mistake, so nothing is proven: a person must look at
 # it. One such finding is enough for that, while in the ledger a lone "high"
 # weighs 1.5 nats and scores 92, GENUINE. Low-severity flags never count.
+# The score then stops at evidence.CONTRADICTION_CEILING, lower than for a doubt
+# on the origin; the WEIGHTLESS_KINDS below stay with those doubts.
 CONTRADICTION_CODES: frozenset[str] = frozenset({
     "LAYOUT_VALUE_APART",                   # one value is not written like the rest of its page
     "PROVENANCE_PAGE_APART",                # one page was saved again, the rest of the file was not
@@ -735,8 +737,8 @@ def create_analysis_result(
                         if document_type in ISSUED_DOCUMENT_TYPES and not verified else set())
     # These lists cap the band at REVIEW (never GENUINE), see evidence.py
     unverified += edited_unknown_codes(scored_flags, document_type, einvoice_xml)
-    unverified += sorted({f.code for f in scored_flags
-                          if _asks_for_a_check(f, verified) and f.code not in outweighed})
+    contradictions = [f for f in scored_flags if _asks_for_a_check(f, verified) and f.code not in outweighed]
+    unverified += sorted({f.code for f in contradictions})
     if not coverage_blind and only_saved_again(scored_flags, proven):
         unverified += proven
         proven = []
@@ -746,6 +748,8 @@ def create_analysis_result(
                              hard_detector_blinded=hard_detector_blinded,
                              proven_modification=bool(proven),
                              origin_unverified=bool(unverified),
+                             contradiction=any((f.code, (f.details or {}).get("kind")) not in WEIGHTLESS_KINDS
+                                               for f in contradictions),
                              modification_level=level or "not_original")
     forced_codes = {code: "REVIEW" for code in unverified}
     forced_codes.update({code: "SUSPICIOUS" for code in proven})
