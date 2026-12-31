@@ -216,7 +216,12 @@ trustyfile/
 │   │   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit,
 │   │   │   │                     # second copy of the font, value font used nowhere else
 │   │   │   └── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
-│   │   ├── images.py             # Module F
+│   │   ├── images/               # Module F, one file per kind of check
+│   │   │   ├── embedded_images.py # The images of a PDF, the pages cut into bands
+│   │   │   ├── exif.py           # EXIF metadata: date and software of an image
+│   │   │   ├── screenshot.py     # A screenshot or a scan instead of a real PDF
+│   │   │   ├── image_count.py    # Too many images, or none
+│   │   │   └── pasted_amount.py  # An amount pasted on a scan (noise around it)
 │   │   ├── structure/            # Module E: analyze_structure runs the checks of these files, one per subject
 │   │   │   ├── signatures/       # The digital signatures: is there one, does it hold, what to say of it
 │   │   │   │   ├── pades.py      # PDF signature (PAdES) verification, pyHanko,
@@ -438,7 +443,7 @@ were specified below but never built — see Analysis Modules.
   (`page_writers.py`, `page_drawings.py`)
 - E-invoice XML announced by the metadata and absent, or replaced (`einvoice_traces.py`)
 
-### Module F: Embedded Images Analysis (`src/modules/images.py`) — MVP
+### Module F: Embedded Images Analysis (`src/modules/images/`) — MVP
 - Extract all images from PDF
 - Read EXIF metadata (creation date, software, device)
 - Flag EXIF date inconsistencies with document date

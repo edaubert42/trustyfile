@@ -18,16 +18,10 @@ import fitz  # PyMuPDF
 import numpy as np
 import cv2
 from src.models import Flag
-from src.modules.images import (
-    ImageInfo,
-    check_screenshot_dimensions,
-    check_image_count,
-    check_no_images,
-    check_image_only_pdf,
-    find_amount_regions,
-    check_paste_artifacts,
-    SCREEN_RESOLUTIONS,
-)
+from src.modules.images.embedded_images import ImageInfo
+from src.modules.images.image_count import check_image_count, check_no_images
+from src.modules.images.pasted_amount import find_amount_regions, check_paste_artifacts
+from src.modules.images.screenshot import check_screenshot_dimensions, check_image_only_pdf, SCREEN_RESOLUTIONS
 
 
 # =============================================================================
@@ -391,7 +385,7 @@ from datetime import datetime, timezone
 
 from PIL import Image
 
-from src.modules.images import _read_exif, check_exif_metadata
+from src.modules.images.exif import _read_exif, check_exif_metadata
 
 
 def _jpeg_bytes(exif_datetime: str | None = None, software: str | None = None) -> bytes:

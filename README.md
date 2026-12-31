@@ -285,7 +285,12 @@ trustyfile/
 │   │   ├── fonts/                # calls font_swaps.py (values replaced through the fonts)
 │   │   │   ├── font_swaps.py     # values replaced through the fonts
 │   │   │   └── digit_shapes.py   # which digit a drawing looks like
-│   │   ├── images.py
+│   │   ├── images/               # embedded images, one file per kind of check
+│   │   │   ├── embedded_images.py # the images of a PDF, the pages cut into bands
+│   │   │   ├── exif.py           # EXIF metadata: date and software of an image
+│   │   │   ├── screenshot.py     # a screenshot or a scan instead of a real PDF
+│   │   │   ├── image_count.py    # too many images, or none
+│   │   │   └── pasted_amount.py  # an amount pasted on a scan (noise around it)
 │   │   ├── structure/            # Module E: analyze_structure runs the checks of these files, one per subject
 │   │   │   ├── signatures/       # The digital signatures: is there one, does it hold, what to say of it
 │   │   │   │   ├── pades.py      # PDF signature (PAdES) verification, pyHanko,
