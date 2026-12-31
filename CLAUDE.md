@@ -149,7 +149,10 @@ trustyfile/
 │   ├── history.py            # The results an account keeps (JSON report + 160 px image of page 1, never the PDF), encrypted with
 │   │                         # TRUSTYFILE_HISTORY_KEY (unset = nothing is kept); 1 day by default
 │   ├── database.py           # The write transaction the three above share
-│   ├── document_type.py      # Document-genre classifier (FP suppression)
+│   ├── document_type/        # Document-genre classifier (FP suppression); __init__.py: detect_document_type
+│   │   ├── words.py          # the words and patterns that count one point each
+│   │   ├── titles.py         # the title or the subject line by which a document names itself
+│   │   └── headings.py       # the papers known by a heading, a layout or a number
 │   ├── models.py             # Flag, ModuleResult, AnalysisResult
 │   ├── render_safety.py      # safe_zoom + page caps — every raster module
 │   │                         # clamps renders so hostile page geometry
