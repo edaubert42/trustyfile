@@ -287,7 +287,7 @@ trustyfile/
 │   │   ├── weights.py        # what weighs less, or nothing, in the ledger
 │   │   ├── proofs.py         # the findings that prove a modification, and how far each proof goes
 │   │   ├── modification.py   # proven not to be the original of its issuer, or only edited by someone?
-│   │   ├── saved_again.py    # a file only saved again: REVIEW, not SUSPICIOUS
+│   │   ├── saved_again.py    # a file only saved again: REVIEW, a scan UNVERIFIABLE, not SUSPICIOUS
 │   │   ├── doubts.py         # what proves nothing but asks for a check: REVIEW at best
 │   │   └── authenticity.py   # what a signature, a verified 2D-Doc or an e-invoice outweighs
 │   ├── summary/              # EN/FR verdict and sentences; __init__.py: generate_rich_summary
@@ -452,7 +452,8 @@ trustyfile/
 │   │       └── run_checks.py     # runs a list of small checks, each apart from the others (layout, readings, coherence)
 │   └── extractors/           # PDF data extraction
 │       ├── pdf_extractor.py
-│       └── ocr.py
+│       ├── ocr.py
+│       └── scan.py           # is each page a picture and nothing else, as a scanner writes it
 ├── scripts/                  # Dev tools
 │   ├── make_demo_invoice.py  # Build the sample invoice behind /demo
 │   ├── generate_demo_pdf.py  # Older suspicious test PDF (iLovePDF, fonts, watermark)

@@ -163,7 +163,7 @@ def create_analysis_result(
     unverified += edited_unknown_codes(scored_flags, document_type, einvoice_xml)
     contradictions = [f for f in scored_flags if _asks_for_a_check(f, verified) and f.code not in outweighed]
     unverified += sorted({f.code for f in contradictions})
-    if not coverage_blind and only_saved_again(scored_flags, proven):
+    if only_saved_again(scored_flags, proven, coverage_blind):
         unverified += proven
         proven = []
     level = modification_level(proven)

@@ -28,7 +28,7 @@ def proven_modification_codes(flags: list[Flag], document_type: str,
 
     A non-empty result forces the SUSPICIOUS band (see
     evidence.PROVEN_MODIFICATION_CEILING), unless the file was only saved
-    again (only_saved_again): then REVIEW. Low-severity flags never count:
+    again (only_saved_again): REVIEW, or UNVERIFIABLE for a scan. Low-severity flags never count:
     a module grades a finding "low" exactly when it judged it harmless (a
     re-save that changed nothing, a scanner-to-viewer pipeline).
 

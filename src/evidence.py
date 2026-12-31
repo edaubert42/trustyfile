@@ -275,7 +275,8 @@ def aggregate_evidence(evidence: list["Evidence"], analyzable: bool = True,
     # revisions, re-saved by an online editor, reopened and saved later…).
     # That is a verdict, not one more hint to add up: cap into SUSPICIOUS.
     # Applied BEFORE the coverage gate on purpose — SUSPICIOUS passes that
-    # gate, so a modified scan is reported as such, not as UNVERIFIABLE.
+    # gate, so a modified scan is reported as such, not as UNVERIFIABLE (but a
+    # scan only saved again: scoring.only_saved_again).
     # How low depends on what the proof establishes (MODIFICATION_CEILINGS).
     if proven_modification:
         score = min(score, MODIFICATION_CEILINGS.get(
