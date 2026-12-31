@@ -119,8 +119,9 @@ FR = Guide(
                 "question : <em>qu'est-ce qui</em> a été modifié, et est-ce "
                 "que cela porte sur une donnée qui compte ? Quand le document "
                 "porte <a href=\"/guides/2d-doc-verifier-un-document-officiel\">un code 2D-Doc signé</a>, "
-                "la cryptographie tranche ; sinon, c'est la conjonction de "
-                "plusieurs signaux sur la même zone qui fait un dossier.",
+                "la cryptographie tranche pour les seuls champs encodés dans le "
+                "code ; pour le reste, c'est la conjonction de plusieurs "
+                "signaux sur la même zone qui fait un dossier.",
             ],
             table=(
                 ("Trace dans le PDF", "Explication bénigne fréquente", "Indice de falsification"),
@@ -290,8 +291,9 @@ EN = Guide(
                 "along: <em>what</em> was modified, and does it touch data "
                 "that matters? When a document carries "
                 '<a href="/en/guides/2d-doc-verifying-official-documents">a signed 2D-Doc barcode</a>, '
-                "cryptography settles the question; otherwise, several "
-                "signals converging on the same region make a case.",
+                "cryptography settles the question for the fields encoded in "
+                "the code only; for everything else, several signals "
+                "converging on the same region make a case.",
             ],
             table=(
                 ("Trace inside the PDF", "Common benign explanation", "Sign of tampering"),

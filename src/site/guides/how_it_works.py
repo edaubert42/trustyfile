@@ -116,7 +116,7 @@ FR = Guide(
                     (
                         "<strong>Preuves cryptographiques (PAdES qualifié, 2D-Doc ANTS)</strong>",
                         "Signature PDF vérifiée hors ligne avec pyHanko (770 AC eIDAS), signature ECDSA 2D-Doc (certificats ANTS) et comparaison au texte",
-                        "Prouve l'intégrité des octets signés (PAdES) ou des champs encodés (2D-Doc) ; toute modification casse la signature ou contredit le code",
+                        "Prouve l'intégrité des seuls octets signés (PAdES) ou champs encodés (2D-Doc) ; ne couvre ni les ajouts postérieurs à la signature ni le reste de la page",
                     ),
                     (
                         "<strong>Preuves structurelles (révisions, texte recouvert)</strong>",
@@ -159,8 +159,10 @@ FR = Guide(
                 "vérifie hors ligne avec pyHanko à partir de <strong>770 "
                 "autorités de certification embarquées</strong> issues des "
                 "<a href=\"https://eidas.ec.europa.eu/efda/tl-browser/\">listes de confiance européennes (EU Trusted Lists)</a> : "
-                "une signature qualifiée intacte garantit que le fichier n'a "
-                "pas changé d'un octet depuis son scellement. D'autre part, "
+                "une signature qualifiée intacte garantit que les octets signés "
+                "n'ont pas changé depuis son scellement. Du contenu peut "
+                "toutefois être ajouté au fichier après la signature : "
+                "trustyfile l'examine à part. D'autre part, "
                 "lorsqu'un document porte un code 2D-Doc, trustyfile vérifie "
                 "sa signature ECDSA hors ligne avec les certificats publiés par "
                 "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">l'ANTS</a>. "
@@ -339,7 +341,7 @@ EN = Guide(
                     (
                         "<strong>Cryptographic proofs (qualified PAdES, ANTS 2D-Doc)</strong>",
                         "Offline PDF signature check with pyHanko (770 EU Trusted List CAs), offline 2D-Doc ECDSA check (ANTS certificates) and text comparison",
-                        "Proves integrity of signed PDF bytes (PAdES) or encoded barcode fields (2D-Doc); any edit breaks the signature or contradicts the page",
+                        "Proves integrity of the signed bytes (PAdES) or encoded fields (2D-Doc) only; covers neither content appended after signing nor the rest of the page",
                     ),
                     (
                         "<strong>Structural evidence (revisions, covered text)</strong>",
@@ -382,7 +384,9 @@ EN = Guide(
                 "authorities</strong> from the "
                 "<a href=\"https://eidas.ec.europa.eu/efda/tl-browser/\">EU Trusted Lists</a>: "
                 "an intact qualified signature proves not a single signed byte "
-                "was altered after sealing. Second, when a document carries a "
+                "was altered after sealing. Content can still be appended to "
+                "the file after signing: trustyfile examines it separately. "
+                "Second, when a document carries a "
                 "2D-Doc barcode, trustyfile verifies its ECDSA signature "
                 "offline against the certificates published by the "
                 "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">French ANTS</a>. "
