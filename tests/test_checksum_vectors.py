@@ -467,6 +467,15 @@ class TestPdfInspectorRevisions:
         assert out["revisions"] == 1
         assert out["producer"] == "Old Writer" and out["warnings"] == []
 
+    def test_second_end_written_by_word_is_not_a_revision(self, tmp_path):
+        exported = _save(_save(b"%PDF-1.7\n", CATALOG + OLD_INFO), b"")
+        assert exported.count(b"%%EOF") == 2
+        out = _inspect_pdf(tmp_path, exported)
+        assert out["revisions"] == 1 and out["warnings"] == []
+
+        edited = _inspect_pdf(tmp_path, _save(exported, OLD_INFO))
+        assert edited["revisions"] == 2 and edited["warnings"] == ["revisions"]
+
     def test_end_of_an_attached_pdf_is_not_a_revision(self, tmp_path):
         attached = _stream(5, b"/Type /EmbeddedFile", _save(b"%PDF-1.7\n", CATALOG + OLD_INFO))
         out = _inspect_pdf(tmp_path, _save(b"%PDF-1.7\n", CATALOG + OLD_INFO + attached))
