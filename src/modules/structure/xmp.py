@@ -8,7 +8,7 @@ import re
 import fitz  # PyMuPDF
 
 from src.models import Flag
-from src.modules.metadata import HIGHLY_SUSPICIOUS_PRODUCERS
+from src.modules.metadata.producers import HIGHLY_SUSPICIOUS_PRODUCERS
 from src.modules.structure.delivery import made_in_one_go
 
 logger = logging.getLogger(__name__)

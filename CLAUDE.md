@@ -194,8 +194,11 @@ trustyfile/
 │   │   ├── chrome.py         # Header + footer of EVERY page: app, guides, API
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
 │   ├── modules/              # 18 analysis modules + helpers (see Analysis Modules)
-│   │   ├── metadata/             # Module A (also calls erased_names)
-│   │   │   └── erased_names.py   # The name of the software, erased or replaced, that an earlier version still holds
+│   │   ├── metadata/             # Module A, one file per subject
+│   │   │   ├── producers.py      # The software a file names: online editors, PDF editors, AI tools, virtual printers
+│   │   │   ├── file_dates.py     # Creation and modification dates: order, gap, a date that is not one
+│   │   │   ├── missing.py        # Metadata that a normal file has and this one does not
+│   │   │   └── erased_names.py   # The software name erased or replaced, that an earlier version still holds
 │   │   ├── content/              # Module B (also calls amount_words)
 │   │   │   ├── date_formats.py   # The dates written in a text
 │   │   │   ├── dates.py          # What each date is: invoice, service, due, payment

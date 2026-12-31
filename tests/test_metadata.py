@@ -14,11 +14,11 @@ import pytest
 from datetime import datetime, timedelta
 from src.models import Flag, ModuleResult
 from src.extractors.pdf_extractor import PDFData, PDFMetadata
-from src.modules.metadata import (
+from src.modules.metadata import analyze_metadata
+from src.modules.metadata.file_dates import check_dates
+from src.modules.metadata.missing import check_missing_metadata
+from src.modules.metadata.producers import (
     check_producer,
-    check_dates,
-    check_missing_metadata,
-    analyze_metadata,
     SUSPICIOUS_PRODUCERS,
     HIGHLY_SUSPICIOUS_PRODUCERS,
     AI_LLM_PRODUCERS,
@@ -515,7 +515,7 @@ def test_canva_classified_as_image_editor():
     contradictory, unreachable classification. Canva was removed from the
     converter lists so the taxonomy is unambiguous.
     """
-    from src.modules.metadata import check_producer
+    from src.modules.metadata.producers import check_producer
     flags = check_producer("Canva", None)
     assert any(f.code == "META_IMAGE_EDITOR" for f in flags)
     assert not any(f.code == "META_ONLINE_CONVERTER" for f in flags)
@@ -591,19 +591,19 @@ class TestMalformedDates:
     """A metadata date that is not a date (user rule 2026-11-12)."""
 
     def test_garbled_creation_date_is_flagged(self):
-        from src.modules.metadata import check_malformed_dates
+        from src.modules.metadata.file_dates import check_malformed_dates
         flags = check_malformed_dates({"creationDate": "D:2026110fsdffsd1",
                                        "modDate": "D:20261101100000+01'00'"})
         assert [(f.code, f.details["field"]) for f in flags] == [
             ("META_MALFORMED_DATE", "creationDate")]
 
     def test_text_and_trailing_junk_are_flagged(self):
-        from src.modules.metadata import check_malformed_dates
+        from src.modules.metadata.file_dates import check_malformed_dates
         assert check_malformed_dates({"creationDate": "hello"}) != []
         assert check_malformed_dates({"modDate": "D:20261101100000+01'00'xyz"}) != []
 
     def test_every_real_date_shape_passes(self):
-        from src.modules.metadata import check_malformed_dates
+        from src.modules.metadata.file_dates import check_malformed_dates
         # The 6 shapes found in the 205 corpus files, plus ISO from libraries.
         for value in ["D:20240115143052+01'00'", "D:20240115143052Z",
                       "D:20240115143052", "D:20240115143052Z00'00'",

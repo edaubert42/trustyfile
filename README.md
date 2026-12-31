@@ -275,7 +275,10 @@ trustyfile/
 │   ├── models.py             # Data structures (Flag, ModuleResult)
 │   ├── i18n.py, translations/  # EN/FR summary theme strings
 │   ├── modules/              # 17 detection modules (see table above)
-│   │   ├── metadata/
+│   │   ├── metadata/             # metadata, one file per subject
+│   │   │   ├── producers.py      # the software a file names: online editors, PDF editors, AI tools, virtual printers
+│   │   │   ├── file_dates.py     # creation and modification dates: order, gap, a date that is not one
+│   │   │   ├── missing.py        # metadata that a normal file has and this one does not
 │   │   │   └── erased_names.py   # the software name erased or replaced, that an earlier version still holds
 │   │   ├── content/              # dates, amounts (also in words), references, company numbers, IBAN, NIR: one file each
 │   │   ├── visual/

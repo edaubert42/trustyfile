@@ -22,7 +22,7 @@ Why structure matters for fraud detection:
 
 from src.extractors.pdf_extractor import PDFData
 from src.models import ModuleResult
-from src.modules.metadata import check_dates
+from src.modules.metadata.file_dates import check_dates
 from src.modules.structure.acrobat_edit import check_acrobat_text_edit
 from src.modules.structure.acrobat_marks import explain_last_save
 from src.modules.structure.attachments import check_embedded_files
