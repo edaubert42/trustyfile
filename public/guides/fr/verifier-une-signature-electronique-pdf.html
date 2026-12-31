@@ -264,7 +264,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="le-cadre-eidas-et-la-liste-de-confiance-europeenne">Le cadre eIDAS et la liste de confiance européenne</h2>
     <p>Le <a href="https://eur-lex.europa.eu/eli/reg/2014/910/oj">règlement européen eIDAS (UE n° 910/2014)</a> distingue trois niveaux de signature (simple, avancée, qualifiée) ainsi que les cachets électroniques utilisés par les entreprises pour sceller automatiquement factures et attestations. La différence décisive tient à qui a vérifié l'identité du titulaire du certificat.</p>
     <p>N'importe qui peut générer un certificat auto-signé portant le nom d'une grande entreprise ou d'une banque : la signature sera mathématiquement « intacte », mais aucun tiers de confiance n'a contrôlé l'identité inscrite dedans. À l'inverse, un certificat qui remonte à une autorité de certification qualifiée inscrite sur la <a href="https://eidas.ec.europa.eu/efda/tl-browser/">liste de confiance européenne (EU Trusted List)</a> atteste que cette autorité a contrôlé l'organisation ou la personne avant d'émettre le certificat.</p>
-    <p>Pour garder les documents confidentiels, trustyfile réalise cette validation entièrement hors ligne avec pyHanko, contre un magasin embarqué de 770 autorités de certification qualifiées issues de la liste européenne. Le fichier ne quitte jamais la machine.</p>
+    <p>Le PDF déposé sur trustyfile est envoyé à son serveur et analysé là. La signature y est validée avec pyHanko, sans interroger de service tiers, contre un magasin embarqué de 770 autorités de certification qualifiées issues de la liste européenne.</p>
     <h2 id="ce-que-les-differents-etats-de-signature-signifient">Ce que les différents états de signature signifient</h2>
     <p>Un lecteur PDF ou un outil d'analyse n'affiche pas un simple « vrai » ou « faux ». Chaque état répond à une question précise sur l'intégrité du fichier et sur la confiance accordée au signataire.</p>
     <div class="table-wrap"><table>
@@ -289,7 +289,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong><code>/ByteRange</code> orphelin ou vidé</strong> : une valeur de signature devenue inutilisée, ou remplie de zéros dans <code>/Contents</code> afin que le lecteur affiche une erreur plutôt qu'une altération.</li>
     </ul>
     <h2 id="ce-que-la-verification-hors-ligne-ne-controle-pas">Ce que la vérification hors ligne ne contrôle pas</h2>
-    <p>Une vérification hors ligne garantit la confidentialité du document, mais comporte deux limites techniques qu'il faut connaître pour interpréter le résultat avec rigueur :</p>
+    <p>Une vérification hors ligne n'interroge aucun service extérieur, mais comporte deux limites techniques qu'il faut connaître pour interpréter le résultat avec rigueur :</p>
     <ul>
         <li><strong>La révocation en temps réel (CRL / OCSP)</strong> : interroger les listes de révocation exige une connexion réseau vers l'autorité de certification. Hors ligne, un certificat révoqué avant sa date d'expiration reste accepté.</li>
         <li><strong>La date réelle de signature</strong> : sans jeton d'horodatage qualifié, la date inscrite dans la signature est simplement celle déclarée par le logiciel du signataire. Les certificats étant contrôlés à cette date déclarée, un certificat aujourd'hui expiré peut encore valider pour un document ancien — ce qui est déclaré, pas prouvé.</li>

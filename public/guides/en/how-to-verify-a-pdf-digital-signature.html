@@ -206,7 +206,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "What are the limits of offline PAdES signature verification?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "Offline validation keeps the document private, but it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer's software claimed rather than an independently proven time."
+                                "text": "Offline validation contacts no outside service, so it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer's software claimed rather than an independently proven time."
                         }
                 }
         ]
@@ -264,7 +264,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="the-eidas-framework-and-the-eu-trusted-list">The eIDAS framework and the EU Trusted List</h2>
     <p>The <a href="https://eur-lex.europa.eu/eli/reg/2014/910/oj">EU eIDAS Regulation (EU No 910/2014)</a> defines simple, advanced and qualified electronic signatures, as well as electronic seals used by organisations to seal invoices and certificates automatically. The crucial question is who verified the identity printed inside the certificate.</p>
     <p>Anyone can generate a self-signed certificate claiming to belong to a utility company or a bank: the signature will verify as mathematically intact, yet no authority ever checked the name. By contrast, a certificate chaining to a qualified trust service provider listed on the <a href="https://eidas.ec.europa.eu/efda/tl-browser/">EU Trusted List</a> means a regulated authority verified that organisation before issuing the certificate.</p>
-    <p>So documents never leave your machine, trustyfile runs this check completely offline with pyHanko against a bundled store of 770 EU qualified certificate authorities drawn from the Trusted List.</p>
+    <p>A PDF submitted to trustyfile is uploaded to its server and analysed there. The signature is validated on that server with pyHanko, without querying any third-party service, against a bundled store of 770 EU qualified certificate authorities drawn from the Trusted List.</p>
     <h2 id="what-each-signature-state-means">What each signature state means</h2>
     <p>A PDF reader or validator does not return a simple true or false. Each state answers a specific question about file integrity and trust in the signer.</p>
     <div class="table-wrap"><table>
@@ -289,7 +289,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Orphan or emptied <code>/ByteRange</code></strong>: an unreferenced signature object, or a <code>/Contents</code> value overwritten with zeros so a reader reports an unreadable signature instead of tampering.</li>
     </ul>
     <h2 id="what-offline-validation-cannot-check">What offline validation cannot check</h2>
-    <p>Running validation offline protects document confidentiality, but comes with two technical boundaries you should factor in when interpreting a green result:</p>
+    <p>Offline validation queries no outside service, but it comes with two technical boundaries you should factor in when interpreting a green result:</p>
     <ul>
         <li><strong>Live revocation (CRL / OCSP)</strong>: checking whether a certificate was revoked early requires contacting the certificate authority over the network. Offline validation accepts a revoked certificate.</li>
         <li><strong>Unproven signing time</strong>: unless a qualified timestamp token is embedded, the signing date comes solely from the signer's software clock. Because offline validators check certificates at that claimed time, an older document signed with a certificate that has since expired can still validate — claimed, not proven.</li>
@@ -305,7 +305,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <dt>Does every incremental update after signing mean the PDF was tampered with?</dt>
         <dd>No. The PDF format permits certain post-signing incremental updates, such as adding long-term validation data (LTV/LTA timestamps), filling allowed form fields or adding a second signature. Tampering occurs when a later revision alters the visible text, figures, dates or bank details that the signer sealed.</dd>
         <dt>What are the limits of offline PAdES signature verification?</dt>
-        <dd>Offline validation keeps the document private, but it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer&#x27;s software claimed rather than an independently proven time.</dd>
+        <dd>Offline validation contacts no outside service, so it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer&#x27;s software claimed rather than an independently proven time.</dd>
     </dl>
     <h2>Free tools</h2>
     <a class="card" href="/en/tools/siret-checker">

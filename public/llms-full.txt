@@ -296,16 +296,16 @@ La quittance de loyer joue un double rôle dans un dossier de location : elle se
 - Vérifiez les calculs (loyer + charges = total), l'existence et le SIRET de l'agence immobilière sur l'Annuaire des Entreprises, et la concordance d'adresse avec l'avis d'imposition et les bulletins de salaire.
 - Des montants recouverts par un rectangle blanc, un éditeur PDF grand public sur une quittance d'agence ou trois mois créés à la même minute sont des signaux d'alerte classiques.
 
-#### Les mentions obligatoires selon la loi du 6 juillet 1989
+#### Ce que la loi du 6 juillet 1989 exige sur une quittance
 
 En France, la quittance de loyer est encadrée par [l'article 21 de la loi n° 89-462 du 6 juillet 1989](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000028806696) et détaillée sur [service-public.fr](https://www.service-public.fr/particuliers/vosdroits/F31699). Dès que le locataire a payé l'intégralité de son loyer et de ses charges, le bailleur ou son mandataire doit lui remettre gratuitement une quittance s'il en fait la demande.
 
-La loi n'impose pas de modèle graphique unique, mais le document doit faire apparaître des informations précises :
+La loi n'impose pas de modèle. L'article 21 exige que la quittance porte le détail des sommes versées, en distinguant le loyer et les charges. Les autres informations ci-dessous sont d'usage : leur absence justifie une question, mais ne suffit pas à conclure à un faux.
 
-- **L'identité du bailleur** (nom et adresse du propriétaire, ou raison sociale, adresse et SIRET de l'agence immobilière gestionnaire).
-- **L'identité du locataire** et l'adresse complète du logement loué.
-- **La période concernée** (par exemple du 1er au 31 octobre) et la date d'émission de la quittance.
-- **La séparation explicite entre loyer et charges** : montant du loyer nu d'une part, provisions ou forfait de charges d'autre part, et total réglé.
+- **Exigé par la loi : la séparation entre loyer et charges** : montant du loyer d'une part, provisions ou forfait de charges d'autre part.
+- **D'usage : l'identité du bailleur** (nom et adresse du propriétaire, ou raison sociale, adresse et SIRET de l'agence immobilière gestionnaire).
+- **D'usage : l'identité du locataire** et l'adresse complète du logement loué.
+- **D'usage : la période concernée** (par exemple du 1er au 31 octobre), la date d'émission et le total réglé.
 
 #### Quittance, appel de loyer ou reçu partiel : ne pas confondre
 
@@ -339,7 +339,7 @@ Une quittance de loyer ne s'analyse jamais isolément. Croisez le nom du locatai
 
 #### Questions fréquentes
 
-- **Quelles mentions sont obligatoires sur une quittance de loyer en France ?** Selon l'article 21 de la loi du 6 juillet 1989, une quittance de loyer doit détailler les sommes versées par le locataire en distinguant clairement le loyer nu et les charges. Elle doit aussi identifier le bailleur, le locataire, l'adresse du logement, la période réglée et sa date d'émission.
+- **Quelles mentions sont obligatoires sur une quittance de loyer en France ?** Selon l'article 21 de la loi du 6 juillet 1989, une quittance de loyer doit détailler les sommes versées par le locataire en distinguant le loyer et les charges. En pratique, elle indique aussi le bailleur, le locataire, l'adresse du logement, la période réglée et sa date d'émission, sans que cet article l'exige.
 - **Quelle différence entre une quittance de loyer et un appel de loyer ?** Un appel de loyer (ou avis d'échéance) est envoyé avant le paiement pour réclamer la somme due : il ne prouve pas que le locataire a payé. Une quittance de loyer n'est délivrée qu'après encaissement intégral du loyer et des charges pour la période concernée.
 - **Comment vérifier si une quittance de loyer est authentique ?** Vérifiez l'addition loyer plus charges, contrôlez le SIRET et l'activité de l'agence immobilière sur l'Annuaire des Entreprises, et comparez l'adresse à l'avis d'imposition et aux bulletins de salaire. Examinez enfin le PDF pour repérer un logiciel d'édition grand public, des révisions ou du texte recouvert.
 - **Une quittance de loyer faite sur Word par un propriétaire est-elle suspecte ?** Non, pas en soi. Un bailleur particulier utilise souvent Word, LibreOffice ou un modèle en ligne pour rédiger ses quittances. En revanche, un éditeur PDF grand public sur une quittance portant l'en-tête d'une grande agence immobilière, ou des traces de texte masqué, constituent un vrai signal d'alerte.
@@ -557,7 +557,7 @@ Le [règlement européen eIDAS (UE n° 910/2014)](https://eur-lex.europa.eu/eli/
 
 N'importe qui peut générer un certificat auto-signé portant le nom d'une grande entreprise ou d'une banque : la signature sera mathématiquement « intacte », mais aucun tiers de confiance n'a contrôlé l'identité inscrite dedans. À l'inverse, un certificat qui remonte à une autorité de certification qualifiée inscrite sur la [liste de confiance européenne (EU Trusted List)](https://eidas.ec.europa.eu/efda/tl-browser/) atteste que cette autorité a contrôlé l'organisation ou la personne avant d'émettre le certificat.
 
-Pour garder les documents confidentiels, trustyfile réalise cette validation entièrement hors ligne avec pyHanko, contre un magasin embarqué de 770 autorités de certification qualifiées issues de la liste européenne. Le fichier ne quitte jamais la machine.
+Le PDF déposé sur trustyfile est envoyé à son serveur et analysé là. La signature y est validée avec pyHanko, sans interroger de service tiers, contre un magasin embarqué de 770 autorités de certification qualifiées issues de la liste européenne.
 
 #### Ce que les différents états de signature signifient
 
@@ -589,7 +589,7 @@ Pour contourner l'alerte « document modifié », certains fraudeurs suppriment 
 
 #### Ce que la vérification hors ligne ne contrôle pas
 
-Une vérification hors ligne garantit la confidentialité du document, mais comporte deux limites techniques qu'il faut connaître pour interpréter le résultat avec rigueur :
+Une vérification hors ligne n'interroge aucun service extérieur, mais comporte deux limites techniques qu'il faut connaître pour interpréter le résultat avec rigueur :
 
 - **La révocation en temps réel (CRL / OCSP)** : interroger les listes de révocation exige une connexion réseau vers l'autorité de certification. Hors ligne, un certificat révoqué avant sa date d'expiration reste accepté.
 - **La date réelle de signature** : sans jeton d'horodatage qualifié, la date inscrite dans la signature est simplement celle déclarée par le logiciel du signataire. Les certificats étant contrôlés à cette date déclarée, un certificat aujourd'hui expiré peut encore valider pour un document ancien — ce qui est déclaré, pas prouvé.
@@ -2056,16 +2056,16 @@ In a French rental application, a rent receipt (*quittance de loyer*) serves two
 - Check the arithmetic (base rent plus charges equals total), verify any letting agency's SIRET on Annuaire des Entreprises, and cross-check the address against the tax notice and pay slips.
 - Covered-up figures under white boxes, a consumer PDF editor on a letting agency receipt or mismatched fonts are classic signs of tampering.
 
-#### Mandatory elements under French tenancy law
+#### What French tenancy law requires on a receipt
 
 In France, rent receipts are governed by [Article 21 of Act no. 89-462 of 6 July 1989](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000028806696) and summarised on [service-public.fr](https://www.service-public.fr/particuliers/vosdroits/F31699). Once a tenant has paid rent and charges in full, the landlord or managing agent must provide a receipt free of charge whenever requested.
 
-The law does not enforce a fixed layout, but a valid *quittance de loyer* must state:
+The law sets no fixed layout. Article 21 requires the receipt to detail the sums paid, showing rent and charges separately. The other items below are customary: a missing one is worth a question, but is not enough to call the receipt fake.
 
-- **Landlord details**: private landlord's name and address, or the managing agency's legal name, address and SIRET.
-- **Tenant details**: tenant's full name and the exact address of the rented property.
-- **Period covered and issue date**: the exact rental month or dates settled and the date the receipt was issued.
-- **Separate base rent and charges**: base rent (*loyer nu*) listed separately from service charges (*provisions sur charges*), together with the total paid.
+- **Required by law: separate rent and charges**: base rent (*loyer nu*) listed apart from service charges (*charges*).
+- **Customary: landlord details**: private landlord's name and address, or the managing agency's legal name, address and SIRET.
+- **Customary: tenant details**: tenant's full name and the exact address of the rented property.
+- **Customary: period, issue date and total**: the rental month or dates settled, the date the receipt was issued and the total paid.
 
 #### Quittance vs rent demand vs partial receipt
 
@@ -2099,7 +2099,7 @@ Never evaluate a rent receipt in isolation. Cross-check names, addresses and dat
 
 #### Frequently asked questions
 
-- **What must a French rent receipt (quittance de loyer) include?** Under Article 21 of Act no. 89-462 of 6 July 1989, a rent receipt must break down the tenant's payment into base rent and service charges separately. It must also identify the landlord and tenant, state the rented property's address, specify the period settled and carry an issue date.
+- **What must a French rent receipt (quittance de loyer) include?** Under Article 21 of Act no. 89-462 of 6 July 1989, a rent receipt must break down the tenant's payment into base rent and service charges separately. In practice it also names the landlord and tenant, the rented property's address, the period settled and the issue date, though that article does not require them.
 - **What is the difference between a quittance de loyer and an appel de loyer?** An appel de loyer (or avis d'échéance) is a payment demand sent before rent is paid, so it proves nothing about whether the tenant actually paid. A quittance de loyer can only be issued once the landlord has received the full rent and charges for that period.
 - **How can I verify whether a rent receipt is genuine?** Check that base rent plus charges equals the total, verify any letting agency's SIRET and registered activity on Annuaire des Entreprises, and confirm the address matches the tax notice and pay slips. Then inspect the PDF for consumer editing software, appended revisions or text hidden under white rectangles.
 - **Is a rent receipt typed in Word by a private landlord suspicious?** Not on its own. Private landlords commonly issue receipts using Word, LibreOffice or an online template. By contrast, a consumer PDF editor listed as Producer on a receipt carrying a large property agency's letterhead — or hidden text under a white box — is a serious warning sign.
@@ -2317,7 +2317,7 @@ The [EU eIDAS Regulation (EU No 910/2014)](https://eur-lex.europa.eu/eli/reg/201
 
 Anyone can generate a self-signed certificate claiming to belong to a utility company or a bank: the signature will verify as mathematically intact, yet no authority ever checked the name. By contrast, a certificate chaining to a qualified trust service provider listed on the [EU Trusted List](https://eidas.ec.europa.eu/efda/tl-browser/) means a regulated authority verified that organisation before issuing the certificate.
 
-So documents never leave your machine, trustyfile runs this check completely offline with pyHanko against a bundled store of 770 EU qualified certificate authorities drawn from the Trusted List.
+A PDF submitted to trustyfile is uploaded to its server and analysed there. The signature is validated on that server with pyHanko, without querying any third-party service, against a bundled store of 770 EU qualified certificate authorities drawn from the Trusted List.
 
 #### What each signature state means
 
@@ -2349,7 +2349,7 @@ To avoid triggering a "document modified" banner, a forger may strip or empty th
 
 #### What offline validation cannot check
 
-Running validation offline protects document confidentiality, but comes with two technical boundaries you should factor in when interpreting a green result:
+Offline validation queries no outside service, but it comes with two technical boundaries you should factor in when interpreting a green result:
 
 - **Live revocation (CRL / OCSP)**: checking whether a certificate was revoked early requires contacting the certificate authority over the network. Offline validation accepts a revoked certificate.
 - **Unproven signing time**: unless a qualified timestamp token is embedded, the signing date comes solely from the signer's software clock. Because offline validators check certificates at that claimed time, an older document signed with a certificate that has since expired can still validate — claimed, not proven.
@@ -2363,7 +2363,7 @@ A PDF signature is only one authenticity layer. Many French public documents suc
 - **Does a visible "Digitally signed" stamp on a PDF prove authenticity?** No. A visible stamp or line of text without a cryptographic /Sig dictionary in the PDF structure protects none of the file's bytes and can be added in any editor. It can also happen when a signed PDF is re-printed to PDF, so always ask for the original signed file.
 - **How can I tell whether a PDF signature certificate is trustworthy?** Check that the certificate chains to a qualified certificate authority listed on the EU eIDAS Trusted List rather than being self-signed. Then confirm that the organisation name and company identifier inside the certificate match the document's issuer printed on the page, not the customer or an unrelated party.
 - **Does every incremental update after signing mean the PDF was tampered with?** No. The PDF format permits certain post-signing incremental updates, such as adding long-term validation data (LTV/LTA timestamps), filling allowed form fields or adding a second signature. Tampering occurs when a later revision alters the visible text, figures, dates or bank details that the signer sealed.
-- **What are the limits of offline PAdES signature verification?** Offline validation keeps the document private, but it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer's software claimed rather than an independently proven time.
+- **What are the limits of offline PAdES signature verification?** Offline validation contacts no outside service, so it cannot query live CRL or OCSP servers, meaning a certificate revoked before expiry is still accepted. In addition, without a qualified timestamp token, the signing date is only what the signer's software claimed rather than an independently proven time.
 
 ### How to verify a pay slip
 
