@@ -3,9 +3,8 @@ digital-native MRZ; OCR structure-only path for scans."""
 import fitz
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.identity import (
-    extract_mrz_lines, _is_digital_native_page, FULL_PAGE_IMAGE_AREA_RATIO,
-)
+from src.modules.identity.mrz_lines import extract_mrz_lines
+from src.modules.shared.digital_page import _is_digital_native_page, FULL_PAGE_IMAGE_AREA_RATIO
 
 TD3 = ["P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<",
        "L898902C36UTO7408122F1204159ZE184226B<<<<<10"]

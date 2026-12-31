@@ -126,7 +126,7 @@ def test_text_layer_ignores_uppercase_lines_without_fillers(tmp_path):
     # reach the ICAO checksum path (whose failures are critical flags).
     import fitz
     from src.extractors.pdf_extractor import extract_pdf_data
-    from src.modules.identity import extract_mrz_lines
+    from src.modules.identity.mrz_lines import extract_mrz_lines
 
     pdf = tmp_path / "text.pdf"
     doc = fitz.open()

@@ -1093,7 +1093,7 @@ SENTENCE_TEMPLATES: dict[str, callable] = {
         f"{(f.details or {}).get('vat', '')} — this says nothing about the "
         f"document; try again later."),
 
-    # --- identity (MRZ family — identity.py messages are hardcoded French;
+    # --- identity (MRZ family — identity/ messages are hardcoded French;
     # these EN templates are what English users see) ---
     "MRZ_DOC_NUMBER_CHECK_FAIL": lambda f: (
         "The ID document number fails its MRZ check digit — genuine documents "
@@ -1978,7 +1978,7 @@ SENTENCE_TEMPLATES_FR: dict[str, callable] = {
         f"rien du document ; réessayez plus tard."),
 
     # --- identity (famille MRZ — formulations dédiées pour la parité EN/FR ;
-    # le texte anglais correspondant existe car identity.py ne construit ses
+    # le texte anglais correspondant existe car identity/ ne construit ses
     # messages qu'en français) ---
     "MRZ_DOC_NUMBER_CHECK_FAIL": lambda f: (
         "Le numéro de document échoue à son chiffre de contrôle MRZ — un "

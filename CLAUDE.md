@@ -295,7 +295,13 @@ trustyfile/
 │   │   │   ├── reading.py        # One value per label, or nothing
 │   │   │   ├── gap.py            # The amounts that explain why gross - contributions is not the net
 │   │   │   └── labels.py         # The words a French payslip prints
-│   │   ├── identity.py           # MRZ checksums (conditional)
+│   │   ├── identity/             # Module "identity": the MRZ of an identity document (conditional)
+│   │   │   ├── detection.py      # Is this file likely to be an identity document? Its words, or a face
+│   │   │   ├── mrz_lines.py      # Finding the lines of an MRZ in the text of a PDF
+│   │   │   ├── check_digits.py   # The check digits (ICAO 9303), and an MRZ typed by hand
+│   │   │   ├── formats.py        # TD3 (passport) and TD1 (card), with their check digits
+│   │   │   ├── scanned.py        # An MRZ read by OCR: fields and dates, no check digits
+│   │   │   └── coherence.py      # Do the fields agree: kind of document, country, name, validity
 │   │   ├── twod_doc/             # French 2D-Doc barcodes, one file per job
 │   │   │   ├── spec.py           # The types and fields (src/data/twod_doc_fields.json)
 │   │   │   ├── model.py          # What a code holds, and what comparing it gives
@@ -322,6 +328,7 @@ trustyfile/
 │   │       ├── total_labels.py   # The words that name a net, VAT, total, discount (invoice, kept_text, visible_total)
 │   │       ├── visible_total.py  # The grand total printed on the page
 │   │       ├── iban.py           # IBANs in a text: finding, checking (content, arithmetic, payment_qr)
+│   │       ├── digital_page.py   # A page written by a program, or the photo of a paper (identity, invoice)
 │   │       ├── parties.py        # Whose name or number it is: the issuer's or its customer's (content, pades)
 │   │       ├── pdf_objects.py    # Shared helper: the objects of a PDF, what leads to them, where each version ends
 │   │       ├── content_stream.py # The content streams of a page, cut into tokens

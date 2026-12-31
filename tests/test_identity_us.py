@@ -14,15 +14,15 @@ so lines with minor checksum errors still test the business logic.
 """
 
 import pytest
-from src.modules.identity import (
+from src.modules.identity.check_digits import mrz_check_digit
+from src.modules.identity.coherence import (
     _check_mrz_coherence,
-    _validate_mrz_structure_only,
-    mrz_check_digit,
     US_PASSPORT_CARD_PREFIX,
     US_ISSUER_CODE,
     US_PASSPORT_VALIDITY_ADULT,
     US_PASSPORT_VALIDITY_MINOR,
 )
+from src.modules.identity.scanned import _validate_mrz_structure_only
 
 
 # =============================================================================

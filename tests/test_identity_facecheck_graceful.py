@@ -11,7 +11,7 @@ False (face detection unavailable) instead.
 import fitz
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.identity import _has_face_photo, is_likely_identity_doc
+from src.modules.identity.detection import _has_face_photo, is_likely_identity_doc
 
 
 def _textless_image_pdf(path: str) -> None:
