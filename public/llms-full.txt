@@ -264,7 +264,7 @@ C'est pourquoi les indices *structurels* définis par la [norme ISO 32000-2 (PDF
 
 Il faut le dire clairement : la plupart des PDF modifiés le sont pour des raisons parfaitement banales — compression avant envoi, ajout d'une signature, fusion de plusieurs documents, aplatissement d'un formulaire, passage par un outil d'archivage.
 
-Détecter une modification ne fait donc que déplacer la question : *qu'est-ce qui* a été modifié, et est-ce que cela porte sur une donnée qui compte ? Quand le document porte [un code 2D-Doc signé](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel), la cryptographie tranche ; sinon, c'est la conjonction de plusieurs signaux sur la même zone qui fait un dossier.
+Détecter une modification ne fait donc que déplacer la question : *qu'est-ce qui* a été modifié, et est-ce que cela porte sur une donnée qui compte ? Quand le document porte [un code 2D-Doc signé](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel), la cryptographie tranche pour les seuls champs encodés dans le code ; pour le reste, c'est la conjonction de plusieurs signaux sur la même zone qui fait un dossier.
 
 | Trace dans le PDF | Explication bénigne fréquente | Indice de falsification |
 | --- | --- | --- |
@@ -945,7 +945,7 @@ La page de résultats explique chaque indice en une phrase et entoure, sur l'ape
 
 | Niveau de signal | Ce qui est vérifié | Portée de la conclusion |
 | --- | --- | --- |
-| **Preuves cryptographiques (PAdES qualifié, 2D-Doc ANTS)** | Signature PDF vérifiée hors ligne avec pyHanko (770 AC eIDAS), signature ECDSA 2D-Doc (certificats ANTS) et comparaison au texte | Prouve l'intégrité des octets signés (PAdES) ou des champs encodés (2D-Doc) ; toute modification casse la signature ou contredit le code |
+| **Preuves cryptographiques (PAdES qualifié, 2D-Doc ANTS)** | Signature PDF vérifiée hors ligne avec pyHanko (770 AC eIDAS), signature ECDSA 2D-Doc (certificats ANTS) et comparaison au texte | Prouve l'intégrité des seuls octets signés (PAdES) ou champs encodés (2D-Doc) ; ne couvre ni les ajouts postérieurs à la signature ni le reste de la page |
 | **Preuves structurelles (révisions, texte recouvert)** | Montant modifié entre deux révisions incrémentales, ancien IBAN masqué sous un rectangle blanc, objet supprimé encore lisible | Montre matériellement deux versions contradictoires à l'intérieur du même fichier PDF |
 | **Indices heuristiques (éditeur en ligne, polices)** | Réécriture par un convertisseur grand public, substitution de police sur un chiffre, empreinte binaire incohérente avec `Producer` | Signal pondéré selon le type de pièce : indicatif seul, fort lorsque plusieurs convergent sur une même zone |
 | **Scan sans couche texte (Non vérifiable)** | Image aplatie ou photo dépourvue de couche texte, de polices, d'historique d'objets et de code officiel lisible | Aucun score attribué : faute de matière analysable, l'outil affiche « non vérifiable » et invite à demander le PDF natif |
@@ -958,7 +958,7 @@ Un scan aplati ou une photo ne contient ni couche texte, ni polices, ni historiq
 
 Les indices structurels et heuristiques rendent une falsification plus ou moins probable. Deux contrôles reposent en revanche sur la cryptographie à clé publique et sont exécutés entièrement hors ligne :
 
-D'une part, lorsqu'un PDF porte une **signature électronique PAdES** de son émetteur, trustyfile la vérifie hors ligne avec pyHanko à partir de **770 autorités de certification embarquées** issues des [listes de confiance européennes (EU Trusted Lists)](https://eidas.ec.europa.eu/efda/tl-browser/) : une signature qualifiée intacte garantit que le fichier n'a pas changé d'un octet depuis son scellement. D'autre part, lorsqu'un document porte un code 2D-Doc, trustyfile vérifie sa signature ECDSA hors ligne avec les certificats publiés par [l'ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc). Le [guide sur le 2D-Doc](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel) détaille ce que cela prouve, et ce que cela ne prouve pas.
+D'une part, lorsqu'un PDF porte une **signature électronique PAdES** de son émetteur, trustyfile la vérifie hors ligne avec pyHanko à partir de **770 autorités de certification embarquées** issues des [listes de confiance européennes (EU Trusted Lists)](https://eidas.ec.europa.eu/efda/tl-browser/) : une signature qualifiée intacte garantit que les octets signés n'ont pas changé depuis son scellement. Du contenu peut toutefois être ajouté au fichier après la signature : trustyfile l'examine à part. D'autre part, lorsqu'un document porte un code 2D-Doc, trustyfile vérifie sa signature ECDSA hors ligne avec les certificats publiés par [l'ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc). Le [guide sur le 2D-Doc](https://www.trustyfile.com/guides/2d-doc-verifier-un-document-officiel) détaille ce que cela prouve, et ce que cela ne prouve pas.
 
 #### Ce que trustyfile ne peut pas faire
 
@@ -1559,7 +1559,7 @@ This is why *structural* evidence defined in [ISO 32000-2 (PDF 2.0)](https://www
 
 This deserves saying plainly: most modified PDFs were modified for entirely mundane reasons — compression before sending, adding a signature, merging documents, flattening a form, passing through an archiving tool.
 
-Detecting a modification therefore only moves the question along: *what* was modified, and does it touch data that matters? When a document carries [a signed 2D-Doc barcode](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents), cryptography settles the question; otherwise, several signals converging on the same region make a case.
+Detecting a modification therefore only moves the question along: *what* was modified, and does it touch data that matters? When a document carries [a signed 2D-Doc barcode](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents), cryptography settles the question for the fields encoded in the code only; for everything else, several signals converging on the same region make a case.
 
 | Trace inside the PDF | Common benign explanation | Sign of tampering |
 | --- | --- | --- |
@@ -2240,7 +2240,7 @@ The results page explains each finding in one sentence and outlines, on the docu
 
 | Signal tier | What is checked | Scope of conclusion |
 | --- | --- | --- |
-| **Cryptographic proofs (qualified PAdES, ANTS 2D-Doc)** | Offline PDF signature check with pyHanko (770 EU Trusted List CAs), offline 2D-Doc ECDSA check (ANTS certificates) and text comparison | Proves integrity of signed PDF bytes (PAdES) or encoded barcode fields (2D-Doc); any edit breaks the signature or contradicts the page |
+| **Cryptographic proofs (qualified PAdES, ANTS 2D-Doc)** | Offline PDF signature check with pyHanko (770 EU Trusted List CAs), offline 2D-Doc ECDSA check (ANTS certificates) and text comparison | Proves integrity of the signed bytes (PAdES) or encoded fields (2D-Doc) only; covers neither content appended after signing nor the rest of the page |
 | **Structural evidence (revisions, covered text)** | Amount altered across incremental revisions, old IBAN hidden under a white rectangle, deleted object still readable in bytes | Shows two contradictory states physically coexisting inside the same PDF file |
 | **Heuristic clues (online editor, fonts)** | Rewrite by a consumer converter, mid-line font substitution on a figure, binary fingerprint mismatching `Producer` | Weighted by document type: a prompt to check when isolated, strong when several clues converge on one field |
 | **Scan without a text layer (Unverifiable)** | Flattened image or photo lacking a text layer, embedded fonts, object history and any readable official barcode | No score awarded: with nothing to inspect, trustyfile reports "unverifiable" and advises requesting the native PDF |
@@ -2253,7 +2253,7 @@ A flattened scan or a photo has no text layer, no fonts and no history: most che
 
 Structural and heuristic clues make forgery more or less likely. Two checks, however, rest on public-key cryptography and run completely offline:
 
-First, when a PDF carries an issuer's **PAdES digital signature**, trustyfile verifies it offline with pyHanko against **770 bundled certificate authorities** from the [EU Trusted Lists](https://eidas.ec.europa.eu/efda/tl-browser/): an intact qualified signature proves not a single signed byte was altered after sealing. Second, when a document carries a 2D-Doc barcode, trustyfile verifies its ECDSA signature offline against the certificates published by the [French ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc). The [2D-Doc guide](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents) details what that proves, and what it does not.
+First, when a PDF carries an issuer's **PAdES digital signature**, trustyfile verifies it offline with pyHanko against **770 bundled certificate authorities** from the [EU Trusted Lists](https://eidas.ec.europa.eu/efda/tl-browser/): an intact qualified signature proves not a single signed byte was altered after sealing. Content can still be appended to the file after signing: trustyfile examines it separately. Second, when a document carries a 2D-Doc barcode, trustyfile verifies its ECDSA signature offline against the certificates published by the [French ANTS](https://ants.gouv.fr/Les-solutions/2D-Doc). The [2D-Doc guide](https://www.trustyfile.com/en/guides/2d-doc-verifying-official-documents) details what that proves, and what it does not.
 
 #### What trustyfile cannot do
 
