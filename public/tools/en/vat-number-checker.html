@@ -677,10 +677,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
   }
   // Every object (last definition wins) and trailer, without looking inside streams.
   function scanPdf(text) {
-    var objects = {}, trailers = [], first = null, m;
+    var objects = {}, trailers = [], eofs = [], first = null, lastObjStm = -1, m;
     var re = /(\d+)[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+obj\b|\btrailer\b|%[^\r\n]*/g;
     while ((m = re.exec(text)) !== null) {
-      if (m[0].charAt(0) === '%') { continue; }
+      if (m[0].charAt(0) === '%') {
+        if (/^%%EOF\s*$/.test(m[0])) { eofs.push(m.index); }
+        continue;
+      }
       var value = readPdfValue(text, re.lastIndex, 0);
       if (!value) { continue; }
       var dict = value.dict || {};
@@ -702,10 +705,18 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
       if (m[1]) {
         objects[m[1]] = obj;
         first = first || obj;
+        if (dict.Type && dict.Type.name === 'ObjStm') { lastObjStm = m.index; }
       }
       if (!m[1] || (dict.Type && dict.Type.name === 'XRef')) { trailers.push(obj); }
     }
-    return { objects: objects, trailers: trailers, first: first };
+    // A linearized file ("fast web view") has a second %%EOF from its first save.
+    if (first && first.dict.Linearized && eofs.length > 1) { eofs.shift(); }
+    return { objects: objects, trailers: trailers, eofs: eofs, lastObjStm: lastObjStm };
+  }
+  // True when a later revision holds compressed objects, which are not read here: one of
+  // them may replace this object, so its values are never shown as the current ones.
+  function maybeReplaced(pdf, obj) {
+    return pdf.eofs.some(function (eof) { return eof > obj.at && eof < pdf.lastObjStm; });
   }
   // The trailer in force: the one the last `startxref` of the file points to.
   function currentTrailer(text, pdf, headerAt) {
@@ -722,7 +733,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     return pdf.trailers.length ? pdf.trailers[pdf.trailers.length - 1].dict : {};
   }
   function pdfObject(pdf, value) {
-    return value && value.ref !== undefined ? pdf.objects[value.ref] || null : null;
+    var obj = value && value.ref !== undefined ? pdf.objects[value.ref] : null;
+    return obj && !maybeReplaced(pdf, obj) ? obj : null;
   }
   function infoField(pdf, info, key) {
     var value = info[key];
@@ -733,7 +745,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
   }
   // The XMP of the document itself: the /Metadata of its catalog. When the catalog is
   // compressed, the only XMP stream of the file, never one picked among several.
-  function documentXmp(text, pdf, trailer) {
+  // XMP is UTF-8: it is decoded from the bytes, not from the Latin-1 text.
+  function documentXmp(u8, pdf, trailer) {
     var catalog = pdfObject(pdf, trailer.Root), found = null;
     if (catalog) {
       found = pdfObject(pdf, catalog.dict.Metadata);
@@ -742,7 +755,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         .filter(function (o) { return o.dict.Type && o.dict.Type.name === 'Metadata'; });
       if (all.length === 1) { found = all[0]; }
     }
-    return found && found.stream ? text.slice(found.stream[0], found.stream[1]) : '';
+    if (!found || !found.stream || maybeReplaced(pdf, found)) { return ''; }
+    return new TextDecoder('utf-8').decode(u8.subarray(found.stream[0], found.stream[1]));
   }
   function unescapeXml(str) {
     return str.replace(/&(amp|lt|gt|quot|apos);/g, function (_, e) {
@@ -791,16 +805,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     var hm = /%PDF-([12]\.\d+)/.exec(head);
     if (!hm) { return { ok: false, reason: 'format', size: u8.length }; }
     var text = bytesToLatin1(u8);
-    var revisions = (text.match(/(?:^|[\r\n])%%EOF(?=$|[\r\n\s])/g) || []).length;
     var pdf = scanPdf(text);
-    // A linearized file ("fast web view") has a second %%EOF from its first save.
-    if (pdf.first && pdf.first.dict.Linearized && revisions > 1) { revisions -= 1; }
+    var revisions = pdf.eofs.length;
     var trailer = currentTrailer(text, pdf, hm.index);
     var encrypted = !!trailer.Encrypt;
     // The strings of an encrypted file are ciphertext: never shown as values.
     var infoObj = encrypted ? null : pdfObject(pdf, trailer.Info);
     var info = infoObj ? infoObj.dict : {};
-    var xmp = documentXmp(text, pdf, trailer);
+    var xmp = documentXmp(u8, pdf, trailer);
     var producer = infoField(pdf, info, 'Producer') || extractXmpField(xmp, 'pdf:Producer');
     var creator = infoField(pdf, info, 'Creator') || extractXmpField(xmp, 'xmp:CreatorTool');
     var rawCreationDate = infoField(pdf, info, 'CreationDate') || extractXmpField(xmp, 'xmp:CreateDate');

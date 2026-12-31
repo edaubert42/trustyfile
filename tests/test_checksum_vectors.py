@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import zlib
 from pathlib import Path
 
 import pytest
@@ -388,3 +389,91 @@ def test_javascript_pdf_metadata_inspector_on_real_pdfs(tmp_path):
     assert out["linear"]["warnings"] == []
 
     assert out["noMeta"]["warnings"] == ["unread"]
+
+
+def _inspect_pdf(tmp_path: Path, data: bytes) -> dict:
+    """What inspectPdfBytes (tools/checksums.js, under Node) returns for `data`."""
+    pdf_path = tmp_path / "inspected.pdf"
+    pdf_path.write_bytes(data)
+    harness = """
+        const c = require(process.argv[1]);
+        const bytes = require('fs').readFileSync(process.argv[2]);
+        process.stdout.write(JSON.stringify(c.inspectPdfBytes(bytes)));
+    """
+    return json.loads(subprocess.run(
+        ["node", "-e", harness, str(_checksums_as_commonjs(tmp_path)), str(pdf_path)],
+        capture_output=True, text=True, encoding="utf-8", timeout=30, check=True,
+    ).stdout)
+
+
+def _stream(number: int, entries: bytes, data: bytes) -> bytes:
+    """One stream object: `number 0 obj <<entries /Length n>> stream ... endstream`."""
+    return b"%d 0 obj <<%s /Length %d>>\nstream\n%s\nendstream endobj\n" % (number, entries, len(data), data)
+
+
+def _save(before: bytes, objects: bytes, compressed: dict[int, bytes] | None = None) -> bytes:
+    """`before` plus one save: catalog 1, Info 2. `compressed` goes in an object stream."""
+    out = before + objects
+    if compressed:
+        header, body = b"", b""
+        for number, value in compressed.items():
+            header += b"%d %d " % (number, len(body))
+            body += value + b" "
+        entries = b"/Type /ObjStm /N %d /First %d /Filter /FlateDecode" % (len(compressed), len(header))
+        out += _stream(8, entries, zlib.compress(header + body))
+        start = len(out)
+        # The inspector reads the dictionary of the cross-reference stream, not its table.
+        out += _stream(9, b"/Type /XRef /Root 1 0 R /Info 2 0 R", b"")
+    else:
+        start = len(out)
+        out += b"xref\n0 0\ntrailer <</Root 1 0 R /Info 2 0 R>>\n"
+    return out + b"startxref\n%d\n%%%%EOF\n" % start
+
+
+CATALOG = b"1 0 obj <</Type /Catalog /Metadata 3 0 R>> endobj\n"
+OLD_INFO = b"2 0 obj <</Producer (Old Writer) /ModDate (D:20260601100000Z)>> endobj\n"
+NEW_INFO = b"<</Producer (New Editor) /ModDate (D:20260901100000Z)>>"
+
+
+def _xmp(producer: str) -> bytes:
+    return _stream(3, b"/Type /Metadata /Subtype /XML", f"<pdf:Producer>{producer}</pdf:Producer>".encode())
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+class TestPdfInspectorRevisions:
+    """The values shown are those of the last save, or none."""
+
+    def test_info_replaced_in_an_object_stream_is_not_shown_as_current(self, tmp_path):
+        first = _save(b"%PDF-1.7\n", CATALOG + OLD_INFO + _xmp("Old Writer"))
+        assert _inspect_pdf(tmp_path, first)["producer"] == "Old Writer"
+
+        out = _inspect_pdf(tmp_path, _save(first, b"", {2: NEW_INFO}))
+        assert out["revisions"] == 2
+        assert out["producer"] is None and out["modDate"] is None
+        assert out["warnings"] == ["revisions", "unread"]
+
+    def test_xmp_of_the_last_save_is_shown(self, tmp_path):
+        first = _save(b"%PDF-1.7\n", CATALOG + OLD_INFO + _xmp("Old Writer"))
+        out = _inspect_pdf(tmp_path, _save(first, _xmp("New Editor"), {2: NEW_INFO}))
+        assert out["producer"] == "New Editor" and out["modDate"] is None
+
+    def test_info_written_after_the_object_stream_is_shown(self, tmp_path):
+        first = _save(b"%PDF-1.7\n", CATALOG, {2: NEW_INFO})
+        out = _inspect_pdf(tmp_path, _save(first, OLD_INFO))
+        assert out["producer"] == "Old Writer" and out["modDate"] == "2026-06-01 10:00"
+
+    def test_object_stream_of_the_same_save_hides_nothing(self, tmp_path):
+        out = _inspect_pdf(tmp_path, _save(b"%PDF-1.7\n", CATALOG + OLD_INFO, {5: b"<<>>"}))
+        assert out["revisions"] == 1
+        assert out["producer"] == "Old Writer" and out["warnings"] == []
+
+    def test_end_of_an_attached_pdf_is_not_a_revision(self, tmp_path):
+        attached = _stream(5, b"/Type /EmbeddedFile", _save(b"%PDF-1.7\n", CATALOG + OLD_INFO))
+        out = _inspect_pdf(tmp_path, _save(b"%PDF-1.7\n", CATALOG + OLD_INFO + attached))
+        assert out["revisions"] == 1 and out["warnings"] == []
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_pdf_inspector_reads_xmp_as_utf8(tmp_path):
+    data = _save(b"%PDF-1.7\n", CATALOG + b"2 0 obj <<>> endobj\n" + _xmp("Éditeur Zażółć 文書"))
+    assert _inspect_pdf(tmp_path, data)["producer"] == "Éditeur Zażółć 文書"
