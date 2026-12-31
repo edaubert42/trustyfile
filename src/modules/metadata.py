@@ -267,7 +267,7 @@ def check_producer(
     # of it that made the file ("Writer", "Calc"..., "Draw"); Inkscape names itself since 1.0
     # ("Inkscape 1.4 (https://inkscape.org)"), before that the file only says "cairo".
     drawn_by = None
-    if creator_lower.strip() == "draw" and "office" in producer_lower:
+    if creator_lower.strip() == "draw":        # Ghostscript and others keep it, and replace the producer
         drawn_by = "LibreOffice Draw"
     elif creator_lower.startswith("inkscape"):
         drawn_by = "Inkscape"
