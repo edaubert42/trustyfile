@@ -212,9 +212,11 @@ trustyfile/
 │   │   │   ├── payment_qr.py     # Payment QR code (EPC069-12) vs the IBAN and amount on the page
 │   │   │   ├── kept_payment_qr.py # The same, for a code left in an image of the file that no page shows
 │   │   │   └── leftovers.py      # What a generator prints when a value is missing: "null", "######", "«Adresse_2»"
-│   │   ├── fonts/                # Module D (also calls font_swaps)
-│   │   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit,
-│   │   │   │                     # second copy of the font, value font used nowhere else
+│   │   ├── fonts/                # Module D, one file per subject
+│   │   │   ├── font_list.py      # The fonts of a PDF, one entry for each
+│   │   │   ├── font_choice.py    # Too many families, system fonts, fonts not embedded or in two copies
+│   │   │   ├── font_changes.py   # A font that changes in the middle of a line or of a word
+│   │   │   ├── font_swaps.py     # Values replaced through the fonts: false /ToUnicode digit, second copy of the font, value font used nowhere else
 │   │   │   └── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── images/               # Module F, one file per kind of check
 │   │   │   ├── embedded_images.py # The images of a PDF, the pages cut into bands

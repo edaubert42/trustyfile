@@ -282,7 +282,10 @@ trustyfile/
 │   │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
 │   │   │   ├── kept_payment_qr.py # payment QR code left in the file, that no page shows
 │   │   │   └── leftovers.py      # what a generator prints when a value is missing
-│   │   ├── fonts/                # calls font_swaps.py (values replaced through the fonts)
+│   │   ├── fonts/                # font analysis, one file per subject
+│   │   │   ├── font_list.py      # the fonts of a PDF, one entry for each
+│   │   │   ├── font_choice.py    # too many families, system fonts, fonts not embedded or in two copies
+│   │   │   ├── font_changes.py   # a font that changes in the middle of a line or of a word
 │   │   │   ├── font_swaps.py     # values replaced through the fonts
 │   │   │   └── digit_shapes.py   # which digit a drawing looks like
 │   │   ├── images/               # embedded images, one file per kind of check

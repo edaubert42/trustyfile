@@ -12,14 +12,14 @@ Most checks take FontInfo objects, so we don't need real PDFs.
 
 import pytest
 from src.models import Flag
-from src.modules.fonts import (
-    FontInfo,
-    extract_base_font_name,
+from src.modules.fonts.font_choice import (
     check_font_diversity,
     check_system_fonts,
     check_font_embedding,
     check_mixed_subset_fonts,
 )
+from src.modules.fonts.font_list import FontInfo
+from src.modules.shared.font_names import extract_base_font_name
 
 
 # =============================================================================

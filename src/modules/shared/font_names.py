@@ -1,6 +1,6 @@
 """Reading font names: subset prefix, family, fallback glyphs.
 
-Shared by fonts/__init__.py and font_swaps.py.
+Shared by the files of fonts/.
 """
 import re
 

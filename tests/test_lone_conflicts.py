@@ -8,7 +8,7 @@ from src.evidence import HARD_NEGATIVE_CODES
 from src.models import ModuleResult
 from src.modules.content import (check_date_logic, check_legal_mentions,
                                  extract_dates_from_text, identify_date_type)
-from src.modules.fonts import check_font_diversity
+from src.modules.fonts.font_choice import check_font_diversity
 from src.modules.invisible import analyze_invisible
 from src.scoring import create_analysis_result
 from tests.test_fonts import make_font
