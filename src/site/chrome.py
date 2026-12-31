@@ -71,7 +71,16 @@ def _version() -> str:
     return digest.hexdigest()[:10]
 
 
+def _scan_version() -> str:
+    """Short hash of the upload and live 2D-Doc scanner assets."""
+    digest = hashlib.sha256()
+    for name in ("app.js", "scan.css", "scan.js", "scan-worker.js"):
+        digest.update((STATIC / name).read_bytes())
+    return digest.hexdigest()[:10]
+
+
 VERSION = _version()
+SCAN_VERSION = _scan_version()
 
 # What a page's <head> needs for the shared header and footer.
 HEAD_TAGS_NO_ANALYTICS = (

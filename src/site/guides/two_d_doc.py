@@ -5,7 +5,8 @@ from src.site.content import Guide, Section
 FR = Guide(
     slug="2d-doc-verifier-un-document-officiel",
     audience="method",
-    modified="2026-12-30",
+    modified="2026-12-31",
+    scanner=True,
     counterpart="2d-doc-verifying-official-documents",
     title="Lecteur 2D-Doc : lire et vérifier un code 2D-Doc en ligne",
     description=(
@@ -15,15 +16,10 @@ FR = Guide(
     ),
     heading="Code 2D-Doc : le lire, et vérifier qu'il est authentique",
     intro=(
-        "Pour lire un code 2D-Doc, inutile d'installer une application : "
-        "déposez le PDF, ou une photo du code, et trustyfile le décode puis "
-        "vérifie sa signature. "
-        "Tous les contrôles décrits dans les autres guides sont des "
-        "faisceaux d'indices : ils rendent une fraude probable ou "
-        "improbable, jamais certaine. Le 2D-Doc est différent — il repose "
-        "sur de la cryptographie, et permet une réponse tranchée. Pour "
-        "contrôler un document immédiatement, vous pouvez "
-        '<a href="/">déposer un PDF ou scanner un 2D-Doc avec la caméra</a>.'
+        "Pour lire et vérifier un code 2D-Doc sans installer d'application, "
+        "scannez-le directement ci-dessous avec votre caméra ou déposez le "
+        "PDF ou une photo du code : trustyfile le décode, vérifie sa "
+        "signature ECDSA hors ligne et compare ses champs au document."
     ),
     key_points=[
         (
@@ -209,7 +205,8 @@ FR = Guide(
 EN = Guide(
     slug="2d-doc-verifying-official-documents",
     audience="method",
-    modified="2026-12-30",
+    modified="2026-12-31",
+    scanner=True,
     counterpart="2d-doc-verifier-un-document-officiel",
     title="2D-Doc Reader: Read and Verify a French 2D-Doc Code Online",
     description=(
@@ -219,13 +216,10 @@ EN = Guide(
     ),
     heading="2D-Doc: read the code, and check it is genuine",
     intro=(
-        "No app is needed to read a 2D-Doc: upload the PDF, or a photo of the "
-        "code, and trustyfile decodes it and verifies its signature. "
-        "Every check described in the other guides is circumstantial — it "
-        "makes fraud more or less likely, never certain. 2D-Doc is "
-        "different: it rests on cryptography, and allows a clear-cut "
-        "answer. To check a document right now, you can "
-        '<a href="/en">upload a PDF or scan a 2D-Doc live with your camera</a>.'
+        "To read and verify a French 2D-Doc barcode with no app to install, "
+        "scan it live below with your camera or drop the PDF or a photo of "
+        "the code: trustyfile decodes it, checks its ECDSA signature offline "
+        "and compares its fields against the document."
     ),
     key_points=[
         (

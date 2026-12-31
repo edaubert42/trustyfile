@@ -101,6 +101,7 @@ class Guide:
     faq: list[tuple[str, str]] = field(default_factory=list)
     related: list[str] = field(default_factory=list)
     document_type: str = ""
+    scanner: bool = False
 
 
 AUDIENCES = ("individuals", "business", "method")  # hub section order

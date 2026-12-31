@@ -777,6 +777,36 @@ form.tool button:hover { filter: brightness(1.08); }
 .result ul { margin: 0.5rem 0 0; }
 .result .fine { color: var(--muted); font-size: 0.9rem; margin: 0.7rem 0 0; }
 p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
+/* Embedded 2D-Doc upload and live camera scanner on the 2D-Doc guide */
+.guide-scanner { margin: 1.5rem 0 0.65rem; }
+.guide-dz {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 24px 20px; border: 1.5px dashed var(--dash); border-radius: 14px;
+    background: var(--card); text-align: center; cursor: pointer; transition: border-color 0.2s;
+}
+.guide-dz:hover, .guide-dz.tf-drag { border-color: var(--accent); }
+.guide-dz-text { margin: 0; font-weight: 600; font-size: 1.04rem; color: var(--text); }
+.guide-dz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.guide-scanner .tf-dz-scan, .guide-dz-browse {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 10px; padding: 10px 18px; font-size: 0.96rem; font-weight: 600; cursor: pointer;
+}
+.guide-scanner .tf-dz-scan { border: 0; background: var(--accent); color: var(--ink); }
+.guide-dz-browse { border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.guide-scanner .tf-dz-scan:hover { filter: brightness(1.08); }
+.guide-dz-browse:hover { background: var(--accent-soft); }
+.guide-scanner .tf-dz-scan:focus-visible, .guide-dz-browse:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-js .guide-dz-input { display: none; }
+html:not(.tf-js) .guide-scanner .tf-dz-scan { display: none; }
+.guide-noscript-submit { margin-top: 10px; }
+#tf-splash {
+    position: fixed; inset: 0; z-index: 2147483600; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
+}
+#tf-splash img { width: 84px; height: 84px; }
+#tf-splash .tf-label { color: var(--soft-text); font: 500 0.95rem/1.4 system-ui, sans-serif; text-align: center; max-width: 80vw; margin-top: -0.5rem; }
+#tf-splash .tf-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: tf-spin 0.8s linear infinite; }
+@keyframes tf-spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) {
     h1 { font-size: 1.55rem; }
 }
