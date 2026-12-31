@@ -193,14 +193,17 @@ def check_producer(
             ))
             break
 
-    # Two drawing programs open an existing PDF to change it. LibreOffice names the part
+    # Three programs open an existing PDF to draw on it or change it. LibreOffice names the part
     # of it that made the file ("Writer", "Calc"..., "Draw"); Inkscape names itself since 1.0
     # ("Inkscape 1.4 (https://inkscape.org)"), before that the file only says "cairo".
+    # Xournal++ ("xournalpp 1.2.6"): in none of about 14,000 honest PDFs, 2026-12-31.
     drawn_by = None
     if creator_lower.strip() == "draw":        # Ghostscript and others keep it, and replace the producer
         drawn_by = "LibreOffice Draw"
     elif creator_lower.startswith("inkscape"):
         drawn_by = "Inkscape"
+    elif creator_lower.startswith(("xournalpp", "xournal++")):
+        drawn_by = "Xournal++"
     if drawn_by:
         flags.append(Flag(
             severity="medium", code="META_REOPENED_IN_DRAW",

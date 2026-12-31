@@ -618,6 +618,7 @@ class TestMalformedDates:
     ("LibreOffice 24.2", "Draw", "META_REOPENED_IN_DRAW"),
     ("GPL Ghostscript 9.50", "Draw", "META_REOPENED_IN_DRAW"), ("Corel PDF Engine", "CorelDRAW", None),
     ("cairo 1.18.4 (https://cairographics.org)", "Inkscape 1.4 (https://inkscape.org)", "META_REOPENED_IN_DRAW"),
+    ("cairo 1.18.4 (https://cairographics.org)", "xournalpp 1.2.6", "META_REOPENED_IN_DRAW"),
     ("cairo 1.18.4 (https://cairographics.org)", "", None),
     ("MuPDF 1.24", "", None), ("LibreOffice 24.2", "Writer", None),         # "MuPDF" ends with "updf"
 ])
@@ -626,7 +627,8 @@ def test_programs_that_change_a_finished_pdf(producer, creator, code):
 
 
 @pytest.mark.parametrize("producer, creator, name", [
-    ("LibreOffice 24.2", "Draw", "LibreOffice Draw"), ("cairo 1.18.4", "Inkscape 1.4 (https://inkscape.org)", "Inkscape")])
+    ("LibreOffice 24.2", "Draw", "LibreOffice Draw"), ("cairo 1.18.4", "Inkscape 1.4 (https://inkscape.org)", "Inkscape"),
+    ("cairo 1.18.4", "xournalpp 1.2.6", "Xournal++")])
 def test_the_sentence_names_the_drawing_program(producer, creator, name):
     flag, = check_producer(producer, creator)
     assert f"exported by {name}, which" in SENTENCE_TEMPLATES[flag.code](flag)
