@@ -41,6 +41,7 @@ CONTRIBUTION_LABELS = (
     "total des cotisations salariales", "total cotisations salariales",
     "total des cotisations et contributions salariales",
     "total des retenues salariales", "total retenues salariales",
+    "total des charges salariales", "total charges salariales",
 )
 # One row for the employee's total and the employer's, and nothing to say which is which.
 BOTH_TOTALS_LABELS = ("total des cotisations et contributions", "total cotisations et contributions")
