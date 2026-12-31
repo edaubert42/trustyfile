@@ -875,3 +875,4 @@ def test_non_scanner_guides_do_not_load_scanner_assets():
     assert 'id="tf-cam"' not in rendered
     assert "/assets/scan.js" not in rendered
     assert "/assets/scan.css" not in rendered
+    assert ".guide-scanner" not in rendered and "#tf-splash" not in rendered
