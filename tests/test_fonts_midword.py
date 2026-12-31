@@ -7,11 +7,7 @@ characters. That is what puts the two halves in different PyMuPDF blocks.
 import fitz
 import pytest
 
-from src.modules.fonts import (
-    _junction_splits_number,
-    _is_lone_accented_letter,
-    check_midline_font_changes,
-)
+from src.modules.fonts.font_changes import _junction_splits_number, _is_lone_accented_letter, check_midline_font_changes
 
 
 def _two_part_line(tmp_path, left, right, right_font="tiro", gap=0.0, dy=0.0,
