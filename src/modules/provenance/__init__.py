@@ -9,8 +9,8 @@ fingerprint-design.md.
 Two families of flags:
   - converters (build_flags): an online converter's structure under another
     tool's name, or with the Producer removed;
-  - rewrite engines (build_rewrite_flags, 2026-11-13): PyMuPDF's or qpdf's
-    structure, the one pass that wipes an edit's file traces; pdf-lib's or
+  - rewrite engines (build_rewrite_flags, 2026-11-13): PyMuPDF's, qpdf's or
+    pdftk's structure, the one pass that wipes an edit's file traces; pdf-lib's or
     PDFium's when the Producer names another writer.
 
 The pages themselves are read by src/modules/provenance/page_dialect.py.
@@ -66,13 +66,13 @@ _SIGNATURES_PATH = Path(__file__).resolve().parent / "data" / "provenance_signat
 # forged copies do.
 #
 # Structural tool (key of the signature table) -> name shown to the reader.
-REWRITE_ENGINES: dict[str, str] = {"pymupdf": "PyMuPDF", "qpdf": "qpdf"}
+REWRITE_ENGINES: dict[str, str] = {"pymupdf": "PyMuPDF", "qpdf": "qpdf", "pdftk": "pdftk"}
 
 # Engines whose rewrite of a KNOWN tool's file counts as a provenance break
-# (PROVENANCE_FILE_REWRITTEN, SUSPICIOUS on an issued document). qpdf is left
-# out on purpose: it is a routine last step in legitimate pipelines (web
-# optimisation, password removal, OCRmyPDF), so it only caps the band at
-# REVIEW (PROVENANCE_WRITER_UNVERIFIED).
+# (PROVENANCE_FILE_REWRITTEN, SUSPICIOUS on an issued document). qpdf and pdftk
+# are left out on purpose: they are a routine last step in legitimate pipelines
+# (web optimisation, password removal, OCRmyPDF, filled forms), so they only cap
+# the band at REVIEW (PROVENANCE_WRITER_UNVERIFIED).
 _BREAKING_REWRITE_ENGINES = frozenset({"pymupdf"})
 
 # Libraries behind browser-based editors that also generate honest documents
@@ -131,6 +131,14 @@ _KNOWN_WRITER_RE = re.compile(
 # saves ("%MPE4.3", "%MPE-5.43", "%%MPE3.52") and leaves the Producer as it was.
 _MASTER_PDF_EDITOR_RE = re.compile(rb"%PDF-\d\.\d\s+%{1,2}MPE-?\d")
 
+# pdftk writes an empty line after "trailer", old version (2.02) and new one (pdftk-java
+# 3.3). Its header bytes are Adobe's and prove nothing alone. iText, which it comes from,
+# writes the dictionary on one line.
+_PDFTK_TRAILER = b"trailer\n\n<<\n/"
+# What pdftk writes when it joins pages: its own name, and that of its copy of iText.
+# Such a file hides nothing. Unlike PyMuPDF, pdftk never makes a document itself.
+_PDFTK_OWN_NAMES = ("pdftk", "itext-paulo")
+
 
 @dataclass
 class ObservedSignature:
@@ -138,6 +146,7 @@ class ObservedSignature:
     header_magic: str | None            # hex of 2nd-comment bytes, or None
     trailer_keys: tuple[str, ...]       # top-level trailer/xref-dict keys, in order
     has_prev: bool                      # any /Prev present (incremental save)
+    pdftk_trailer: bool = False         # a trailer laid out the way pdftk does
 
 
 def _header_magic(raw: bytes) -> str | None:
@@ -299,6 +308,7 @@ def extract_signature(raw: bytes) -> ObservedSignature:
             header_magic=magic,
             trailer_keys=keys,
             has_prev="Prev" in keys,
+            pdftk_trailer=_PDFTK_TRAILER in raw,
         )
     except Exception as exc:  # defensive: extraction must never raise
         logger.warning("provenance: signature extraction failed: %s", exc)
@@ -340,6 +350,8 @@ def _entry_matches(sig: ObservedSignature, entry: dict) -> bool:
                     return False
             elif set(ek) != set(sig.trailer_keys):
                 return False
+        elif feat == "pdftk_trailer" and not sig.pdftk_trailer:
+            return False
     return True
 
 
@@ -484,7 +496,8 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
     """Flag a file whose bytes were laid out by a rewrite engine.
 
     pdf-lib and PDFium follow _build_contradiction_flags. Decision table for a
-    REWRITE_ENGINES tool (PyMuPDF or qpdf), where every file gets one flag:
+    REWRITE_ENGINES tool (PyMuPDF, qpdf or pdftk), where every file gets one flag,
+    except one that says pdftk wrote it:
 
       PyMuPDF + Producer/Creator names a KNOWN_WRITERS tool
           -> PROVENANCE_FILE_REWRITTEN (high). That tool did not write these
@@ -492,7 +505,7 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
       anything else
           -> PROVENANCE_WRITER_UNVERIFIED (low). The origin cannot be checked.
              details["reason"] says why:
-               "rewritten"     qpdf under a known tool's name: a certain
+               "rewritten"     qpdf or pdftk under a known tool's name: a certain
                                rewrite, by a tool legitimate pipelines also use
                "unknown_name"  a name that cannot be checked against the bytes
                                (an app built on the library, or a rewrite)
@@ -530,6 +543,9 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
     claimed = f"{producer or ''} {creator or ''}".casefold().strip()
     stated = (producer or creator or "").strip()   # shown to the reader
 
+    if cls.tool == "pdftk" and any(name in claimed for name in _PDFTK_OWN_NAMES):
+        return []
+
     known = _named_known_writer(claimed)
     details = {"structural_tool": cls.tool, "engine": engine,
                "claimed_producer": producer, "claimed_creator": creator,
@@ -550,7 +566,7 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
         severity="low",
         code="PROVENANCE_WRITER_UNVERIFIED",
         message=(f"The file was written by {engine}, a general-purpose PDF "
-                 f"library; its metadata {names}, so its origin cannot be verified"),
+                 f"tool; its metadata {names}, so its origin cannot be verified"),
         details={**details, "reason": reason},
     )]
 

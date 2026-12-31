@@ -203,6 +203,10 @@ SAVE_TRACE_CODES: frozenset[str] = frozenset({
 SAVE_TRACE_KINDS: frozenset[tuple[str, str]] = frozenset({("LAYOUT_VALUE_APART", "letters")})
 
 
+# Programs that join, fill or shrink finished files: a pass through one is one more save.
+ONE_MORE_SAVE: frozenset[str] = frozenset({"pdftk", "Ghostscript"})
+
+
 def only_saved_again(flags: list[Flag], proven: list[str]) -> bool:
     """Whether the file was saved again and nothing else is found.
 
@@ -210,7 +214,8 @@ def only_saved_again(flags: list[Flag], proven: list[str]) -> bool:
     amount is no longer a mere save. So does an online editor (user rule 2026-11-12),
     an origin already in doubt, even graded "low" (a page printed to PDF, then saved),
     and a module that crashed: what it looks for may be there.
-    A company number missing from the page says nothing about a change.
+    A company number missing from the page says nothing about a change. A pass
+    through a program of ONE_MORE_SAVE changes nothing either.
 
     Args:
         flags: The flags as scored.
@@ -227,7 +232,7 @@ def only_saved_again(flags: list[Flag], proven: list[str]) -> bool:
 
     harmless = SAVE_TRACE_CODES | GENUINE_CODES | {"CONTENT_MISSING_COMPANY_ID"}
     return bool(proven) and SAVE_TRACE_CODES.issuperset(proven) and not any(
-        f.code in UNVERIFIED_ORIGIN_CODES | {"MODULE_ERROR"}
+        f.code in UNVERIFIED_ORIGIN_CODES | {"MODULE_ERROR"} and (f.details or {}).get("engine") not in ONE_MORE_SAVE
         or f.severity != "low" and (f.code not in harmless or (f.details or {}).get("online_editor"))
         for f in flags if (f.code, (f.details or {}).get("kind")) not in SAVE_TRACE_KINDS)
 
@@ -319,10 +324,10 @@ _SIGNATURE_PRESENT_CODES: frozenset[str] = frozenset({
 # REVIEW for other reasons), and no suspicious corpus doc needs it.
 #
 # Same reasoning for PROVENANCE_WRITER_UNVERIFIED (2026-11-13): the bytes were
-# laid out by a general-purpose library (qpdf, or PyMuPDF under a Producer name
+# laid out by a general-purpose tool (qpdf, pdftk, or PyMuPDF under a Producer name
 # that cannot be checked). An issuer's own pipeline does that, and so does the
-# one pass that erases an edit's traces. Measured: 0 legit issued document
-# carries it; all 12 rewritten copies of the 6 forgeries that scored GENUINE do.
+# one pass that erases an edit's traces. Measured then, for qpdf and PyMuPDF: 0 legit
+# issued document carries it; all 12 rewritten copies of the 6 forgeries that scored GENUINE do.
 UNVERIFIED_ORIGIN_CODES: frozenset[str] = frozenset({
     "META_VIRTUAL_PRINTER", "PROVENANCE_WRITER_UNVERIFIED",
     "META_PDF_EDITOR", "META_REOPENED_IN_DRAW", "CONTENT_REMADE_AFTER_ISSUE",

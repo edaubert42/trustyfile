@@ -47,6 +47,12 @@
     "category": "optimizer",
     "notes": "Collected locally 2026-07-27 (pikepdf 10.9.1 = qpdf). Magic was identical across 18 round-tripped inputs; trailer keys are deliberately NOT recorded because qpdf INHERITS them from the source document (a LibreOffice original keeps its /DocChecksum), so they identify the input, not qpdf."
   },
+  "pdftk": {
+    "header_magic": "e2e3cfd3",
+    "required_features": ["header_magic", "pdftk_trailer"],
+    "category": "optimizer",
+    "notes": "Collected locally 2026-12-31 (pdftk 2.02 and pdftk-java 3.3.3): 188 of 188 files have the empty line after 'trailer'. The header magic is Adobe's, so the trailer layout is what identifies it."
+  },
   "pdfium": {
     "header_magic": "a1b3c5d7",
     "required_features": ["header_magic"],
