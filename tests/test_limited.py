@@ -19,7 +19,7 @@ import src.web.documents as documents
 from src.api_keys import DB_ENV, KeyStore
 from src.modules.twod_doc import photo as twod_doc_photo
 from src.web import limited
-from src.web.store import TTLStore
+from src.web.store import TTLStore, store
 from tests import limited_work
 
 RUN = limited.run  # the real one: conftest.py replaces it in every test
@@ -112,7 +112,7 @@ def test_a_stopped_child_leaves_no_file_and_no_program(tmp_path, tmp_path_factor
 
 @pytest.fixture
 def site(monkeypatch):
-    monkeypatch.setattr(web_app, "store", TTLStore())
+    monkeypatch.setattr(store, "__dict__", vars(TTLStore()))
     return TestClient(web_app.app, follow_redirects=False)
 
 

@@ -10,7 +10,7 @@ Usage:
     t = translator("en")
     label = t("preview")   # "Preview" ("Aperçu" with translator("fr"))
 
-The language of a web request is decided in `src/web/app.py` (resolve_lang).
+The language of a web request is decided in `src/web/rendering.py` (resolve_lang).
 """
 
 import json

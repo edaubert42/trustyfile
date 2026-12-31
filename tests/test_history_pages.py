@@ -31,6 +31,7 @@ from src.database import to_text, utc_now
 from src.history import DELAYS, HISTORY_KEY_ENV, HistoryStore
 from src.models import ModuleResult
 from src.web.account import SESSION_COOKIE
+from src.web.pages import upload
 from src.web.views.account import COPY, NOTICES, PATHS, RESULT_PATHS
 from tests.test_web_pages import DEMO_PDF, _jpeg, _upload, client  # noqa: F401 (fixture)
 
@@ -53,7 +54,7 @@ def accounts(client, tmp_path, monkeypatch) -> AccountStore:  # noqa: F811
     monkeypatch.setenv(DB_ENV, str(tmp_path / "api.db"))
     monkeypatch.setenv(MAIL_KEY_ENV, "xkeysib-test")
     monkeypatch.setenv(HISTORY_KEY_ENV, Fernet.generate_key().decode())
-    monkeypatch.setattr(web_app, "analyse_item", lambda name, data, lang, document_type=None: _analysis(data, lang))
+    monkeypatch.setattr(upload, "analyse_item", lambda name, data, lang, document_type=None: _analysis(data, lang))
     return AccountStore.from_env()
 
 
@@ -189,7 +190,7 @@ def test_a_page_that_cannot_be_drawn_still_has_its_result(accounts, monkeypatch,
 def test_an_identity_document_has_no_image(accounts, monkeypatch, change):
     item = _analysis(DEMO_PDF.read_bytes(), "fr")
     card = dataclasses.replace(item, result=dataclasses.replace(item.result, **change))
-    monkeypatch.setattr(web_app, "analyse_item", lambda *args: card)
+    monkeypatch.setattr(upload, "analyse_item", lambda *args: card)
     browser = signed_in(accounts)
     analyse(browser)
     assert len(ids(browser)) == 1 and images(browser) == []
@@ -197,7 +198,7 @@ def test_an_identity_document_has_no_image(accounts, monkeypatch, change):
 
 def test_no_image_is_drawn_for_who_keeps_nothing(accounts, monkeypatch):
     drawn = []
-    monkeypatch.setattr(web_app, "thumbnail", lambda *args: drawn.append(1))
+    monkeypatch.setattr(upload, "thumbnail", lambda *args: drawn.append(1))
     browser = signed_in(accounts)
     choose(browser, 0)
     analyse(browser)
@@ -419,7 +420,7 @@ def test_deleting_the_account_deletes_its_results(accounts):
 
 def test_no_file_name_and_no_result_in_the_logs(accounts, caplog, monkeypatch):
     caplog.set_level(logging.DEBUG)
-    monkeypatch.setattr(web_app, "analyse_item", documents.analyse_item)  # a real analysis, not the stub
+    monkeypatch.setattr(upload, "analyse_item", documents.analyse_item)  # a real analysis, not the stub
     browser = signed_in(accounts)
     analyse(browser)
     result_id = ids(browser)[0]

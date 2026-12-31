@@ -311,7 +311,7 @@ def test_results_page_offers_the_report_download():
     shared serializer and file name (the route itself is exercised in
     tests/test_web_pages.py)."""
     web = ROOT / "src" / "web"
-    source = (web / "app.py").read_text()
+    source = (web / "pages" / "results.py").read_text()
     assert "report_json(" in source
     assert "report_filename(" in source
     assert 'media_type="application/json"' in source

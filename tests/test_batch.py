@@ -274,8 +274,8 @@ def test_app_accepts_several_files_and_renders_the_batch_page():
     web = ROOT / "src" / "web"
     assert 'name="files"' in (web / "templates" / "landing.html").read_text()
     assert " multiple" in (web / "templates" / "landing.html").read_text()
-    source = (web / "app.py").read_text()
-    assert "MAX_BATCH_FILES = 10" in source
+    assert "MAX_BATCH_FILES = 10" in (web / "pages" / "upload.py").read_text()
+    source = (web / "pages" / "batch.py").read_text()
     assert "build_batch_report(" in source and "batch_report_filename(" in source
     assert "analyse_document," in (web / "documents.py").read_text()
     page = (web / "templates" / "batch.html").read_text() + (web / "templates" / "results.html").read_text()

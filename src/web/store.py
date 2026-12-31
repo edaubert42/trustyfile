@@ -143,3 +143,7 @@ class TTLStore:
                 break
             total -= evictable.pop(token).size
             del self._entries[token]
+
+
+# The one the pages share: what is uploaded on one is read by the others.
+store = TTLStore()
