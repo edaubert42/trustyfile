@@ -28,11 +28,16 @@
     "category": "native_generator"
   },
   "ghostscript": {
-    "header_magic": "e4f0edf8",
-    "trailer_keys": ["Size", "Root", "Info", "ID"],
-    "ordered": true,
+    "header_magic": "c7ec8fa2",
     "required_features": ["header_magic"],
-    "category": "optimizer"
+    "category": "optimizer",
+    "notes": "Collected locally 2026-12-31 (Ghostscript 10.x), and on about 700 public files that name Ghostscript or a PDF printer built on it. The magic recorded here before, e4f0edf8, is xdvipdfmx's."
+  },
+  "xdvipdfmx": {
+    "header_magic": "e4f0edf8",
+    "required_features": ["header_magic"],
+    "category": "native_generator",
+    "notes": "The PDF writer behind XeTeX; read in public files that name it."
   },
   "cairo": {
     "header_magic": "b5edaefb",

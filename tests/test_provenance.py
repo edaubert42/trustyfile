@@ -164,7 +164,7 @@ def test_real_signature_table_loads_and_is_valid():
 
 import fitz
 from src.modules.provenance import analyze_provenance, build_flags
-from src.summary import SENTENCE_TEMPLATES
+from src.summary import SENTENCE_TEMPLATES, get_flag_sentence
 
 
 class _PdfData:
@@ -618,6 +618,30 @@ def test_qpdf_under_a_known_tool_name_is_unverified_never_a_break():
     flags = build_rewrite_flags(_QPDF, "Skia/PDF m65", None)
     assert [(f.code, f.severity) for f in flags] == [("PROVENANCE_WRITER_UNVERIFIED", "low")]
     assert flags[0].details["reason"] == "rewritten"
+
+
+# Ghostscript: a PDF printer built on it is honest, the name of a program that exports its own PDF is not
+
+@pytest.mark.parametrize("producer, creator, first", [
+    ("GPL Ghostscript 9.50", "Writer", "Writer"),
+    ("GPL Ghostscript 9.50", "Microsoft® Excel® 2016", "Microsoft® Excel® 2016"),
+    ("GPL Ghostscript 9.50", "Adobe Illustrator 24.0 (Macintosh)", "Adobe Illustrator 24.0 (Macintosh)"),
+    ("Skia/PDF m90", "Mozilla/5.0 (X11; Linux x86_64)", "Mozilla/5.0 (X11; Linux x86_64)"),
+    ("LibreOffice 7.3", None, "LibreOffice 7.3"),               # the names put back after Ghostscript
+    ("GPL Ghostscript 9.05", "PDFCreator Version 1.7.1", None),
+    ("GPL Ghostscript 9.05", "PScript5.dll Version 5.2.2", None),
+    ("GPL Ghostscript 9.05", "Microsoft Word", None),           # what a print job may say
+    ("GPL Ghostscript 9.05", "WriterPlus", None),
+    ("GPL Ghostscript 9.05", None, None),
+])
+def test_ghostscript_bytes_under_the_name_of_another_export(tmp_path, producer, creator, first):
+    out = tmp_path / "gs.pdf"
+    out.write_bytes(b"%PDF-1.7\n%\xc7\xec\x8f\xa2\n%%EOF\n")
+    flags = analyze_provenance(_PdfData(out, producer, creator)).flags
+    assert [(f.code, f.details["reason"], f.details["first_writer"]) for f in flags] == (
+        [("PROVENANCE_WRITER_UNVERIFIED", "rewritten", first)] if first else [])
+    if first:
+        assert f"by Ghostscript after {first} produced it" in get_flag_sentence(flags[0], "en")
 
 
 def test_other_tools_are_not_rewrite_engines():
