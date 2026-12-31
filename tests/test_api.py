@@ -1,4 +1,4 @@
-"""Programmatic API (roadmap #13): src/web/api.py.
+"""Programmatic API (roadmap #13): src/web/api/.
 
 POST /api/v1/analyze takes one PDF and returns the same JSON report the
 results page offers for download (src/report.py). These tests drive the
@@ -18,10 +18,12 @@ import fitz
 import pytest
 from fastapi.testclient import TestClient
 
-import src.web.api as api_module
 from src.api_keys import DB_ENV as KeyStore_DB_ENV
 from src.api_keys import KeyStore
-from src.web.api import SlidingWindowLimiter, api
+from src.web.api import analysis, api
+from src.web.api.docs import DOCS_DESCRIPTION
+from src.web.api.errors import MSG_NOT_A_PDF
+from src.web.api.limits import SlidingWindowLimiter, _analysis_slots, _limiter
 from src.report import SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +48,7 @@ def _keyed_client(store: KeyStore, quota: int = 10_000) -> TestClient:
 def client(monkeypatch, api_db):
     """A fresh keyed client with a permissive rate limiter, so tests do not
     starve each other; the rate-limit tests install their own tight limiter."""
-    monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=10_000, window_s=60))
+    monkeypatch.setattr(_limiter, "__dict__", vars(SlidingWindowLimiter(limit=10_000, window_s=60)))
     return _keyed_client(api_db)
 
 
@@ -87,7 +89,7 @@ def test_openapi_is_served_under_the_api_prefix(client):
     assert docs.text.count("<h1") == 1
     assert '<meta name="description" content="' in docs.text
     assert '<link rel="canonical" href="https://www.trustyfile.com/api/docs">' in docs.text
-    assert 25 <= len(api_module.DOCS_DESCRIPTION) <= 160  # Bing's range
+    assert 25 <= len(DOCS_DESCRIPTION) <= 160  # Bing's range
     assert '<html lang="en" data-theme="dark">' in docs.text
     # It follows the theme chosen on the site, like every other page.
     assert 'localStorage.getItem("tf-theme")' in docs.text
@@ -172,7 +174,7 @@ def test_external_verification_defaults_on_like_the_ui():
     """The website runs INSEE/VIES checks by default; the API must give the same
     verdict for the same document unless the caller opts out."""
     # FastAPI wraps the default in a Query(...) marker; the value sits inside it.
-    assert inspect.signature(api_module.analyze).parameters["external"].default.default is True
+    assert inspect.signature(analysis.analyze).parameters["external"].default.default is True
 
 
 def test_filename_falls_back_when_the_client_sends_a_blank_one(client):
@@ -198,7 +200,7 @@ def test_non_pdf_is_refused_with_415(client):
     response = _post_pdf(client, b"hello, I am a text file", name="notes.pdf")
     assert response.status_code == 415
     assert response.json() == {
-        "error": {"code": "NOT_A_PDF", "message": api_module.MSG_NOT_A_PDF}
+        "error": {"code": "NOT_A_PDF", "message": MSG_NOT_A_PDF}
     }
 
 
@@ -209,21 +211,21 @@ def test_pdf_header_on_garbage_is_refused_with_415(client):
 
 
 def test_too_many_pages_is_refused_with_422(client):
-    response = _post_pdf(client, _pdf_with_pages(api_module.MAX_PAGES + 1))
+    response = _post_pdf(client, _pdf_with_pages(analysis.MAX_PAGES + 1))
     assert response.status_code == 422
     body = response.json()["error"]
     assert body["code"] == "TOO_MANY_PAGES"
-    assert str(api_module.MAX_PAGES) in body["message"]
-    assert str(api_module.MAX_PAGES + 1) in body["message"]
+    assert str(analysis.MAX_PAGES) in body["message"]
+    assert str(analysis.MAX_PAGES + 1) in body["message"]
 
 
 def test_page_limit_is_inclusive(client):
-    response = _post_pdf(client, _pdf_with_pages(api_module.MAX_PAGES))
+    response = _post_pdf(client, _pdf_with_pages(analysis.MAX_PAGES))
     assert response.status_code == 200, response.text
 
 
 def test_too_large_is_refused_with_413(client, monkeypatch):
-    monkeypatch.setattr(api_module, "MAX_BYTES", 1_000)
+    monkeypatch.setattr(analysis, "MAX_BYTES", 1_000)
     response = _post_pdf(client, DEMO_PDF.read_bytes())  # 4.9 KB
     assert response.status_code == 413
     assert response.json()["error"]["code"] == "FILE_TOO_LARGE"
@@ -231,8 +233,8 @@ def test_too_large_is_refused_with_413(client, monkeypatch):
 
 def test_limits_match_the_ui():
     """The disclaimer promises "PDF only, up to 10 MB and 20 pages"."""
-    assert api_module.MAX_BYTES == 10 * 1024 * 1024
-    assert api_module.MAX_PAGES == 20
+    assert analysis.MAX_BYTES == 10 * 1024 * 1024
+    assert analysis.MAX_PAGES == 20
 
 
 # --------------------------------------------------------------------------
@@ -252,7 +254,7 @@ def test_upload_is_not_retained_when_analysis_fails(client, monkeypatch, tmp_pat
     def boom(self, path):
         raise RuntimeError("module exploded")
 
-    monkeypatch.setattr(api_module.TrustyFileAnalyzer, "analyze", boom)
+    monkeypatch.setattr(analysis.TrustyFileAnalyzer, "analyze", boom)
     response = _post_pdf(client, DEMO_PDF.read_bytes())
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "ANALYSIS_FAILED"
@@ -299,7 +301,7 @@ class TestSlidingWindowLimiter:
 
 
 def test_rate_limited_client_gets_429_with_retry_after(monkeypatch, api_db):
-    monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=2, window_s=60))
+    monkeypatch.setattr(_limiter, "__dict__", vars(SlidingWindowLimiter(limit=2, window_s=60)))
     client = _keyed_client(api_db)
     assert _post_pdf(client, DEMO_PDF.read_bytes()).status_code == 200
     assert _post_pdf(client, DEMO_PDF.read_bytes()).status_code == 200
@@ -312,7 +314,7 @@ def test_rate_limited_client_gets_429_with_retry_after(monkeypatch, api_db):
 def test_rate_limit_is_per_api_key_not_per_address(monkeypatch, api_db):
     """Two customers behind one address (or one NAT) keep separate budgets,
     and one customer cannot dodge theirs by changing address."""
-    monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=1, window_s=60))
+    monkeypatch.setattr(_limiter, "__dict__", vars(SlidingWindowLimiter(limit=1, window_s=60)))
     a, b = _keyed_client(api_db), _keyed_client(api_db)
     data = DEMO_PDF.read_bytes()
 
@@ -327,7 +329,7 @@ def test_rate_limit_is_per_api_key_not_per_address(monkeypatch, api_db):
 
 
 def test_health_is_not_rate_limited(monkeypatch, api_db):
-    monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=1, window_s=60))
+    monkeypatch.setattr(_limiter, "__dict__", vars(SlidingWindowLimiter(limit=1, window_s=60)))
     client = _keyed_client(api_db)
     assert _post_pdf(client, DEMO_PDF.read_bytes()).status_code == 200
     assert client.get("/api/v1/health").status_code == 200
@@ -336,7 +338,7 @@ def test_health_is_not_rate_limited(monkeypatch, api_db):
 def test_saturated_server_answers_503_instead_of_queueing(client):
     """The API shares one process with the website: when every analysis slot
     is busy, say so immediately rather than pile up CPU work."""
-    slots = api_module._analysis_slots
+    slots = _analysis_slots
     held = 0
     try:
         while slots.acquire(blocking=False):

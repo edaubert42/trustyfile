@@ -71,7 +71,7 @@ trustyfile is a document fraud detection tool inspired by VirusTotal. Users uplo
 - **Web Interface**: FastAPI + Jinja templates, rendered on the server
   (`src/web/app.py`); one uvicorn process behind Caddy, which serves the
   static files itself. Streamlit was dropped in 2026-11.
-- **API**: FastAPI (`src/web/api.py`), mounted in the same application
+- **API**: FastAPI (`src/web/api/`), mounted in the same application
 - **Testing**: pytest (+ pikepdf/pypdfium2 in requirements-dev.txt)
 
 ## Project Structure
@@ -166,8 +166,13 @@ trustyfile/
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
 │   │   ├── rendering.py      # Language, <head>, template and error card of a page,
 │   │   │                     # shared by pages/ and account.py
-│   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota, or free plan),
-│   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
+│   │   ├── api/              # JSON API, mounted in the app; __init__.py puts it together
+│   │   │   ├── analysis.py   # POST /api/v1/analyze, GET /api/v1/usage, health
+│   │   │   ├── auth.py       # the API key of a call: a customer's, or an account's
+│   │   │   ├── limits.py     # rate limit, analysis slots, free analyses of the day (shared with the website)
+│   │   │   ├── errors.py     # what the API answers when it refuses
+│   │   │   ├── docs.py       # the reference page, /api/docs
+│   │   │   └── admin.py      # the owner's routes: /api/v1/admin/keys, feedback.csv
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
 │   │   │                     # StoredBatch, StoredPhoto) and how it is produced
 │   │   ├── limited.py        # Everything that opens an upload runs in a child process
@@ -657,7 +662,7 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - [x] Module G: External verification (SIREN/SIRET via API, opt-in)
 - [x] Module H: image forensics — ELA only; clone/splicing/JPEG-ghost not done
 - [x] PDF export (print / save as PDF), JSON report download (`src/report.py`)
-- [x] FastAPI endpoint (`src/web/api.py`: `POST /api/v1/analyze`, same JSON as the download)
+- [x] FastAPI endpoint (`src/web/api/analysis.py`: `POST /api/v1/analyze`, same JSON as the download)
 - [x] Batch upload (`src/batch.py` + batch page in `src/web/pages/batch.py`; up to 10 files, batch JSON envelope)
 - [x] Dark mode UI
 
@@ -801,7 +806,7 @@ For testing, create documents with:
 
 ## API Response Format
 
-Live: `POST /api/v1/analyze` (`src/web/api.py`) returns the report built by
+Live: `POST /api/v1/analyze` (`src/web/api/`) returns the report built by
 `src/report.py:build_report` — the same bytes as the results page's JSON
 download. The schema is pinned by `tests/test_report.py`; bump
 `SCHEMA_VERSION` when a field is renamed, removed or changes meaning.

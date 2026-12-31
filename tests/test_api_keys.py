@@ -1,4 +1,4 @@
-"""API keys and monthly quotas: src/api_keys.py and its wiring in src/web/api.py.
+"""API keys and monthly quotas: src/api_keys.py and its wiring in src/web/api/.
 
 The store is tested on its own with explicit times (month boundaries, stale
 reservations); the HTTP tests drive the FastAPI app in-process with the demo
@@ -16,9 +16,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-import src.web.api as api_module
 from src.api_keys import DB_ENV, KEY_PREFIX, PENDING_TTL, FreeUse, KeyStore, billing_period, hash_key
-from src.web.api import SlidingWindowLimiter, api
+from src.web.api import analysis, api, limits
+from src.web.api.admin import ADMIN_TOKEN_ENV
+from src.web.api.limits import SlidingWindowLimiter, _analysis_slots, _limiter
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
@@ -29,15 +30,15 @@ ADMIN = ("admin", "s3cret-admin")
 @pytest.fixture
 def store(tmp_path, monkeypatch):
     monkeypatch.setenv(DB_ENV, str(tmp_path / "api.db"))
-    monkeypatch.setenv(api_module.ADMIN_TOKEN_ENV, ADMIN[1])
-    monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=10_000, window_s=60))
+    monkeypatch.setenv(ADMIN_TOKEN_ENV, ADMIN[1])
+    monkeypatch.setattr(_limiter, "__dict__", vars(SlidingWindowLimiter(limit=10_000, window_s=60)))
     return KeyStore(str(tmp_path / "api.db"))
 
 
 @pytest.fixture
 def free_use(monkeypatch) -> None:
     """One free analysis a day, to reach the limit in two calls."""
-    monkeypatch.setattr(api_module, "free_use", FreeUse(per_day=1))
+    monkeypatch.setattr(limits.free_use, "__dict__", vars(FreeUse(per_day=1)))
 
 
 def _analyze(client: TestClient, secret: str | None, data: bytes | None = None):
@@ -184,7 +185,7 @@ def test_a_refused_or_failed_free_analysis_is_not_counted(free_use, monkeypatch)
         raise RuntimeError("module exploded")
 
     with monkeypatch.context() as broken:
-        broken.setattr(api_module.TrustyFileAnalyzer, "analyze", boom)
+        broken.setattr(analysis.TrustyFileAnalyzer, "analyze", boom)
         assert _analyze(client, None).status_code == 500
     assert _analyze(client, None).status_code == 200
 
@@ -274,14 +275,14 @@ def test_a_failed_analysis_gives_the_unit_back(store, monkeypatch):
     def boom(self, path):
         raise RuntimeError("module exploded")
 
-    monkeypatch.setattr(api_module.TrustyFileAnalyzer, "analyze", boom)
+    monkeypatch.setattr(analysis.TrustyFileAnalyzer, "analyze", boom)
     assert _analyze(TestClient(api), secret).status_code == 500
     assert store.quota(key).used == 0
 
 
 def test_a_busy_server_gives_the_unit_back(store):
     secret, key = store.create("Acme", monthly_quota=5)
-    slots = api_module._analysis_slots
+    slots = _analysis_slots
     held = 0
     try:
         while slots.acquire(blocking=False):
@@ -324,7 +325,7 @@ def test_admin_routes_need_the_admin_password(store):
 
 
 def test_admin_routes_do_not_exist_without_an_admin_token(store, monkeypatch):
-    monkeypatch.delenv(api_module.ADMIN_TOKEN_ENV)
+    monkeypatch.delenv(ADMIN_TOKEN_ENV)
     assert TestClient(api).get("/api/v1/admin/keys", auth=ADMIN).status_code == 404
 
 

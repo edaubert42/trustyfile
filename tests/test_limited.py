@@ -13,12 +13,13 @@ import fitz
 import pytest
 from fastapi.testclient import TestClient
 
-import src.web.api as api_module
 import src.web.app as web_app
 import src.web.documents as documents
 from src.api_keys import DB_ENV, KeyStore
 from src.modules.twod_doc import photo as twod_doc_photo
 from src.web import limited
+from src.web.api import analysis
+from src.web.api.limits import MAX_CONCURRENT_ANALYSES, _analysis_slots
 from src.web.store import TTLStore, store
 from tests import limited_work
 
@@ -42,7 +43,7 @@ def _pdf() -> bytes:
 
 
 def _slots_free() -> int:
-    slots = api_module._analysis_slots
+    slots = _analysis_slots
     taken = 0
     while slots.acquire(blocking=False):
         taken += 1
@@ -140,7 +141,7 @@ def test_page_says_the_analysis_was_stopped(site, monkeypatch, tmp_path, lang, t
     response = site.post("/analyse", files={"files": ("facture.pdf", _pdf())}, data={"lang": lang})
     assert response.status_code == 422
     assert title in response.text
-    assert _slots_free() == api_module.MAX_CONCURRENT_ANALYSES
+    assert _slots_free() == MAX_CONCURRENT_ANALYSES
     assert list(tmp_path.iterdir()) == []
 
 
@@ -158,7 +159,7 @@ def test_page_says_a_photo_scan_was_stopped(site, monkeypatch, tmp_path):
     response = site.post("/analyse", files={"files": ("photo.jpg", b"\xff\xd8\xff\xe0")}, data={"lang": "fr"})
     assert response.status_code == 422
     assert "Document trop complexe" in response.text
-    assert _slots_free() == api_module.MAX_CONCURRENT_ANALYSES
+    assert _slots_free() == MAX_CONCURRENT_ANALYSES
     assert list(tmp_path.iterdir()) == []
 
 
@@ -179,7 +180,7 @@ def test_batch_says_it_on_the_row(site, monkeypatch):
     assert site.get(page).text.count("Trop complexe : analyse arrêtée.") == 2
     report = site.get(page.replace("?", "/report.json?")).json()
     assert [d["error"]["code"] for d in report["documents"]] == ["TOO_COMPLEX"] * 2
-    assert _slots_free() == api_module.MAX_CONCURRENT_ANALYSES
+    assert _slots_free() == MAX_CONCURRENT_ANALYSES
 
 
 def test_opening_a_batch_row_says_it_too(site, monkeypatch):
@@ -194,20 +195,20 @@ def test_opening_a_batch_row_says_it_too(site, monkeypatch):
 
 @pytest.mark.parametrize("step, limit", [("page_count", "DISPLAY_LIMIT_S"), ("_run_analysis", "ANALYSIS_LIMIT_S")])
 def test_api_refuses_and_spends_no_quota(key_store, monkeypatch, step, limit):
-    monkeypatch.setattr(api_module, step, limited_work.hold_the_lock)
+    monkeypatch.setattr(analysis, step, limited_work.hold_the_lock)
     monkeypatch.setattr(limited, limit, 0.5)
     response, used = _call_api(key_store)
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "TOO_COMPLEX"
     assert used == 0
-    assert _slots_free() == api_module.MAX_CONCURRENT_ANALYSES
+    assert _slots_free() == MAX_CONCURRENT_ANALYSES
 
 
 def test_a_child_gives_the_same_report_as_a_plain_call(key_store):
     response, used = _call_api(key_store)
     assert response.status_code == 200, response.text
     assert used == 1
-    plain = json.loads(api_module._run_analysis(
+    plain = json.loads(analysis._run_analysis(
         _pdf(), filename="facture.pdf", lang="fr", external=False, document_type=None))
     report = response.json()
     for one in (plain, report):

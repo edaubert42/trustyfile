@@ -41,7 +41,7 @@ from src.api_keys import hash_key
 from src.history import DELAYS, HistoryStore, KeptResult
 from src.report import filename_for_hash
 from src.site.content import SITE
-from src.web.api import SlidingWindowLimiter, client_key
+from src.web.api.limits import SlidingWindowLimiter, client_key
 from src.web.mail import send_sign_in_link
 from src.web.rendering import app_head, not_found_page, render_page, url_with
 from src.web.views import account as views

@@ -26,7 +26,8 @@ from pathlib import Path
 import pytest
 
 from src.api_keys import FreeUse
-from src.web import api, limited
+from src.web import limited
+from src.web.api.limits import free_use
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples"
 REQUIRE_ENV = "TRUSTYFILE_REQUIRE_CORPUS"
@@ -105,4 +106,4 @@ def free_plan_unused(monkeypatch: pytest.MonkeyPatch) -> None:
     Every test starts a new day, with more free analyses than it needs: the count
     is one object for the whole process. The limit itself: tests/test_daily_limit.py.
     """
-    monkeypatch.setattr(api, "free_use", FreeUse(per_day=100))
+    monkeypatch.setattr(free_use, "__dict__", vars(FreeUse(per_day=100)))

@@ -288,10 +288,10 @@ def test_app_accepts_several_files_and_renders_the_batch_page():
 
 
 def test_api_shares_the_intake_limits():
-    import src.web.api as api_module
+    from src.web.api import analysis
 
-    assert api_module.MAX_BYTES is intake.MAX_BYTES or api_module.MAX_BYTES == intake.MAX_BYTES
-    assert api_module.MAX_PAGES == intake.MAX_PAGES
+    assert analysis.MAX_BYTES is intake.MAX_BYTES or analysis.MAX_BYTES == intake.MAX_BYTES
+    assert analysis.MAX_PAGES == intake.MAX_PAGES
 
 
 def test_a_declared_identity_document_gets_the_identity_scan():
