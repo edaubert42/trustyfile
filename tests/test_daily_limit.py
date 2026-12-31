@@ -16,13 +16,17 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+import src.web.api as json_api
 import src.web.app as web_app
 import src.web.documents as documents
 from src.accounts import ACCOUNT_PER_DAY, MAIL_KEY_ENV, AccountStore
 from src.api_keys import DB_ENV, FreeUse, KeyStore
 from src.batch import BatchItem
 from src.database import utc_now
+from src.web import limited
 from src.web.account import SESSION_COOKIE
+from src.web.pages import upload
+from src.web.store import store
 from src.web.views.limit import limit_html
 from tests.test_web_pages import _pdf_with_pages, _upload, client  # noqa: F401 (fixture)
 
@@ -45,8 +49,8 @@ def accounts(client, tmp_path, monkeypatch) -> AccountStore:  # noqa: F811
     """Sign-in is on, nobody has used anything today."""
     monkeypatch.setenv(DB_ENV, str(tmp_path / "api.db"))
     monkeypatch.setenv(MAIL_KEY_ENV, "xkeysib-test")
-    monkeypatch.setattr(web_app.json_api, "free_use", FreeUse())
-    monkeypatch.setattr(web_app, "analyse_item", analyse_once)
+    monkeypatch.setattr(json_api, "free_use", FreeUse())
+    monkeypatch.setattr(upload, "analyse_item", analyse_once)
     return AccountStore.from_env()
 
 
@@ -62,7 +66,7 @@ def statuses(browser: TestClient, count: int) -> list[int]:
 
 
 def problems(location: str) -> list[str | None]:
-    return [file.item.problem for file in web_app.store.get(location.split("?")[0].split("/")[-1]).files]
+    return [file.item.problem for file in store.get(location.split("?")[0].split("/")[-1]).files]
 
 
 # --- One file at a time -------------------------------------------------------
@@ -82,7 +86,7 @@ def test_without_an_account_the_second_pdf_is_refused_and_the_account_offered(cl
 def test_with_an_account_the_fourth_pdf_is_refused_even_after_a_restart(client, accounts, monkeypatch):  # noqa: F811
     browser = signed_in(accounts)
     assert statuses(browser, ACCOUNT_PER_DAY) == [303] * ACCOUNT_PER_DAY
-    monkeypatch.setattr(web_app.json_api, "free_use", FreeUse())  # what a restart forgets
+    monkeypatch.setattr(json_api, "free_use", FreeUse())  # what a restart forgets
     refused = _upload(browser, ("d.pdf", PDF))
     assert refused.status_code == 429
     assert "Vos 3 PDF gratuits du jour sont utilisés" in refused.text
@@ -185,7 +189,7 @@ def test_a_key_made_by_hand_keeps_its_monthly_quota(accounts):
 
 
 @pytest.mark.parametrize("with_account", [False, True])
-@pytest.mark.parametrize("error", [RuntimeError("boom"), web_app.limited.Stopped("over 30 s")])
+@pytest.mark.parametrize("error", [RuntimeError("boom"), limited.Stopped("over 30 s")])
 def test_refused_failed_and_sample_documents_do_not_count(client, accounts, monkeypatch, with_account, error):  # noqa: F811
     browser = signed_in(accounts) if with_account else client
     for _ in range(ACCOUNT_PER_DAY):
@@ -196,7 +200,7 @@ def test_refused_failed_and_sample_documents_do_not_count(client, accounts, monk
         raise error
 
     with monkeypatch.context() as broken:
-        broken.setattr(web_app, "to_document", fail)  # analysed, but no results page
+        broken.setattr(upload, "to_document", fail)  # analysed, but no results page
         assert set(statuses(browser, ACCOUNT_PER_DAY)) <= {422, 500}
     allowed = ACCOUNT_PER_DAY if with_account else 1
     assert statuses(browser, allowed + 1) == [303] * allowed + [429]
@@ -274,7 +278,7 @@ def test_no_account_is_offered_when_sign_in_is_off(client, monkeypatch):  # noqa
 
 
 def test_starting_the_site_forgets_the_analyses_of_the_days_before(accounts, monkeypatch):
-    monkeypatch.setattr(web_app.limited, "warm_up", lambda: None)
+    monkeypatch.setattr(limited, "warm_up", lambda: None)
     camille = accounts.session_account(accounts.sign_in(accounts.create_link("camille@exemple.fr")))
     accounts.reserve(camille, utc_now() - timedelta(days=1))
 

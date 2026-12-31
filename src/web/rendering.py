@@ -2,7 +2,7 @@
 How a page of the web app is put together: the language of a request, the
 <head>, the template around a body, the error card.
 
-Shared by the site's routes (src/web/app.py) and the account pages
+Shared by the site's pages (src/web/pages/) and the account pages
 (src/web/account.py). The HTML of the blocks comes from src/web/views.
 """
 
@@ -139,6 +139,11 @@ def error_page(lang: str, title_key: str, message: str, status: int) -> HTMLResp
     t = translator(lang)
     body = errors.error_card_html(t(title_key), message, lang)
     return render_page("message.html", lang, status=status, body=Markup(body))
+
+
+def _too_complex(lang: str) -> tuple[str, str, int]:
+    """The error card of a document stopped over its time or memory limit."""
+    return "too_complex_title", translator(lang)("too_complex_message"), 422
 
 
 def not_found_page(request: Request) -> HTMLResponse:

@@ -150,16 +150,22 @@ trustyfile/
 │   │                         # cannot exhaust memory
 │   ├── i18n.py, translations/  # EN/FR strings
 │   ├── web/                  # The website (display layer)
-│   │   ├── app.py            # FastAPI pages: /, /en, POST /analyse, /r/<token>,
-│   │   │                     # /b/<token>, /demo, /tarifs, /en/pricing;
-│   │   │                     # live 2D-Doc scanner (POST /scan, the code
-│   │   │                     # it read) or photo upload; mounts the JSON API
+│   │   ├── app.py            # Puts the site together: pages, accounts, JSON API, icons, hourly clean-up
+│   │   ├── pages/            # One file per page, each with its router
+│   │   │   ├── landing.py    # / and /en, the old addresses
+│   │   │   ├── pricing.py    # /tarifs, /en/pricing
+│   │   │   ├── upload.py     # POST /analyse: check, count, analyse, redirect
+│   │   │   ├── scan.py       # POST /scan: the live 2D-Doc scanner; the 2D-Doc of a photo
+│   │   │   ├── demo.py       # the sample document of /demo
+│   │   │   ├── results.py    # /r/<token> and /demo: page, preview images, JSON report
+│   │   │   ├── feedback.py   # the thumbs up or down, and its comment
+│   │   │   └── batch.py      # /b/<token>: several files at once
 │   │   ├── account.py        # Accounts: /compte, /en/account (ask for a link, open it: a
 │   │   │                     # button first in another browser, its results), /compte/reglages (API key, delay,
 │   │   │                     # sign out, delete); current_account(request); show_name: the cookie the header reads
 │   │   ├── mail.py           # The sign-in e-mail, through Brevo's HTTPS API
 │   │   ├── rendering.py      # Language, <head>, template and error card of a page,
-│   │   │                     # shared by app.py and account.py
+│   │   │                     # shared by pages/ and account.py
 │   │   ├── api.py            # JSON API: POST /api/v1/analyze (Bearer key + quota, or free plan),
 │   │   │                     # GET /api/v1/usage, owner routes /api/v1/admin/keys
 │   │   ├── documents.py      # What a page keeps about an upload (StoredDocument,
@@ -651,7 +657,7 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - [x] Module H: image forensics — ELA only; clone/splicing/JPEG-ghost not done
 - [x] PDF export (print / save as PDF), JSON report download (`src/report.py`)
 - [x] FastAPI endpoint (`src/web/api.py`: `POST /api/v1/analyze`, same JSON as the download)
-- [x] Batch upload (`src/batch.py` + batch page in `src/web/app.py`; up to 10 files, batch JSON envelope)
+- [x] Batch upload (`src/batch.py` + batch page in `src/web/pages/batch.py`; up to 10 files, batch JSON envelope)
 - [x] Dark mode UI
 
 **Phase 4 - Security**

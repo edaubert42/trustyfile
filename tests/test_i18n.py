@@ -3,7 +3,7 @@ Tests for the i18n language resolution.
 
 Focus on parse_accept_language: it is pure logic (string in, language code
 out), so it can be tested directly. The rest of the resolution (?lang=, the
-path) lives in src/web/app.py and is tested in tests/test_web_pages.py.
+path) lives in src/web/rendering.py and is tested in tests/test_web_pages.py.
 """
 
 import json
@@ -35,7 +35,7 @@ def test_every_app_translation_key_exists_in_both_languages():
     """
     # The pages: the routes, the Jinja templates and the HTML views.
     web = ROOT / "src" / "web"
-    files = [web / "app.py",
+    files = [*sorted((web / "pages").glob("*.py")),
              *sorted((web / "views").glob("*.py")),
              *sorted((web / "templates").glob("*.html"))]
     source = "\n".join(path.read_text(encoding="utf-8") for path in files)

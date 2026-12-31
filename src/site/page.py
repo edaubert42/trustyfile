@@ -308,7 +308,7 @@ def faq_html(lang: str, faq: list[tuple[str, str]]) -> list[str]:
 def landing_head_args(lang: str) -> dict:
     """Arguments of `head_inner` for the landing page: title, canonical,
     hreflang alternates, structured data. Used by the web app's landing
-    page (src/web/app.py), which is served to visitors and crawlers alike."""
+    page (src/web/pages/landing.py), which is served to visitors and crawlers alike."""
     chrome = CHROME[lang]
     other_lang = "en" if lang == "fr" else "fr"
     esc = html.escape

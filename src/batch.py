@@ -1,7 +1,7 @@
 """
 Batch analysis (roadmap #14): one record per uploaded document.
 
-The batch page (src/web/app.py) takes several PDFs at once and shows one row
+The batch page (src/web/pages/batch.py) takes several PDFs at once and shows one row
 per file. The work behind each row lives here so it can be tested without
 any web server: intake checks (src/intake.py), the analyzer, the FR/EN summary and
 the optional 2D-Doc scan, all folded into one `BatchItem`. A document that is
@@ -47,7 +47,7 @@ ANALYSED_AT_FORMAT = "%Y-%m-%d %H:%M"
 # stopped over its time or memory limit (src/web/limited.py).
 FAILED = "failed"
 TOO_COMPLEX = "too_complex"
-FREE_LIMIT = "free_limit"  # the visitor used the free analyses of the day (src/web/app.py)
+FREE_LIMIT = "free_limit"  # the visitor used the free analyses of the day (src/web/pages/upload.py)
 
 
 @dataclass

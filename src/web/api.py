@@ -338,7 +338,7 @@ def analysis_slot(timeout: float) -> Iterator[None]:
     """
     Hold one analysis slot for a `with` block, waiting up to `timeout` seconds.
 
-    For the web pages (src/web/app.py), which share the slots with this API:
+    For the uploads (src/web/pages/upload.py), which share the slots with this API:
     a person uploading is better served by a short wait than by a refusal.
 
     Raises:

@@ -17,7 +17,7 @@ frontend:
       - any-glob-to-any-file: ['src/web/templates/**', 'src/web/static/**', 'src/web/views/**', 'src/translations/**']
 backend:
   - changed-files:
-      - any-glob-to-any-file: ['src/web/*.py', 'src/pipeline.py', 'src/batch.py', 'src/intake.py', 'src/report.py', 'src/feedback.py', 'src/api_keys.py', 'src/accounts.py', 'src/database.py', 'mcp_server/**']
+      - any-glob-to-any-file: ['src/web/*.py', 'src/web/pages/**', 'src/pipeline.py', 'src/batch.py', 'src/intake.py', 'src/report.py', 'src/feedback.py', 'src/api_keys.py', 'src/accounts.py', 'src/database.py', 'mcp_server/**']
 detection:
   - changed-files:
       - any-glob-to-any-file: ['src/modules/**', 'src/scoring.py', 'src/evidence.py', 'src/analyzer.py', 'src/document_type.py', 'src/extractors/**', 'src/data/**']

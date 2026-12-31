@@ -61,10 +61,10 @@ def test_generator_still_reproduces_the_committed_sample(tmp_path):
 
 
 def test_the_website_serves_the_committed_sample():
-    import src.web.app as web_app
+    from src.web.pages import demo
 
-    assert web_app.DEMO_PDF == DEMO
-    assert web_app.DEMO_NAME == DEMO.name
+    assert demo.DEMO_PDF == DEMO
+    assert demo.DEMO_NAME == DEMO.name
 
 
 def test_only_the_original_total_is_the_sum_of_its_lines():

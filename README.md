@@ -243,10 +243,19 @@ trustyfile/
 │                             # static/ (icons, sample PDF), sitemap.xml, llms*.txt, robots.txt
 ├── src/
 │   ├── web/                  # The website
-│   │   ├── app.py            # Pages: upload, results, batch, pricing (FastAPI)
+│   │   ├── app.py            # Puts the site together: pages, accounts, JSON API, icons, hourly clean-up
+│   │   ├── pages/            # One file per page, each with its router
+│   │   │   ├── landing.py    # / and /en, the old addresses
+│   │   │   ├── pricing.py    # /tarifs, /en/pricing
+│   │   │   ├── upload.py     # POST /analyse: check, count, analyse, redirect
+│   │   │   ├── scan.py       # POST /scan: the live 2D-Doc scanner; the 2D-Doc of a photo
+│   │   │   ├── demo.py       # the sample document of /demo
+│   │   │   ├── results.py    # /r/<token> and /demo: page, preview images, JSON report
+│   │   │   ├── feedback.py   # the thumbs up or down, and its comment
+│   │   │   └── batch.py      # /b/<token>: several files at once
 │   │   ├── account.py        # Accounts: sign-in link, "My account", sign out, delete
 │   │   ├── mail.py           # The sign-in e-mail (Brevo)
-│   │   ├── rendering.py      # Language, <head> and template of a page (app.py, account.py)
+│   │   ├── rendering.py      # Language, <head> and template of a page (pages/, account.py)
 │   │   ├── api.py            # JSON API (/api/v1/*), mounted in the app
 │   │   ├── limited.py        # Runs each analysis in a child process: 60 s and 1.5 GB at most
 │   │   ├── store.py          # In-memory results store (15 min, bounded)

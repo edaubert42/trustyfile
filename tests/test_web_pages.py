@@ -1,4 +1,4 @@
-"""The website's pages (src/web/app.py), driven in-process through TestClient.
+"""The website's pages (src/web/app.py, src/web/pages/), driven in-process through TestClient.
 
 No uvicorn and no network: the analyzer is built without the external checks
 (INSEE, VIES, IBAN) and the VirusTotal lookup is stubbed. The document is the
@@ -25,8 +25,11 @@ from src.accounts import MAIL_KEY_ENV
 from src.analyzer import TrustyFileAnalyzer
 from src.api_keys import DB_ENV as API_DB_ENV
 from src.api_keys import KeyStore
+from src.document_type import DECLARABLE_TYPES
 from src.intake import MAX_PAGES
-from src.web.store import TTLStore
+from src.web.pages import landing, upload
+from src.web.pages.demo import DEMO_TOKEN
+from src.web.store import TTLStore, store
 
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
@@ -35,7 +38,7 @@ DEMO_PDF = ROOT / "public" / "static" / "demo" / "facture-exemple.pdf"
 @pytest.fixture
 def client(monkeypatch):
     """A client on an empty store, with every network call switched off."""
-    monkeypatch.setattr(web_app, "store", TTLStore())
+    monkeypatch.setattr(store, "__dict__", vars(TTLStore()))
     monkeypatch.setattr(
         documents, "make_analyzer",
         lambda: TrustyFileAnalyzer(enable_external=False, enable_qr_scan=True),
@@ -380,9 +383,9 @@ def test_expired_document_goes_back_to_the_upload_page(client, monkeypatch):
     path = _analysed(client)
     assert client.get(path).status_code == 200
     # Fifteen minutes later nobody has read it: the store has forgotten it.
-    monkeypatch.setattr(web_app.store, "ttl_s", -1)
+    monkeypatch.setattr(store, "ttl_s", -1)
     assert client.get(path).status_code == 303
-    assert len(web_app.store) == 0
+    assert len(store) == 0
 
 
 def test_empty_form_goes_back_to_the_upload_page(client):
@@ -400,7 +403,7 @@ def test_non_pdf_shows_the_error_card(client):
     response = _upload(client, ("notes.pdf", b"just some text, not a PDF"))
     assert response.status_code == 415
     assert "tf-page-message" in response.text
-    assert len(web_app.store) == 0
+    assert len(store) == 0
 
 
 def test_demo_report_json_answers_before_anyone_opens_the_demo(client):
@@ -417,17 +420,17 @@ def test_too_many_pages_shows_the_error_card(client):
 
 
 def test_too_large_shows_the_error_card(client, monkeypatch):
-    monkeypatch.setattr(web_app, "MAX_BYTES", 1000)
+    monkeypatch.setattr(upload, "MAX_BYTES", 1000)
     response = _upload(client, ("big.pdf", DEMO_PDF.read_bytes()))
     assert response.status_code == 413
-    assert len(web_app.store) == 0
+    assert len(store) == 0
 
 
 def test_analysis_crash_shows_the_error_card_not_a_traceback(client, monkeypatch):
     def boom(*args, **kwargs):
         raise RuntimeError("secret internal detail")
 
-    monkeypatch.setattr(web_app, "analyse_item", boom)
+    monkeypatch.setattr(upload, "analyse_item", boom)
     response = _upload(client, ("facture.pdf", DEMO_PDF.read_bytes()))
     assert response.status_code == 500
     assert "secret internal detail" not in response.text
@@ -459,7 +462,7 @@ def test_demo_page_shows_the_sample_document(client):
     assert page.status_code == 200
     assert 'class="tf-verdict"' in page.text and 'data-tone="' in page.text    # the verdict and its colour
     # Analysed once, then kept under a fixed token whatever its age.
-    assert web_app.store.get(web_app.DEMO_TOKEN).demo is True
+    assert store.get(DEMO_TOKEN).demo is True
     assert client.get("/r/demo/page/1.png").status_code == 200
 
 
@@ -607,13 +610,13 @@ def test_batch_row_that_failed_cannot_be_opened(client):
 
 
 def test_batch_keeps_ten_files_and_says_so(client, monkeypatch):
-    monkeypatch.setattr(web_app, "MAX_BATCH_FILES", 2)
+    monkeypatch.setattr(upload, "MAX_BATCH_FILES", 2)
     one_page = _pdf_with_pages(1)
     location = _upload(client, *[(f"doc{i}.pdf", one_page) for i in range(3)]).headers["location"]
     page = client.get(location).text
     assert "doc0.pdf" in page and "doc1.pdf" in page
     assert "doc2.pdf" not in page
-    assert web_app.store.get(location.split("?")[0].split("/")[-1]).truncated is True
+    assert store.get(location.split("?")[0].split("/")[-1]).truncated is True
 
 
 def test_batch_report_lists_every_row(client):
@@ -681,8 +684,8 @@ def test_landing_lists_the_guides_and_tools_it_is_given(client, monkeypatch):
         def __init__(self, slug, title):
             self.slug, self.title = slug, title
 
-    monkeypatch.setattr(web_app, "GUIDES", {"en": [Page("g1", "Guide <one>")]})
-    monkeypatch.setattr(web_app, "TOOLS", {"en": [Page("t1", "Tool")]})
+    monkeypatch.setattr(landing, "GUIDES", {"en": [Page("g1", "Guide <one>")]})
+    monkeypatch.setattr(landing, "TOOLS", {"en": [Page("t1", "Tool")]})
     page = client.get("/en").text
     assert "/en/guides/g1" in page and "/en/tools/t1" in page
     assert "Guide &lt;one&gt;" in page
@@ -696,7 +699,7 @@ def test_landing_offers_the_document_type_picker(client):
     # A dropdown: automatic detection first, so it is the default, then one
     # option per declarable type.
     picker = page.split('name="document_type"')[1].split("</select>")[0]
-    assert re.findall(r'value="(\w*)"', picker) == ["", *web_app.DECLARABLE_TYPES]
+    assert re.findall(r'value="(\w*)"', picker) == ["", *DECLARABLE_TYPES]
     assert '<option value="">Détection automatique</option>' in picker
     assert '<option value="payslip">Fiche de paie</option>' in picker
 

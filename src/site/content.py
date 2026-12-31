@@ -183,7 +183,7 @@ CHROME = {
         # The method page (Organization.publishingPrinciples on the landing).
         "method_slug": "comment-fonctionne-trustyfile",
         # Landing page metadata (<head> only). The page itself is rendered by
-        # the web app, see landing_head_args() and src/web/app.py.
+        # the web app, see landing_head_args() and src/web/pages/landing.py.
         "landing_path": "/",
         "landing_title": "Détecteur de faux documents PDF gratuit en ligne | trustyfile",
         "landing_description": (

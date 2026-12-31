@@ -1,7 +1,7 @@
 """
 What the web pages keep about an upload, and how it is produced.
 
-The routes in `src/web/app.py` stay thin: they read the request, call one
+The routes in `src/web/pages/` stay thin: they read the request, call one
 function here, and hand the result to a template. This module knows nothing
 about HTTP; it turns bytes into the objects the store holds:
 

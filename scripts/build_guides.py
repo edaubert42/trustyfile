@@ -5,7 +5,7 @@ WHY THIS EXISTS
 ---------------
 The guides are real URLs served to **everyone**, linked from the landing page.
 A crawler and a human see the same bytes. (The landing page itself is rendered
-by the web app, src/web/app.py, also identically for everyone: there is no
+by the web app, src/web/pages/landing.py, also identically for everyone: there is no
 crawler-only copy any more.)
 
 They also carry the long-tail queries the single-page app can never rank for
