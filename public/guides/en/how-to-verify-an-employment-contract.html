@@ -96,6 +96,11 @@ form.tool input, form.tool textarea {
     font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em;
 }
 form.tool textarea { font-size: 0.95rem; resize: vertical; white-space: pre; overflow-x: auto; }
+form.tool input[type="file"] { font-family: inherit; font-size: 0.95rem; letter-spacing: 0; padding: 0.55rem 0.8rem; cursor: pointer; }
+form.tool input[type="file"]::file-selector-button {
+    margin-right: 0.75rem; padding: 0.45rem 0.85rem; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--accent-soft); color: var(--text); font-weight: 600; cursor: pointer;
+}
 form.tool input:focus, form.tool textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 form.tool button {
     padding: 0.7rem 1.2rem; border: 0; border-radius: 8px;
@@ -190,7 +195,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
                         "name": "How can I check whether a French employment contract or employer letter is genuine?",
                         "acceptedAnswer": {
                                 "@type": "Answer",
-                                "text": "First verify the employer's SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips and tax notice, and inspect the PDF for edits or a missing digital signature."
+                                "text": "First verify the employer's SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips, and the salary level against the tax notice, and inspect the PDF for edits or a missing digital signature."
                         }
                 },
                 {
@@ -243,7 +248,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <ul>
             <li>French Decree no. 2015-1437 allows landlords to request an employment contract or employer letter, while banning documents outside that closed official list.</li>
             <li>Always look up the employer&#x27;s SIRET, active status and NAF activity code on Annuaire des Entreprises: a dissolved company or unrelated sector is a decisive red flag.</li>
-            <li>Cross-check hire date, gross salary and collective agreement against the pay slips and tax notice: fabricated contracts rarely stay consistent across all three.</li>
+            <li>Cross-check hire date, gross salary and collective agreement against the pay slips, and the salary level against the tax notice: fabricated contracts rarely stay consistent across all three.</li>
             <li>Under GDPR and CNIL guidance, an employer has no obligation to answer a landlord&#x27;s phone call and must not disclose employee data without the employee&#x27;s consent.</li>
         </ul>
     </aside>
@@ -294,7 +299,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <dt>May a landlord in France ask for my employment contract?</dt>
         <dd>Yes. Decree no. 2015-1437 permits landlords to request an employment or internship contract, or an employer letter stating the role, pay, start date and trial period. However, landlords cannot require documents left off that list, such as bank statements or medical records.</dd>
         <dt>How can I check whether a French employment contract or employer letter is genuine?</dt>
-        <dd>First verify the employer&#x27;s SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips and tax notice, and inspect the PDF for edits or a missing digital signature.</dd>
+        <dd>First verify the employer&#x27;s SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips, and the salary level against the tax notice, and inspect the PDF for edits or a missing digital signature.</dd>
         <dt>Can a landlord phone an applicant&#x27;s employer in France?</dt>
         <dd>No law requires an employer to answer a landlord, and GDPR and CNIL rules prevent employers from disclosing confidential employee details without consent. Rely first on official cross-checks such as Annuaire des Entreprises and SVAIR, and ask the applicant&#x27;s permission before calling.</dd>
         <dt>What is the difference between checking a CDI and a CDD in a rental file?</dt>

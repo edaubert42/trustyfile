@@ -355,7 +355,7 @@ Dans un dossier de location ou une demande de crédit, le contrat de travail (CD
 
 - Le décret n° 2015-1437 autorise un bailleur à demander le contrat de travail ou une attestation employeur, mais interdit toute pièce hors de cette liste officielle.
 - Vérifiez toujours le SIRET de l'employeur, son statut actif et son code NAF sur l'Annuaire des Entreprises : une société radiée ou sans rapport avec le poste est un signal décisif.
-- Croisez date d'embauche, salaire brut et convention collective avec les bulletins de salaire et l'avis d'imposition : un faux contrat résiste rarement à cette comparaison.
+- Croisez date d'embauche, salaire brut et convention collective avec les bulletins de salaire, et le niveau de salaire avec l'avis d'imposition : un faux contrat résiste rarement à cette comparaison.
 - En matière d'appel à l'employeur, le RGPD et la CNIL encadrent la collecte de données personnelles et l'entreprise n'a aucune obligation de vous répondre sans accord du salarié.
 
 #### Ce que la loi autorise à demander
@@ -402,7 +402,7 @@ Si une vérification téléphonique est envisagée avec l'accord du candidat, n'
 #### Questions fréquentes
 
 - **Un propriétaire a-t-il le droit de demander mon contrat de travail en France ?** Oui. Le décret n° 2015-1437 autorise un bailleur à demander le contrat de travail ou de stage, ou à défaut une attestation employeur précisant l'emploi, la rémunération, la date d'entrée et la période d'essai. En revanche, il ne peut pas exiger de pièces absentes de cette liste, comme des relevés bancaires.
-- **Comment vérifier si une attestation employeur ou un contrat est vrai ?** Contrôlez d'abord le SIRET, le statut actif, l'adresse et le code NAF de l'employeur sur l'Annuaire des Entreprises. Croisez ensuite la date d'embauche, le salaire brut et la convention collective avec les bulletins de salaire et l'avis d'imposition, puis analysez le PDF pour détecter retouches ou signature absente.
+- **Comment vérifier si une attestation employeur ou un contrat est vrai ?** Contrôlez d'abord le SIRET, le statut actif, l'adresse et le code NAF de l'employeur sur l'Annuaire des Entreprises. Croisez ensuite la date d'embauche, le salaire brut et la convention collective avec les bulletins de salaire, et le niveau de salaire avec l'avis d'imposition, puis analysez le PDF pour détecter retouches ou signature absente.
 - **Un bailleur peut-il appeler l'employeur d'un candidat locataire ?** Aucun texte n'oblige un employeur à répondre à un bailleur, et la protection des données personnelles (RGPD et CNIL) interdit de communiquer des informations confidentielles sur un salarié sans son accord. Mieux vaut privilégier les vérifications officielles (Annuaire des Entreprises, SVAIR) et demander l'accord du candidat avant tout appel.
 - **Quelle différence entre vérifier un CDI et un CDD dans un dossier ?** Pour un CDI, vérifiez si la période d'essai est terminée ou toujours en cours et si l'ancienneté concorde avec les bulletins de salaire. Pour un CDD, contrôlez la date de fin prévue, le motif et la durée restante, tout en croisant toujours SIRET, rémunération et intégrité du fichier PDF.
 
@@ -2115,7 +2115,7 @@ In a French rental application or mortgage file, an employment contract (permane
 
 - French Decree no. 2015-1437 allows landlords to request an employment contract or employer letter, while banning documents outside that closed official list.
 - Always look up the employer's SIRET, active status and NAF activity code on Annuaire des Entreprises: a dissolved company or unrelated sector is a decisive red flag.
-- Cross-check hire date, gross salary and collective agreement against the pay slips and tax notice: fabricated contracts rarely stay consistent across all three.
+- Cross-check hire date, gross salary and collective agreement against the pay slips, and the salary level against the tax notice: fabricated contracts rarely stay consistent across all three.
 - Under GDPR and CNIL guidance, an employer has no obligation to answer a landlord's phone call and must not disclose employee data without the employee's consent.
 
 #### What French law allows a landlord to request
@@ -2162,7 +2162,7 @@ If you do call with the applicant's permission, never use a mobile or direct lin
 #### Frequently asked questions
 
 - **May a landlord in France ask for my employment contract?** Yes. Decree no. 2015-1437 permits landlords to request an employment or internship contract, or an employer letter stating the role, pay, start date and trial period. However, landlords cannot require documents left off that list, such as bank statements or medical records.
-- **How can I check whether a French employment contract or employer letter is genuine?** First verify the employer's SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips and tax notice, and inspect the PDF for edits or a missing digital signature.
+- **How can I check whether a French employment contract or employer letter is genuine?** First verify the employer's SIRET, active status, address and NAF code on Annuaire des Entreprises. Next cross-check the hire date, gross salary and collective agreement against the pay slips, and the salary level against the tax notice, and inspect the PDF for edits or a missing digital signature.
 - **Can a landlord phone an applicant's employer in France?** No law requires an employer to answer a landlord, and GDPR and CNIL rules prevent employers from disclosing confidential employee details without consent. Rely first on official cross-checks such as Annuaire des Entreprises and SVAIR, and ask the applicant's permission before calling.
 - **What is the difference between checking a CDI and a CDD in a rental file?** For a permanent CDI, check whether the trial period is over and whether seniority matches the pay slips. For a fixed-term CDD, check the end date, remaining duration and reason for the contract, while still verifying the employer's SIRET, pay figures and PDF integrity.
 

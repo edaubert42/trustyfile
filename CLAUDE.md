@@ -183,7 +183,8 @@ trustyfile/
 │   │                         # history, pricing, limit (free PDFs of the day used), account
 │   │                         # (sign-in, settings), account_results (grid, one result)
 │   ├── site/                 # Static site generator (guides, tools, sitemap):
-│   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN)
+│   │   ├── guides/, tools/   # Page content as data, one module per page (FR + EN);
+│   │   │                     # guides/business/: the guides for companies
 │   │   ├── content.py        # Constants, data classes, per-language CHROME
 │   │   ├── page.py           # Head, header, footer and fragments every page shares
 │   │   ├── guide_page.py, tool_page.py, legal_page.py  # One renderer per page kind
