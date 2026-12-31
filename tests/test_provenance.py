@@ -159,7 +159,7 @@ def test_real_signature_table_loads_and_is_valid():
             "office", "native_generator", "optimizer",
             "online_converter", "consumer_editor",
         }, tool
-        assert set(entry["required_features"]) <= {"header_magic", "trailer_keys"}
+        assert set(entry["required_features"]) <= {"header_magic", "trailer_keys", "pdftk_trailer"}
 
 
 import fitz
@@ -870,3 +870,38 @@ def test_real_pdflib_bytes(producer, expected):
     path = os.path.join(_ENGINE_FIX, "pdflib.pdf")
     flags = analyze_provenance(_PdfData(path, producer=producer)).flags
     assert [f.code for f in flags] == expected
+
+
+# pdftk: Adobe's header bytes, an empty line after "trailer"
+
+def _written_by_pdftk(tmp_path, trailer=b"trailer\n\n<<\n/Root 1 0 R\n/Size 4\n>>\n"):
+    """A small PDF laid out as pdftk 2.02 and pdftk-java 3.3 do; it cannot be installed with pip."""
+    out = tmp_path / "pdftk.pdf"
+    out.write_bytes(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj \n<<\n/Type /Catalog\n>>\nendobj \n"
+                    + trailer + b"startxref\n0\n%%EOF\n")
+    return out
+
+
+@pytest.mark.parametrize("producer, creator, reason", [
+    ("LibreOffice 7.3", "Writer", "rewritten"),
+    (None, "wkhtmltopdf 0.12.6", "rewritten"),
+    ("Acme Billing 2.1", None, "unknown_name"),
+    (None, None, "no_name"),
+])
+def test_a_file_written_by_pdftk_is_unverified(tmp_path, producer, creator, reason):
+    flags = analyze_provenance(_PdfData(_written_by_pdftk(tmp_path), producer, creator)).flags
+    assert [(f.code, f.details["engine"], f.details["reason"]) for f in flags] == [
+        ("PROVENANCE_WRITER_UNVERIFIED", "pdftk", reason)]
+
+
+@pytest.mark.parametrize("producer, creator", [
+    ("itext-paulo-155", None), ("iText 4.2", "pdftk 2.02")])
+def test_a_file_that_says_pdftk_wrote_it_hides_nothing(tmp_path, producer, creator):
+    assert analyze_provenance(_PdfData(_written_by_pdftk(tmp_path), producer, creator)).flags == []
+
+
+@pytest.mark.parametrize("trailer", [b"trailer\n<</Info 3 0 R/ID [<00><00>]/Root 1 0 R/Size 4>>\n",    # iText
+                                     b"trailer\n<<\n/Size 4\n/Root 1 0 R\n>>\n"])                     # Distiller
+def test_the_same_header_with_another_trailer_is_not_pdftk(tmp_path, trailer):
+    path = _written_by_pdftk(tmp_path, trailer)
+    assert analyze_provenance(_PdfData(path, "LibreOffice 7.3", "Writer")).flags == []

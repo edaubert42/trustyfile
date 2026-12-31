@@ -190,6 +190,13 @@ def test_a_file_written_by_a_library_for_nobody_asks_for_a_check(reason, band):
 SAVED_AGAIN = [_flag("META_DOCUMENT_MODIFIED"), _flag("STRUCT_XMP_EDITOR_MISMATCH")]
 
 
+@pytest.mark.parametrize("engine, band", [("pdftk", "REVIEW"), ("Ghostscript", "REVIEW"), ("qpdf", "SUSPICIOUS")])
+def test_a_pass_through_pdftk_or_ghostscript_is_one_more_save(engine, band):
+    rewritten = Flag("low", "PROVENANCE_WRITER_UNVERIFIED", "", {"engine": engine, "reason": "rewritten"})
+    assert _result([*SAVED_AGAIN, rewritten], "invoice").band == band
+    assert _result([*SAVED_AGAIN, rewritten, _flag("FONTS_MIDLINE_CHANGE", "medium")], "invoice").band == "SUSPICIOUS"
+
+
 @pytest.mark.parametrize("flags", [SAVED_AGAIN[:1], SAVED_AGAIN[1:], SAVED_AGAIN,
                                    [*SAVED_AGAIN, _flag("FONTS_SYSTEM_FONTS", "low"),
                                     _flag("CONTENT_MISSING_COMPANY_ID", "medium")]])

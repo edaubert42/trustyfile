@@ -354,9 +354,9 @@ def _writer_unverified_en(flag: Flag) -> str:
                 f"Legitimate tools do that, and so does someone hiding an edit, "
                 f"so its origin cannot be checked.")
     if reason == "unknown_name" and stated:
-        return (f"This file was written by {engine}, a general-purpose PDF library, "
+        return (f"This file was written by {engine}, a general-purpose PDF tool, "
                 f"under the name {stated}, so its origin cannot be checked.")
-    return (f"This file was written by {engine}, a general-purpose PDF library, "
+    return (f"This file was written by {engine}, a general-purpose PDF tool, "
             f"and names no software, so its origin cannot be checked.")
 
 
@@ -371,10 +371,10 @@ def _writer_unverified_fr(flag: Flag) -> str:
                 f"{stated}. Des outils légitimes le font, une personne qui masque "
                 f"une retouche aussi : son origine ne peut pas être vérifiée.")
     if reason == "unknown_name" and stated:
-        return (f"Ce fichier a été écrit par {engine}, une bibliothèque PDF "
+        return (f"Ce fichier a été écrit par {engine}, un outil PDF "
                 f"généraliste, sous le nom {stated} : son origine ne peut pas "
                 f"être vérifiée.")
-    return (f"Ce fichier a été écrit par {engine}, une bibliothèque PDF "
+    return (f"Ce fichier a été écrit par {engine}, un outil PDF "
             f"généraliste, et ne nomme aucun logiciel : son origine ne peut pas "
             f"être vérifiée.")
 
