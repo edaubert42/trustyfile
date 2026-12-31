@@ -55,7 +55,7 @@ from pathlib import Path
 import fitz
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from src.modules.provenance import extract_signature  # noqa: E402
+from src.modules.provenance.fingerprint import extract_signature  # noqa: E402
 
 
 def make_synthetic_invoice(path: str) -> None:

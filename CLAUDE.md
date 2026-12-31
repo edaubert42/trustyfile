@@ -304,7 +304,10 @@ trustyfile/
 │   │   │   ├── calendar_days.py  # A date that does not exist, a wrong weekday, a duration its dates do not make
 │   │   │   ├── document_day.py   # The dates of a row, the day a document says it was made
 │   │   │   └── sheet.py          # What these checks read: the visual rows of each page
-│   │   ├── provenance/           # Producer structural fingerprints (also calls page_dialect)
+│   │   ├── provenance/           # Producer structural fingerprints, one file per subject
+│   │   │   ├── fingerprint.py    # Which software wrote the bytes of a PDF: its header and trailer keys
+│   │   │   ├── converters.py     # An online converter under the name of another software, or under none
+│   │   │   ├── rewrites.py       # A file saved again by a library or an editor after the software it names
 │   │   │   ├── page_dialect.py   # The page is not written, or not compressed, the way the software named by the file does
 │   │   │   └── data/             # provenance_signatures.json (producer fingerprints)
 │   │   ├── arithmetic/           # e-invoice XML vs the page, one file per subject (also calls invoice/)

@@ -356,7 +356,10 @@ trustyfile/
 │   │   ├── layout/               # a value written apart: drawing_order.py, ink.py, typeface.py, leftover_letters.py (chunks.py: the texts, in drawing order)
 │   │   ├── readings/             # the page as seen, against the file: seen_value.py (OCR), kept_value.py
 │   │   ├── coherence/            # the document contradicts itself: identifiers.py, bank_details.py, lists.py, balances.py, card_statement.py, products.py, calendar_days.py, legal_dates.py (legal_facts.py: the dated facts, document_day.py: the day of the document, sheet.py: its text, row by row)
-│   │   ├── provenance/           # producer structural fingerprints
+│   │   ├── provenance/           # producer structural fingerprints, one file per subject
+│   │   │   ├── fingerprint.py    # which software wrote the bytes of a PDF: its header and trailer keys
+│   │   │   ├── converters.py     # an online converter under the name of another software, or under none
+│   │   │   ├── rewrites.py       # a file saved again by a library or an editor after the software it names
 │   │   │   ├── page_dialect.py   # a page not written or compressed the way the named software does
 │   │   │   └── data/             # provenance_signatures.json (producer fingerprints)
 │   │   ├── arithmetic/           # e-invoice XML vs the page, one file per subject

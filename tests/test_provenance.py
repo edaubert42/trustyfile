@@ -6,7 +6,7 @@ import time
 import pytest
 
 from scripts.corpus_names import sample_key
-from src.modules.provenance import ObservedSignature, extract_signature
+from src.modules.provenance.fingerprint import ObservedSignature, extract_signature
 
 
 def test_header_magic_extracted_as_hex():
@@ -91,9 +91,8 @@ def test_skip_value_number_parsing_is_linear_not_quadratic():
     assert "Size" in sig.trailer_keys and "Root" in sig.trailer_keys
 
 
-from src.modules.provenance import (
-    Classification, classify, load_signatures, CONVERTER_CLASSES,
-)
+from src.modules.provenance.converters import CONVERTER_CLASSES
+from src.modules.provenance.fingerprint import Classification, classify, load_signatures
 
 _DB = {
     "microsoft_word": {
@@ -121,7 +120,7 @@ _DB = {
 
 
 def _sig(magic, keys):
-    from src.modules.provenance import ObservedSignature
+    from src.modules.provenance.fingerprint import ObservedSignature
     return ObservedSignature(header_magic=magic, trailer_keys=tuple(keys),
                              has_prev="Prev" in keys)
 
@@ -163,7 +162,8 @@ def test_real_signature_table_loads_and_is_valid():
 
 
 import fitz
-from src.modules.provenance import analyze_provenance, build_flags
+from src.modules.provenance import analyze_provenance
+from src.modules.provenance.converters import build_flags
 from src.summary import SENTENCE_TEMPLATES, get_flag_sentence
 
 
@@ -334,7 +334,7 @@ def test_analyze_provenance_flags_laundered_from_bytes(tmp_path, monkeypatch):
 # PRODUCER_MISMATCH by the pre-fix honesty check (which only recognized a
 # table KEY's display name, never an out-of-band alias). Fixed with a
 # `producer_aliases` field on the entry (provenance_signatures.json) plus
-# `_known_aliases()` in provenance/__init__.py; the true-negative tests below verify
+# `_known_aliases()` in provenance/converters.py; the true-negative tests below verify
 # it against both real fixtures' own real metadata.
 # ============================================================================
 
@@ -583,7 +583,7 @@ def test_local_engines_never_raise_a_converter_flag(tmp_path):
 # See REWRITE_ENGINES in src/modules/provenance/.
 # ============================================================================
 
-from src.modules.provenance import build_rewrite_flags
+from src.modules.provenance.rewrites import build_rewrite_flags
 
 _PYMUPDF = Classification("pymupdf", "native_generator", 1.0, ("header_magic",))
 _QPDF = Classification("qpdf", "optimizer", 1.0, ("header_magic",))
@@ -651,7 +651,7 @@ def test_other_tools_are_not_rewrite_engines():
 
 
 def test_known_writer_matches_whole_words_only():
-    from src.modules.provenance import _named_known_writer
+    from src.modules.provenance.rewrites import _named_known_writer
     assert _named_known_writer("qt 4.8.7") == "qt"
     assert _named_known_writer("itext 7.1.16") == "itext"
     assert _named_known_writer("message router 2") is None      # "sage" inside a word
