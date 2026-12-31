@@ -14,6 +14,7 @@ import requests
 from src.extractors.pdf_extractor import PDFData, PDFMetadata
 from src.models import Flag, ModuleResult
 from src.modules import external
+from src.modules.external import registry_calls
 from src.scoring import NON_EVIDENCE_CODES, create_analysis_result
 from src.summary import _flag_to_sentence
 
@@ -71,7 +72,7 @@ def test_a_slow_registry_shares_one_time_budget(monkeypatch):
         raise requests.Timeout()
 
     monkeypatch.setattr(requests, "get", never_answers)
-    monkeypatch.setattr(external, "CALL_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(registry_calls, "CALL_TIMEOUT_S", 0.2)
     monkeypatch.setattr(external, "REGISTRY_BUDGET_S", 0.3)
     sirets = ["73282932000074", "55208131766522", "35600000000048", "54205118000066"]
     pdf = PDFData(file_path="t.pdf", file_hash="h", page_count=1, metadata=PDFMetadata(),

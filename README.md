@@ -319,7 +319,13 @@ trustyfile/
 │   │   │   │                     # earlier title) that the page contradicts
 │   │   │   ├── page_writers.py   # A text that comes from another program than the rest of its page
 │   │   │   └── page_drawings.py  # What this other program draws on a line of the page (page_writers)
-│   │   ├── external.py           # optional: SIREN/SIRET/VAT (opt-in, network)
+│   │   ├── external/             # optional: SIREN/SIRET/VAT (opt-in, network)
+│   │   │   ├── company_registry.py # what the French registry says of a SIRET or a SIREN
+│   │   │   ├── closed_company.py # a company already closed when the document was made
+│   │   │   ├── company_names.py  # the name on the document and the one in the registry
+│   │   │   ├── vat.py            # what VIES, the EU service, says of a VAT number
+│   │   │   ├── iban.py           # check digits of an IBAN (no network call), name of its bank
+│   │   │   └── registry_calls.py # the calls to the registries, and the time they share
 │   │   ├── forensics.py          # ELA
 │   │   ├── overlay/              # Cover-and-retype: runs its signals on each page, one file per kind of signal
 │   │   │   ├── covered_text.py   # A box painted over a text, and what is typed on it

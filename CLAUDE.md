@@ -250,7 +250,13 @@ trustyfile/
 │   │   │   │                     # earlier title) that the page contradicts
 │   │   │   ├── page_writers.py   # A text that comes from another program than the rest of its page
 │   │   │   └── page_drawings.py  # What this other program draws on a line of the page (page_writers)
-│   │   ├── external.py           # Module G (opt-in, network)
+│   │   ├── external/             # Module G (opt-in, network), one file per kind of check
+│   │   │   ├── company_registry.py # What the French registry says of a SIRET or a SIREN
+│   │   │   ├── closed_company.py # A company already closed when the document was made
+│   │   │   ├── company_names.py  # The name on the document and the one in the registry
+│   │   │   ├── vat.py            # What VIES, the EU service, says of a VAT number
+│   │   │   ├── iban.py           # Check digits of an IBAN (no network call), name of its bank
+│   │   │   └── registry_calls.py # The calls to the registries, and the time they share
 │   │   ├── forensics.py          # Module H (ELA)
 │   │   ├── overlay/              # Cover-and-retype: runs its signals on each page, one file per kind of signal
 │   │   │   ├── covered_text.py   # A box painted over a text, and what is typed on it
@@ -444,7 +450,7 @@ were specified below but never built — see Analysis Modules.
   - Local noise analysis (pasted regions have uniform noise vs natural background noise)
   - White level inconsistency detection (RGB 255,255,255 vs 254,254,255)
 
-### Module G: External Verification (`src/modules/external.py`) — Post-MVP (Optional)
+### Module G: External Verification (`src/modules/external/`) — Post-MVP (Optional)
 - Verify SIRET/SIREN via INSEE API (French companies)
 - Verify VAT number format and checksum (EU)
 - Validate IBAN checksum
