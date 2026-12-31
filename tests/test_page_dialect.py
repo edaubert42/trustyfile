@@ -11,7 +11,9 @@ from src.models import Flag, ModuleResult
 from src.modules.provenance.page_dialect import (
     CODE, CODE_APART, check_page_dialect, other_page_writer, page_compressed_apart,
 )
-from src.scoring import CONTRADICTION_CODES, create_analysis_result, edited_unknown_codes, proven_modification_codes
+from src.scoring import create_analysis_result
+from src.scoring.doubts import CONTRADICTION_CODES
+from src.scoring.modification import edited_unknown_codes, proven_modification_codes
 
 WORD = "Microsoft® Word 2021"
 CHROME = "Skia/PDF m156"

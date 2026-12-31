@@ -15,7 +15,8 @@ from src.extractors.pdf_extractor import PDFData, PDFMetadata
 from src.models import Flag, ModuleResult
 from src.modules import external
 from src.modules.external import registry_calls
-from src.scoring import NON_EVIDENCE_CODES, create_analysis_result
+from src.scoring import create_analysis_result
+from src.scoring.weights import NON_EVIDENCE_CODES
 from src.summary.sentences import _flag_to_sentence
 
 RAW_ERROR = ("API request failed: HTTPSConnectionPool(host='recherche-entreprises"

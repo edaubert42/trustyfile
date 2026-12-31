@@ -23,7 +23,7 @@ from src.modules.metadata.producers import (
     HIGHLY_SUSPICIOUS_PRODUCERS,
     AI_LLM_PRODUCERS,
 )
-from src.scoring import proven_modification_codes
+from src.scoring.modification import proven_modification_codes
 from src.summary import SENTENCE_TEMPLATES
 
 

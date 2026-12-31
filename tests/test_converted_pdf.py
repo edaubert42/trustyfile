@@ -4,7 +4,8 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.modules.provenance.converted_pdf import CODE, check_converted_pdf
-from src.scoring import UNVERIFIED_ORIGIN_CODES, edited_unknown_codes
+from src.scoring.doubts import UNVERIFIED_ORIGIN_CODES
+from src.scoring.modification import edited_unknown_codes
 
 ONLYOFFICE = "ONLYOFFICE/10.0.0.169"
 LINES = ["FACTURE 2026-041", "Client : Atelier Morel", "Prestation de conseil", "Total TTC : 1 200,00 EUR",

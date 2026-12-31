@@ -112,7 +112,13 @@ trustyfile/
 ├── .github/actions/test-env/ # Python + system libs for the coding/fix/conflict agents
 ├── src/
 │   ├── analyzer.py           # Main orchestrator — wires all 18 analysis modules
-│   ├── scoring.py            # Evidence ledger -> trust score
+│   ├── scoring/              # Evidence ledger -> trust score; __init__.py: create_analysis_result
+│   │   ├── weights.py        # what weighs less, or nothing, in the ledger
+│   │   ├── proofs.py         # the findings that prove a modification, and how far each proof goes
+│   │   ├── modification.py   # proven not to be the original of its issuer, or only edited by someone?
+│   │   ├── saved_again.py    # a file only saved again: REVIEW, not SUSPICIOUS
+│   │   ├── doubts.py         # what proves nothing but asks for a check: REVIEW at best
+│   │   └── authenticity.py   # what a signature, a verified 2D-Doc or an e-invoice outweighs
 │   ├── evidence.py           # Ledger primitives
 │   ├── summary/              # EN/FR verdict and sentences; __init__.py: generate_rich_summary
 │   │   ├── themes.py         # the theme of each finding, and the one that weighs the most
@@ -581,11 +587,11 @@ class Flag:
 ```
 
 **Superseded.** The weighted-average-of-module-scores engine described here
-was replaced by the **evidence ledger** in `src/scoring.py`: every flag becomes
+was replaced by the **evidence ledger** in `src/scoring/`: every flag becomes
 a piece of evidence, and `aggregate_evidence` combines the ledger into the
 final score. `create_analysis_result` is the entry point. The per-module
 weights and flat severity points below no longer drive scoring — read
-`src/scoring.py` for the live model.
+`src/scoring/` for the live model.
 
 Severity levels are still `low` / `medium` / `high` / `critical`, and a
 document with no usable signal fails closed to UNVERIFIABLE rather than
@@ -741,8 +747,6 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   split over 3 runners (`corpus part N`, `TRUSTYFILE_SHARD` in
   `tests/conftest.py`); `corpus` is green only if all three are. A PR
   that only touches the site, docs or translations skips them.
-- `src/scoring.py` still carries an in-place mutation flagged as a smell from
-  the pre-ledger engine.
 
 ## Git workflow
 

@@ -261,21 +261,21 @@ def test_scanner_fp_downgrade_does_not_mutate_the_audit_trail():
 
 class TestDocTypeSuppression:
     def test_font_diversity_suppressed_for_scientific(self):
-        from src.scoring import apply_doc_type_suppression
+        from src.scoring.weights import apply_doc_type_suppression
         from src.evidence import Evidence
         e = Evidence("FONTS_HIGH_DIVERSITY", 1.5, "soft", "tamper", "fonts", "m")
         out = apply_doc_type_suppression(e, "scientific")
         assert out is None or out.weight < 1.5  # suppressed/down-weighted
 
     def test_hard_evidence_never_suppressed(self):
-        from src.scoring import apply_doc_type_suppression
+        from src.scoring.weights import apply_doc_type_suppression
         from src.evidence import Evidence
         e = Evidence("CONTENT_SIREN_VAT_MISMATCH", 3.0, "hard", "tamper", "content", "m")
         out = apply_doc_type_suppression(e, "scientific")
         assert out is not None and out.kind == "hard" and out.weight == 3.0
 
     def test_universal_code_never_suppressed_by_classifier(self):
-        from src.scoring import apply_doc_type_suppression
+        from src.scoring.weights import apply_doc_type_suppression
         from src.evidence import Evidence
         # A tampering code an attacker cannot dodge by reclassifying the doc.
         e = Evidence("STRUCT_JAVASCRIPT_DETECTED", 3.0, "soft", "tamper", "structure", "m")
@@ -288,7 +288,7 @@ class TestDocTypeSuppression:
         # code under some doc type, hard evidence must STILL pass at full weight.
         # This test fails if the `if evidence.kind == "hard"` bypass is removed.
         from unittest.mock import patch
-        from src.scoring import apply_doc_type_suppression, DOC_TYPE_CODE_MULTIPLIERS
+        from src.scoring.weights import apply_doc_type_suppression, DOC_TYPE_CODE_MULTIPLIERS
         from src.evidence import Evidence
         e = Evidence("CONTENT_SIREN_VAT_MISMATCH", 3.0, "hard", "tamper", "content", "m")
         with patch.dict(DOC_TYPE_CODE_MULTIPLIERS,
@@ -367,7 +367,7 @@ class TestNonEvidenceCodes:
     """Document descriptions and pipeline status must not charge tamper nats."""
 
     def test_description_codes_are_excluded_from_the_ledger(self):
-        from src.scoring import NON_EVIDENCE_CODES
+        from src.scoring.weights import NON_EVIDENCE_CODES
         for code in ("META_NO_PRODUCER", "IMAGES_NO_IMAGES", "FONTS_SYSTEM_FONTS",
                      "COVERAGE_NO_TEXT_LAYER", "MODULE_ERROR"):
             assert code in NON_EVIDENCE_CODES

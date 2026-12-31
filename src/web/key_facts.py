@@ -21,7 +21,7 @@ from src.i18n import translator
 from src.models import AnalysisResult, Flag
 from src.modules.shared.iban import visible_ibans
 from src.modules.shared.span_conflict import amount_token
-from src.scoring import ISSUER_SIGNED_CODES, outweighed_codes
+from src.scoring.authenticity import ISSUER_SIGNED_CODES, outweighed_codes
 from src.web.viewmodel import DocumentView, doubtful_properties, software_rows
 from src.web.views.common import short_software
 

@@ -4,7 +4,9 @@ import pytest
 
 from src.evidence import GENUINE_CODES
 from src.models import Flag, ModuleResult
-from src.scoring import ISSUER_SIGNED_CODES, UNVERIFIED_ORIGIN_CODES, collect_all_flags, create_analysis_result
+from src.scoring import collect_all_flags, create_analysis_result
+from src.scoring.authenticity import ISSUER_SIGNED_CODES
+from src.scoring.doubts import UNVERIFIED_ORIGIN_CODES
 from src.preview import collect_numbered_boxes
 from src.summary import MAX_TOP_REASONS, generate_rich_summary, get_flag_sentence, top_reasons
 

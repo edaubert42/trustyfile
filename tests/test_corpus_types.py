@@ -30,7 +30,7 @@ from scripts.corpus_names import sample_key
 from src.document_type import detect_document_type
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.models import DocumentType
-from src.scoring import ISSUED_DOCUMENT_TYPES
+from src.scoring.modification import ISSUED_DOCUMENT_TYPES
 
 logging.disable(logging.CRITICAL)
 

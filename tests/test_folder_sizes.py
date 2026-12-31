@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MAX_MODULES = 18
 # src/ itself has more. src/modules/ holds the packages, and only the modules without helpers.
-LIMITS = {"src": 20, "src/modules": 8}
+LIMITS = {"src": 19, "src/modules": 8}
 
 
 def test_no_folder_holds_too_many_modules():

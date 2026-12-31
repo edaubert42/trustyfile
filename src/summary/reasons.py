@@ -61,7 +61,8 @@ def _build_bullets(
     severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     mentioned_codes: set[str] = set()
     # What a proof of authenticity outweighs is not scored: no bullet either.
-    from src.scoring import MODIFICATION_PROOF_CODES, PROVENANCE_BREAK_CODES, outweighed_codes
+    from src.scoring.authenticity import outweighed_codes
+    from src.scoring.proofs import MODIFICATION_PROOF_CODES, PROVENANCE_BREAK_CODES
     proof_codes = MODIFICATION_PROOF_CODES | PROVENANCE_BREAK_CODES
     outweighed = outweighed_codes([f for flags in grouped.values() for f in flags])
 
@@ -182,7 +183,7 @@ def top_reasons(flags: list[Flag], limit: int = MAX_TOP_REASONS,
     # Imported here, like the other users in this file, to avoid an import
     # cycle between summary and evidence at module load time.
     from src.evidence import GENUINE_CODES
-    from src.scoring import outweighed_codes
+    from src.scoring.authenticity import outweighed_codes
 
     outweighed = outweighed_codes(flags)
     reasons: list[Flag] = []
