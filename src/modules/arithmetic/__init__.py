@@ -36,7 +36,7 @@ from src.modules.content import french_issuer
 from src.modules.invoice.columns import check_invoice_columns
 from src.modules.invoice.checks import check_invoice_sums
 from src.modules.shared.pdf_objects import attachment_info
-from src.modules.structure import is_einvoice_attachment
+from src.modules.structure.attachments import is_einvoice_attachment
 from src.modules.shared.iban import validate_iban_checksum, visible_ibans
 from src.modules.arithmetic.bank_statement import check_bank_statement
 from src.modules.shared.visible_total import read_visible_total

@@ -17,7 +17,7 @@ from their revision history, the changed text always sits in a text block
 NEXT TO a marker, sometimes the block before it, sometimes the one after.
 So both neighbours are reported as "touched", never one exact word.
 
-This file only DETECTS. It emits no flag and has no effect on the score.
+find_acrobat_text_edits DETECTS; check_acrobat_text_edit makes the flag.
 
 What is read: the page's own content streams and the form XObjects the page
 can draw, nested ones included (see content_streams). A form XObject is a
@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 
 import fitz  # PyMuPDF
 
+from src.models import Flag
 from src.modules.shared.content_stream import MAX_PAGES, Token, content_streams, plain_names, tokenize
 
 logger = logging.getLogger(__name__)
@@ -246,3 +247,48 @@ def find_acrobat_text_edits(file_path: str) -> AcrobatTextEdits:
 
     found.lines = found.lines[:MAX_LINES]
     return found
+
+
+def check_acrobat_text_edit(pdf_path: str) -> list[Flag]:
+    """Flag text that was changed with Acrobat's "Edit text" tool.
+
+    Acrobat leaves a /TouchUp_TextEdit marker in the page next to the text it
+    rewrote (see the top of this file). The marker is in the page
+    itself, so it is still there after the file's dates, XMP and revisions
+    have been wiped by a rewrite.
+
+    The flag lists the visible lines sitting next to a marker, each with its
+    page and box, in the "instances" shape the preview draws.
+
+    Args:
+        pdf_path: Path to the PDF file.
+
+    Returns:
+        One high flag when at least one marker is found, else an empty list.
+
+    Example:
+        Invoice whose recipient block was retyped in Acrobat ->
+        [Flag(high, STRUCT_ACROBAT_TEXT_EDIT, details={"marker_count": 2,
+          "instances": [{"page": 0, "bbox": (301, 231, 531, 243),
+                         "text": "Destinataire : JEAN DUPONT"}, ...]})]
+    """
+    edits = find_acrobat_text_edits(pdf_path)
+    if edits.marker_count == 0:
+        return []
+
+    return [Flag(
+        severity="high",
+        code="STRUCT_ACROBAT_TEXT_EDIT",
+        message=(f"Text was edited with Adobe Acrobat's text tool "
+                 f"({edits.marker_count} edit marker(s) in the page content)"),
+        details={
+            "marker_count": edits.marker_count,
+            # page is 0-based here, like every other "instances" entry
+            "instances": [{"page": line.page, "bbox": line.bbox, "text": line.text}
+                          for line in edits.lines],
+            "explanation": "Acrobat marks the text blocks its edit tool rewrote. "
+                           "The lines listed sit next to a marker: the change "
+                           "is in one of them. An issuer's software does not "
+                           "leave this marker, a manual edit does.",
+        },
+    )]

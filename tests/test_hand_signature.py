@@ -7,7 +7,7 @@ import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.overlay import analyze_overlay
-from src.modules.structure import check_hidden_annotations
+from src.modules.structure.interactive import check_hidden_annotations
 
 BLUE, WHITE = (0.08, 0.12, 0.48), (1, 1, 1)
 

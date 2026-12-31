@@ -1,4 +1,4 @@
-"""A signature removed or emptied (src/modules/structure/signature_removed.py, issue #199).
+"""A signature removed or emptied (src/modules/structure/signatures/removed.py, issue #199).
 
 The files are written by hand: a form, a signature field, a signature value.
 tests/test_pades.py does the same to a file really signed.
@@ -10,7 +10,7 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.structure.signature_removed import check_removed_signature
+from src.modules.structure.signatures.removed import check_removed_signature
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 SIGNED = "<</Type/Sig/Filter/Adobe.PPKLite/ByteRange[0 840 960 240]/Contents<30820101>>>"

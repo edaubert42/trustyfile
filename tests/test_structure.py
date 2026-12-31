@@ -19,15 +19,10 @@ import sys
 import pytest
 import fitz  # PyMuPDF
 from src.models import Flag
-from src.modules.structure import (
-    count_incremental_updates,
-    check_incremental_updates,
-    check_javascript,
-    check_hidden_annotations,
-    check_embedded_files,
-    check_acroform,
-    check_object_streams,
-)
+from src.modules.structure.attachments import check_embedded_files
+from src.modules.structure.ghost_objects import check_object_streams
+from src.modules.structure.interactive import check_acroform, check_hidden_annotations, check_javascript
+from src.modules.structure.versions import check_incremental_updates, count_incremental_updates
 
 
 # =============================================================================
@@ -151,35 +146,35 @@ class TestSignatureHandling:
 
     def test_present_signature_reports_unverified_not_invalid(self):
         """A field pyHanko finds no filled signature in is UNVERIFIED (low), never INVALID."""
-        import src.modules.structure as structure
-        flags = structure.check_signature({"has_signature": True, "checked": True, "count": 0})
+        from src.modules.structure import signatures
+        flags = signatures.check_signature({"has_signature": True, "checked": True, "count": 0})
         assert [(f.code, f.severity) for f in flags] == [("STRUCT_SIGNATURE_UNVERIFIED", "low")]
 
     def test_signature_presence_excuses_one_update(self, monkeypatch):
         """1 signature + 1 incremental update = a normal signing pass."""
-        import src.modules.structure as structure
+        from src.modules.structure import versions
         path = create_incrementally_saved_pdf("signed2.pdf", saves=1)
-        monkeypatch.setattr(structure, "has_digital_signature", lambda *a: True)
-        monkeypatch.setattr(structure, "count_signature_fields", lambda *a: 1)
-        flags = structure.check_incremental_updates(path)
+        monkeypatch.setattr(versions, "has_digital_signature", lambda *a: True)
+        monkeypatch.setattr(versions, "count_signature_fields", lambda *a: 1)
+        flags = versions.check_incremental_updates(path)
         assert not [f for f in flags if f.code == "STRUCT_INCREMENTAL_UPDATES"], flags
 
     def test_multi_signer_document_not_critical(self, monkeypatch):
         """3 signers + 3 updates = routine multi-party attestation, no flag."""
-        import src.modules.structure as structure
+        from src.modules.structure import versions
         path = create_incrementally_saved_pdf("signed3.pdf", saves=3)
-        monkeypatch.setattr(structure, "has_digital_signature", lambda *a: True)
-        monkeypatch.setattr(structure, "count_signature_fields", lambda *a: 3)
-        flags = structure.check_incremental_updates(path)
+        monkeypatch.setattr(versions, "has_digital_signature", lambda *a: True)
+        monkeypatch.setattr(versions, "count_signature_fields", lambda *a: 3)
+        flags = versions.check_incremental_updates(path)
         assert not [f for f in flags if f.code == "STRUCT_INCREMENTAL_UPDATES"], flags
 
     def test_updates_beyond_signature_count_still_flagged(self, monkeypatch):
         """Edits EXCEEDING the signature count remain suspicious."""
-        import src.modules.structure as structure
+        from src.modules.structure import versions
         path = create_incrementally_saved_pdf("signed4.pdf", saves=3)
-        monkeypatch.setattr(structure, "has_digital_signature", lambda *a: True)
-        monkeypatch.setattr(structure, "count_signature_fields", lambda *a: 1)
-        flags = structure.check_incremental_updates(path)
+        monkeypatch.setattr(versions, "has_digital_signature", lambda *a: True)
+        monkeypatch.setattr(versions, "count_signature_fields", lambda *a: 1)
+        flags = versions.check_incremental_updates(path)
         upd = [f for f in flags if f.code == "STRUCT_INCREMENTAL_UPDATES"]
         assert len(upd) == 1  # 3 edits - 1 excused = 2 effective
 
@@ -195,7 +190,7 @@ class TestSignatureHandling:
         not excuse an incremental update. Attack: edit the amount and add an
         empty AcroForm signature widget in one saveIncr() pass — the field
         represents ZERO signing passes (adding it IS the edit)."""
-        import src.modules.structure as structure
+        from src.modules.structure import versions
         path = os.path.join(TEST_DIR, "laundered.pdf")
         doc = fitz.open()
         page = doc.new_page()
@@ -213,7 +208,7 @@ class TestSignatureHandling:
         page.add_widget(w)
         doc.saveIncr()
         doc.close()
-        flags = structure.check_incremental_updates(path)
+        flags = versions.check_incremental_updates(path)
         upd = [f for f in flags if f.code == "STRUCT_INCREMENTAL_UPDATES"]
         assert len(upd) == 1, "empty signature field must not excuse the tamper edit"
 
@@ -356,20 +351,20 @@ class TestXmpLibraryBoilerplate:
     """
 
     def test_tcpdf_boilerplate_is_not_an_editor_mismatch(self):
-        from src.modules.structure import XMP_TOOLKIT_LIBRARY_BOILERPLATE
+        from src.modules.structure.xmp import XMP_TOOLKIT_LIBRARY_BOILERPLATE
         boilerplate = "adobe xmp core 4.2.1-c043 52.372728, 2009/01/18-15:08:04"
         assert XMP_TOOLKIT_LIBRARY_BOILERPLATE[boilerplate] == "tcpdf"
 
     def test_real_acrobat_edit_of_a_tcpdf_file_still_flags(self):
         """The exemption is pinned to the frozen string: a genuine Acrobat edit
         rewrites xmptk to Acrobat's current version, which must still flag."""
-        from src.modules.structure import XMP_TOOLKIT_LIBRARY_BOILERPLATE
+        from src.modules.structure.xmp import XMP_TOOLKIT_LIBRARY_BOILERPLATE
         current_acrobat = "adobe xmp core 5.6-c015 84.159810, 2016/09/10-02:41:30"
         assert not any(b in current_acrobat
                        for b in XMP_TOOLKIT_LIBRARY_BOILERPLATE)
 
 
-from src.modules.structure import check_xmp_toolkit_mismatch  # noqa: E402
+from src.modules.structure.xmp import check_xmp_toolkit_mismatch  # noqa: E402
 
 
 class TestWordXmpBoilerplate:
@@ -492,18 +487,18 @@ def _info_date(path: str):
 class TestParseXmpDate:
     def test_offset_is_normalised_to_utc(self):
         from datetime import datetime, timezone
-        from src.modules.structure import parse_xmp_date
+        from src.dates import parse_xmp_date
         assert parse_xmp_date("2024-01-15T10:00:00+01:00") == datetime(
             2024, 1, 15, 9, 0, tzinfo=timezone.utc)
 
     def test_z_suffix_and_fractional_seconds(self):
-        from src.modules.structure import parse_xmp_date
+        from src.dates import parse_xmp_date
         assert parse_xmp_date("2024-01-15T10:00:00.25Z").hour == 10
 
     def test_naive_value_is_read_as_utc(self):
         """Same convention as parse_pdf_date, so both sides compare alike."""
         from datetime import timezone
-        from src.modules.structure import parse_xmp_date
+        from src.dates import parse_xmp_date
         assert parse_xmp_date("2024-01-15T10:00:00").tzinfo == timezone.utc
 
     @pytest.mark.parametrize("value", [
@@ -513,29 +508,29 @@ class TestParseXmpDate:
         "0000-00-00T00:00:00Z",
     ])
     def test_uncomparable_values_return_none(self, value):
-        from src.modules.structure import parse_xmp_date
+        from src.dates import parse_xmp_date
         assert parse_xmp_date(value) is None
 
 
 class TestExtractXmpCreateDate:
     def test_attribute_form(self):
-        from src.modules.structure import extract_xmp_create_date
+        from src.modules.structure.xmp_dates import extract_xmp_create_date
         assert extract_xmp_create_date(_xmp_packet("2024-01-15")) == "2024-01-15"
 
     def test_element_form_with_legacy_xap_prefix(self):
-        from src.modules.structure import extract_xmp_create_date
+        from src.modules.structure.xmp_dates import extract_xmp_create_date
         xmp = "<xap:CreateDate> 2003-05-01T12:00:00Z </xap:CreateDate>"
         assert extract_xmp_create_date(xmp) == "2003-05-01T12:00:00Z"
 
     def test_other_dates_are_not_mistaken_for_create_date(self):
-        from src.modules.structure import extract_xmp_create_date
+        from src.modules.structure.xmp_dates import extract_xmp_create_date
         assert extract_xmp_create_date('<x xmp:ModifyDate="2024-01-15"/>') is None
         assert extract_xmp_create_date(None) is None
 
 
 class TestCheckXmpInfoDateMismatch:
     def _check(self, path):
-        from src.modules.structure import check_xmp_info_date_mismatch
+        from src.modules.structure.xmp_dates import check_xmp_info_date_mismatch
         return check_xmp_info_date_mismatch(path, _info_date(path))
 
     def test_backdated_info_date_is_flagged(self):
@@ -566,7 +561,7 @@ class TestCheckXmpInfoDateMismatch:
     def test_missing_xmp_or_info_is_not_flagged(self):
         no_xmp = create_pdf_with_dates("D:20240115100000Z", None, "no_xmp.pdf")
         assert self._check(no_xmp) == []
-        from src.modules.structure import check_xmp_info_date_mismatch
+        from src.modules.structure.xmp_dates import check_xmp_info_date_mismatch
         no_info = create_pdf_with_dates(None, "2024-03-20T10:00:00Z", "no_info.pdf")
         assert check_xmp_info_date_mismatch(no_info, None) == []
 
@@ -586,7 +581,7 @@ class TestCheckXmpInfoDateMismatch:
 
     def test_unreadable_file_never_raises(self):
         from datetime import datetime, timezone
-        from src.modules.structure import check_xmp_info_date_mismatch
+        from src.modules.structure.xmp_dates import check_xmp_info_date_mismatch
         when = datetime(2024, 1, 15, tzinfo=timezone.utc)
         assert check_xmp_info_date_mismatch("/nonexistent.pdf", when) == []
 
@@ -738,7 +733,7 @@ class TestLinearizedFiles:
 
     def test_linearized_file_is_one_version(self):
         from src.modules.shared.pdf_objects import find_eof_positions
-        from src.modules.structure import get_modification_history
+        from src.modules.structure.versions.history import get_modification_history
         path = _linearized_copy("lin.pdf")
         assert len(find_eof_positions(open(path, "rb").read())) == 1
         assert count_incremental_updates(path) == 1

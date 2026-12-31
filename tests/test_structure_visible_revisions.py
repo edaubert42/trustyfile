@@ -6,7 +6,7 @@ revision renders pixel-identical. They scored REVIEW ("edited 4 times").
 """
 import fitz
 
-from src.modules.structure import (
+from src.modules.structure.versions import (
     _metadata_only_modification,
     check_incremental_updates,
     original_revision_unmodified,
@@ -139,7 +139,7 @@ def _blank_then_written(path, same_dates=True):
 
 
 def test_content_written_onto_a_blank_original_is_low(tmp_path):
-    from src.modules.structure import original_revision_blank
+    from src.modules.structure.versions import original_revision_blank
     pdf = _blank_then_written(tmp_path / "blank.pdf")
     assert visible_content_unchanged(str(pdf)) is False     # content did appear
     assert original_revision_blank(str(pdf)) is True

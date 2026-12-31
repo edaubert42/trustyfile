@@ -1,4 +1,4 @@
-"""Another version of the page, still in the file (src/modules/structure/other_version.py, issue #196)."""
+"""Another version of the page, still in the file (src/modules/structure/versions/other_version.py, issue #196)."""
 
 import io
 import time
@@ -8,8 +8,8 @@ import fitz
 import pytest
 
 from src.analyzer import TrustyFileAnalyzer
-from src.modules.structure.other_version import check_other_versions
-from src.modules.structure.page_compare import MAX_WORK, page_changes
+from src.modules.structure.versions.other_version import check_other_versions
+from src.modules.structure.versions.page_compare import MAX_WORK, page_changes
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 OLD, NEW = "FR76 3000 6000 0112 3456 7890 189", "DE89 3704 0044 0532 0130 00"
@@ -339,7 +339,7 @@ def test_long_run_of_digits_is_read_once(tmp_path):
 
 
 def test_copy_is_not_a_hidden_page_once_the_budget_is_spent(tmp_path, monkeypatch):
-    monkeypatch.setattr("src.modules.structure.other_version.MAX_WORK", 0)
+    monkeypatch.setattr("src.modules.structure.versions.other_version.MAX_WORK", 0)
     assert _codes(tmp_path, _cut_to_last(_lines(), _lines())) == []
 
 
@@ -351,7 +351,7 @@ def test_page_not_compared_with_every_shown_page_is_silent(tmp_path, monkeypatch
     doc.xref_set_key(root, "Kids", f"[{doc.page_xref(1)} 0 R {doc.page_xref(2)} 0 R]")
     doc.xref_set_key(root, "Count", "2")
     assert _codes(tmp_path, doc.tobytes()) == []
-    monkeypatch.setattr("src.modules.structure.other_version.MAX_WORK", 2_000)  # one comparison costs about 1 400
+    monkeypatch.setattr("src.modules.structure.versions.other_version.MAX_WORK", 2_000)  # one comparison costs about 1 400
     assert _codes(tmp_path, doc.tobytes()) == []
 
 

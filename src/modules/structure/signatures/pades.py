@@ -49,11 +49,11 @@ from pathlib import Path
 
 from src.modules.content import validate_siren_checksum
 from src.modules.shared.parties import is_the_buyers
-from src.modules.structure.signed_version import MAX_STEPS, holds_what_was_signed, viewers_read_another_file
+from src.modules.structure.signatures.signed_version import MAX_STEPS, holds_what_was_signed, viewers_read_another_file
 
 logger = logging.getLogger(__name__)
 
-EUTL_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "eutl_certs"
+EUTL_DIR = Path(__file__).resolve().parents[3] / "data" / "eutl_certs"
 
 
 @dataclass(frozen=True)

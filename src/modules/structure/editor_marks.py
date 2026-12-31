@@ -39,7 +39,7 @@ have same-size text sitting 0.05 to 1.5 pt off its row, against 7 of 32 forged
 ones, and a stricter variant found no real edit at all. Table cells, labels
 and headings are legitimately laid out that way.
 
-This file only DETECTS. The flags are built in src/modules/structure/.
+find_editor_marks DETECTS; check_editor_marks makes the flags.
 
 What is read: the page's content streams and its form XObjects, nested ones
 included (shared/content_stream.py).
@@ -54,6 +54,7 @@ from dataclasses import dataclass, field
 
 import fitz  # PyMuPDF
 
+from src.models import Flag
 from src.modules.shared.content_stream import MAX_PAGES, Token, content_streams, plain_names, tokenize
 from src.modules.structure.acrobat_edit import MAX_LINES, TouchedLine, _vanished_lines
 
@@ -334,3 +335,67 @@ def find_editor_marks(file_path: str) -> EditorMarks:
 
     found.lines = found.lines[:MAX_LINES]
     return found
+
+
+def check_editor_marks(pdf_path: str) -> list[Flag]:
+    """Flag the marks a PDF editor left in the page content.
+
+    Two flags, both read from the page itself, so both still there after the
+    file's dates, XMP and revisions have been wiped by a rewrite (see
+    the top of this file for the marks and the corpus measurements):
+
+      STRUCT_EDITOR_MARKER        an editor's own named marker (Adobe Fill &
+                                  Sign, Wondershare PDFelement, Iceni Infix)
+      STRUCT_EMPTY_TEXT_OPERATOR  a text operator that draws nothing: what is
+                                  left when an editor deletes text
+
+    Args:
+        pdf_path: Path to the PDF file.
+
+    Returns:
+        Zero, one or two high flags.
+
+    Example:
+        Invoice with a line typed over it in Adobe Fill & Sign ->
+        [Flag(high, STRUCT_EDITOR_MARKER, details={"editors": {"Adobe Fill &
+          Sign": 1}, "instances": [{"page": 0, "bbox": (341, 178, 392, 191),
+          "text": "Remise 30 %"}]})]
+    """
+    marks = find_editor_marks(pdf_path)
+    flags: list[Flag] = []
+
+    if marks.editors:
+        names = ", ".join(sorted(marks.editors))
+        flags.append(Flag(
+            severity="high",
+            code="STRUCT_EDITOR_MARKER",
+            message=(f"Content was added or edited with {names} "
+                     f"({sum(marks.editors.values())} marker(s) in the page content)"),
+            details={
+                "editors": dict(marks.editors),
+                # page is 0-based here, like every other "instances" entry
+                "instances": [{"page": line.page, "bbox": line.bbox, "text": line.text}
+                              for line in marks.lines],
+                "explanation": "This editor marks the content it adds or takes "
+                               "over. The lines listed are drawn inside its "
+                               "marks. An issuer's software does not leave "
+                               "them, a manual edit does.",
+            },
+        ))
+
+    if marks.empty_text_operators:
+        flags.append(Flag(
+            severity="high",
+            code="STRUCT_EMPTY_TEXT_OPERATOR",
+            message=(f"{marks.empty_text_operators} text operator(s) in the page "
+                     f"content draw nothing: text was deleted by an editor"),
+            details={
+                "count": marks.empty_text_operators,
+                "explanation": "A page draws text with an operator that holds "
+                               "the characters. Here the operator is still "
+                               "there and its characters are gone. Software "
+                               "that generates a document does not write that; "
+                               "an editor removing text does.",
+            },
+        ))
+    return flags

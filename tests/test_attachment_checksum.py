@@ -7,7 +7,7 @@ import fitz
 import pytest
 
 from src.modules.arithmetic import _extract_einvoice_xml
-from src.modules.structure import check_embedded_files
+from src.modules.structure.attachments import check_embedded_files
 
 WITHOUT_ZERO, WITH_ZERO = "<" + "41" * 16 + ">", "<" + "41" * 8 + "00" + "41" * 7 + ">"
 

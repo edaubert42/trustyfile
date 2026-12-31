@@ -215,28 +215,35 @@ trustyfile/
 │   │   │   │                     # second copy of the font, value font used nowhere else
 │   │   │   └── digit_shapes.py   # Which digit a drawing looks like (rendered and compared)
 │   │   ├── images.py             # Module F
-│   │   ├── structure/            # Module E (also calls pades, acrobat_edit, acrobat_marks, editor_marks, form_fields,
-│   │   │                         # delivery, word_dates, signature_claim, signature_removed, later_dates, einvoice_traces,
-│   │   │                         # other_version, kept_text, page_writers)
-│   │   │   ├── pades.py          # PDF signature (PAdES) verification, pyHanko,
-│   │   │   │                     # offline: EU qualified CAs in src/data/eutl_certs/
-│   │   │   ├── signed_version.py # Does the file still hold the document that was signed? (pades)
-│   │   │   ├── signature_claim.py # "Certified signature" said on the page, absent from the file
-│   │   │   ├── signature_removed.py # Traces of a signature removed or emptied (flags, certificates, zeros)
-│   │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
-│   │   │   ├── acrobat_marks.py  # A "COPIE" watermark or a blacked-out zone explains the last save (REVIEW)
-│   │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
-│   │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
-│   │   │   ├── delivery.py       # What the issuer's own programs leave, not an edit: a later date set by the server that delivers
-│   │   │   │                     # the file (iText, 3-Heights), Adobe's library in a file made in one go
-│   │   │   ├── word_dates.py     # The dates of a Word document copied into its PDF (Aspose.Words), not an edit
+│   │   ├── structure/            # Module E: analyze_structure runs the checks of these files, one per subject
+│   │   │   ├── signatures/       # The digital signatures: is there one, does it hold, what to say of it
+│   │   │   │   ├── pades.py      # PDF signature (PAdES) verification, pyHanko,
+│   │   │   │   │                 # offline: EU qualified CAs in src/data/eutl_certs/
+│   │   │   │   ├── signed_version.py # Does the file still hold the document that was signed? (pades)
+│   │   │   │   ├── claim.py      # "Certified signature" said on the page, absent from the file
+│   │   │   │   └── removed.py    # Traces of a signature removed or emptied (flags, certificates, zeros)
+│   │   │   ├── versions/         # The earlier versions the file keeps: how many, did they change what the reader sees?
+│   │   │   │   ├── object_diff.py # What changed between two versions, object by object, and the tool that saved it
+│   │   │   │   ├── history.py    # The versions and the text that changed, for the results page
+│   │   │   │   ├── other_version.py # Another version of the page, still in the file (old page, attached original)
+│   │   │   │   └── page_compare.py # Two versions of one page: what differs, same document or not (other_version)
+│   │   │   ├── xmp.py            # The software the XMP packet names, against the one the file declares
+│   │   │   ├── xmp_dates.py      # The dates of the file against their XMP copies
 │   │   │   ├── later_dates/      # What is later in the file than its last save
 │   │   │   │   ├── __init__.py   # The last save, the dates written in the file (page, attachment, history)
 │   │   │   │   ├── parts.py      # The day its fonts, colour profiles and Adobe toolkit were built
 │   │   │   │   └── software.py   # Release dates of the software a file names (Chrome, macOS, LibreOffice, Office)
+│   │   │   ├── delivery.py       # What the issuer's own programs leave, not an edit: a later date set by the server that delivers
+│   │   │   │                     # the file (iText, 3-Heights), Adobe's library in a file made in one go
+│   │   │   ├── word_dates.py     # The dates of a Word document copied into its PDF (Aspose.Words), not an edit
+│   │   │   ├── interactive.py    # JavaScript, form fields, annotations
+│   │   │   ├── form_fields.py    # Form fields that contradict the page (value, tick, total)
+│   │   │   ├── attachments.py    # The files attached to the PDF
 │   │   │   ├── einvoice_traces.py # E-invoice XML announced and absent, or replaced (checksum, size)
-│   │   │   ├── other_version.py  # Another version of the page, still in the file (old page, attached original)
-│   │   │   ├── page_compare.py   # Two versions of one page: what differs, same document or not (other_version)
+│   │   │   ├── ghost_objects.py  # Deleted objects still in the file
+│   │   │   ├── acrobat_edit.py   # /TouchUp_TextEdit markers (Acrobat "Edit text")
+│   │   │   ├── acrobat_marks.py  # A "COPIE" watermark or a blacked-out zone explains the last save (REVIEW)
+│   │   │   ├── editor_marks.py   # Other editors' marks in the page content stream
 │   │   │   ├── kept_text.py      # A text kept out of sight (comment, /ActualText, XFA data, property,
 │   │   │   │                     # earlier title) that the page contradicts
 │   │   │   ├── page_writers.py   # A text that comes from another program than the rest of its page
@@ -399,10 +406,10 @@ were specified below but never built — see Analysis Modules.
 - Check for JavaScript (suspicious in invoices)
 - Analyze object stream for anomalies
 - Compare what a form field shows with what it stores (`form_fields.py`)
-- Another version of the page still in the file, with other values (`other_version.py`)
+- Another version of the page still in the file, with other values (`versions/other_version.py`)
 - "Signed electronically (eIDAS, PAdES)" on the page, no signature in the file
-  (`signature_claim.py`)
-- A signature removed or emptied: what it leaves in the file (`signature_removed.py`)
+  (`signatures/claim.py`)
+- A signature removed or emptied: what it leaves in the file (`signatures/removed.py`)
 - A date, a font, a colour profile or a software later than the last recorded save (`later_dates/`)
 - A text the file keeps out of sight and the page contradicts (`kept_text.py`)
 - A text, or a drawing on a line, that comes from another program than the rest of its page
@@ -595,7 +602,7 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
 - [x] Dark mode UI
 
 **Phase 4 - Security**
-- [x] Digital signature validation: PAdES, offline with pyHanko (`src/modules/structure/pades.py`;
+- [x] Digital signature validation: PAdES, offline with pyHanko (`src/modules/structure/signatures/pades.py`;
       the EU DSS API upload was removed: documents never leave the machine)
 - [x] VirusTotal API integration (`src/web/virustotal.py`, requires API key)
 - [x] 2D-Doc verification: Decode French government 2D barcodes (libdmtx)

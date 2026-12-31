@@ -9,7 +9,7 @@ from src.analyzer import TrustyFileAnalyzer
 from src.extractors.pdf_extractor import extract_pdf_data
 from src.modules.content import check_foreign_iban
 from src.modules.visual.payment_qr import Transfer, check_payment_qr, parse_payment_qr
-from src.modules.structure.signature_claim import check_signature_claim, find_signature_claim
+from src.modules.structure.signatures.claim import check_signature_claim, find_signature_claim
 from src.modules.structure import analyze_structure
 from src.modules.visual import analyze_visual
 from tests.test_qr_extraction import _make_pdf_with_qr

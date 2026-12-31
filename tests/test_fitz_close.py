@@ -24,7 +24,7 @@ import fitz
 import pytest
 
 from src.modules.fonts import extract_fonts_from_pdf
-from src.modules.structure import check_hidden_annotations
+from src.modules.structure.interactive import check_hidden_annotations
 
 
 def _two_page_pdf(tmp_path, name="doc.pdf"):

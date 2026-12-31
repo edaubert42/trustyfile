@@ -14,7 +14,8 @@ from src.modules.shared import content_stream
 from src.modules.shared.content_stream import content_streams, page_form_xrefs
 from src.modules.structure.acrobat_edit import find_acrobat_text_edits
 from src.modules.structure.editor_marks import find_editor_marks
-from src.modules.structure import check_acrobat_text_edit, check_editor_marks
+from src.modules.structure.acrobat_edit import check_acrobat_text_edit
+from src.modules.structure.editor_marks import check_editor_marks
 
 _ACROBAT = (b"BT /helv 11 Tf 72 640 Td (Client : DUPONT SARL) Tj ET\n"
             b"/TouchUp_TextEdit MP\n"

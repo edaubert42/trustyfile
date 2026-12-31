@@ -1,4 +1,4 @@
-"""PAdES: offline PDF signature verification (src/modules/structure/pades.py).
+"""PAdES: offline PDF signature verification (src/modules/structure/signatures/pades.py).
 
 Every signed PDF here is built in the test: a throwaway CA signs a seal
 certificate for a fictitious company, pyHanko signs a PyMuPDF invoice with
@@ -22,10 +22,10 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
 
-from src.modules.structure import pades
-from src.modules.structure.pades import company_identifiers, signer_on_page, verify_signatures
-from src.modules.structure.signature_removed import check_removed_signature
-from src.modules.structure import check_signature, verify_signature
+from src.modules.structure.signatures import pades
+from src.modules.structure.signatures.pades import company_identifiers, signer_on_page, verify_signatures
+from src.modules.structure.signatures.removed import check_removed_signature
+from src.modules.structure.signatures import check_signature, verify_signature
 
 # Fictitious issuer: the textbook SIREN of the demo invoice. FR VAT key 44.
 SIREN = "732829320"
@@ -464,7 +464,7 @@ def test_signed_bytes_changed_is_a_modification(pki, signed, tmp_path):
 
 
 def test_signature_emptied_or_removed(signed, tmp_path):
-    """signature_removed.py on a file really signed."""
+    """signatures/removed.py on a file really signed."""
     assert check_removed_signature(str(signed)) == []
 
     raw = signed.read_bytes()
