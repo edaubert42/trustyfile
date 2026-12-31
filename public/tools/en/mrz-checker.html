@@ -616,12 +616,11 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="MRZ che
       else { out += ch; i++; }
     }
     if (out.length >= 2 && out.charCodeAt(0) === 0xFE && out.charCodeAt(1) === 0xFF) {
-      return decodeUtf16Be(out, 2);
+      out = decodeUtf16Be(out, 2);
     }
-    return out;
+    return { str: out, end: i };
   }
   function readPdfHex(text, start) {
-    if (text.charAt(start + 1) === '<') { return null; }
     var end = text.indexOf('>', start + 1);
     if (end === -1) { return null; }
     var hex = text.slice(start + 1, end).replace(/\s+/g, '');
@@ -632,22 +631,125 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="MRZ che
       raw += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
     }
     if (raw.length >= 2 && raw.charCodeAt(0) === 0xFE && raw.charCodeAt(1) === 0xFF) {
-      return decodeUtf16Be(raw, 2);
+      raw = decodeUtf16Be(raw, 2);
     }
-    return raw;
+    return { str: raw, end: end + 1 };
   }
-  function extractInfoField(text, key) {
-    var re = new RegExp('/' + key + '(?=[\\s(<])\\s*([(<])', 'g');
-    var m, found = null;
+  // A small reader of PDF syntax: the title and dates shown must be those of the
+  // document, not of a bookmark, an attachment or a comment that has the same keys.
+  function skipPdfSpace(text, i) {
+    var re = /(?:[\0\t\n\f\r ]|%[^\r\n]*)*/y;
+    re.lastIndex = i;
+    re.exec(text);
+    return re.lastIndex;
+  }
+  // One value at `i`: {dict}, {array}, {str}, {ref}, {name} or {num}, with its `end`.
+  function readPdfValue(text, i, depth) {
+    i = skipPdfSpace(text, i);
+    var ch = text.charAt(i);
+    if (depth > 40) { return null; }
+    if (text.substr(i, 2) === '<<') {
+      var dict = {};
+      i = skipPdfSpace(text, i + 2);
+      while (text.substr(i, 2) !== '>>') {
+        var key = readPdfValue(text, i, depth + 1);
+        var val = key && key.name !== undefined ? readPdfValue(text, key.end, depth + 1) : null;
+        if (!val) { return null; }
+        dict[key.name] = val;
+        i = skipPdfSpace(text, val.end);
+      }
+      return { dict: dict, end: i + 2 };
+    }
+    if (ch === '[') {
+      i = skipPdfSpace(text, i + 1);
+      while (text.charAt(i) !== ']') {
+        var item = readPdfValue(text, i, depth + 1);
+        if (!item) { return null; }
+        i = skipPdfSpace(text, item.end);
+      }
+      return { array: true, end: i + 1 };
+    }
+    if (ch === '(') { return readPdfLiteral(text, i); }
+    if (ch === '<') { return readPdfHex(text, i); }
+    var ref = /(\d+)[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+R(?![^\0\t\n\f\r \/<>\[\]()%])/y;
+    ref.lastIndex = i;
+    var r = ref.exec(text);
+    if (r) { return { ref: r[1], end: ref.lastIndex }; }
+    var token = /\/?[^\0\t\n\f\r \/<>\[\]()%{}]*/y;
+    token.lastIndex = i;
+    var t = token.exec(text)[0];
+    if (!t) { return null; }
+    if (t.charAt(0) === '/') { return { name: t.slice(1), end: token.lastIndex }; }
+    return { num: Number(t), end: token.lastIndex };
+  }
+  // Every object (last definition wins) and trailer, without looking inside streams.
+  function scanPdf(text) {
+    var objects = {}, trailers = [], first = null, m;
+    var re = /(\d+)[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+obj\b|\btrailer\b|%[^\r\n]*/g;
     while ((m = re.exec(text)) !== null) {
-      var openPos = m.index + m[0].length - 1;
-      var val = m[1] === '(' ? readPdfLiteral(text, openPos) : readPdfHex(text, openPos);
-      if (val !== null) {
-        val = val.replace(/\0/g, '').trim();
-        if (val) { found = val; }
+      if (m[0].charAt(0) === '%') { continue; }
+      var value = readPdfValue(text, re.lastIndex, 0);
+      if (!value) { continue; }
+      var dict = value.dict || {};
+      var obj = { value: value, dict: dict, at: m.index, stream: null };
+      var next = skipPdfSpace(text, value.end);
+      re.lastIndex = value.end;
+      if (m[1] && text.substr(next, 6) === 'stream') {
+        var start = next + 6;
+        if (text.charAt(start) === '\r') { start++; }
+        if (text.charAt(start) === '\n') { start++; }
+        var end = dict.Length && dict.Length.num >= 0 ? start + dict.Length.num : -1;
+        if (end < 0 || !/^\s*endstream/.test(text.substr(end, 20))) {
+          end = text.indexOf('endstream', start);
+          if (end === -1) { end = text.length; }
+        }
+        obj.stream = [start, end];
+        re.lastIndex = end;
+      }
+      if (m[1]) {
+        objects[m[1]] = obj;
+        first = first || obj;
+      }
+      if (!m[1] || (dict.Type && dict.Type.name === 'XRef')) { trailers.push(obj); }
+    }
+    return { objects: objects, trailers: trailers, first: first };
+  }
+  // The trailer in force: the one the last `startxref` of the file points to.
+  function currentTrailer(text, pdf, headerAt) {
+    var re = /startxref\s+(\d+)/g, m, offset = null;
+    while ((m = re.exec(text)) !== null) { offset = headerAt + Number(m[1]); }
+    if (offset !== null) {
+      for (var i = 0; i < pdf.trailers.length; i++) {
+        var at = pdf.trailers[i].at;
+        if (at >= offset && (text.substr(offset, 4) === 'xref' || at - offset < 3)) {
+          return pdf.trailers[i].dict;
+        }
       }
     }
-    return found;
+    return pdf.trailers.length ? pdf.trailers[pdf.trailers.length - 1].dict : {};
+  }
+  function pdfObject(pdf, value) {
+    return value && value.ref !== undefined ? pdf.objects[value.ref] || null : null;
+  }
+  function infoField(pdf, info, key) {
+    var value = info[key];
+    var target = pdfObject(pdf, value);
+    if (target) { value = target.value; }
+    if (!value || value.str === undefined) { return null; }
+    return value.str.replace(/\0/g, '').trim() || null;
+  }
+  // The XMP of the document itself: the /Metadata of its catalog. When the catalog is
+  // compressed, the only XMP stream of the file, never one picked among several.
+  function documentXmp(text, pdf, trailer) {
+    var catalog = pdfObject(pdf, trailer.Root), found = null;
+    if (catalog) {
+      found = pdfObject(pdf, catalog.dict.Metadata);
+    } else {
+      var all = Object.keys(pdf.objects).map(function (k) { return pdf.objects[k]; })
+        .filter(function (o) { return o.dict.Type && o.dict.Type.name === 'Metadata'; });
+      if (all.length === 1) { found = all[0]; }
+    }
+    return found && found.stream ? text.slice(found.stream[0], found.stream[1]) : '';
   }
   function unescapeXml(str) {
     return str.replace(/&(amp|lt|gt|quot|apos);/g, function (_, e) {
@@ -697,14 +799,22 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="MRZ che
     if (!hm) { return { ok: false, reason: 'format', size: u8.length }; }
     var text = bytesToLatin1(u8);
     var revisions = (text.match(/(?:^|[\r\n])%%EOF(?=$|[\r\n\s])/g) || []).length;
-    var producer = extractInfoField(text, 'Producer') || extractXmpField(text, 'pdf:Producer');
-    var creator = extractInfoField(text, 'Creator') || extractXmpField(text, 'xmp:CreatorTool');
-    var rawCreationDate = extractInfoField(text, 'CreationDate') || extractXmpField(text, 'xmp:CreateDate');
-    var rawModDate = extractInfoField(text, 'ModDate') || extractXmpField(text, 'xmp:ModifyDate');
-    var author = extractInfoField(text, 'Author');
-    var title = extractInfoField(text, 'Title');
+    var pdf = scanPdf(text);
+    // A linearized file ("fast web view") has a second %%EOF from its first save.
+    if (pdf.first && pdf.first.dict.Linearized && revisions > 1) { revisions -= 1; }
+    var trailer = currentTrailer(text, pdf, hm.index);
+    var encrypted = !!trailer.Encrypt;
+    // The strings of an encrypted file are ciphertext: never shown as values.
+    var infoObj = encrypted ? null : pdfObject(pdf, trailer.Info);
+    var info = infoObj ? infoObj.dict : {};
+    var xmp = documentXmp(text, pdf, trailer);
+    var producer = infoField(pdf, info, 'Producer') || extractXmpField(xmp, 'pdf:Producer');
+    var creator = infoField(pdf, info, 'Creator') || extractXmpField(xmp, 'xmp:CreatorTool');
+    var rawCreationDate = infoField(pdf, info, 'CreationDate') || extractXmpField(xmp, 'xmp:CreateDate');
+    var rawModDate = infoField(pdf, info, 'ModDate') || extractXmpField(xmp, 'xmp:ModifyDate');
+    var author = infoField(pdf, info, 'Author');
+    var title = infoField(pdf, info, 'Title');
     var signed = /\/ByteRange\b/.test(text) && /\/Sig\b/.test(text);
-    var encrypted = /\/Encrypt\b/.test(text);
     var cDate = parsePdfDate(rawCreationDate), mDate = parsePdfDate(rawModDate);
     var ed = PDF_EDITORS_RE.exec((producer || '') + ' ' + (creator || ''));
     var editorMatch = ed ? ed[1] : null;
@@ -713,6 +823,10 @@ L898902C36UTO7408122F1204159ZE184226B&lt;&lt;&lt;&lt;&lt;10" aria-label="MRZ che
     if (revisions > 1) { warnings.push('revisions'); }
     if (cDate && mDate && cDate.ms !== null && mDate.ms !== null && (mDate.ms - cDate.ms > 3600000)) {
       warnings.push('dates');
+    }
+    // Nothing to judge: a file whose metadata was not read is never "all clear".
+    if (encrypted || !(producer || creator || cDate || mDate || author || title)) {
+      warnings.push('unread');
     }
     return {
       ok: true, reason: null, version: hm[1], size: u8.length, revisions: revisions,
