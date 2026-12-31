@@ -41,7 +41,8 @@ def _painted_spans(page) -> list[dict]:
 def _as_box(drawing: dict) -> dict:
     """A thick line covers a text like a filled box does: this is the box it paints.
 
-    A drawing that is filled, or too crooked for one stroke to paint it whole, is returned as it is.
+    A drawing that is filled is returned as it is. So is a line that leaves gaps in its
+    box: dashes, segments apart from each other, or a path too crooked for its thickness.
 
     Example:
         a white line 14 points thick from (100, 50) to (160, 50)
@@ -49,6 +50,9 @@ def _as_box(drawing: dict) -> dict:
     """
     rect, width = drawing["rect"], drawing.get("width") or 0
     if drawing.get("type") != "s" or min(rect.width, rect.height) > width:
+        return drawing
+    items = drawing["items"]
+    if drawing.get("dashes") != "[] 0" or any(a[-1] != b[1] for a, b in zip(items, items[1:])):
         return drawing
     side = width / 2
     end = side if any(drawing.get("lineCap") or ()) else 0      # a butt cap stops where the line does
