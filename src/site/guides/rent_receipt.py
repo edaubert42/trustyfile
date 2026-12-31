@@ -51,7 +51,7 @@ FR = Guide(
     ],
     sections=[
         Section(
-            heading="Les mentions obligatoires selon la loi du 6 juillet 1989",
+            heading="Ce que la loi du 6 juillet 1989 exige sur une quittance",
             paragraphs=[
                 "En France, la quittance de loyer est encadrée par <a href=\""
                 "https://www.legifrance.gouv.fr/loda/article_lc/"
@@ -62,20 +62,23 @@ FR = Guide(
                 "l'intégralité de son loyer et de ses charges, le bailleur ou "
                 "son mandataire doit lui remettre gratuitement une quittance "
                 "s'il en fait la demande.",
-                "La loi n'impose pas de modèle graphique unique, mais le "
-                "document doit faire apparaître des informations précises :",
+                "La loi n'impose pas de modèle. L'article 21 exige que la "
+                "quittance porte le détail des sommes versées, en distinguant "
+                "le loyer et les charges. Les autres informations ci-dessous "
+                "sont d'usage : leur absence justifie une question, mais ne "
+                "suffit pas à conclure à un faux.",
             ],
             bullets=[
-                "<strong>L'identité du bailleur</strong> (nom et adresse du "
-                "propriétaire, ou raison sociale, adresse et SIRET de "
-                "l'agence immobilière gestionnaire).",
-                "<strong>L'identité du locataire</strong> et l'adresse "
-                "complète du logement loué.",
-                "<strong>La période concernée</strong> (par exemple du 1er au "
-                "31 octobre) et la date d'émission de la quittance.",
-                "<strong>La séparation explicite entre loyer et charges"
-                "</strong> : montant du loyer nu d'une part, provisions ou "
-                "forfait de charges d'autre part, et total réglé.",
+                "<strong>Exigé par la loi : la séparation entre loyer et "
+                "charges</strong> : montant du loyer d'une part, provisions ou "
+                "forfait de charges d'autre part.",
+                "<strong>D'usage : l'identité du bailleur</strong> (nom et "
+                "adresse du propriétaire, ou raison sociale, adresse et SIRET "
+                "de l'agence immobilière gestionnaire).",
+                "<strong>D'usage : l'identité du locataire</strong> et "
+                "l'adresse complète du logement loué.",
+                "<strong>D'usage : la période concernée</strong> (par exemple "
+                "du 1er au 31 octobre), la date d'émission et le total réglé.",
             ],
         ),
         Section(
@@ -187,9 +190,10 @@ FR = Guide(
             "Quelles mentions sont obligatoires sur une quittance de loyer en France ?",
             "Selon l'article 21 de la loi du 6 juillet 1989, une quittance "
             "de loyer doit détailler les sommes versées par le locataire en "
-            "distinguant clairement le loyer nu et les charges. Elle doit "
-            "aussi identifier le bailleur, le locataire, l'adresse du "
-            "logement, la période réglée et sa date d'émission.",
+            "distinguant le loyer et les charges. En pratique, elle indique "
+            "aussi le bailleur, le locataire, l'adresse du logement, la "
+            "période réglée et sa date d'émission, sans que cet article "
+            "l'exige.",
         ),
         (
             "Quelle différence entre une quittance de loyer et un appel de loyer ?",
@@ -266,7 +270,7 @@ EN = Guide(
     ],
     sections=[
         Section(
-            heading="Mandatory elements under French tenancy law",
+            heading="What French tenancy law requires on a receipt",
             paragraphs=[
                 "In France, rent receipts are governed by <a href=\"https://"
                 "www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000028806696\">"
@@ -276,22 +280,24 @@ EN = Guide(
                 "a tenant has paid rent and charges in full, the landlord or "
                 "managing agent must provide a receipt free of charge whenever "
                 "requested.",
-                "The law does not enforce a fixed layout, but a valid "
-                "<em>quittance de loyer</em> must state:",
+                "The law sets no fixed layout. Article 21 requires the "
+                "receipt to detail the sums paid, showing rent and charges "
+                "separately. The other items below are customary: a missing "
+                "one is worth a question, but is not enough to call the "
+                "receipt fake.",
             ],
             bullets=[
-                "<strong>Landlord details</strong>: private landlord's name "
-                "and address, or the managing agency's legal name, address "
-                "and SIRET.",
-                "<strong>Tenant details</strong>: tenant's full name and the "
-                "exact address of the rented property.",
-                "<strong>Period covered and issue date</strong>: the exact "
-                "rental month or dates settled and the date the receipt was "
-                "issued.",
-                "<strong>Separate base rent and charges</strong>: base rent "
-                "(<em>loyer nu</em>) listed separately from service charges "
-                "(<em>provisions sur charges</em>), together with the total "
-                "paid.",
+                "<strong>Required by law: separate rent and charges</strong>: "
+                "base rent (<em>loyer nu</em>) listed apart from service "
+                "charges (<em>charges</em>).",
+                "<strong>Customary: landlord details</strong>: private "
+                "landlord's name and address, or the managing agency's legal "
+                "name, address and SIRET.",
+                "<strong>Customary: tenant details</strong>: tenant's full "
+                "name and the exact address of the rented property.",
+                "<strong>Customary: period, issue date and total</strong>: the "
+                "rental month or dates settled, the date the receipt was "
+                "issued and the total paid.",
             ],
         ),
         Section(
@@ -394,9 +400,10 @@ EN = Guide(
             "What must a French rent receipt (quittance de loyer) include?",
             "Under Article 21 of Act no. 89-462 of 6 July 1989, a rent "
             "receipt must break down the tenant's payment into base rent and "
-            "service charges separately. It must also identify the landlord "
-            "and tenant, state the rented property's address, specify the "
-            "period settled and carry an issue date.",
+            "service charges separately. In practice it also names the "
+            "landlord and tenant, the rented property's address, the period "
+            "settled and the issue date, though that article does not "
+            "require them.",
         ),
         (
             "What is the difference between a quittance de loyer and an appel de loyer?",

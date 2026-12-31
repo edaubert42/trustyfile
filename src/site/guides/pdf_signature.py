@@ -98,11 +98,11 @@ FR = Guide(
                 "européenne (EU Trusted List)</a> atteste que cette autorité "
                 "a contrôlé l'organisation ou la personne avant d'émettre le "
                 "certificat.",
-                "Pour garder les documents confidentiels, trustyfile réalise "
-                "cette validation entièrement hors ligne avec pyHanko, contre "
-                "un magasin embarqué de 770 autorités de certification "
-                "qualifiées issues de la liste européenne. Le fichier ne "
-                "quitte jamais la machine.",
+                "Le PDF déposé sur trustyfile est envoyé à son serveur et "
+                "analysé là. La signature y est validée avec pyHanko, sans "
+                "interroger de service tiers, contre un magasin embarqué de "
+                "770 autorités de certification qualifiées issues de la liste "
+                "européenne.",
             ],
         ),
         Section(
@@ -199,8 +199,8 @@ FR = Guide(
         Section(
             heading="Ce que la vérification hors ligne ne contrôle pas",
             paragraphs=[
-                "Une vérification hors ligne garantit la confidentialité du "
-                "document, mais comporte deux limites techniques qu'il faut "
+                "Une vérification hors ligne n'interroge aucun service "
+                "extérieur, mais comporte deux limites techniques qu'il faut "
                 "connaître pour interpréter le résultat avec rigueur :",
             ],
             bullets=[
@@ -358,10 +358,11 @@ EN = Guide(
                 "https://eidas.ec.europa.eu/efda/tl-browser/\">EU Trusted "
                 "List</a> means a regulated authority verified that "
                 "organisation before issuing the certificate.",
-                "So documents never leave your machine, trustyfile runs this "
-                "check completely offline with pyHanko against a bundled store "
-                "of 770 EU qualified certificate authorities drawn from the "
-                "Trusted List.",
+                "A PDF submitted to trustyfile is uploaded to its server and "
+                "analysed there. The signature is validated on that server "
+                "with pyHanko, without querying any third-party service, "
+                "against a bundled store of 770 EU qualified certificate "
+                "authorities drawn from the Trusted List.",
             ],
         ),
         Section(
@@ -454,9 +455,9 @@ EN = Guide(
         Section(
             heading="What offline validation cannot check",
             paragraphs=[
-                "Running validation offline protects document confidentiality, "
-                "but comes with two technical boundaries you should factor in "
-                "when interpreting a green result:",
+                "Offline validation queries no outside service, but it comes "
+                "with two technical boundaries you should factor in when "
+                "interpreting a green result:",
             ],
             bullets=[
                 "<strong>Live revocation (CRL / OCSP)</strong>: checking "
@@ -512,7 +513,7 @@ EN = Guide(
         ),
         (
             "What are the limits of offline PAdES signature verification?",
-            "Offline validation keeps the document private, but it cannot "
+            "Offline validation contacts no outside service, so it cannot "
             "query live CRL or OCSP servers, meaning a certificate revoked "
             "before expiry is still accepted. In addition, without a "
             "qualified timestamp token, the signing date is only what the "
