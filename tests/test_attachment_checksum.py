@@ -6,7 +6,7 @@ PyMuPDF raises on a checksum that holds a zero byte: the attachment was lost.
 import fitz
 import pytest
 
-from src.modules.arithmetic import _extract_einvoice_xml
+from src.modules.arithmetic.einvoice_xml import _extract_einvoice_xml
 from src.modules.structure.attachments import check_embedded_files
 
 WITHOUT_ZERO, WITH_ZERO = "<" + "41" * 16 + ">", "<" + "41" * 8 + "00" + "41" * 7 + ">"

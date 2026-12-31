@@ -11,10 +11,15 @@ import fitz
 import pytest
 
 from src.extractors.pdf_extractor import extract_pdf_data
-from src.modules.arithmetic import (
-    analyze_arithmetic,
-    xml_totals, internal_check, cross_check, check_due, check_iban, _xml_ibans, TOLERANCE,
+from src.modules.arithmetic import analyze_arithmetic
+from src.modules.arithmetic.einvoice_iban import check_iban, _xml_ibans
+from src.modules.arithmetic.einvoice_totals import (
+    internal_check,
+    cross_check,
+    check_due,
+    TOLERANCE,
 )
+from src.modules.arithmetic.einvoice_xml import xml_totals
 from src.modules.shared import visible_total
 from src.modules.shared.visible_total import read_totals, read_visible_total
 from src.scoring import create_analysis_result

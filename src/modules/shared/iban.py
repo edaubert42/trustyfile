@@ -2,7 +2,7 @@
 IBANs in a text: finding them, checking their two control digits.
 
 Used by every check that compares the accounts of a document: the page, the
-e-invoice XML (arithmetic/__init__.py), the payment QR code (payment_qr.py).
+e-invoice XML (arithmetic/einvoice_iban.py), the payment QR code (payment_qr.py).
 """
 
 import re
