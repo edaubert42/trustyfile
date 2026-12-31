@@ -305,8 +305,10 @@ trustyfile/
 │   │   ├── provenance/           # Producer structural fingerprints (also calls page_dialect)
 │   │   │   ├── page_dialect.py   # The page is not written, or not compressed, the way the software named by the file does
 │   │   │   └── data/             # provenance_signatures.json (producer fingerprints)
-│   │   ├── arithmetic/           # e-invoice XML vs visible totals (CII + UBL; also calls bank_statement,
-│   │   │                         # invoice/)
+│   │   ├── arithmetic/           # e-invoice XML vs the page, one file per subject (also calls invoice/)
+│   │   │   ├── einvoice_xml.py   # The e-invoice XML of a PDF (CII or UBL): finding it, reading its totals
+│   │   │   ├── einvoice_totals.py # Its totals against themselves and the page, the kind of document it declares
+│   │   │   ├── einvoice_iban.py  # Its bank accounts against those of the page
 │   │   │   └── bank_statement.py # Operations vs totals vs balances (debit / credit columns)
 │   │   ├── invoice/              # Printed sums of an invoice (net + VAT, rate, lines)
 │   │   │   ├── reading.py        # The rows of a page: amounts, labels, kinds of row
