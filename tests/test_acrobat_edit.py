@@ -3,7 +3,7 @@
 import fitz
 import pytest
 
-from src.modules.structure import check_acrobat_text_edit
+from src.modules.structure.acrobat_edit import check_acrobat_text_edit
 from src.modules.shared.content_stream import tokenize
 from src.modules.structure.acrobat_edit import (
     blank_blocks, blocks_next_to_markers, find_acrobat_text_edits, text_blocks_and_markers,

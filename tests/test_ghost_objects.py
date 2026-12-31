@@ -21,7 +21,7 @@ from pathlib import Path
 import fitz
 import pytest
 
-from src.modules.structure import check_object_streams, find_free_xrefs
+from src.modules.structure.ghost_objects import check_object_streams, find_free_xrefs
 
 
 def _build_classic_pdf_with_free_slots(path: Path, n_free: int) -> None:

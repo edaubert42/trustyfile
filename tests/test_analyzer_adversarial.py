@@ -171,7 +171,7 @@ def test_javascript_bearing_pdf(analyzer, tmp_path):
     doc = fitz.open()
     page = doc.new_page()
     page.insert_text((72, 72), "Facture 300,00 EUR")
-    # A document-level JS action, the shape structure/__init__.py looks for.
+    # A document-level JS action, the shape structure/interactive.py looks for.
     doc.set_metadata({"title": "invoice"})
     p_str = str(p)
     doc.save(p_str)

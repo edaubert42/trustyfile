@@ -6,7 +6,7 @@ from src.modules.shared.content_stream import tokenize
 from src.modules.structure.editor_marks import (
     blank_regions, count_empty_text_operators, find_editor_marks, find_markers,
 )
-from src.modules.structure import check_editor_marks
+from src.modules.structure.editor_marks import check_editor_marks
 
 
 def _markers(stream: bytes):

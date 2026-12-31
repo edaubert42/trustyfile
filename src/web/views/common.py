@@ -28,7 +28,7 @@ def esc(s) -> str:
     return html.escape(str(s if s is not None else ""), quote=True)
 
 
-# structure/__init__.py writes a re-saved revision's tool as "Word → modified with
+# structure/versions/object_diff.py writes a re-saved revision's tool as "Word → modified with
 # iLovePDF" (viewmodel._editor_name parses that exact text). Only the page
 # translates it, so the French history no longer shows English.
 _MODIFIED_WITH = " → modified with "

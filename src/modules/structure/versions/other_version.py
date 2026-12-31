@@ -25,7 +25,7 @@ import fitz
 
 from src.models import Flag
 from src.modules.content import extract_invoice_reference
-from src.modules.structure.page_compare import MAX_WORK, page_changes
+from src.modules.structure.versions.page_compare import MAX_WORK, page_changes
 from src.modules.shared.pdf_objects import reachable, read_objects, references
 
 logger = logging.getLogger(__name__)

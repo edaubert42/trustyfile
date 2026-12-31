@@ -27,7 +27,7 @@ from src.evidence import GENUINE_CODES
 from src.extractors.pdf_extractor import PDFMetadata, extract_pdf_data
 from src.models import AnalysisResult, Flag
 from src.modules.content import extract_dates_from_text
-from src.modules.structure import get_modification_history
+from src.modules.structure.versions.history import get_modification_history
 from src.preview import order_reasons, with_located_regions
 from src.scoring import collect_all_flags
 from src.summary import top_reasons
