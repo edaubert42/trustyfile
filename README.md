@@ -298,7 +298,10 @@ trustyfile/
 │   │   ├── wording.py        # the parts of sentences that English and French share
 │   │   └── en/, fr/          # one sentence per finding, same file names on both sides (fr/formats.py: French numbers and dates)
 │   ├── kind_sentences.py     # Sentences of the findings that come in several kinds
-│   ├── document_type.py      # Document-genre classifier (FP suppression)
+│   ├── document_type/        # Document-genre classifier (FP suppression); __init__.py: detect_document_type
+│   │   ├── words.py          # the words and patterns that count one point each
+│   │   ├── titles.py         # the title or the subject line by which a document names itself
+│   │   └── headings.py       # the papers known by a heading, a layout or a number
 │   ├── models.py             # Data structures (Flag, ModuleResult)
 │   ├── i18n.py, translations/  # EN/FR summary theme strings
 │   ├── modules/              # 17 detection modules (see table above)

@@ -7,7 +7,8 @@ official. Only a page that names itself at its top is compared, and only with
 the kinds that no issuer mixes.
 """
 
-from src.document_type import TITLES, named_type
+from src.document_type import named_type
+from src.document_type.titles import TITLES
 from src.models import Flag
 
 CODE = "TWOD_DOC_OTHER_DOCUMENT"

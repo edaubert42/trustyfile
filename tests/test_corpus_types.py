@@ -1,5 +1,5 @@
 """
-Corpus gate for the document-type classifier (src/document_type.py).
+Corpus gate for the document-type classifier (src/document_type/).
 
 Since 2026-11-12 the type decides real verdicts: on an issued type (invoice,
 attestation...) a provenance break forces SUSPICIOUS, on "unknown" it caps at

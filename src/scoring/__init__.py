@@ -101,7 +101,7 @@ def create_analysis_result(
     #
     # Gated on the identity module having actually READ AN MRZ, not on the
     # document_type label alone. document_type is decided by keyword hits in
-    # attacker-supplied text (src/document_type.py), and this downgrade sits
+    # attacker-supplied text (src/document_type/), and this downgrade sits
     # OUTSIDE DOC_TYPE_CODE_MULTIPLIERS — so before this gate, pasting a few ID
     # keywords into an invoice bought the exemption outright: the same ledger
     # scored 38/SUSPICIOUS as "invoice" and 91/GENUINE as "identity". That

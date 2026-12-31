@@ -34,7 +34,7 @@ A file may hold the payslips of several months: each is checked on its own (seve
 SIRET checksums are not repeated here: the content module already checks
 every SIRET on every document (CONTENT_INVALID_SIRET).
 
-Only run on documents classified "payslip" (src/document_type.py), so an
+Only run on documents classified "payslip" (src/document_type/), so an
 invoice line that happens to say "net à payer" is never read as a payslip.
 All checks are SOFT: a typo-level mismatch on a real payslip lands in REVIEW
 ("verify this"), never in a fraud band on its own. Never raises.
