@@ -5,14 +5,14 @@
 
 .tf-account { max-width: 480px; }
 .tf-account h1 { font-size: 36px; line-height: 1.15; text-wrap: balance; }
-/* Someone signed in: as wide as the grid of results, a title on the left and two tabs. */
-.tf-ac-space { max-width: 1040px; }
+/* Someone signed in: a title, two tabs and what is under them, all as wide as one centred
+   column. The same width for both tabs, so that they do not move from one to the other. */
+.tf-ac-space { max-width: 760px; }
 .tf-ac-space h1 { font-size: 30px; }
 .tf-ac-tabs { display: flex; gap: 24px; margin: 18px 0 20px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .tf-ac-tabs a { margin-bottom: -1px; padding-bottom: 10px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; }
 .tf-ac-tabs a:hover { color: var(--text); }
 .tf-ac-tabs [aria-current="page"] { border-color: var(--accent); color: var(--text); font-weight: 500; }
-.tf-ac-settings { max-width: 560px; }
 .tf-ac-settings .tf-ac-card { margin-top: 16px; }
 .tf-account strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .tf-account button { border: 0; font-family: inherit; cursor: pointer; }
@@ -87,7 +87,7 @@
 .tf-ac-delay .tf-ac-choices { margin-top: 0; }
 .tf-ac-delay .tf-ac-pick { flex: 1; min-width: 160px; }
 .tf-account .tf-ac-findings { margin: 16px 0 0; padding: 0; list-style: none; }
-.tf-ac-empty { max-width: 480px; }
+.tf-ac-empty { padding: 48px 24px; text-align: center; }
 .tf-ac-empty .tf-ac-main { margin-top: 18px; }
 .tf-ac-count { display: flex; justify-content: space-between; gap: 16px; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .tf-ac-count a { color: var(--accent); }
@@ -158,6 +158,9 @@
 }
 .tf-account summary:focus-visible, .tf-ac-danger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+@media (min-width: 481px) {
+    .tf-ac-space .tf-ac-main { width: auto; padding: 0 24px; }
+}
 @media (max-width: 900px) {
     .tf-ac-icon { margin-left: 0; }
 }
@@ -167,5 +170,6 @@
     .tf-account .tf-ac-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .tf-ac-file, .tf-ac-meta { margin-left: 10px; margin-right: 10px; }
     .tf-ac-row { flex-direction: column; align-items: stretch; }
+    .tf-ac-row > span { align-self: flex-start; }
     .tf-ac-out { width: 100%; justify-content: center; }
 }
