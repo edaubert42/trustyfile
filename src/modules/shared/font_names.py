@@ -69,6 +69,7 @@ def is_glyph_fallback(text: str) -> bool:
 FAMILY_ALIASES = {
     "arialmt": "arial",
     "timesnewroman": "times",
+    "times new roman": "times",
     "times": "times",
     "couriernew": "courier",
     "couriermt": "courier",
@@ -76,11 +77,21 @@ FAMILY_ALIASES = {
 }
 
 
-# PostScript-name vendor suffixes, not part of the family: Monotype's "MT"
-# and Microsoft's "PS"/"PSMT". The regular face carries them glued to the
-# family ("CourierNewPSMT"), the bold one splits them around the style
-# ("CourierNewPS-BoldMT"): without stripping, one family read as two.
-_PS_SUFFIX_RE = re.compile(r"(?:psmt|ps|mt)$")
+# What a name carries after its family, without the usual "-":
+#  - Monotype's "MT" and Microsoft's "PS"/"PSMT". The regular face carries them glued to
+#    the family ("CourierNewPSMT"), the bold one splits them around the style
+#    ("CourierNewPS-BoldMT"): without stripping, one family read as two;
+#  - a style: "CalibriBold", "FreeMono(Oblique)", "Arial Bold Italic", "OverpassRegular".
+#    Only words that never name a family ("Arial Narrow" is another one).
+_SUFFIXES_RE = re.compile(
+    r"[ _(]{0,2}(?:(?:psmt|ps|mt|(?:semi|demi|extra|ultra)?(?:bold|italic|oblique)|regular|plain)[ _]?){1,4}\)?$")
+
+# Fonts of pictures: a tick or an arrow in one of them is typed as a letter.
+# (Symbol is not here: it has the ten digits.)
+_PICTURE_FONT_RE = re.compile(r"wingdings|webdings|dingbats|opensymbol")
+
+# The font of TeX comes in one file per style and size: cmr10, cmmi7, cmbsy10.
+_COMPUTER_MODERN_RE = re.compile(r"cm[a-z]{1,4}\d{1,2}")
 
 
 def font_family(font_name: str) -> str:
@@ -95,6 +106,8 @@ def font_family(font_name: str) -> str:
         True
         >>> font_family("TimesNewRomanPS-BoldMT")
         'times'
+        >>> font_family("ex_cff_CalibriBold") == font_family("ex_cff_Calibri")
+        True
         >>> font_family("CIDFont+F1")      # auto-generated name, not a family
         '_cidfont'
         >>> font_family("T12") == font_family("T3")    # named by a print server
@@ -110,7 +123,21 @@ def font_family(font_name: str) -> str:
     # that a text added in Helvetica still differs. C059 and P052 are real fonts.
     if re.fullmatch(r"[a-z]\d{1,2}", family):
         return "_automatic"
-    stripped = _PS_SUFFIX_RE.sub("", family).strip()
+    if _COMPUTER_MODERN_RE.fullmatch(family):
+        return "computermodern"
+    stripped = _SUFFIXES_RE.sub("", family).strip()
     if len(stripped) >= 4:                 # never shrink a short name to nothing
         family = stripped
     return FAMILY_ALIASES.get(family, family)
+
+
+def is_picture_font(family: str) -> bool:
+    """Whether a family (see font_family) draws pictures, not letters.
+
+    Examples:
+        >>> is_picture_font("wingdings2")
+        True
+        >>> is_picture_font("times")
+        False
+    """
+    return bool(_PICTURE_FONT_RE.search(family))

@@ -3,11 +3,12 @@ A font that changes in the middle of a line, or in the middle of a word.
 """
 
 import logging
+import unicodedata
 
 import fitz
 
 from src.models import Flag
-from src.modules.shared.font_names import font_family, is_glyph_fallback
+from src.modules.shared.font_names import font_family, is_glyph_fallback, is_picture_font
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ MIDWORD_MAX_GAP_FRAC = 0.10
 
 
 def _is_lone_accented_letter(text: str) -> bool:
-    """True for a single non-ASCII letter ("é", "ç", "ü").
+    """True for a single non-ASCII letter ("é", "ç") or figure that is no digit ("₁", "Ⅱ").
 
     A generator whose font lacks an accented glyph draws that one letter in a
     fallback font: "Factur" + "é" is then a mid-word font change with nothing
@@ -37,7 +38,8 @@ def _is_lone_accented_letter(text: str) -> bool:
         False
     """
     stripped = text.strip()
-    return len(stripped) == 1 and stripped.isalpha() and not stripped.isascii()
+    return len(stripped) == 1 and stripped.isalnum() and not stripped.isascii() \
+        and not stripped.isdecimal()
 
 
 def _junction_splits_number(left: str, right: str) -> bool:
@@ -86,6 +88,45 @@ def _continues_word(left: str, right: str) -> bool:
     return right[0].isalnum() or _is_number_separator_junction(left, right)
 
 
+def _alphabet(char: str) -> tuple[str, bool]:
+    """The alphabet of a character, and whether it is written without spaces.
+
+    What belongs to no alphabet (a figure, a sign, an accent apart from its letter) has the name "". The
+    wide signs of Chinese and Japanese ("：") go with the alphabets without spaces.
+
+    Examples:
+        >>> _alphabet("é"), _alphabet("7"), _alphabet("上"), _alphabet("Д")
+        (('LATIN', False), ('', False), ('CJK', True), ('CYRILLIC', False))
+    """
+    name = unicodedata.name(char, "")
+    wide = unicodedata.east_asian_width(char) in "WF"
+    if not wide and (" LETTER " not in name or unicodedata.category(char) == "Lm"):
+        return "", wide
+    return name.split()[0], wide
+
+
+def _needs_two_fonts(left: str, right: str, families: tuple[str, str]) -> bool:
+    """Whether no single font could draw both sides of the junction.
+
+    Chinese and Japanese put no space before a figure or a Latin word ("右上の" + "11"),
+    and each has its font. Elsewhere it takes two letters of two alphabets: "Итого" +
+    "950,00" is a value stuck to its label. A number cut in two is never excused, every
+    font has the ten digits, except by a font of pictures, where a tick is a letter.
+
+    Examples:
+        >>> _needs_two_fonts("右上の", "11", ("mincho", "times"))
+        True
+        >>> _needs_two_fonts("Mou", "lin", ("arial", "times"))
+        False
+    """
+    if any(map(is_picture_font, families)):
+        return True
+    (name, wide), (next_name, next_wide) = _alphabet(left[-1]), _alphabet(right[0])
+    if name == next_name or _junction_splits_number(left, right):
+        return False
+    return wide or next_wide or bool(name and next_name)
+
+
 def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
     """Font family changes INSIDE a word (same line or across PyMuPDF blocks).
 
@@ -112,7 +153,8 @@ def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
         bearings, so touching letters overlap ~1 pt at 18 pt);
       - no whitespace at the junction, and the right one starts with a letter
         or digit (the left may end with "/", "." etc.: "14/03/" + "1998");
-      - different real families (no CID names, no lone fallback glyphs).
+      - different real families (no CID names, no lone fallback glyphs);
+      - one font could have drawn both halves (_needs_two_fonts).
 
     Args:
         text_dict: `page.get_text("dict")` of one page.
@@ -167,6 +209,8 @@ def _midword_font_changes(text_dict: dict, page_label: int) -> list[dict]:
             continue                                  # "Factur" + "é": accent fallback
         l_fam, r_fam = font_family(ls.get("font", "")), font_family(rs.get("font", ""))
         if "_cidfont" in (l_fam, r_fam) or l_fam == r_fam:
+            continue
+        if _needs_two_fonts(l_text, r_text, (l_fam, r_fam)):
             continue
         found.append({
             "page": page_label,

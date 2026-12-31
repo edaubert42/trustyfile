@@ -7,7 +7,9 @@ characters. That is what puts the two halves in different PyMuPDF blocks.
 import fitz
 import pytest
 
-from src.modules.fonts.font_changes import _junction_splits_number, _is_lone_accented_letter, check_midline_font_changes
+from src.modules.fonts.font_changes import (
+    _is_lone_accented_letter, _junction_splits_number, _needs_two_fonts, check_midline_font_changes,
+)
 
 
 def _two_part_line(tmp_path, left, right, right_font="tiro", gap=0.0, dy=0.0,
@@ -116,6 +118,8 @@ def test_is_lone_accented_letter():
     assert _is_lone_accented_letter("é")
     assert not _is_lone_accented_letter("e")
     assert not _is_lone_accented_letter("4")
+    assert _is_lone_accented_letter("₁")
+    assert not _is_lone_accented_letter("１")      # a wide digit cuts a number like any other
     assert not _is_lone_accented_letter("ée")
 
 
@@ -132,6 +136,13 @@ from src.modules.shared.font_names import font_family
     ("TimesNewRomanPSMT", "TimesNewRomanPS-BoldMT"),
     ("ArialMT", "Arial-BoldMT"),
     ("ABCDEF+CourierNewPSMT", "GHIJKL+CourierNewPS-BoldItalicMT"),
+    ("ex_cff_Calibri", "ex_cff_CalibriBold"),          # the style glued to the name
+    ("FreeMono", "FreeMono(BoldOblique)"),
+    ("ArialMT", "ArialBoldMT"),
+    ("Overpass", "OverpassRegular"),
+    ("CMR10", "CMMI7"),                                # TeX: one file per style and size
+    ("Times New Roman", "TimesNewRomanPS-BoldMT"),
+    ("Times New Roman", "Times New Roman Bold Italic"),
 ])
 def test_regular_and_bold_are_one_family(regular, bold):
     assert font_family(regular) == font_family(bold)
@@ -151,6 +162,8 @@ def test_times_new_roman_is_times():
     ("T12", "_automatic"),             # named by a print server
     ("C059-Roman", "c059"),            # a real font of Ghostscript
     ("Univers55", "univers55"),
+    ("ArialNarrow", "arialnarrow"),
+    ("Bold", "bold"),
 ])
 def test_other_names_unaffected(name, family):
     assert font_family(name) == family
@@ -183,3 +196,42 @@ def test_a_retype_on_a_page_with_automatic_names_is_seen(tmp_path):
 
 def test_two_automatic_names_are_no_change_of_font(tmp_path):
     assert check_midline_font_changes(_on_a_server_page(tmp_path, "T2")) == []
+
+
+# --- no single font could draw both halves ------------------------------------
+
+@pytest.mark.parametrize("left, right, right_font, codes", [
+    ("右上の", "11", "tiro", []),                       # each alphabet has its font
+    ("注文書", "ABC", "tiro", []),
+    ("Mou", "lin", "tiro", ["FONTS_MIDWORD_CHANGE"]),   # one alphabet
+    ("金1", "50", "tiro", ["FONTS_MIDWORD_CHANGE"]),    # a number cut in two
+    ("Suite", "4", "zadb", []),                        # an arrow, typed as a letter
+])
+def test_two_fonts_that_one_page_needs_are_not_a_retype(tmp_path, left, right, right_font, codes):
+    path = tmp_path / "doc.pdf"
+    font = fitz.Font("cjk")
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_font(fontname="A", fontbuffer=font.buffer)
+    page.insert_text((60, 100), left, fontname="A", fontsize=11)
+    page.insert_text((60 + font.text_length(left, 11), 100), right, fontname=right_font, fontsize=11)
+    doc.save(path)
+    assert [f.code for f in _midword(str(path))] == codes
+
+
+@pytest.mark.parametrize("left, right, family, excused", [
+    ("2 1", "50,00", "symbol", False),      # Symbol has the ten digits
+    ("Total", "€50", "times", False),       # a sign belongs to every alphabet
+    ("10", "µm", "times", False),
+    ("Κωδ", "AB", "times", True),
+    ("コピー", "11", "times", True),
+    ("日期：", "1/2020", "times", True),     # the wide colon is a Chinese sign
+    ("Fax ", "2", "wingdings", True),
+    ("Cafe\u0301", "tier", "times", False),   # an accent apart from its letter
+    ("金１", "950", "times", False),          # a wide figure, then plain ones: one number
+    ("l\u02bc", "Oreal", "times", False),     # an apostrophe, not an alphabet
+    ("10 \u2126", "mega", "times", False),
+    ("Итого", "950,00", "times", False),      # written with spaces: a value stuck to its label
+])
+def test_needs_two_fonts(left, right, family, excused):
+    assert _needs_two_fonts(left, right, ("arial", family)) is excused
