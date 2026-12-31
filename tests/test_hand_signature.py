@@ -80,3 +80,25 @@ def test_signature_does_not_hide_a_line_through_a_figure(tmp_path):
     doc[0].add_ink_annot([[(340, 596), (480, 596)]]).update()
     doc.save(str(tmp_path / "struck.pdf"))
     assert _codes(str(tmp_path / "struck.pdf")) == {"STRUCT_MARKUP_ANNOTATIONS"}
+
+
+@pytest.mark.parametrize("end, codes", [
+    ((0, 0), set()),                                  # an icon: back to its first point
+    ((0, 2), {"OVERLAY_FREEHAND_DRAWING"}),           # a value circled by hand: nearly back
+])
+@pytest.mark.parametrize("after", [False, True])
+def test_an_outline_that_comes_back_to_its_start_is_not_a_pen_stroke(tmp_path, end, codes, after):
+    """`after`: then a closed ring, in the same path. One open line is enough for a pen."""
+    def ring(x, end):
+        points = [fitz.Point(x + 20 * math.cos(k * math.pi / 4), 300 + 20 * math.sin(k * math.pi / 4)) for k in range(8)]
+        points.append(points[0] + end)
+        return "%.3f %.3f m " % tuple(points[0]) + " ".join(
+            "%.3f %.3f %.3f %.3f %.3f %.3f c" % (*(a + (3, 0)), *(b - (3, 0)), *b) for a, b in zip(points, points[1:]))
+
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((60, 100), "Facture FA-2026-0318")
+    doc.update_stream(page.get_contents()[0], page.read_contents() + (
+        f" q 1 w 0 0 0 RG {ring(400, end)} {ring(300, (0, 0)) if after else ''} S Q").encode())
+    doc.save(tmp_path / "outline.pdf")
+    assert _codes(str(tmp_path / "outline.pdf")) == codes
