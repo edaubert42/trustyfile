@@ -269,7 +269,10 @@ trustyfile/
 │   │   │   ├── vat.py            # What VIES, the EU service, says of a VAT number
 │   │   │   ├── iban.py           # Check digits of an IBAN (no network call), name of its bank
 │   │   │   └── registry_calls.py # The calls to the registries, and the time they share
-│   │   ├── forensics.py          # Module H (ELA)
+│   │   ├── forensics/            # Module H, one file per subject
+│   │   │   ├── pictures.py       # The pictures of a PDF that may hold the document
+│   │   │   ├── ela.py            # Error Level Analysis: the zones not compressed like the rest
+│   │   │   └── clones.py         # Zones copied from another place of the picture (not called: too many false alarms on tables)
 │   │   ├── overlay/              # Cover-and-retype: runs its signals on each page, one file per kind of signal
 │   │   │   ├── covered_text.py   # A box painted over a text, and what is typed on it
 │   │   │   ├── stacked_text.py   # Two texts at the same place, or the same line drawn twice
@@ -471,7 +474,7 @@ were specified below but never built — see Analysis Modules.
 - Verify company email domain exists (DNS MX lookup)
 - Check if sender domain age is suspicious (newly registered)
 
-### Module H: Advanced Image Forensics (`src/modules/forensics.py`) — Post-MVP
+### Module H: Advanced Image Forensics (`src/modules/forensics/`) — Post-MVP
 - **Error Level Analysis (ELA)**: Re-save image at known quality, compare error levels to detect edited regions
 - **Clone detection**: Find duplicated regions (copy-paste of same area within document)
 - **Noise analysis**: Detect inconsistent noise patterns across the image
