@@ -118,6 +118,17 @@ def test_pages_that_are_only_pictures(tmp_path, pages, expected):
     assert is_only_pictures(_write(tmp_path / "scan.pdf", *pages)) is expected
 
 
+@pytest.mark.parametrize("angle", [90, 180, 270])
+@pytest.mark.parametrize("draw, expected", [
+    (_whole, True), (_bands, True), (_clipped_to_the_page, True),
+    (_pasted_picture, False), (_pasted_on_bands, False), (_hole, False), (_bottom_cut, False)])
+def test_a_turned_page(tmp_path, angle, draw, expected):
+    def turned(page):
+        draw(page)
+        page.set_rotation(angle)
+    assert is_only_pictures(_write(tmp_path / "scan.pdf", turned)) is expected
+
+
 def test_a_broken_file_is_no_scan(tmp_path):
     (tmp_path / "broken.pdf").write_bytes(b"no pdf")
     assert is_only_pictures(tmp_path / "broken.pdf") is False
