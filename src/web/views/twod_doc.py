@@ -94,7 +94,7 @@ def photo_result_html(result, level: str, key: str, lang: str) -> str:
     The page of a scanned photo.
 
     Args:
-        result: PhotoScanResult from twod_doc/photo.py.
+        result: PhotoScanResult from twod_doc/photo/.
         level, key: photo_verdict(result).
         lang: "fr" or "en".
     """

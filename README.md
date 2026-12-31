@@ -398,7 +398,8 @@ trustyfile/
 │   │   │   ├── values.py         # finds a signed amount, number, BIC or date on the page (twod_doc)
 │   │   │   ├── other_document.py # a 2D-Doc issued for another kind of document than its page
 │   │   │   ├── crypto.py         # 2D-Doc ECDSA signature verification (offline)
-│   │   │   ├── photo.py          # 2D-Doc from a phone photo, or read by the live scanner
+│   │   │   ├── photo/            # 2D-Doc from a phone photo, or read by the live scanner
+│   │   │   │   └── decode.py     # finding and reading the code on the photo
 │   │   │   └── analyze.py        # Entry points: analyze_twod_doc
 │   │   └── shared/               # helpers that several modules read; none raises a flag of its own
 │   │       ├── page_rows.py      # shared helper: the rows of a page and their amounts, for every table
