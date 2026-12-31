@@ -14,7 +14,7 @@ from src.summary import FLAG_THEME_MAP, SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_F
 
 # Any quoted ALL-CAPS token with >= 1 underscore in module source. Broad on
 # purpose: codes are emitted as code="X", code = "X" kwargs/assignments AND
-# as bare string arguments (content.py's _flag_invalid_id). Non-code strings
+# as bare string arguments (company_ids.py's _flag_invalid_id). Non-code strings
 # that happen to match go in NOT_FLAG_CODES with a justification.
 #
 # BLIND SPOT: a code built via an f-string/`.format()` (e.g. f"FOO_{bar}")

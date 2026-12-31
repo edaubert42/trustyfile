@@ -599,15 +599,15 @@ class TestCheckFutureInvoiceDate:
 
     @staticmethod
     def _freeze_now(monkeypatch, frozen):
-        """Pin content.datetime.now() so ambiguity fixtures are deterministic."""
-        import src.modules.content as content_mod
+        """Pin date_checks.datetime.now() so ambiguity fixtures are deterministic."""
+        from src.modules.content import date_checks
 
         class _FakeDatetime(datetime):
             @classmethod
             def now(cls, tz=None):
                 return frozen if tz is None else frozen.replace(tzinfo=tz)
 
-        monkeypatch.setattr(content_mod, "datetime", _FakeDatetime)
+        monkeypatch.setattr(date_checks, "datetime", _FakeDatetime)
 
     def test_ambiguous_us_date_not_flagged(self, monkeypatch):
         """A numeric date that is only 'future' under day-first reading must NOT flag.

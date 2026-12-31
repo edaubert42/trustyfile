@@ -31,7 +31,7 @@ import fitz  # PyMuPDF
 
 from src.models import Flag, ModuleResult
 from src.modules.clipped_text import ShownText
-from src.modules.content import _fold_accents
+from src.modules.content import fold_accents
 from src.modules.revision_diff import value_spans
 
 logger = logging.getLogger(__package__)
@@ -46,7 +46,7 @@ _FOOT = 0.85                # of the height of the page: the legal lines are bel
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[A-Z0-9]+", _fold_accents(text).upper())
+    return re.findall(r"[A-Z0-9]+", fold_accents(text).upper())
 
 
 def _text(span: dict) -> str:

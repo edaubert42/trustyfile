@@ -194,7 +194,17 @@ trustyfile/
 │   │   └── legal.py          # Legal notice + privacy text, FR/EN
 │   ├── modules/              # 18 analysis modules + helpers (see Analysis Modules)
 │   │   ├── metadata.py       # Module A
-│   │   ├── content.py        # Module B (also calls amount_words)
+│   │   ├── content/          # Module B (also calls amount_words)
+│   │   │   ├── date_formats.py # The dates written in a text
+│   │   │   ├── dates.py      # What each date is: invoice, service, due, payment
+│   │   │   ├── date_checks.py # Impossible, in the wrong order, in the future
+│   │   │   ├── creation_date.py # The date of the document vs the day its file was made
+│   │   │   ├── amounts.py    # Amounts that should agree
+│   │   │   ├── references.py # Invoice numbers, and the date they carry
+│   │   │   ├── check_digits.py # Is this number well formed? SIRET, SIREN, VAT, IBAN, RIB, NIR
+│   │   │   ├── company_ids.py # The French company numbers of a document
+│   │   │   ├── bank_account.py # Its IBANs: wrong digits, French company paid only abroad
+│   │   │   └── nir.py        # Its social security number
 │   │   ├── amount_words.py   # Amounts in French words vs figures
 │   │   ├── visual.py         # Module C (also calls payment_qr, kept_payment_qr, leftovers)
 │   │   ├── payment_qr.py     # Payment QR code (EPC069-12) vs the IBAN and amount on the page
@@ -347,7 +357,7 @@ were specified below but never built — see Analysis Modules.
 - Flag date inconsistencies (ModDate >> CreationDate)
 - Flag author/company mismatches
 
-### Module B: Content Analysis (`src/modules/content.py`) — MVP
+### Module B: Content Analysis (`src/modules/content/`) — MVP
 - Extract all dates using datefinder + regex
 - Detect impossible dates (Feb 30, future dates)
 - Detect anachronisms (service date > invoice date)
