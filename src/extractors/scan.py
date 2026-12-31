@@ -21,7 +21,10 @@ def _is_only_a_picture(page: fitz.Page) -> bool:
         a picture of the whole page, or 40 bands side by side -> True
         the same picture under a small one, or under a white box -> False
     """
-    drawn = page.get_bboxlog()    # one (what, box) per drawing, hidden text and notes included
+    # The boxes below ignore the /Rotate of the page, page.rect does not: compare both
+    # unturned (in memory only, the file is not saved)
+    page.set_rotation(0)
+    drawn = page.get_bboxlog()# one (what, box) per drawing, hidden text and notes included
     if not 0 < len(drawn) <= MAX_PIECES:
         return False
     if any(what not in ("fill-image", "fill-imgmask") for what, _ in drawn):
