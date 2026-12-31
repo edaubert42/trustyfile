@@ -140,7 +140,7 @@ def _without_cumul(cells: list[list[tuple]], columns: tuple[float, float]) -> li
 
 
 def page_cells(page: fitz.Page, month_only: bool = False) -> list[list[Cell]]:
-    """The cells of each visual row of one page, top to bottom (see visual_lines)."""
+    """The cells of each visual row of one page, top to bottom (see visual_pages)."""
     rows, columns = [], None
     # Bold imitated by printing a word twice at the same place: "Net Net payé payé".
     words = list({word[:5]: word for word in page.get_text("words")}.values())
@@ -159,12 +159,18 @@ def row_text(cells: list[Cell]) -> str:
 
 
 def page_lines(page: fitz.Page, month_only: bool = False) -> list[str]:
-    """The visual rows of one page, top to bottom (see visual_lines)."""
+    """The visual rows of one page, top to bottom (see visual_pages)."""
     return [row_text(cells) for cells in page_cells(page, month_only)]
 
 
 def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
-    """The PDF's text as a reader sees it: one string per visual row.
+    """The visual rows of the whole file, page after page (see visual_pages)."""
+    pages = visual_pages(file_path, month_only)
+    return None if pages is None else [line for page in pages for line in page]
+
+
+def visual_pages(file_path: str, month_only: bool = False) -> list[list[str]] | None:
+    """The PDF's text as a reader sees it: for each page, one string per visual row.
 
     Payroll software lays a payslip out as a table: label in one column,
     base / rate / amount in others. PyMuPDF's plain text emits each cell on
@@ -183,7 +189,7 @@ def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
             "Rubrique | Mois | Cumul annuel" ("Net payé   2 217,14   6 651,42").
 
     Returns:
-        The rows of every page, top to bottom, or None if the file cannot
+        The rows of each page, top to bottom, or None if the file cannot
         be opened (the caller then falls back to the plain text).
 
     Example:
@@ -195,7 +201,7 @@ def visual_lines(file_path: str, month_only: bool = False) -> list[str] | None:
     except Exception:
         return None
     try:
-        return [line for page in doc for line in page_lines(page, month_only)]
+        return [page_lines(page, month_only) for page in doc]
     except Exception as exc:
         logger.debug("page rows: visual rows failed: %s", exc)
         return None
