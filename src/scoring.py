@@ -74,7 +74,7 @@ NON_EVIDENCE_CODES: frozenset[str] = frozenset({
     "EXTERNAL_IBAN_VERIFICATION_FAILED",
     # Document descriptions
     "META_NO_PRODUCER",   # 9/30 known-good vs 0/58 known-bad — anti-correlated
-    "IMAGES_NO_IMAGES",   # images.py's own comment: "many legitimate invoices are text-only"
+    "IMAGES_NO_IMAGES",   # images/image_count.py's own comment: "many legitimate invoices are text-only"
     # Weakly correlated (24/58 bad vs 6/30 good) but never decisive: at 0.2 nats a
     # low flag cannot move a band by itself, so its only real effect was pushing
     # net_tamper across the gates above. Kept visible, not scored.

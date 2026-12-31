@@ -50,7 +50,7 @@ logger = logging.getLogger(__name__)
 # Coverage gate (spec docs/superpowers/specs/2026-07-17-coverage-gate-design.md):
 # a document whose text layer averages fewer than this many non-whitespace
 # characters per page is "blind" — text-based modules had nothing to analyze.
-# Value deliberately matches images.py's image-only heuristic (aligned by
+# Value deliberately matches images/screenshot.py's image-only heuristic (aligned by
 # intent, not shared: the two checks compute different things).
 MIN_TEXT_CHARS_PER_PAGE = 50
 
