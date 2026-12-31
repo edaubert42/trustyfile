@@ -9,7 +9,7 @@ second label starting a few points further right (issue #461).
 import fitz
 import pytest
 
-from src.modules.overlay import _signal_shadow_duplicate_text
+from src.modules.overlay.stacked_text import _signal_shadow_duplicate_text
 
 
 def _page(lines):

@@ -321,11 +321,18 @@ trustyfile/
 │   │   │   └── page_drawings.py  # What this other program draws on a line of the page (page_writers)
 │   │   ├── external.py           # optional: SIREN/SIRET/VAT (opt-in, network)
 │   │   ├── forensics.py          # ELA
-│   │   ├── overlay/              # cover-and-retype detector
-│   │   │   ├── revision_diff.py  # values replaced between two saved revisions
-│   │   │   ├── outlined_total.py # grand total drawn as shapes, no text
-│   │   │   ├── annotation_values.py # value typed over another one in a text box
-│   │   │   └── picture_value.py  # value that a picture shows over another one (OCR)
+│   │   ├── overlay/              # Cover-and-retype: runs its signals on each page, one file per kind of signal
+│   │   │   ├── covered_text.py   # A box painted over a text, and what is typed on it
+│   │   │   ├── stacked_text.py   # Two texts at the same place, or the same line drawn twice
+│   │   │   ├── image_cover.py    # A picture pasted over a text that is still in the file
+│   │   │   ├── freehand.py       # A pen stroke flattened into the page
+│   │   │   ├── revision_diff.py  # Values replaced between two saved revisions of the file
+│   │   │   ├── outlined_total.py # Grand total drawn as shapes, no text
+│   │   │   ├── annotation_values.py # Value typed over another one in a text box
+│   │   │   ├── picture_value.py  # Value that a picture shows over another one, read by OCR
+│   │   │   ├── page_parts.py     # What the signals read on a page: painted texts, boxes that could cover one
+│   │   │   ├── geometry.py       # How much a box covers another, which ones may hide a value
+│   │   │   └── corroboration.py  # Was the file saved by an editing tool? (turns a finding into a proof)
 │   │   ├── invisible.py          # invisible / hidden text mismatch
 │   │   ├── layout/               # a value written apart: drawing_order.py, ink.py, typeface.py, leftover_letters.py (chunks.py: the texts, in drawing order)
 │   │   ├── readings/             # the page as seen, against the file: seen_value.py (OCR), kept_value.py

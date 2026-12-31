@@ -1,15 +1,15 @@
 """
 Span-comparison helpers shared by the overlay and invisible modules.
 
-Extracted verbatim from overlay/__init__.py (phase 7, invisible-text detector design
+Extracted verbatim from the overlay module (phase 7, invisible-text detector design
 D4). These answer one question from several angles: do two text spans hold
-conflicting versions of the SAME field? No behavior change vs. overlay/__init__.py —
+conflicting versions of the SAME field? No behavior change vs. overlay —
 the overlay test suite is the regression proof.
 """
 import re
 import unicodedata
 
-# --- constants (from overlay/__init__.py:28-44) ---
+# --- constants (from overlay) ---
 HORIZONTAL_TOL_DEG = 4.0
 SIZE_MATCH_FRAC = 0.10
 # Baseline shift, in font sizes, that starts a new line. Lines are about 1 apart

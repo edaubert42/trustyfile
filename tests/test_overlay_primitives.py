@@ -1,9 +1,15 @@
 import fitz
-from src.modules.overlay import (
-    iou, containment, is_opaque, color_matches_bg, is_localized_fill,
-    char_class, is_horizontal, span_text,
-    OPAQUE_FILL_MIN_OPACITY, CONFLICT_IOU_MIN, CONTAINMENT_MIN,
+from src.modules.overlay.geometry import (
+    iou,
+    containment,
+    is_opaque,
+    color_matches_bg,
+    is_localized_fill,
+    OPAQUE_FILL_MIN_OPACITY,
+    CONTAINMENT_MIN,
 )
+from src.modules.overlay.stacked_text import CONFLICT_IOU_MIN
+from src.modules.shared.span_conflict import char_class, is_horizontal, span_text
 from src.modules.shared.span_conflict import boxes_disjoint, norm
 
 
@@ -94,7 +100,7 @@ def test_boxes_disjoint_agrees_with_iou_and_containment():
 def test_first_text_op_uses_mupdf_edges_and_float32():
     """Left/top edge inside, right/bottom edge outside, compared as 32-bit
     floats — the rules of fitz.Rect.contains(), which this replaces."""
-    from src.modules.overlay import _first_text_op
+    from src.modules.overlay.image_cover import _first_text_op
     log = [("fill-path", (0, 0, 100, 100)),          # not text: ignored
            ("fill-text", (0, 0, 10, 10)),
            ("stroke-text", (0, 0, 10, 10))]
