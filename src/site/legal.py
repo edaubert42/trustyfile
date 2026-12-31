@@ -6,7 +6,7 @@ individual using the anonymity LCEN art. 1-1 II allows: the host's details
 and a contact address, the identity being known to the host.
 
 Every statement about data must stay true to the code: documents in memory
-only (src/web/store.py), what may leave the server (src/modules/external.py,
+only (src/web/store.py), what may leave the server (src/modules/external/,
 src/web/virustotal.py, the disclaimer_api string), the feedback columns
 (src/feedback.py), the API-key columns (src/api_keys.py), the accounts and
 their delays and their count of the day (src/accounts.py), the results they keep (src/history.py),
