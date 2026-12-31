@@ -211,7 +211,9 @@ trustyfile/
 │   │   │   ├── bank_account.py   # Its IBANs: wrong digits, French company paid only abroad
 │   │   │   ├── nir.py            # Its social security number
 │   │   │   └── amount_words.py   # Amounts in French words vs figures
-│   │   ├── visual/               # Module C (also calls payment_qr, kept_payment_qr, leftovers)
+│   │   ├── visual/               # Module C, one file per subject
+│   │   │   ├── qr_codes.py       # The QR codes: finding them, where their links lead, the amounts they hold
+│   │   │   ├── watermarks.py     # Watermarks in the text: specimen, copy, draft, the name of a converter
 │   │   │   ├── payment_qr.py     # Payment QR code (EPC069-12) vs the IBAN and amount on the page
 │   │   │   ├── kept_payment_qr.py # The same, for a code left in an image of the file that no page shows
 │   │   │   └── leftovers.py      # What a generator prints when a value is missing: "null", "######", "«Adresse_2»"

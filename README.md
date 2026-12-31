@@ -281,7 +281,9 @@ trustyfile/
 │   │   │   ├── missing.py        # metadata that a normal file has and this one does not
 │   │   │   └── erased_names.py   # the software name erased or replaced, that an earlier version still holds
 │   │   ├── content/              # dates, amounts (also in words), references, company numbers, IBAN, NIR: one file each
-│   │   ├── visual/
+│   │   ├── visual/               # QR codes and texts seen on the page, one file per subject
+│   │   │   ├── qr_codes.py       # the QR codes: finding them, where their links lead, the amounts they hold
+│   │   │   ├── watermarks.py     # watermarks in the text: specimen, copy, draft, the name of a converter
 │   │   │   ├── payment_qr.py     # payment QR code vs the account and amount on the page
 │   │   │   ├── kept_payment_qr.py # payment QR code left in the file, that no page shows
 │   │   │   └── leftovers.py      # what a generator prints when a value is missing
