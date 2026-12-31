@@ -339,7 +339,10 @@ trustyfile/
 │   │   │   ├── vat.py            # what VIES, the EU service, says of a VAT number
 │   │   │   ├── iban.py           # check digits of an IBAN (no network call), name of its bank
 │   │   │   └── registry_calls.py # the calls to the registries, and the time they share
-│   │   ├── forensics.py          # ELA
+│   │   ├── forensics/            # picture forensics, one file per subject
+│   │   │   ├── pictures.py       # the pictures of a PDF that may hold the document
+│   │   │   ├── ela.py            # Error Level Analysis: the zones not compressed like the rest
+│   │   │   └── clones.py         # zones copied from another place of the picture (not called: too many false alarms on tables)
 │   │   ├── overlay/              # Cover-and-retype: runs its signals on each page, one file per kind of signal
 │   │   │   ├── covered_text.py   # A box painted over a text, and what is typed on it
 │   │   │   ├── stacked_text.py   # Two texts at the same place, or the same line drawn twice

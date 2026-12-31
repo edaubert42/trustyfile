@@ -111,24 +111,24 @@ def _grid_zones(rows, cols, w=110, h=105, step_x=140, step_y=148):
 
 
 def test_regular_grid_zones_detected_as_texture():
-    from src.modules.forensics import _zones_form_regular_grid
+    from src.modules.forensics.ela import _zones_form_regular_grid
     assert _zones_form_regular_grid(_grid_zones(6, 6)) is True
 
 
 def test_few_irregular_zones_are_not_texture():
-    from src.modules.forensics import _zones_form_regular_grid
+    from src.modules.forensics.ela import _zones_form_regular_grid
     zones = [{"x": 100, "y": 100, "w": 400, "h": 60, "area": 24000},
              {"x": 540, "y": 700, "w": 120, "h": 30, "area": 3600}]
     assert _zones_form_regular_grid(zones) is False
 
 
 def test_single_large_edit_is_not_texture():
-    from src.modules.forensics import _zones_form_regular_grid
+    from src.modules.forensics.ela import _zones_form_regular_grid
     assert _zones_form_regular_grid([{"x": 200, "y": 300, "w": 250, "h": 90, "area": 22500}]) is False
 
 
 def test_analyze_ela_suppresses_regular_grid(monkeypatch):
-    import src.modules.forensics as F
+    import src.modules.forensics.ela as F
     monkeypatch.setattr(F, "detect_suspicious_regions", lambda *a, **k: _grid_zones(6, 6))
     img = np.zeros((1600, 1400, 3), dtype=np.uint8)
     res = F.analyze_ela(img)
