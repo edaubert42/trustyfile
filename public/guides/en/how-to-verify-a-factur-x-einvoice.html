@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to Verify a Factur-X E-Invoice (PDF and XML)</title>
-    <meta name="description" content="Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
+    <meta name="description" content="Factur-X and ZUGFeRD: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
     <meta name="theme-color" content="#1a1a2e">
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
@@ -21,7 +21,7 @@
     <link rel="alternate" hreflang="x-default" href="https://www.trustyfile.com/guides/verifier-une-facture-factur-x">
     <meta property="og:type" content="article">
     <meta property="og:title" content="How to Verify a Factur-X E-Invoice (PDF and XML)">
-    <meta property="og:description" content="Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
+    <meta property="og:description" content="Factur-X and ZUGFeRD: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
     <meta property="og:url" content="https://www.trustyfile.com/en/guides/how-to-verify-a-factur-x-einvoice">
     <meta property="og:image" content="https://www.trustyfile.com/og-image.png">
     <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
     <meta property="og:locale" content="en_US">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="How to Verify a Factur-X E-Invoice (PDF and XML)">
-    <meta name="twitter:description" content="Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
+    <meta name="twitter:description" content="Factur-X and ZUGFeRD: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.">
     <meta name="twitter:image" content="https://www.trustyfile.com/og-image.png">
     <style>
 /* The fonts, the two themes, the page background, the header and the footer
@@ -120,7 +120,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": "How to Verify a Factur-X E-Invoice (PDF and XML)",
-        "description": "Factur-X, ZUGFeRD and Peppol UBL: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.",
+        "description": "Factur-X and ZUGFeRD: how to verify a hybrid e-invoice, compare visible PDF figures against the embedded XML and catch tampered IBANs or totals.",
         "inLanguage": "en",
         "datePublished": "2026-12-30",
         "dateModified": "2026-12-30",
@@ -241,7 +241,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <aside class="key-points">
         <p>In short</p>
         <ul>
-            <li>A Factur-X (or ZUGFeRD / Peppol UBL) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.</li>
+            <li>A Factur-X (or ZUGFeRD) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.</li>
             <li>When someone edits the visible total or IBAN in a PDF editor, the rendered page contradicts the embedded XML — and often the EPC069-12 payment QR code too.</li>
             <li>Stripping or swapping the XML attachment often leaves internal traces: XMP metadata still announcing DocumentFileName, or attachment /CheckSum and /Size values that no longer match.</li>
             <li>A matching XML does not guarantee the payee is genuine: always check the SIRET, VAT number and IBAN checksum, and call the supplier on a known number before changing bank details.</li>
@@ -250,14 +250,14 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p class="inline-cta">Have this document as a PDF? <a href="/en?type=invoice">Analyse the file for free &rarr;</a></p>
     <h2>Contents</h2>
     <ol class="toc">
-        <li><a href="#what-factur-x-zugferd-and-peppol-ubl-invoices-are">What Factur-X, ZUGFeRD and Peppol UBL invoices are</a></li>
+        <li><a href="#what-factur-x-and-zugferd-invoices-are">What Factur-X and ZUGFeRD invoices are</a></li>
         <li><a href="#how-the-pdf-xml-split-exposes-tampering">How the PDF + XML split exposes tampering</a></li>
         <li><a href="#discrepancies-to-look-for-between-pdf-and-xml">Discrepancies to look for between PDF and XML</a></li>
         <li><a href="#checking-arithmetic-iban-payment-qr-and-company-ids">Checking arithmetic, IBAN, payment QR and company IDs</a></li>
         <li><a href="#running-the-check-and-confirming-bank-changes-out-of-band">Running the check and confirming bank changes out of band</a></li>
     </ol>
-    <h2 id="what-factur-x-zugferd-and-peppol-ubl-invoices-are">What Factur-X, ZUGFeRD and Peppol UBL invoices are</h2>
-    <p>The <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named <code>factur-x.xml</code> or <code>zugferd-invoice.xml</code>). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol.</p>
+    <h2 id="what-factur-x-and-zugferd-invoices-are">What Factur-X and ZUGFeRD invoices are</h2>
+    <p>The <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named <code>factur-x.xml</code> or <code>zugferd-invoice.xml</code>). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol. A Peppol UBL invoice is not a hybrid file: it is an XML file on its own, with no PDF page to compare.</p>
     <p>Under <a href="https://www.impots.gouv.fr/professionnel/la-facturation-electronique">France's e-invoicing reform</a>, Factur-X is one of the core formats exchanged between VAT-registered businesses. Because the XML carries the invoice's totals, tax breakdown, dates, supplier identifiers and payment IBAN, it acts as a second witness inside the file.</p>
     <h2 id="how-the-pdf-xml-split-exposes-tampering">How the PDF + XML split exposes tampering</h2>
     <p>To divert a payment or inflate an invoice, an attacker almost always opens the file in a visual PDF editor, alters the grand total or swaps the IBAN on screen, and saves. The editor rewrites the page graphics but leaves the embedded XML untouched, leaving two conflicting versions of the invoice inside one file.</p>
@@ -284,7 +284,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>SIRET and VAT number</strong>: verify check digits and look up the supplier in public business registries to confirm the legal entity matches both the PDF and the XML.</li>
     </ul>
     <h2 id="running-the-check-and-confirming-bank-changes-out-of-band">Running the check and confirming bank changes out of band</h2>
-    <p>Uploading a Factur-X, ZUGFeRD or Peppol UBL invoice to trustyfile runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our <a href="/en/guides/how-to-spot-a-tampered-invoice">tampered invoice guide</a>.</p>
+    <p>Uploading the PDF of a Factur-X or ZUGFeRD invoice to trustyfile (which does not accept an XML file on its own) runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our <a href="/en/guides/how-to-spot-a-tampered-invoice">tampered invoice guide</a>.</p>
     <p>Whenever an invoice introduces new bank details, no Factur-X consistency check replaces phoning the supplier on a number you already hold — never the phone number printed on the invoice itself.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
