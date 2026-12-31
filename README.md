@@ -340,7 +340,13 @@ trustyfile/
 │   │   │   ├── checks.py         # the three checks on those rows
 │   │   │   └── columns.py        # the same sums printed side by side, under their titles
 │   │   ├── payslip/              # Payslip arithmetic (conditional: payslips only): checks.py, gap.py (what explains gross - contributions vs net), reading.py (one value per label), labels.py
-│   │   ├── identity.py           # MRZ checksums
+│   │   ├── identity/             # Module "identity": the MRZ of an identity document (conditional)
+│   │   │   ├── detection.py      # Is this file likely to be an identity document? Its words, or a face
+│   │   │   ├── mrz_lines.py      # Finding the lines of an MRZ in the text of a PDF
+│   │   │   ├── check_digits.py   # The check digits (ICAO 9303), and an MRZ typed by hand
+│   │   │   ├── formats.py        # TD3 (passport) and TD1 (card), with their check digits
+│   │   │   ├── scanned.py        # An MRZ read by OCR: fields and dates, no check digits
+│   │   │   └── coherence.py      # Do the fields agree: kind of document, country, name, validity
 │   │   ├── twod_doc/             # French 2D-Doc barcodes, one file per job
 │   │   │   ├── spec.py           # The types and fields (src/data/twod_doc_fields.json)
 │   │   │   ├── model.py          # What a code holds, and what comparing it gives
@@ -364,6 +370,7 @@ trustyfile/
 │   │       ├── values.py         # the IBANs, full dates and amounts written in a text
 │   │       ├── total_labels.py   # the words that name a net, VAT, total, discount
 │   │       ├── visible_total.py  # reads the grand total printed on the page
+│   │       ├── digital_page.py   # a page written by a program, or the photo of a paper (identity, invoice)
 │   │       ├── iban.py           # IBANs in a text: finding, checking
 │   │       ├── parties.py        # whose name or number: the issuer's or its customer's
 │   │       ├── pdf_objects.py    # reads the objects of a PDF, follows their references, finds its versions (shared)

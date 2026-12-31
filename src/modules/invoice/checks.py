@@ -36,7 +36,7 @@ from collections import Counter
 from itertools import accumulate, combinations
 
 from src.models import Flag
-from src.modules.identity import _is_digital_native_page
+from src.modules.shared.digital_page import _is_digital_native_page
 from src.modules.invoice.reading import (
     ANY_MONEY, CHARGE, COLUMN_GAP, CURRENCY_CODE, LAST_NUMBER, MONEY, NOTICE, NOT_TAXED, OUTSIDE_THE_NET,
     SAME_CODE, TOLERANCE, Row, cell_readings, parse_amount, read_row,

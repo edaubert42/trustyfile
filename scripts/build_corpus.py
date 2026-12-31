@@ -295,11 +295,11 @@ def _legit_real_redaction(dst: str) -> None:
     doc = fitz.open(); page = doc.new_page(width=595, height=842)
     # NOTE: the brief's verbatim fixture only draws the value before redacting it,
     # which leaves the page with ZERO extractable text once apply_redactions() runs.
-    # That accidentally triggers an unrelated pre-existing bug: src/modules/identity.py's
+    # That accidentally triggers an unrelated pre-existing bug: src/modules/identity/detection.py's
     # _has_face_photo() calls cv2.CascadeClassifier(...) unguarded outside its try/except,
     # and this environment's opencv-python-headless build has no CascadeClassifier at all,
     # so any textless PDF crashes the whole analyzer. Adding this label keeps the page
-    # non-empty (out of scope to patch identity.py here) while still exercising the exact
+    # non-empty (out of scope to patch it here) while still exercising the exact
     # same structural guard: the VALUE text is genuinely gone after apply_redactions().
     stamp_invoice_body(page)
     page.insert_text(fitz.Point(370, 400), "TOTAL TTC:", fontname="helv", fontsize=12)

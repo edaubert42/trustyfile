@@ -35,7 +35,7 @@ from src.modules.content import (
     validate_rib_key,
     validate_siret_checksum,
 )
-from src.modules.identity import is_valid_mrz
+from src.modules.identity.check_digits import is_valid_mrz
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS_PATH = ROOT / "tests" / "fixtures" / "checksum_vectors.json"

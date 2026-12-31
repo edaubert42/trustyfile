@@ -25,7 +25,7 @@ from typing import NamedTuple
 import fitz
 
 from src.models import Flag
-from src.modules.identity import _is_digital_native_page
+from src.modules.shared.digital_page import _is_digital_native_page
 from src.modules.invoice.checks import MAX_CHARGES_COMBINED, MAX_VAT_RATE
 from src.modules.invoice.reading import (
     ANY_MONEY, CHARGE, CURRENCY_CODE, MAX_ROW_LENGTH, MONEY, NOTICE, NOT_TAXED, OUTSIDE_THE_NET, PERCENT,

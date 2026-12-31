@@ -33,7 +33,7 @@ NOT_FLAG_CODES = {
 
 # Codes without a sentence template fall back to their (English)
 # Flag.message — acceptable. But these prefixes MUST have templates: their
-# module messages are hardcoded French (identity.py MRZ family), so the
+# module messages are hardcoded French (identity/ MRZ family), so the
 # fallback would show French to EN users. (Every code needs a THEME — no
 # exceptions.)
 TEMPLATE_REQUIRED_PREFIXES = ("MRZ_",)

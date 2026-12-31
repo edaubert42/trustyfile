@@ -37,7 +37,8 @@ from src.modules.arithmetic import analyze_arithmetic
 from src.modules.payslip import analyze_payslip
 from src.modules.external import analyze_external
 from src.modules.forensics import analyze_forensics
-from src.modules.identity import analyze_identity, is_likely_identity_doc
+from src.modules.identity import analyze_identity
+from src.modules.identity.detection import is_likely_identity_doc
 from src.modules.twod_doc import PYLIBDMTX_AVAILABLE, analyze_twod_doc
 from src.modules.twod_doc.letter_template import explain_template
 from src.modules.twod_doc.signed_text import explain_signed_text
