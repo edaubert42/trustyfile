@@ -15,7 +15,7 @@ from typing import NamedTuple
 from src.modules.page_rows import visual_lines
 from src.modules.revision_diff import CURRENCY_WORDS
 from src.modules.span_conflict import THOUSANDS_APOSTROPHE, money_value
-from src.modules.total_labels import (
+from src.modules.invoice.total_labels import (
     BARE_TOTAL_LABELS, DISCOUNT_WORDS, DUE_WORDS, GRAND_TOTAL_LABELS, NET_LABELS,
     TAX_INCLUDED_WORDS, VAT_NAMES, VAT_WORDS,
 )

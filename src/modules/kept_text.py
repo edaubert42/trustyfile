@@ -34,7 +34,7 @@ from src.modules.form_fields import numbers
 from src.modules.page_rows import visual_lines
 from src.modules.pdf_objects import reachable, read_objects, references
 from src.modules.text_operators import string_bytes
-from src.modules.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, VAT_WORDS
+from src.modules.invoice.total_labels import BARE_TOTAL_LABELS, GRAND_TOTAL_LABELS, VAT_WORDS
 from src.modules.visible_total import _TOTAL_LABEL_WORDS, read_totals
 
 logger = logging.getLogger(__name__)
