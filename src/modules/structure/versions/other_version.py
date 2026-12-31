@@ -6,7 +6,7 @@ nothing leads to, a page content under a number that was used again, the origina
 attached or glued to the end. No reader shows it. Each one is put back in the
 place of a page, read, and compared with what is shown.
 
-Normal revisions are not looked at here: overlay/revision_diff.py compares them.
+Normal revisions are not looked at here: overlay/revision_diff/ compares them.
 
 Measured on 228 honest documents, 2026-12-22: no flag.
 """
@@ -244,7 +244,7 @@ def check_other_versions(pdf_path: str, revised: bool) -> list[Flag]:
 
     Args:
         pdf_path: Path to the PDF file.
-        revised: The file has normal revisions (compared by overlay/revision_diff.py).
+        revised: The file has normal revisions (compared by overlay/revision_diff/).
 
     Returns:
         At most one flag of each code, all critical:

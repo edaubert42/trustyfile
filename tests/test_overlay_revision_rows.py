@@ -10,8 +10,9 @@ import fitz
 import pytest
 
 from src.modules.overlay import revision_diff
+from src.modules.overlay.revision_diff import _signal_revision_value_changed, row_pairs
+from src.modules.overlay.revision_diff.row_values import _is_value_change
 from src.modules.shared.iban import iban_spans
-from src.modules.overlay.revision_diff import _is_value_change, _signal_revision_value_changed
 from src.summary import get_flag_sentence
 
 LINES = [
@@ -310,10 +311,10 @@ def test_rows_of_a_rewritten_page_are_not_paired(monkeypatch):
     # Pairing compares every old row with every new one: seconds on a dense page.
     def fail(*args):
         raise AssertionError("paired")
-    monkeypatch.setattr(revision_diff, "_replaced_pairs", fail)
+    monkeypatch.setattr(row_pairs, "_replaced_pairs", fail)
     old, new = ([{"cy": 10.0 * i, "words": [], "toks": [f"{kind}{i}"]} for i in range(9)]
                 for kind in ("a", "b"))
-    assert revision_diff._rows_by_order(old, new) == (0, [])
+    assert row_pairs._rows_by_order(old, new) == (0, [])
 
 
 def test_text_change_does_not_hide_an_iban_on_moved_lines(tmp_path):
