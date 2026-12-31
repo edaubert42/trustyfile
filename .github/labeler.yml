@@ -1,29 +1,29 @@
 # Labels each pull request (workflows/labeler.yml).
-# type: from the branch prefix (feat/, fix/, ...). area: from the files changed.
+# First the kind of change, from the branch prefix (feat/, fix/, ...). Then the part of the code, from the files changed.
 
-"type: feature":
+enhancement:
   - head-branch: ['^feat/']
-"type: bug":
+bug:
   - head-branch: ['^fix/']
-"type: docs":
+documentation:
   - head-branch: ['^docs/']
-"type: test":
+tests:
   - head-branch: ['^test/']
-"type: chore":
+chore:
   - head-branch: ['^chore/', '^ci/', '^dependabot/']
 
-"area: front":
+frontend:
   - changed-files:
       - any-glob-to-any-file: ['src/web/templates/**', 'src/web/static/**', 'src/web/views/**', 'src/translations/**']
-"area: back":
+backend:
   - changed-files:
       - any-glob-to-any-file: ['src/web/*.py', 'src/pipeline.py', 'src/batch.py', 'src/intake.py', 'src/report.py', 'src/feedback.py', 'src/api_keys.py', 'src/accounts.py', 'src/database.py', 'mcp_server/**']
-"area: detection":
+detection:
   - changed-files:
       - any-glob-to-any-file: ['src/modules/**', 'src/scoring.py', 'src/evidence.py', 'src/analyzer.py', 'src/document_type.py', 'src/extractors/**', 'src/data/**']
-"area: ci":
+ci:
   - changed-files:
       - any-glob-to-any-file: ['.github/**', 'Dockerfile', '.dockerignore', 'start.sh', 'Caddyfile', 'requirements*.txt']
-"area: site":
+site:
   - changed-files:
       - any-glob-to-any-file: ['src/site/**', 'public/**']

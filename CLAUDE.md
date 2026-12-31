@@ -108,7 +108,7 @@ trustyfile/
 │                             # conflicts.yml: after each merge, Claude rebases the
 │                             # PRs that now conflict with main and force-pushes
 │                             # implement.yml: label `ready-for-agent` on your own issue, Claude
-│                             # implements it and opens the PR (Opus if also `difficulty: hard`)
+│                             # implements it and opens the PR (Opus if also `hard`)
 ├── .github/actions/test-env/ # Python + system libs for the coding/fix/conflict agents
 ├── src/
 │   ├── analyzer.py           # Main orchestrator — wires all 18 analysis modules
@@ -682,9 +682,10 @@ where active work sits; the site was redesigned in 2026-12 (see Site).
   CI agent do it, put the `ready-for-agent` label on the issue (`implement.yml`).
 - One detection rule per PR, its undecidable cases written as known limits in the
   PR description: the reviewer does not block on those.
-- Labels: one `type:` (feature, bug, docs, test, chore) and one or more
-  `area:` (front, back, detection, ci, site). PRs get them by themselves from
-  the branch prefix and the files changed; issues are labelled by hand.
+- Labels: one kind (`enhancement`, `bug`, `documentation`, `tests`, `chore`) and one or
+  more parts (`frontend`, `backend`, `detection`, `ci`, `site`), without prefix. PRs
+  get them by themselves from the branch prefix and the files changed; issues are
+  labelled by hand.
 - Push to `staging` for a Railway preview; CI does not run on that branch.
 
 ## Important Notes
