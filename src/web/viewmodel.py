@@ -243,9 +243,9 @@ def doubtful_properties(view: DocumentView, ignored: set[str] = frozenset()) -> 
     stated_gap = days_between(view.stated_date, meta.creation_date)
     if stated_gap is not None and stated_gap > 7:
         doubtful["label_stated_date"] = ("prop_reason_stated_gap", {"days": stated_gap})
-    # An editor read in the first lines of the file is not the software these rows name
+    # An editor read in the first lines of the file, or in an earlier version, is not the software these rows name
     producer_flag = next((f for f in view.all_flags if f.code in PRODUCER_CODES and f.code not in ignored
-                          and (f.details or {}).get("read_in") != "header"), None)
+                          and (f.details or {}).get("read_in") is None), None)
     if producer_flag is not None:
         doubtful[_doubtful_software(view, producer_flag)] = (f"prop_reason_{producer_flag.code}", {})
     if view.virustotal and view.virustotal.get("status") == "malicious":
