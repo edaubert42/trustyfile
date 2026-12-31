@@ -114,7 +114,13 @@ trustyfile/
 │   ├── analyzer.py           # Main orchestrator — wires all 18 analysis modules
 │   ├── scoring.py            # Evidence ledger -> trust score
 │   ├── evidence.py           # Ledger primitives
-│   ├── summary.py            # EN/FR verdict + narrative generation
+│   ├── summary/              # EN/FR verdict and sentences; __init__.py: generate_rich_summary
+│   │   ├── themes.py         # the theme of each finding, and the one that weighs the most
+│   │   ├── verdicts.py       # the verdict in one sentence, and what to do next
+│   │   ├── reasons.py        # which findings are shown with the verdict, and in what order
+│   │   ├── sentences.py      # the sentence of a finding, in one language
+│   │   ├── wording.py        # the parts of sentences that English and French share
+│   │   └── en/, fr/          # one sentence per finding, same file names on both sides (fr/formats.py: French numbers and dates)
 │   ├── kind_sentences.py     # Sentences of the findings that come in several kinds (details["kind"])
 │   ├── preview.py            # Page render + evidence-box overlay
 │   ├── before_after.py       # Earlier version still in the file: the "before"

@@ -4,12 +4,12 @@ Sentences of the findings that come in several kinds.
 One code covers a family ("a value written apart"), and details["kind"] says
 which check found it. Each kind has its own sentence, English then French.
 {found} is quoted from the document, or names a program; {declared} is the
-software the file names. src/summary.py shows them like any other.
+software the file names. src/summary/ shows them like any other.
 """
 
 from src.models import Flag
 
-# code -> theme of the summary (src/summary.py)
+# code -> theme of the summary (src/summary/themes.py)
 THEMES: dict[str, str] = {
     "LAYOUT_VALUE_APART": "tampering",
     "READINGS_DIFFER": "tampering",

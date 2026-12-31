@@ -11,7 +11,8 @@ verdict even when there is zero real tamper evidence.
 """
 from src.models import Flag, ModuleResult
 from src.scoring import create_analysis_result
-from src.summary import _get_dominant_theme, generate_rich_summary
+from src.summary import generate_rich_summary
+from src.summary.themes import _get_dominant_theme
 
 
 class TestGetDominantThemeExcludesGenuineCodes:
