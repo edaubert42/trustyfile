@@ -612,6 +612,8 @@ scoring well by default (the coverage gate).
 - Docstrings in Google format
 - Functions should be pure when possible (no side effects)
 - Each module must be independently testable
+- A Python file of `src/` holds 500 lines at most, a folder 18 modules: past that, split it by subject
+  (`tests/test_folder_sizes.py`, with its few exceptions)
 - French comments are OK, but code/docstrings in English
 - Error handling: never crash on malformed PDFs, return partial results with lower confidence
 - Use `logging` module, not print statements
