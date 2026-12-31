@@ -14,15 +14,14 @@ and watermark detection are pure text functions.
 import pytest
 from src.models import Flag
 from src.summary import get_flag_sentence
-from src.modules.visual import (
+from src.modules.visual.qr_codes import (
     QRCodeInfo,
     extract_domain_from_url,
     check_qr_amounts,
     check_qr_codes,
-    check_watermarks,
-    check_converter_watermarks,
     extract_sender_domains,
 )
+from src.modules.visual.watermarks import check_watermarks, check_converter_watermarks
 
 
 # =============================================================================

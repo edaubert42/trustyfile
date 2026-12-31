@@ -21,7 +21,8 @@ import fitz
 import numpy as np
 import pytest
 
-from src.modules.visual import analyze_visual, extract_qr_codes_from_pdf
+from src.modules.visual import analyze_visual
+from src.modules.visual.qr_codes import extract_qr_codes_from_pdf
 from src.extractors.pdf_extractor import extract_pdf_data
 
 
