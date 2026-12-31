@@ -116,7 +116,9 @@ form.tool button:hover { filter: brightness(1.08); }
 .result ul { margin: 0.5rem 0 0; }
 .result .fine { color: var(--muted); font-size: 0.9rem; margin: 0.7rem 0 0; }
 p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
-/* Embedded 2D-Doc upload and live camera scanner on the 2D-Doc guide */
+@media (max-width: 480px) {
+    h1 { font-size: 1.55rem; }
+}
 .guide-scanner { margin: 1.5rem 0 0.65rem; }
 .guide-dz {
     display: flex; flex-direction: column; align-items: center; gap: 12px;
@@ -127,7 +129,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 .guide-dz-text { margin: 0; font-weight: 600; font-size: 1.04rem; color: var(--text); }
 .guide-dz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .guide-scanner .tf-dz-scan, .guide-dz-browse {
-    display: inline-flex; align-items: center; gap: 8px;
+    display: inline-flex; align-items: center; gap: 8px; font-family: inherit;
     border-radius: 10px; padding: 10px 18px; font-size: 0.96rem; font-weight: 600; cursor: pointer;
 }
 .guide-scanner .tf-dz-scan { border: 0; background: var(--accent); color: var(--ink); }
@@ -143,12 +145,9 @@ html:not(.tf-js) .guide-scanner .tf-dz-scan { display: none; }
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;
 }
 #tf-splash img { width: 84px; height: 84px; }
-#tf-splash .tf-label { color: var(--soft-text); font: 500 0.95rem/1.4 system-ui, sans-serif; text-align: center; max-width: 80vw; margin-top: -0.5rem; }
+#tf-splash .tf-label { color: var(--soft-text); font-family: inherit; font-weight: 500; font-size: 0.95rem; line-height: 1.4; text-align: center; max-width: 80vw; margin-top: -0.5rem; }
 #tf-splash .tf-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: tf-spin 0.8s linear infinite; }
 @keyframes tf-spin { to { transform: rotate(360deg); } }
-@media (max-width: 480px) {
-    h1 { font-size: 1.55rem; }
-}
     </style>
     <script type="application/ld+json">
 {

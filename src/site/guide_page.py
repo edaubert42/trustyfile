@@ -6,6 +6,7 @@ import html
 
 from src.i18n import translator
 from src.intake import MAX_BYTES
+from src.site.assets import SCANNER_STYLESHEET, STYLESHEET
 from src.site.chrome import SCAN_VERSION
 from src.site.content import CHROME, SITE, Guide
 from src.site.guides import GUIDES
@@ -188,7 +189,9 @@ def render_guide(lang: str, guide: Guide) -> str:
     json_ld_blocks = [article_ld, breadcrumb_ld]
     extra_head = ""
     body_attrs = ""
+    style = None
     if guide.scanner:
+        style = f"    <style>\n{STYLESHEET}{SCANNER_STYLESHEET}    </style>"
         json_ld_blocks.append(
             {
                 "@context": "https://schema.org",
@@ -228,6 +231,7 @@ def render_guide(lang: str, guide: Guide) -> str:
             alternates=alternates,
             json_ld=json_ld_blocks,
             extra_head=extra_head,
+            style=style,
         ),
         nav(lang, other_url),
         f"    <h1>{html.escape(guide.heading)}</h1>",
