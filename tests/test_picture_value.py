@@ -8,7 +8,7 @@ from src.models import Flag
 from src.modules.overlay import picture_value
 from src.modules.overlay import analyze_overlay
 from src.modules.overlay.picture_value import CODE, MAX_READ, replaced_value
-from src.scoring import outweighed_codes
+from src.scoring.authenticity import outweighed_codes
 
 AT = (300, 400)                 # where the value stands on the page
 OLD_IBAN, NEW_IBAN = "FR76 3000 6000 0112 3456 7890 189", "FR14 2004 1010 0505 0001 3M02 606"

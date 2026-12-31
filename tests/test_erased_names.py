@@ -4,7 +4,7 @@ import pytest
 
 from src.analyzer import TrustyFileAnalyzer
 from src.modules.metadata.erased_names import earlier_names, erased_names_flag
-from src.scoring import edited_unknown_codes
+from src.scoring.modification import edited_unknown_codes
 from src.summary import SENTENCE_TEMPLATES, SENTENCE_TEMPLATES_FR
 
 INKSCAPE = {"producer": "cairo 1.18.4 (https://cairographics.org)", "creator": "Inkscape 1.4 (https://inkscape.org)"}

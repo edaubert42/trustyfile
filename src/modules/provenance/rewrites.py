@@ -216,7 +216,7 @@ def build_rewrite_flags(cls: Classification, producer: str | None,
 
     Ghostscript follows _build_ghostscript_flags.
 
-    The band consequences live in src/scoring.py (PROVENANCE_BREAK_CODES and
+    The band consequences live in src/scoring/ (PROVENANCE_BREAK_CODES and
     UNVERIFIED_ORIGIN_CODES); this function only states what the file shows.
 
     Args:

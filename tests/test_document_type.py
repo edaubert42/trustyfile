@@ -266,7 +266,7 @@ def test_declarable_types_are_all_issued_genres():
     # The safety rule of the picker: declaring a type may only bring the
     # strict rules of issued documents, never the leniency of an article.
     from src.document_type import DECLARABLE_TYPES
-    from src.scoring import ISSUED_DOCUMENT_TYPES
+    from src.scoring.modification import ISSUED_DOCUMENT_TYPES
 
     assert set(DECLARABLE_TYPES) <= ISSUED_DOCUMENT_TYPES
 
@@ -323,7 +323,7 @@ def test_identity_paper_declared_as_an_invoice_keeps_its_mrz_checks(tmp_path):
 
 
 def test_no_type_the_uploader_can_choose_lightens_a_flag():
-    from src.scoring import DOC_TYPE_CODE_MULTIPLIERS
+    from src.scoring.weights import DOC_TYPE_CODE_MULTIPLIERS
 
     assert not set(DECLARABLE_TYPES) & set(DOC_TYPE_CODE_MULTIPLIERS)
 

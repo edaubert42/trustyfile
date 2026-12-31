@@ -871,7 +871,7 @@ def test_honest_unknown_or_empty_producer_is_silent(cls, producer, creator):
 
 def test_real_pdfium_rewrite_of_a_word_file_is_suspicious(tmp_path):
     pdfium = pytest.importorskip("pypdfium2")
-    from src.scoring import proven_modification_codes
+    from src.scoring.modification import proven_modification_codes
 
     src, out = _synthetic_source(tmp_path), tmp_path / "rewritten.pdf"
     with fitz.open(str(src)) as doc:

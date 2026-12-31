@@ -9,7 +9,8 @@ import pytest
 from src.evidence import CONTRADICTION_CEILING, PROVEN_MODIFICATION_CEILING, aggregate_evidence, flag_to_evidence
 from src.models import Flag, ModuleResult
 from src.modules.metadata.producers import check_producer
-from src.scoring import create_analysis_result, proven_modification_codes
+from src.scoring import create_analysis_result
+from src.scoring.modification import proven_modification_codes
 
 
 def _flag(code: str, severity: str = "high") -> Flag:
@@ -384,7 +385,7 @@ def test_each_level_of_proof_has_its_own_ceiling():
 
 
 def test_the_strongest_proof_sets_the_level():
-    from src.scoring import modification_level
+    from src.scoring.proofs import modification_level
     assert modification_level(["META_ONLINE_CONVERTER", "STRUCT_EDITOR_MARKER"]) == "page_edited"
     assert modification_level(
         ["META_ONLINE_CONVERTER", "STRUCT_EDITOR_MARKER", "FONTS_MIDWORD_CHANGE"]) == "content_changed"
@@ -392,8 +393,7 @@ def test_the_strongest_proof_sets_the_level():
 
 
 def test_every_proven_code_belongs_to_exactly_one_level():
-    from src.scoring import (MODIFICATION_PROOF_CODES, PAGE_EDIT_CODES,
-                             PROVENANCE_BREAK_CODES, modification_level)
+    from src.scoring.proofs import MODIFICATION_PROOF_CODES, PAGE_EDIT_CODES, PROVENANCE_BREAK_CODES, modification_level
     assert PAGE_EDIT_CODES <= PROVENANCE_BREAK_CODES
     assert not (PAGE_EDIT_CODES & MODIFICATION_PROOF_CODES)
     for code in MODIFICATION_PROOF_CODES | PROVENANCE_BREAK_CODES:

@@ -283,7 +283,13 @@ trustyfile/
 │   ├── history.py            # Results an account keeps, encrypted, 1 day by default
 │   ├── database.py           # The write transaction these two share (one SQLite file)
 │   ├── evidence.py           # Evidence ledger — the scoring engine (log-odds)
-│   ├── scoring.py            # Builds the ledger from module flags
+│   ├── scoring/              # Evidence ledger -> trust score; __init__.py: create_analysis_result
+│   │   ├── weights.py        # what weighs less, or nothing, in the ledger
+│   │   ├── proofs.py         # the findings that prove a modification, and how far each proof goes
+│   │   ├── modification.py   # proven not to be the original of its issuer, or only edited by someone?
+│   │   ├── saved_again.py    # a file only saved again: REVIEW, not SUSPICIOUS
+│   │   ├── doubts.py         # what proves nothing but asks for a check: REVIEW at best
+│   │   └── authenticity.py   # what a signature, a verified 2D-Doc or an e-invoice outweighs
 │   ├── summary/              # EN/FR verdict and sentences; __init__.py: generate_rich_summary
 │   │   ├── themes.py         # the theme of each finding, and the one that weighs the most
 │   │   ├── verdicts.py       # the verdict in one sentence, and what to do next
