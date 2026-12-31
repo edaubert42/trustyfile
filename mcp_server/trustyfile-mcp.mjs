@@ -6,7 +6,7 @@
  * MCP is the protocol between an assistant and its tools: one JSON message per
  * line, requests on stdin, answers on stdout. This server offers one tool,
  * analyze_pdf: it reads the file, sends it to POST /api/v1/analyze
- * (src/web/api.py) and hands the JSON report back. Given a folder, it lists the
+ * (src/web/api/) and hands the JSON report back. Given a folder, it lists the
  * PDFs in it. One analysis a day is free; the API key of a free account gives three.
  *
  * It runs on the person's computer because Claude only sends files to remote

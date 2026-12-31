@@ -1,6 +1,6 @@
 """The MCP server people install (mcp_server/): node runs it, the real API answers.
 
-The API (src/web/api.py) listens on a local port with its analyzer replaced, so
+The API (src/web/api/) listens on a local port with its analyzer replaced, so
 no test calls INSEE or VIES; keys, upload and refusals are the real ones.
 Skipped when `node` is absent locally; the CI test image has it.
 """
@@ -19,9 +19,12 @@ from pathlib import Path
 import pytest
 import uvicorn
 
-import src.web.api as api_module
 from src.accounts import ACCOUNT_PER_DAY
 from src.api_keys import DB_ENV, FREE_PER_DAY, FreeUse, KeyStore
+from src.intake import MAX_BYTES
+from src.web.api import analysis, api
+from src.web.api.errors import ACCOUNT_URL
+from src.web.api.limits import free_use
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = ROOT / "mcp_server" / "trustyfile-mcp.mjs"
@@ -42,11 +45,11 @@ def store(monkeypatch, tmp_path) -> KeyStore:
 def api_url(monkeypatch, store):
     """The API on a free local port; its report says what it was given."""
     monkeypatch.setattr(
-        api_module,
+        analysis,
         "_run_analysis",
         lambda data, *, filename, lang, **_: json.dumps({"size": len(data), "name": filename, "lang": lang}),
     )
-    server = uvicorn.Server(uvicorn.Config(api_module.api, port=0, log_level="warning"))
+    server = uvicorn.Server(uvicorn.Config(api, port=0, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 10
@@ -109,7 +112,7 @@ def test_the_report_comes_back(store, api_url, tmp_path):
 def test_the_texts_give_the_free_limits_and_where_to_get_a_key():
     server, setting = SERVER.read_text(encoding="utf-8"), MANIFEST["user_config"]["api_key"]["description"]
     for text in (server, setting, MANIFEST["long_description"]):
-        assert api_module.ACCOUNT_URL in text
+        assert ACCOUNT_URL in text
     assert f"gives a key for {ACCOUNT_PER_DAY} a day" in server
     assert f"A free account gives {ACCOUNT_PER_DAY} PDFs a day" in MANIFEST["long_description"]
     assert f"For {ACCOUNT_PER_DAY} a day" in setting
@@ -119,11 +122,11 @@ def test_the_texts_give_the_free_limits_and_where_to_get_a_key():
 
 
 def test_no_key_uses_the_free_analysis_of_the_day(api_url, monkeypatch):
-    monkeypatch.setattr(api_module, "free_use", FreeUse(per_day=1))
+    monkeypatch.setattr(free_use, "__dict__", vars(FreeUse(per_day=1)))
     # What a client may pass when the setting is left empty, then nothing at all.
     assert "isError" not in _analyze(DEMO_PDF, url=api_url, key="${user_config.api_key}")
     refused = _analyze(DEMO_PDF, url=api_url, key="")
-    assert refused["isError"] and api_module.ACCOUNT_URL in refused["content"][0]["text"]
+    assert refused["isError"] and ACCOUNT_URL in refused["content"][0]["text"]
 
 
 def test_a_refused_key_says_so(api_url):
@@ -136,7 +139,7 @@ def test_nothing_but_a_small_pdf_is_sent(tmp_path):
     secret_file = tmp_path / "id_rsa.pdf"
     secret_file.write_text("-----BEGIN PRIVATE KEY-----")
     huge = tmp_path / "huge.pdf"
-    huge.write_bytes(b"%PDF-1.7" + b"\0" * api_module.MAX_BYTES)
+    huge.write_bytes(b"%PDF-1.7" + b"\0" * MAX_BYTES)
     expected = {secret_file: "not a PDF", huge: "larger than 10 MB", tmp_path / "no.pdf": "ENOENT"}
     expected |= {r"\\evil.example\share\a.pdf": "Network paths", "//evil.example/share/a.pdf": "Network paths"}
     for path, message in expected.items():
@@ -171,7 +174,7 @@ def test_several_documents_at_once_are_analysed_one_after_the_other(store, api_u
         running -= 1
         return "{}"
 
-    monkeypatch.setattr(api_module, "_run_analysis", slow)
+    monkeypatch.setattr(analysis, "_run_analysis", slow)
     secret, _ = store.create("tests", monthly_quota=10)
     paths = [DEMO_PDF, ROOT / "missing.pdf", DEMO_PDF, DEMO_PDF, DEMO_PDF]
     answers = _exchange(

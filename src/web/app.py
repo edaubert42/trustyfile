@@ -2,7 +2,7 @@
 The website: landing page, upload, results, batch — server-rendered HTML.
 
 One FastAPI application serves the pages and, mounted underneath, the JSON
-API (`src/web/api.py`). This file puts them together; each page has its own
+API (`src/web/api/`). This file puts them together; each page has its own
 file in `src/web/pages/`. The site took over from a Streamlit app without changing
 what the visitor sees: the HTML of every block still comes
 from `src/web/views/`, the templates only arrange those blocks on the page.
@@ -44,7 +44,7 @@ from src.accounts import AccountStore
 from src.api_keys import DB_ENV
 from src.history import purge as purge_history
 from src.web import account, limited
-from src.web import api as json_api
+from src.web.api import api
 from src.web.pages import batch, feedback, landing, pricing, results, scan, upload
 from src.web.rendering import not_found_page
 
@@ -131,12 +131,12 @@ async def _api_or_not_found(scope, receive, send) -> None:
     """
     What no route above matched: the JSON API, or a 404 page.
 
-    /api/* belongs to the API application (src/web/api.py), which answers in
+    /api/* belongs to the API application (src/web/api/), which answers in
     JSON, errors included. Any other address is a person or a crawler on a
     page that does not exist: they get the usual card and an honest 404.
     """
     if scope["type"] != "http" or scope["path"].startswith("/api/"):
-        await json_api.api(scope, receive, send)
+        await api(scope, receive, send)
         return
     await not_found_page(Request(scope, receive))(scope, receive, send)
 

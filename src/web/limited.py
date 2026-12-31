@@ -45,7 +45,7 @@ DISPLAY_LIMIT_S = 30
 # page images of capped size. Sum the process group if that changes.
 MAX_MEMORY_BYTES = 1536 * 1024 * 1024
 # Children alive at once, whoever asks: with the line above, 6 GB of the
-# container's 8. The analysis slots (src/web/api.py) use two of them at most.
+# container's 8. The analysis slots (src/web/api/limits.py) use two of them at most.
 MAX_CHILDREN = 4
 # The answer (findings, text, one PNG) is loaded into the site's own memory.
 MAX_ANSWER_BYTES = 64 * 1024 * 1024

@@ -51,9 +51,8 @@ def _emitted_codes() -> set[str]:
         if f"{os.sep}src{os.sep}summary{os.sep}" in path:
             continue  # src/summary/ QUOTES every code — it is the map, not an emitter
         if f"{os.sep}web{os.sep}" in path:
-            continue  # src/web/ displays flags (its docstrings quote example codes), it emits none
-        if path.endswith("api.py"):
-            continue  # api.py's upper-case strings are HTTP error codes (NOT_A_PDF…), not flags
+            continue  # src/web/ displays flags (its docstrings quote example codes), it emits none; the
+            # upper-case strings of src/web/api/ are HTTP error codes (NOT_A_PDF…)
         for m in _CODE_RE.finditer(open(path, encoding="utf-8").read()):
             codes.add(m.group(1))
     return codes - NOT_FLAG_CODES

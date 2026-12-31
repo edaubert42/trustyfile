@@ -20,7 +20,7 @@ import src.web.account as account
 import src.web.app as web_app
 from src.accounts import MAIL_KEY_ENV, AccountStore
 from src.api_keys import DB_ENV
-from src.web.api import SlidingWindowLimiter
+from src.web.api.limits import SlidingWindowLimiter
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "https://testserver"

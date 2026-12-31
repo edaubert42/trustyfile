@@ -2,7 +2,7 @@
 
 One source for the web app (src/web/templates/base.html), the generated
 guides and tools (src/site/render.py) and the API reference
-(src/web/api.py): a visitor never wonders whether they left the site, and
+(src/web/api/): a visitor never wonders whether they left the site, and
 the theme toggle and FR · EN sit in the same place everywhere. Styles:
 src/web/static/chrome.css; toggle: src/web/static/chrome.js.
 """

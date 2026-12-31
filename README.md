@@ -256,7 +256,13 @@ trustyfile/
 │   │   ├── account.py        # Accounts: sign-in link, "My account", sign out, delete
 │   │   ├── mail.py           # The sign-in e-mail (Brevo)
 │   │   ├── rendering.py      # Language, <head> and template of a page (pages/, account.py)
-│   │   ├── api.py            # JSON API (/api/v1/*), mounted in the app
+│   │   ├── api/              # JSON API (/api/v1/*), mounted in the app
+│   │   │   ├── analysis.py   # POST /api/v1/analyze, GET /api/v1/usage, health
+│   │   │   ├── auth.py       # the API key of a call: a customer's, or an account's
+│   │   │   ├── limits.py     # rate limit, analysis slots, free analyses of the day (shared with the website)
+│   │   │   ├── errors.py     # what the API answers when it refuses
+│   │   │   ├── docs.py       # the reference page, /api/docs
+│   │   │   └── admin.py      # the owner's routes: /api/v1/admin/keys, feedback.csv
 │   │   ├── limited.py        # Runs each analysis in a child process: 60 s and 1.5 GB at most
 │   │   ├── store.py          # In-memory results store (15 min, bounded)
 │   │   ├── key_facts.py      # The four facts shown under the verdict

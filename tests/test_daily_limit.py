@@ -16,7 +16,6 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-import src.web.api as json_api
 import src.web.app as web_app
 import src.web.documents as documents
 from src.accounts import ACCOUNT_PER_DAY, MAIL_KEY_ENV, AccountStore
@@ -25,6 +24,7 @@ from src.batch import BatchItem
 from src.database import utc_now
 from src.web import limited
 from src.web.account import SESSION_COOKIE
+from src.web.api.limits import free_use
 from src.web.pages import upload
 from src.web.store import store
 from src.web.views.limit import limit_html
@@ -49,7 +49,7 @@ def accounts(client, tmp_path, monkeypatch) -> AccountStore:  # noqa: F811
     """Sign-in is on, nobody has used anything today."""
     monkeypatch.setenv(DB_ENV, str(tmp_path / "api.db"))
     monkeypatch.setenv(MAIL_KEY_ENV, "xkeysib-test")
-    monkeypatch.setattr(json_api, "free_use", FreeUse())
+    monkeypatch.setattr(free_use, "__dict__", vars(FreeUse()))
     monkeypatch.setattr(upload, "analyse_item", analyse_once)
     return AccountStore.from_env()
 
@@ -86,7 +86,7 @@ def test_without_an_account_the_second_pdf_is_refused_and_the_account_offered(cl
 def test_with_an_account_the_fourth_pdf_is_refused_even_after_a_restart(client, accounts, monkeypatch):  # noqa: F811
     browser = signed_in(accounts)
     assert statuses(browser, ACCOUNT_PER_DAY) == [303] * ACCOUNT_PER_DAY
-    monkeypatch.setattr(json_api, "free_use", FreeUse())  # what a restart forgets
+    monkeypatch.setattr(free_use, "__dict__", vars(FreeUse()))  # what a restart forgets
     refused = _upload(browser, ("d.pdf", PDF))
     assert refused.status_code == 429
     assert "Vos 3 PDF gratuits du jour sont utilisés" in refused.text

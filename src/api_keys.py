@@ -4,7 +4,7 @@ API keys and monthly quotas for ``POST /api/v1/analyze``.
 The keys here are made by hand (``Authorization: Bearer tf_live_...``). A key
 belongs to one customer and has a monthly quota of analyses; the owner
 creates, edits and revokes keys through the admin routes in
-``src/web/api.py``. The calls without a key and the website's uploads without an
+``src/web/api/``. The calls without a key and the website's uploads without an
 account share the free plan (`FreeUse`). An account has its own count, and the key
 its owner creates on the website takes from it: both are in src/accounts.py.
 

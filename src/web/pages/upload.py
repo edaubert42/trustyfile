@@ -23,7 +23,7 @@ from src.i18n import SUPPORTED_LANGS, translator
 from src.intake import MAX_BYTES, NOT_A_PDF, TOO_MANY_PAGES, check_pdf, looks_like_pdf, looks_like_photo
 from src.report import build_report, report_json
 from src.web import account, limited
-from src.web import api as json_api
+from src.web.api.limits import analysis_slot, client_key, free_use
 from src.web.documents import BatchFile, StoredBatch, analyse_item, thumbnail, to_document
 from src.web.pages.scan import _scan_photo
 from src.web.rendering import _too_complex, app_head, error_page, render_page, resolve_lang, url_with
@@ -87,7 +87,7 @@ def _day_count(request: Request) -> DayCount:
     user = account.current_account(request)
     if user:
         return AccountStore.from_env(), user
-    return json_api.free_use, json_api.client_key(request)
+    return free_use, client_key(request)
 
 
 def _analyse_free(
@@ -219,7 +219,7 @@ def _analyse_batch(
 
 def _with_slot(work, *args):
     """Run `work` while holding one of the analysis slots shared with the API."""
-    with json_api.analysis_slot(timeout=SLOT_WAIT_S):
+    with analysis_slot(timeout=SLOT_WAIT_S):
         return work(*args)
 
 

@@ -6,8 +6,9 @@ import logging
 import pytest
 from fastapi.testclient import TestClient
 
-import src.web.api as api_module
-from src.web.api import SlidingWindowLimiter, api
+from src.web.api import api
+from src.web.api.admin import ADMIN_TOKEN_ENV
+from src.web.api.limits import SlidingWindowLimiter, _limiter
 from src.feedback import (DB_ENV, MAX_COMMENT_CHARS, FeedbackRecord, add_comment,
                           export_csv, save_feedback)
 
@@ -83,24 +84,24 @@ def test_export_defuses_spreadsheet_formulas(db):
 
 @pytest.fixture
 def client(monkeypatch):
-    monkeypatch.setattr(api_module, "_limiter", SlidingWindowLimiter(limit=10_000, window_s=60))
+    monkeypatch.setattr(_limiter, "__dict__", vars(SlidingWindowLimiter(limit=10_000, window_s=60)))
     return TestClient(api)
 
 
 def test_export_route_does_not_exist_without_a_token(client, db, monkeypatch):
-    monkeypatch.delenv(api_module.ADMIN_TOKEN_ENV, raising=False)
+    monkeypatch.delenv(ADMIN_TOKEN_ENV, raising=False)
     assert client.get("/api/v1/feedback.csv", auth=("admin", "")).status_code == 404
 
 
 def test_export_needs_the_right_password(client, db, monkeypatch):
-    monkeypatch.setenv(api_module.ADMIN_TOKEN_ENV, "s3cret-token")
+    monkeypatch.setenv(ADMIN_TOKEN_ENV, "s3cret-token")
     r = client.get("/api/v1/feedback.csv")
     assert r.status_code == 401 and r.headers["www-authenticate"].startswith("Basic")
     assert client.get("/api/v1/feedback.csv", auth=("admin", "wrong")).status_code == 401
 
 
 def test_export_returns_the_csv(client, db, monkeypatch):
-    monkeypatch.setenv(api_module.ADMIN_TOKEN_ENV, "s3cret-token")
+    monkeypatch.setenv(ADMIN_TOKEN_ENV, "s3cret-token")
     save_feedback(_record("up"))
     r = client.get("/api/v1/feedback.csv", auth=("anything", "s3cret-token"))
     assert r.status_code == 200

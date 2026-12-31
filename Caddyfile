@@ -49,7 +49,7 @@ header {
 	defer
 }
 
-# Programmatic API (roadmap #13): src/web/api.py, mounted in the app on
+# Programmatic API (roadmap #13): src/web/api/, mounted in the app on
 # :8000. The body cap refuses oversized uploads at the edge with a 413; the
 # app enforces the same 10 MB limit itself for the case where it runs without
 # Caddy.
