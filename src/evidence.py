@@ -174,6 +174,10 @@ MODIFICATION_CEILINGS: dict[str, int] = {
     "page_edited": 35,
     "not_original": PROVEN_MODIFICATION_CEILING,
 }
+# Two reasons deny GENUINE without proof, and they are not equal: a page that
+# contradicts itself needs a look before a file whose origin cannot be checked
+# (one point under GENUINE). The score of one critical finding alone: still REVIEW.
+CONTRADICTION_CEILING = 73
 
 
 @dataclass
@@ -210,6 +214,7 @@ def aggregate_evidence(evidence: list["Evidence"], analyzable: bool = True,
                        hard_detector_blinded: bool = False,
                        proven_modification: bool = False,
                        origin_unverified: bool = False,
+                       contradiction: bool = False,
                        modification_level: str = "not_original") -> AggregateResult:
     if not analyzable:
         return AggregateResult(score=0, band="UNVERIFIABLE", risk_level="UNVERIFIABLE",
@@ -275,6 +280,9 @@ def aggregate_evidence(evidence: list["Evidence"], analyzable: bool = True,
     if proven_modification:
         score = min(score, MODIFICATION_CEILINGS.get(
             modification_level, PROVEN_MODIFICATION_CEILING))
+
+    if contradiction:
+        score = min(score, CONTRADICTION_CEILING)
 
     band, risk = _band_and_risk(score)
     # Coverage gate (spec 2026-07-17, D1/D3): a blind document — no usable

@@ -6,7 +6,7 @@ Plan: docs/superpowers/plans/2026-11-12-scoring-provenance-rules.md (step 1).
 
 import pytest
 
-from src.evidence import PROVEN_MODIFICATION_CEILING, aggregate_evidence, flag_to_evidence
+from src.evidence import CONTRADICTION_CEILING, PROVEN_MODIFICATION_CEILING, aggregate_evidence, flag_to_evidence
 from src.models import Flag, ModuleResult
 from src.modules.metadata.producers import check_producer
 from src.scoring import create_analysis_result, proven_modification_codes
@@ -435,3 +435,22 @@ def test_weak_level_does_not_replace_a_critical_verdict():
     res = _result(flags)
     assert res.risk_level == "CRITICAL" and res.modification_level == "not_original"
     assert generate_rich_summary(res, lang="en").verdict not in MODIFICATION_VERDICTS.values()
+
+
+def test_a_contradiction_scores_lower_than_a_doubt_on_the_origin():
+    doubt = _result([_flag("META_VIRTUAL_PRINTER", "medium")])
+    contradiction = _result([_flag("COHERENCE_BANK_DETAILS")])
+    assert (doubt.band, contradiction.band) == ("REVIEW", "REVIEW")
+    assert contradiction.trust_score == CONTRADICTION_CEILING < doubt.trust_score
+
+
+def test_a_kind_honest_programs_leave_stays_with_the_doubts():
+    assert _result([Flag("medium", "LAYOUT_VALUE_APART", "", {"kind": "letters"})]).trust_score == 79
+    assert _result([Flag("medium", "LAYOUT_VALUE_APART", "", {"kind": "order"})]).trust_score == CONTRADICTION_CEILING
+    # A harmless grade counts for nothing, a scan stays unreadable
+    assert _result([_flag("COHERENCE_BANK_DETAILS", "low")]).band == "GENUINE"
+    assert _result([_flag("COHERENCE_BANK_DETAILS")], coverage_blind=True).band == "UNVERIFIABLE"
+
+
+def test_a_contradiction_weighs_as_much_as_one_critical_finding():
+    assert _result([_flag("PAYSLIP_NET_MISMATCH", "critical")], "payslip").trust_score == CONTRADICTION_CEILING
