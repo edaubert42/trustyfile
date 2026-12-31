@@ -65,6 +65,29 @@ def test_an_appendix_does_not_hide_a_changed_payslip():
     assert (flag.code, flag.details["page"]) == ("PAYSLIP_GROSS_CONTRIB_MISMATCH", 2)
 
 
+@pytest.mark.parametrize("pages", [
+    [["Récap", "Salaire brut   9 380,00", "Net à payer avant impôt sur le revenu   7 276,00",
+      "Net payé en euros   6 803,42"]],
+    [FEBRUARY[:2], ["Net à payer avant impôt sur le revenu   2 300,00", "Net payé en euros   2 139,00"]],
+])
+def test_other_nets_do_not_hide_a_changed_payslip(pages):
+    """A summary, or a month on two pages, prints nets of its own."""
+    flag, = _flags(JANUARY, RAISED, *pages)
+    assert (flag.code, flag.details["page"]) == ("PAYSLIP_GROSS_CONTRIB_MISMATCH", 2)
+
+
+def test_other_dates_do_not_hide_an_early_payment():
+    early = _lines(payment="Date de paiement : 28/01/2024")
+    flag, = _flags(FEBRUARY, early, ["Récap", "Période du 01/01/2024 au 31/01/2024"])
+    assert (flag.code, flag.details["page"]) == ("PAYSLIP_PAID_BEFORE_PERIOD", 2)
+
+
+@pytest.mark.parametrize("title", ["Récapitulatif", "Synthèse de vos droits"])
+def test_a_box_named_like_a_summary_on_each_month(title):
+    flag, = _flags([*FEBRUARY, title], [*RAISED, title])
+    assert (flag.code, flag.details["page"]) == ("PAYSLIP_GROSS_CONTRIB_MISMATCH", 2)
+
+
 def test_a_payslip_and_its_summary():
     """The allowance that explains the net is on the first page only."""
     detail = ["Salaire brut   3 100,00", "Total des cotisations salariales   700,00", "Forfait mobilités durables   50,00",
