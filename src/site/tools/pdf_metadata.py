@@ -44,7 +44,8 @@ FR = Tool(
                 "ou <code>%PDF-2.x</code>.",
                 "<strong>Révisions (<code>%%EOF</code>)</strong> : un PDF "
                 "enregistré une seule fois comporte un marqueur <code>%%EOF</code> ; "
-                "un enregistrement incrémental en ajoute un nouveau.",
+                "un enregistrement incrémental en ajoute un nouveau. Le second "
+                "marqueur que Word écrit sans rien ajouter n'est pas compté.",
                 "<strong>Logiciels (<code>/Producer</code> et "
                 "<code>/Creator</code>)</strong> : le programme d'origine et "
                 "celui qui a écrit le PDF, avec alerte si un éditeur ou "
@@ -160,7 +161,8 @@ EN = Tool(
                 "<code>%PDF-1.x</code> or <code>%PDF-2.x</code> header.",
                 "<strong>Revisions (<code>%%EOF</code>)</strong>: a PDF saved "
                 "once has one <code>%%EOF</code> marker; each incremental "
-                "update appends another.",
+                "update appends another. The second marker Word writes without "
+                "adding anything is not counted.",
                 "<strong>Software (<code>/Producer</code> and "
                 "<code>/Creator</code>)</strong>: shows the originating tool "
                 "and warns if a common online PDF editor or converter appears.",

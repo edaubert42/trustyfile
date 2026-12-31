@@ -1414,7 +1414,7 @@ Sélectionnez un fichier PDF pour lire immédiatement ses métadonnées (logicie
 Un fichier conforme à la spécification [PDF (ISO 32000, Library of Congress)](https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml) conserve dans sa structure brute plusieurs indices sur la façon dont il a été produit et enregistré.
 
 - **Version et taille** : en-tête `%PDF-1.x` ou `%PDF-2.x`.
-- **Révisions (`%%EOF`)** : un PDF enregistré une seule fois comporte un marqueur `%%EOF` ; un enregistrement incrémental en ajoute un nouveau.
+- **Révisions (`%%EOF`)** : un PDF enregistré une seule fois comporte un marqueur `%%EOF` ; un enregistrement incrémental en ajoute un nouveau. Le second marqueur que Word écrit sans rien ajouter n'est pas compté.
 - **Logiciels (`/Producer` et `/Creator`)** : le programme d'origine et celui qui a écrit le PDF, avec alerte si un éditeur ou convertisseur en ligne courant apparaît.
 - **Dates (`/CreationDate` et `/ModDate`)** : un écart supérieur à une heure entre la création et la dernière modification est signalé.
 - **Signature et chiffrement** : présence de `/ByteRange` + `/Sig` ou de `/Encrypt`.
@@ -2852,7 +2852,7 @@ Select a PDF file to inspect its metadata immediately (Producer, Creator, creati
 A file built to the [PDF specification (ISO 32000, Library of Congress)](https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml) keeps structural clues about how it was created and resaved.
 
 - **Version and size**: checks the `%PDF-1.x` or `%PDF-2.x` header.
-- **Revisions (`%%EOF`)**: a PDF saved once has one `%%EOF` marker; each incremental update appends another.
+- **Revisions (`%%EOF`)**: a PDF saved once has one `%%EOF` marker; each incremental update appends another. The second marker Word writes without adding anything is not counted.
 - **Software (`/Producer` and `/Creator`)**: shows the originating tool and warns if a common online PDF editor or converter appears.
 - **Dates (`/CreationDate` and `/ModDate`)**: flags files modified more than one hour after creation.
 - **Signature and encryption**: detects `/ByteRange` + `/Sig` and `/Encrypt` markers.
