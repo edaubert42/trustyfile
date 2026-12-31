@@ -1,5 +1,6 @@
 """
-The guides, as plain data: one module per guide, holding both languages.
+The guides, as plain data: one module per guide, holding both languages
+(those for businesses in `business/`).
 
 `GUIDES[lang]` keeps the order of `_PAGES`.
 """
@@ -8,12 +9,8 @@ from src.site.content import Guide
 from src.site.guides import (
     bank_statement,
     employment_contract,
-    factur_x,
-    fake_iban,
     how_it_works,
     id_card,
-    insurance_certificate,
-    kbis,
     modified_pdf,
     pay_slip,
     payment_proof,
@@ -21,10 +18,16 @@ from src.site.guides import (
     proof_of_address,
     rent_receipt,
     rental_application,
-    supplier_fraud,
-    tampered_invoice,
     tax_notice,
     two_d_doc,
+)
+from src.site.guides.business import (
+    factur_x,
+    fake_iban,
+    insurance_certificate,
+    kbis,
+    supplier_fraud,
+    tampered_invoice,
     urssaf,
 )
 
