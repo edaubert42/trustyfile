@@ -57,28 +57,45 @@ def _same_layout(stable: int, old_rows: list[dict], redone: int = 0) -> bool:
     return stable >= MIN_STABLE_ROWS and stable + redone >= MIN_STABLE_FRACTION * len(old_rows)
 
 
-def _redone_rows(stable: int, old_rows: list[dict], differing: list[tuple[dict, dict]]) -> int:
+def _redone_rows(differing: list[tuple[dict, dict]]) -> int:
     """How many rows kept their words and only changed their figures, 0 for an honest update.
 
-    A forger who redoes every sum of a table changes half of the rows of the page.
+    A forger who redoes every sum of a table changes most of the rows of the page.
     So does an issuer who saves the next month over the last one, or somebody who
     fills a form in several times. There, another date changes too, or a row gets
-    a figure in place of nothing or of 0,00; when nearly every row changes, it is a new page.
+    a figure in place of nothing or of 0,00.
 
     Example:
         "Salaires 27 480", "Impôt 1 472" -> "Salaires 47 480", "Impôt 5 872"  -> 2
         the same two rows, and "Mai 2026" -> "Juin 2026" or "le 02/05/2026" -> "le 02/06/2026"  -> 0
     """
-    if stable < len(old_rows) / 4:
-        return 0
     for old, new in differing:
         texts = [_spaced_text(row) for row in (old, new)]
         before, after = (sum(any(digit in "123456789" for digit in number)
                              for number in _NUMBER.findall(text)) for text in texts)
-        dates = {tuple(found.casefold() for found in _DATED.findall(text)) for text in texts}
-        if before < after or len(dates) > 1:
+        if before < after or _another_date(*texts):
             return 0
     return sum(_has_label(old) and _row_label(old) == _row_label(new) for old, new in differing)
+
+
+def _another_date(old_text: str, new_text: str) -> bool:
+    """True if a date of a row is not the same in its two versions, or if its week or quarter is the next one.
+
+    "15.05" may be a day of May or an amount: it is a date only if what took its
+    place can be one too.
+
+    Example:
+        "le 02/05/2026" -> "le 02/06/2026", "du 15.05" -> "du 15.06", "Semaine 14" -> "Semaine 15"  -> True
+        "Frais 12.05" -> "Frais 24.50", "Heures par semaine : 35" -> "Heures par semaine : 39"  -> False
+    """
+    texts = (old_text, new_text)
+    if len({tuple(found.casefold() for found in _DATED.findall(text)) for text in texts}) > 1:
+        return True
+    periods = ([int(after or before) for after, before in _PERIOD.findall(text)] for text in texts)
+    if any(new == old + 1 or new == 1 < old for old, new in zip(*periods)):
+        return True
+    return any(old != new and _DOTTED_DATE.fullmatch(old) and _DOTTED_DATE.fullmatch(new)
+               for old, new in zip(*map(_NUMBER.findall, texts)))
 
 
 def _spaced_text(row: dict) -> str:
@@ -98,9 +115,18 @@ def _spaced_text(row: dict) -> str:
 # One figure, thousands apart included: "27 000" or "27'000" is one, not "27" and a zero
 _NUMBER = re.compile(r"(?<![\d.,])\d{1,3}(?:[   '’]\d{3}(?!\d))+(?:[.,]\d+)?|\d+(?:[.,]\d+)*")
 
+# Two parts of a date with a dot: "15.05", "3.6", or the month first, "04.26" (2026), "04.30".
+# "18.74", "8.00" and "12.00" are amounts
+_DOTTED_DATE = re.compile(r"(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])"
+                          r"|(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12]\d|3[01])")
+
+# The number of a week or of a quarter: "Semaine n° 14", "KW 14 2026", "Q1", "2e trimestre"
+_PERIOD = re.compile(r"\b(?:semaine|week|kw|trimestre|quarter|quartal|q|t)(?: n[o°])?\W{0,3}(\d{1,2})\b(?![.,]\d)|"
+                     r"\b([1-4])\W?(?:er?|[èe]me|st|nd|rd|th)? (?:trimestre|quarter|quartal)\b", re.I)
+
 # What says when a paper was made: "14/10/2026", "2026", "3 mai", "Sept. 17", "march"
 _DATED = re.compile(
-    r"\b\d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?\b(?![.,]?\d)|\b(?:19|20)\d\d\b|"
+    r"\b\d{1,2}(?:[/-]\d{1,2}|[/.-]\d{1,2}[/.-]\d{2,4})\b(?![.,]?\d)|\b(?:19|20)\d\d\b|"
     r"(?:\b(?:0?[1-9]|[12]\d|3[01])(?:er|st|nd|rd|th)? (?:of )?)?"         # the day before the month
     rf"\b{MONTH}"
     # ... or after it, never the start of a sum: "mars 27 480"
