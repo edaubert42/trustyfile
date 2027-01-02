@@ -79,7 +79,7 @@ FR = Guide(
                 "de l'INPI et des greffes : état administratif (active ou "
                 "cessée), siège, dirigeants, établissements, date de création. "
                 "Infogreffe donne la fiche du RCS et délivre l'extrait officiel ; "
-                "le <a href=\"https://www.bodacc.fr\">BODACC</a> publie les annonces légales — immatriculation, "
+                "le <a href=\"https://www.bodacc.fr\">BODACC</a> publie les annonces légales : immatriculation, "
                 "modifications, procédures collectives, radiation.",
                 "Reprenez le Kbis ligne à ligne et comparez : même SIREN, même "
                 "dénomination, même forme, même siège, mêmes dirigeants, même "
@@ -87,7 +87,7 @@ FR = Guide(
                 "registre, une adresse différente, une société « active » sur le "
                 "papier mais radiée ou en liquidation dans le registre : chacun "
                 "de ces écarts vaut refus jusqu'à explication. Une modification "
-                "toute récente peut ne pas être encore publiée — demandez alors "
+                "toute récente peut ne pas être encore publiée : demandez alors "
                 "le récépissé du greffe, pas un nouveau Kbis.",
             ],
         ),
@@ -130,7 +130,7 @@ FR = Guide(
                 "éphémères » créées pour quelques mois d'escroquerie présentent "
                 "toutes un Kbis parfaitement valide.",
                 "Vérifiez donc aussi que votre interlocuteur figure parmi les "
-                "dirigeants — ou dispose d'un mandat —, que le domaine de son "
+                "dirigeants (ou dispose d'un mandat), que le domaine de son "
                 "adresse e-mail est bien celui de l'entreprise, et que la "
                 "société n'est ni radiée ni en procédure collective. Une "
                 "immatriculation de quelques mois, un capital symbolique et une "
@@ -263,7 +263,7 @@ EN = Guide(
                 "court clerks: administrative status (active or ceased), "
                 "registered office, directors, establishments, creation date. "
                 "Infogreffe shows the RCS record and issues the official "
-                "extract; the <a href=\"https://www.bodacc.fr\">BODACC</a> publishes legal notices — registration, "
+                "extract; the <a href=\"https://www.bodacc.fr\">BODACC</a> publishes legal notices: registration, "
                 "amendments, insolvency proceedings, deregistration.",
                 "Go through the Kbis line by line and compare: same SIREN, same "
                 "name, same legal form, same office, same directors, same "
@@ -271,7 +271,7 @@ EN = Guide(
                 "register, a different address, a company \"active\" on paper "
                 "but struck off or in liquidation in the register: each of these "
                 "gaps means refusal until explained. A very recent amendment may "
-                "not be published yet — then ask for the court's filing receipt, "
+                "not be published yet; in that case ask for the court's filing receipt, "
                 "not for another Kbis.",
             ],
         ),
@@ -309,8 +309,8 @@ EN = Guide(
                 "Impersonation of real companies, dormant companies bought as a "
                 "front, and short-lived companies created for a few months of "
                 "fraud all come with a perfectly valid Kbis.",
-                "So also check that your contact is among the directors — or "
-                "holds a mandate —, that their e-mail domain is the company's, "
+                "So also check that your contact is among the directors (or "
+                "holds a mandate), that their e-mail domain is the company's, "
                 "and that the company is neither struck off nor in insolvency "
                 "proceedings. A registration a few months old, a token share "
                 "capital and a large first order together justify additional "

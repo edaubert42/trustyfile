@@ -32,7 +32,7 @@ SENTENCES: dict[str, callable] = {
         f"The bank account shown on the page (IBAN "
         f"{', '.join(f.details.get('visible_ibans', []))}) does not match the "
         f"payment account in the document's embedded e-invoice data "
-        f"({', '.join(f.details.get('xml_ibans', []))}) — the signature of a "
+        f"({', '.join(f.details.get('xml_ibans', []))}): the signature of a "
         f"payment-redirection edit."
         if f.details else ("The visible bank account (IBAN) does not match the "
                            "embedded e-invoice payment data.")
@@ -108,7 +108,7 @@ SENTENCES: dict[str, callable] = {
     "TWOD_DOC_FIELD_MISMATCH": lambda f: (
         f"The signed 2D-Doc barcode says {f.details.get('field', 'a field')} "
         f"= \"{f.details.get('expected', '')}\", but the visible text shows "
-        "something else — the printed value may have been edited."
+        "something else: the printed value may have been edited."
         if f.details else
         "A field in the signed 2D-Doc barcode does not match the visible text."),
     "TWOD_DOC_CONSISTENT": lambda f: (

@@ -22,7 +22,7 @@ FR = Guide(
         "location : elle sert de justificatif de domicile et montre que le "
         "candidat payait régulièrement son logement précédent. Parce qu'un "
         "bailleur particulier peut la rédiger sur un simple traitement de "
-        "texte, c'est aussi l'une des pièces les plus faciles à fabriquer — "
+        "texte, c'est aussi l'une des pièces les plus faciles à fabriquer, "
         "et pourtant plusieurs contrôles simples permettent d'en repérer les "
         "incohérences."
     ),
@@ -86,7 +86,7 @@ FR = Guide(
             paragraphs=[
                 "Dans les dossiers de location, beaucoup de candidats "
                 "fournissent un avis d'échéance en pensant envoyer une "
-                "quittance — ou un candidat en impayé transmet volontairement "
+                "quittance, ou un candidat en impayé transmet volontairement "
                 "l'appel de loyer parce qu'il n'a pas obtenu la quittance "
                 "correspondante. Les trois documents n'ont pas du tout la "
                 "même portée juridique.",
@@ -151,7 +151,7 @@ FR = Guide(
                 "<strong>Éditeur PDF sur une quittance d'agence</strong> : "
                 "une agence génère ses quittances depuis un logiciel de "
                 "gestion locative (ICS, Crypto, Powimo, Thetranet...), pas "
-                "depuis iLovePDF, Canva ou Smallpdf — voir notre guide pour "
+                "depuis iLovePDF, Canva ou Smallpdf. Voir notre guide pour "
                 "<a href=\"/guides/savoir-si-un-pdf-a-ete-modifie\">savoir si "
                 "un PDF a été modifié</a>.",
                 "<strong>Montants ou noms recouverts</strong> : un rectangle "
@@ -173,7 +173,7 @@ FR = Guide(
             paragraphs=[
                 "Une quittance de loyer ne s'analyse jamais isolément. "
                 "Croisez le nom du locataire, l'adresse et les périodes avec "
-                "les autres pièces autorisées du dossier — voir <a href=\""
+                "les autres pièces autorisées du dossier : voir <a href=\""
                 "/guides/reperer-un-faux-dossier-de-location\">notre guide "
                 "sur le dossier de location</a> et <a href=\"/guides/verifier-"
                 "un-justificatif-de-domicile\">la vérification d'un "
@@ -243,7 +243,7 @@ EN = Guide(
         "loyer</em>) serves two purposes: it acts as proof of address and "
         "shows that the applicant paid their previous rent on time. Because "
         "private landlords can type one in a word processor, it is also one "
-        "of the easiest documents to fabricate — yet a few structured checks "
+        "of the easiest documents to fabricate, yet a few structured checks "
         "catch most inconsistencies."
     ),
     key_points=[
@@ -305,7 +305,7 @@ EN = Guide(
             paragraphs=[
                 "Applicants frequently attach a rent demand (<em>appel de "
                 "loyer</em> or <em>avis d'échéance</em>) instead of a "
-                "receipt — sometimes by mistake, and sometimes because rent "
+                "receipt, sometimes by mistake, and sometimes because rent "
                 "went unpaid so no receipt was issued. The three documents "
                 "carry very different legal weight.",
             ],
@@ -347,8 +347,8 @@ EN = Guide(
                 "Private landlords do not have a SIRET. Verification then "
                 "relies on cross-checking the file: matching the property "
                 "address against the tax notice and pay slips, checking that "
-                "the rent fits local levels for that type of flat, and — if "
-                "the applicant agrees — confirming with the landlord.",
+                "the rent fits local levels for that type of flat, and, if "
+                "the applicant agrees, confirming with the landlord.",
             ],
         ),
         Section(
@@ -365,7 +365,7 @@ EN = Guide(
                 "next.",
                 "<strong>Consumer PDF editor on an agency receipt</strong>: "
                 "property agencies export receipts from property-management "
-                "software, not iLovePDF, Canva or Smallpdf — see our <a href="
+                "software, not iLovePDF, Canva or Smallpdf. See our <a href="
                 "\"/en/guides/how-to-tell-if-a-pdf-was-modified\">modified "
                 "PDF guide</a>.",
                 "<strong>Covered-up amounts or names</strong>: a white box "
@@ -374,7 +374,7 @@ EN = Guide(
                 "<strong>Three monthly receipts created at the same "
                 "second</strong>: receipts for three consecutive months "
                 "sharing identical PDF creation timestamps can come from a "
-                "bulk agency export, or from a batch forgery — worth "
+                "bulk agency export, or from a batch forgery. This is worth "
                 "checking.",
                 "<strong>Address mismatch</strong>: the rented address on "
                 "the receipt contradicts the address on the tax notice or "
@@ -385,7 +385,7 @@ EN = Guide(
             heading="Cross-checking against the rest of the application",
             paragraphs=[
                 "Never evaluate a rent receipt in isolation. Cross-check "
-                "names, addresses and dates across the full application — "
+                "names, addresses and dates across the full application: "
                 "see our <a href=\"/en/guides/how-to-spot-a-fake-rental-"
                 "application\">rental application guide</a> and <a href=\""
                 "/en/guides/how-to-verify-a-proof-of-address\">proof of "
@@ -426,8 +426,8 @@ EN = Guide(
             "Not on its own. Private landlords commonly issue receipts using "
             "Word, LibreOffice or an online template. By contrast, a consumer "
             "PDF editor listed as Producer on a receipt carrying a large "
-            "property agency's letterhead — or hidden text under a white box "
-            "— is a serious warning sign.",
+            "property agency's letterhead, or hidden text under a white box, "
+            "is a serious warning sign.",
         ),
     ],
 )

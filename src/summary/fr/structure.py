@@ -104,7 +104,7 @@ SENTENCES: dict[str, callable] = {
         "modification, mais aucun contenu existant n'a été modifié."
         if f.details and f.details.get('nothing_altered')
         else "Le fichier a été modifié après sa création, mais sa date de "
-             "modification n'a pas été mise à jour — comme pour cacher la retouche."),
+             "modification n'a pas été mise à jour, comme pour cacher la retouche."),
     "STRUCT_JAVASCRIPT_DETECTED": lambda f: (
         "Le PDF contient du code JavaScript, ce qui est suspect "
         "et potentiellement dangereux."
@@ -144,7 +144,7 @@ SENTENCES: dict[str, callable] = {
         if f.details and f.details.get("date_field") == "ModifyDate" else
         f"La date de création affichée est antérieure de "
         f"{f.details['difference_days']} jours à celle enregistrée dans les "
-        f"métadonnées XMP du fichier — signe d'une date antidatée."
+        f"métadonnées XMP du fichier, signe d'une date antidatée."
         if f.details and f.details.get("difference_days")
         else "La date de création affichée ne correspond pas à celle "
         "enregistrée dans les métadonnées XMP du fichier."

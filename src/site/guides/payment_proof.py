@@ -411,7 +411,7 @@ EN = Guide(
         (
             "How can I be sure a bank transfer has arrived?",
             "Open your own bank's mobile app or bookmarked website "
-            "directly — never follow a link sent by text message or email — "
+            "directly (never follow a link sent by text message or email) "
             "and verify that the amount appears as a settled credit in your "
             "balance. For in-person sales in the euro area, insist on a "
             "SEPA instant transfer so the money settles in seconds.",

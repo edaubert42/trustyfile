@@ -253,7 +253,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#modified-is-not-the-same-as-fraudulent">Modified is not the same as fraudulent</a></li>
     </ol>
     <h2 id="incremental-revisions">Incremental revisions</h2>
-    <p>When software saves a change it can rewrite the whole file, or append the changed objects to the end and leave everything before untouched. The second mode — the <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">incremental update</a> — is the default in several editors, and it is a gift for analysis: every revision is a preserved snapshot.</p>
+    <p>When software saves a change it can rewrite the whole file, or append the changed objects to the end and leave everything before untouched. The second mode, the <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">incremental update</a>, is the default in several editors, and it is a gift for analysis: every revision is a preserved snapshot.</p>
     <p>A file with three revisions was saved three times. Truncate it at the end of the first to recover the original state, then compare.</p>
     <ul>
         <li>A single revision: the file was written once.</li>
@@ -264,12 +264,12 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Deleting an element in a PDF editor removes it from the display, not necessarily from the file. The object becomes orphaned: no longer referenced, still present. Finding an old amount, an old address or a logo that no longer appears is strong evidence, often seen on <a href="/en/guides/how-to-spot-a-tampered-invoice">a tampered invoice</a>.</p>
     <h2 id="the-two-sets-of-metadata">The two sets of metadata</h2>
     <p>A PDF can carry metadata in two places: the legacy <em>Info</em> dictionary, and an <em>XMP</em> stream in XML. Many tools update one and forget the other.</p>
-    <p>A divergence between them — different dates, different producers — reveals processing by a tool that did not clean up after itself. XMP sometimes keeps a <em>DocumentID</em> and a version history more talkative than the Producer field.</p>
+    <p>A divergence between them (different dates, different producers) reveals processing by a tool that did not clean up after itself. XMP sometimes keeps a <em>DocumentID</em> and a version history more talkative than the Producer field.</p>
     <h2 id="what-metadata-does-not-prove">What metadata does not prove</h2>
     <p>Metadata fields are free text: anyone can write whatever producer they like. A well-informed forger restores the expected value after editing.</p>
     <p>This is why <em>structural</em> evidence defined in <a href="https://www.iso.org/standard/75839.html">ISO 32000-2 (PDF 2.0)</a> matters more: object ordering, compression style, how the cross-reference table is written. Those details are emitted by the library that wrote the file, and a forger does not reproduce them by editing a string. Our page on <a href="/en/guides/how-trustyfile-works">how trustyfile works</a> explains how that binary fingerprint is checked against the declared producer.</p>
     <h2 id="modified-is-not-the-same-as-fraudulent">Modified is not the same as fraudulent</h2>
-    <p>This deserves saying plainly: most modified PDFs were modified for entirely mundane reasons — compression before sending, adding a signature, merging documents, flattening a form, passing through an archiving tool.</p>
+    <p>This deserves saying plainly: most modified PDFs were modified for entirely mundane reasons (compression before sending, adding a signature, merging documents, flattening a form, passing through an archiving tool).</p>
     <p>Detecting a modification therefore only moves the question along: <em>what</em> was modified, and does it touch data that matters? When a document carries <a href="/en/guides/2d-doc-verifying-official-documents">a signed 2D-Doc barcode</a>, cryptography settles the question for the fields encoded in the code only; for everything else, several signals converging on the same region make a case.</p>
     <div class="table-wrap"><table>
         <thead><tr><th>Trace inside the PDF</th><th>Common benign explanation</th><th>Sign of tampering</th></tr></thead>

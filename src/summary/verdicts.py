@@ -66,8 +66,8 @@ VERDICTS: dict[str, dict[str, str]] = {
         "default": "Do not trust this document.",
         "tampering": "This document shows clear signs of modification.",
         "dates": "Dates in this document indicate modifications after its creation.",
-        "identity": "Do not trust this document — identity information is fraudulent.",
-        "security": "Do not trust this document — it contains dangerous content.",
+        "identity": "Do not trust this document: identity information is fraudulent.",
+        "security": "Do not trust this document: it contains dangerous content.",
     },
     "HIGH": {
         "default": "This document is likely fraudulent.",

@@ -55,8 +55,8 @@ FR = Guide(
                 "Contrairement à une <a href=\"/guides/verifier-une-facture-"
                 "falsifiee\">facture commerciale falsifiée</a>, le "
                 "justificatif retouché part rarement de zéro. Le fraudeur "
-                "reprend une vraie facture — la sienne, ou une trouvée en "
-                "ligne — et remplace les seuls champs qui l'intéressent : "
+                "reprend une vraie facture (la sienne, ou une trouvée en "
+                "ligne) et remplace les seuls champs qui l'intéressent : "
                 "nom, prénom, adresse.",
                 "Cette retouche très localisée est justement ce qui la rend "
                 "détectable : le reste du document est authentique, donc "
@@ -263,7 +263,7 @@ EN = Guide(
                 "Unlike a <a href=\"/en/guides/how-to-spot-a-tampered-"
                 "invoice\">tampered commercial invoice</a>, a forged proof "
                 "of address rarely starts from scratch. The forger takes a "
-                "real bill — their own, or one found online — and replaces "
+                "real bill (their own, or one found online) and replaces "
                 "only the fields they care about: name and address.",
                 "That very localised edit is what makes it detectable: the "
                 "rest of the document is genuine, so every inconsistency "

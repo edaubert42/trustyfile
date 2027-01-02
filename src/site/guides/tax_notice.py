@@ -105,15 +105,15 @@ FR = Guide(
                 "compte depuis impots.gouv.fr, rubrique « Vérifier un avis "
                 "d'impôt », et destiné précisément aux tiers à qui l'avis est "
                 "présenté : bailleurs, agences, administrations. Saisissez les "
-                "deux identifiants imprimés sur le document — le numéro fiscal "
-                "(13 chiffres) et la référence de l'avis (13 chiffres) — et le "
+                "deux identifiants imprimés sur le document : le numéro fiscal "
+                "(13 chiffres) et la référence de l'avis (13 chiffres). Le "
                 "service répond d'un mot : <em>conforme</em> si ce couple "
                 "correspond au dernier avis connu de l'administration pour cet "
                 "usager, <em>non conforme</em> sinon. Il n'affiche aucun "
                 "montant : la confidentialité des données fiscales l'interdit.",
                 "Lisez ce verdict pour ce qu'il est. « Non conforme » signifie "
-                "que le couple est inconnu — document fabriqué, identifiant "
-                "retouché ou mal saisi — ou qu'un avis plus récent a été émis "
+                "que le couple est inconnu (document fabriqué, identifiant "
+                "retouché ou mal saisi) ou qu'un avis plus récent a été émis "
                 "depuis : le candidat montre un ancien avis, peut-être remplacé "
                 "par une déclaration rectificative. « Conforme » prouve qu'un "
                 "avis authentique porte bien ces identifiants et qu'il est le "
@@ -137,11 +137,11 @@ FR = Guide(
                 "par l'autorité.",
                 "Si les données décodées diffèrent de celles imprimées, le "
                 "texte visible a été retouché et le code, lui, dit la vérité. Si "
-                "la signature est invalide, le code a été recomposé — ce qu'un "
+                "la signature est invalide, le code a été recomposé, ce qu'un "
                 "faussaire ne peut pas faire correctement sans la clé privée de "
                 "l'administration. Un code illisible (scan flou, photo) n'est en "
                 "revanche pas une preuve : il vous laisse avec le contrôle SVAIR "
-                "— qui atteste l'existence de l'avis, pas ses chiffres — et les "
+                "(qui atteste l'existence de l'avis, pas ses chiffres) et les "
                 "recoupements ci-dessous. Le guide <a href=\"/guides/2d-doc-verifier-un-"
                 "document-officiel\">sur le 2D-Doc</a> détaille le mécanisme.",
             ],
@@ -189,8 +189,8 @@ FR = Guide(
                 "modifiés</a> passe ces indices en revue.",
                 "Un avis scanné ou photographié perd tout cela : ni structure "
                 "PDF exploitable, ni code 2D-Doc souvent lisible. Ce n'est pas "
-                "un signe de fraude — beaucoup de gens n'ont qu'une version "
-                "papier — mais c'est un document non vérifiable par lui-même. "
+                "un signe de fraude (beaucoup de gens n'ont qu'une version "
+                "papier), mais c'est un document non vérifiable par lui-même. "
                 "Demandez le PDF d'origine : lui seul permet de lire le code "
                 "2D-Doc et de contrôler les montants.",
             ],
@@ -229,7 +229,7 @@ FR = Guide(
             "Que signifie « non conforme » sur SVAIR ?",
             "La mention « non conforme » indique soit que le couple numéro "
             "fiscal et référence de l'avis n'existe pas dans les bases de la "
-            "DGFiP — faute de frappe, identifiant retouché ou faux document — "
+            "DGFiP (faute de frappe, identifiant retouché ou faux document), "
             "soit qu'un avis plus récent, par exemple rectificatif, a "
             "remplacé celui que le candidat vous présente comme son dernier "
             "avis.",
@@ -358,15 +358,15 @@ EN = Guide(
                 "account from impots.gouv.fr under \"Vérifier un avis d'impôt\" "
                 "and meant precisely for the third parties a notice is shown to: "
                 "landlords, agencies, public bodies. Enter the two identifiers "
-                "printed on the document — the tax number (13 digits) and the "
-                "notice reference (13 digits) — and the service answers with one "
+                "printed on the document: the tax number (13 digits) and the "
+                "notice reference (13 digits). The service answers with one "
                 "word: <em>conforme</em> if that pair matches the latest notice "
                 "the administration holds for that taxpayer, <em>non "
                 "conforme</em> otherwise. It displays no amounts: tax "
                 "confidentiality forbids it.",
                 "Read that verdict for what it is. \"Non conforme\" means the "
-                "pair is unknown — a fabricated document, an altered or mistyped "
-                "identifier — or that a more recent notice has since been "
+                "pair is unknown (a fabricated document, an altered or mistyped "
+                "identifier) or that a more recent notice has since been "
                 "issued: the applicant is showing you an old notice, perhaps "
                 "superseded by a corrective return. \"Conforme\" proves that a "
                 "genuine notice carries these identifiers and that it is the "
@@ -389,11 +389,11 @@ EN = Guide(
                 "with the certificates the authority publishes.",
                 "If the decoded data differs from what is printed, the visible "
                 "text was edited and the code tells the truth. If the signature "
-                "is invalid, the code was recomposed — something a forger cannot "
+                "is invalid, the code was recomposed, something a forger cannot "
                 "do correctly without the administration's private key. An "
                 "unreadable code (blurry scan, photo) is not proof of anything, "
-                "though: it leaves you with the SVAIR check — which attests that "
-                "the notice exists, not its figures — and the cross-checks "
+                "though: it leaves you with the SVAIR check (which attests that "
+                "the notice exists, not its figures) and the cross-checks "
                 "below. The guide "
                 "<a href=\"/en/guides/2d-doc-verifying-official-documents\">on "
                 "2D-Doc</a> explains the mechanism.",
@@ -440,7 +440,7 @@ EN = Guide(
                 "modified PDFs</a> reviews these signals.",
                 "A scanned or photographed notice loses all of this: no usable "
                 "PDF structure, and often no readable 2D-Doc. That is not a sign "
-                "of fraud — many people only have a paper copy — but it is a "
+                "of fraud (many people only have a paper copy), but it is a "
                 "document that cannot be verified on its own. Ask for the "
                 "original PDF: it alone lets you read the 2D-Doc code and check "
                 "the amounts.",
@@ -479,8 +479,8 @@ EN = Guide(
             "What does \"non conforme\" mean on SVAIR?",
             "A \"non conforme\" answer means either that the tax number and "
             "notice reference pair does not exist in the tax "
-            "administration's records — because of a typo, an altered "
-            "identifier or a fabricated document — or that a newer notice, "
+            "administration's records (because of a typo, an altered "
+            "identifier or a fabricated document) or that a newer notice, "
             "such as a corrective assessment, has superseded the document "
             "being shown to you.",
         ),
@@ -490,7 +490,7 @@ EN = Guide(
             "that the two thirteen-digit identifiers match the taxpayer's "
             "latest notice on record and never displays any euro amounts. "
             "If someone inflates the reference taxable income on their own "
-            "genuine PDF, SVAIR still answers \"conforme\" — decoding the "
+            "genuine PDF, SVAIR still answers \"conforme\": decoding the "
             "signed 2D-Doc barcode is what exposes the edit.",
         ),
         (

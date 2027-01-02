@@ -299,7 +299,7 @@ def render_llms_txt() -> str:
 def render_llms_full_txt() -> str:
     """Render /llms-full.txt: complete Markdown text of every guide and tool (FR + EN)."""
     lines = [
-        "# trustyfile — Full Reference (FR & EN)",
+        "# trustyfile: Full Reference (FR & EN)",
         "",
         "> Complete Markdown reference of trustyfile's document verification guides, "
         "browser-side checksum tools, detection methodology and FAQs.",

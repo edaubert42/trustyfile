@@ -23,7 +23,7 @@ FR = Guide(
         "tampon ou une phrase sur une page. Une véritable signature "
         "électronique PDF (PAdES) est un objet cryptographique intégré au "
         "fichier qui scelle ses octets et identifie son auteur grâce à un "
-        "certificat — à condition de vérifier à la fois l'intégrité, "
+        "certificat, à condition de vérifier à la fois l'intégrité, "
         "l'autorité de certification et le nom du signataire."
     ),
     key_points=[
@@ -64,8 +64,8 @@ FR = Guide(
                 "La seconde est une signature cryptographique au format PAdES "
                 "(<em>PDF Advanced Electronic Signatures</em>). Le logiciel du "
                 "signataire calcule une empreinte de tous les octets du "
-                "fichier — hors l'emplacement réservé à la signature, défini "
-                "par le champ <code>/ByteRange</code> —, chiffre cette "
+                "fichier (hors l'emplacement réservé à la signature, défini "
+                "par le champ <code>/ByteRange</code>), chiffre cette "
                 "empreinte avec sa clé privée et embarque le résultat dans "
                 "<code>/Contents</code> avec son certificat X.509. Tout "
                 "lecteur compatible peut alors vérifier mathématiquement si "
@@ -155,9 +155,9 @@ FR = Guide(
                 "apparaît dans le bloc « Facturé à » peut signer le PDF qu'il "
                 "a modifié.",
                 "Pour éviter cette substitution, comparez les champs du "
-                "certificat — raison sociale (<code>O=</code>) et identifiant "
+                "certificat, raison sociale (<code>O=</code>) et identifiant "
                 "d'organisation (<code>organizationIdentifier</code> au format "
-                "ETSI, qui porte le numéro de TVA ou le SIREN) — aux mentions "
+                "ETSI, qui porte le numéro de TVA ou le SIREN), aux mentions "
                 "de l'émetteur sur la page, en excluant le bloc client et les "
                 "mentions « N° TVA client ». Vous pouvez croiser l'identifiant "
                 "avec notre outil pour <a href=\"/outils/verifier-un-siret\">"
@@ -213,7 +213,7 @@ FR = Guide(
                 "simplement celle déclarée par le logiciel du signataire. Les "
                 "certificats étant contrôlés à cette date déclarée, un "
                 "certificat aujourd'hui expiré peut encore valider pour un "
-                "document ancien — ce qui est déclaré, pas prouvé.",
+                "document ancien : c'est une date déclarée, pas prouvée.",
             ],
         ),
         Section(
@@ -290,7 +290,7 @@ EN = Guide(
         "proves nothing on its own: anyone can paste an image or a line of "
         "text onto a page. A genuine PDF digital signature (PAdES) is a "
         "cryptographic object embedded in the file that seals its bytes and "
-        "identifies the signer through a certificate — provided you check "
+        "identifies the signer through a certificate, provided you check "
         "integrity, the certificate authority and who actually signed."
     ),
     key_points=[
@@ -324,7 +324,7 @@ EN = Guide(
                 "signature, a box saying \"Electronically signed (eIDAS, "
                 "PAdES)\", or an audit trail pasted on the last page. When the "
                 "file contains no PDF signature field (<code>/FT /Sig</code>), "
-                "that sentence protects zero bytes — it simply asks to be "
+                "that sentence protects zero bytes: it simply asks to be "
                 "taken at its word.",
                 "The second is a cryptographic PAdES (<em>PDF Advanced "
                 "Electronic Signatures</em>) signature. The signing software "
@@ -406,15 +406,15 @@ EN = Guide(
             heading="Confirming the signer is the issuer, not the customer",
             paragraphs=[
                 "A valid qualified signature proves only that its certificate "
-                "holder sealed the file — not that they are the legitimate "
+                "holder sealed the file, not that they are the legitimate "
                 "issuer printed at the top of the page. Someone holding any EU "
                 "qualified certificate can sign a forged invoice in another "
                 "company's name, and a customer whose name appears under "
                 "\"Billed to\" can sign a tampered invoice themselves.",
-                "Always compare the certificate's subject — its organisation "
+                "Always compare the certificate's subject, its organisation "
                 "name (<code>O=</code>) and ETSI <code>organizationIdentifier"
                 "</code> (carrying a VAT number or national company register "
-                "number such as a French SIREN) — against the issuer details "
+                "number such as a French SIREN), against the issuer details "
                 "on the page, ignoring buyer blocks and customer VAT fields. "
                 "For French issuers, you can cross-check the identifier with "
                 "our <a href=\"/en/tools/siret-checker\">SIRET checker</a>.",
@@ -469,7 +469,7 @@ EN = Guide(
                 "from the signer's software clock. Because offline validators "
                 "check certificates at that claimed time, an older document "
                 "signed with a certificate that has since expired can still "
-                "validate — claimed, not proven.",
+                "validate: the date is claimed, not proven.",
             ],
         ),
         Section(

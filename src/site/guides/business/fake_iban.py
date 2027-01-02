@@ -67,8 +67,8 @@ FR = Guide(
                 "chiffres après « FR » se calculent à partir du reste du "
                 "numéro (modulo 97), sans réseau ni base de données, par "
                 'exemple avec notre <a href="/outils/verifier-un-iban">vérificateur d\'IBAN</a>. '
-                "Un IBAN modifié à la main — un chiffre changé pour "
-                "ressembler à l'original — échoue presque toujours ce "
+                "Un IBAN modifié à la main (un chiffre changé pour "
+                "ressembler à l'original) échoue presque toujours ce "
                 "test. La <a href=\"/outils/calculer-une-cle-rib\">clé RIB</a>, "
                 "en fin de numéro, offre le même contrôle au format français.",
                 "Attention au sens de ce test : une clé <em>fausse</em> "
@@ -83,8 +83,8 @@ FR = Guide(
                 "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">Dans un IBAN français</a>, les cinq chiffres qui suivent la "
                 "clé identifient la banque, les cinq suivants le guichet. "
                 "Un RIB qui affiche le logo d'une banque mais dont le "
-                "code établissement appartient à une autre — souvent un "
-                "établissement de paiement en ligne — se contredit "
+                "code établissement appartient à une autre (souvent un "
+                "établissement de paiement en ligne) se contredit "
                 "lui-même. Le BIC, quand il est imprimé, doit désigner le "
                 "même établissement.",
                 "Un IBAN étranger pour un fournisseur français n'est pas "
@@ -98,14 +98,14 @@ FR = Guide(
                 "Quand le RIB frauduleux est une facture ou un RIB "
                 "authentique modifié, les indices sont ceux décrits dans "
                 "<a href=\"/guides/verifier-une-facture-falsifiee\">le "
-                "guide sur les factures falsifiées</a> — concentrés sur "
+                "guide sur les factures falsifiées</a>, concentrés sur "
                 "la ligne de l'IBAN :",
             ],
             bullets=[
                 "Un <strong>changement de police</strong> au milieu de la "
                 "ligne des coordonnées bancaires.",
                 "Un <strong>rectangle blanc</strong> recouvrant l'ancien "
-                "IBAN, le nouveau écrit par-dessus — l'ancien numéro est "
+                "IBAN, le nouveau écrit par-dessus : l'ancien numéro est "
                 "souvent encore présent sous le cache.",
                 "Une <strong>révision du PDF</strong> où l'IBAN change "
                 "d'une version à l'autre : l'un des rares indices proches "
@@ -127,7 +127,7 @@ FR = Guide(
                 "Comme le rappelle <a href=\"https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur\">Cybermalveillance.gouv.fr</a>, "
                 "la règle d'or ne change pas : tout changement de "
                 "coordonnées bancaires se confirme par téléphone, sur un "
-                "numéro que vous possédiez déjà — jamais celui du message "
+                "numéro que vous possédiez déjà, jamais celui du message "
                 "qui annonce le changement, ni celui imprimé sur le RIB "
                 "suspect.",
             ],
@@ -223,10 +223,10 @@ EN = Guide(
                 "Under <a href=\"https://www.iso.org/standard/81090.html\">ISO 13616</a>, "
                 "an IBAN carries its own checksum: the two digits after "
                 "the country code are computed from the rest of the "
-                "number (modulo 97), offline, with no database needed — "
+                "number (modulo 97), offline, with no database needed, "
                 'for instance with our <a href="/en/tools/iban-checker">IBAN checker</a>. '
-                "A hand-edited IBAN — one digit changed to resemble the "
-                "original — almost always fails this test, as does a French "
+                "A hand-edited IBAN (one digit changed to resemble the "
+                "original) almost always fails this test, as does a French "
                 "account checked with the <a href=\"/en/tools/rib-key-calculator\">RIB key calculator</a>.",
                 "Mind what the test means: a <em>wrong</em> checksum "
                 "condemns the document, but a <em>valid</em> one does "
@@ -240,8 +240,8 @@ EN = Guide(
                 "The digits at the start of the account portion identify "
                 "the bank (<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">in a French IBAN</a>, the five digits after the "
                 "check digits). A document showing one bank's logo while "
-                "the bank code belongs to another — often an online "
-                "payment institution — contradicts itself. The BIC, when "
+                "the bank code belongs to another (often an online "
+                "payment institution) contradicts itself. The BIC, when "
                 "printed, must name the same institution.",
                 "A foreign IBAN for a domestic supplier is not proof of "
                 "fraud, but it is a signal that alone justifies a phone "
@@ -255,14 +255,14 @@ EN = Guide(
                 "bank-details sheet that was modified, the evidence is "
                 "the same as in "
                 "<a href=\"/en/guides/how-to-spot-a-tampered-invoice\">"
-                "the tampered-invoice guide</a> — concentrated on the "
+                "the tampered-invoice guide</a>, concentrated on the "
                 "IBAN line:",
             ],
             bullets=[
                 "A <strong>font change</strong> in the middle of the "
                 "bank-details line.",
                 "A <strong>white rectangle</strong> covering the old "
-                "IBAN with the new one typed on top — the old number is "
+                "IBAN with the new one typed on top: the old number is "
                 "often still present underneath.",
                 "A <strong>PDF revision</strong> in which the IBAN "
                 "differs from one version to the next: one of the few "
@@ -282,7 +282,7 @@ EN = Guide(
                 "As <a href=\"https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur\">official French cyber-response guidance</a> "
                 "stresses, the golden rule does not change: any change of "
                 "bank details is confirmed by phone, on a number you "
-                "already had — never the one in the message announcing the "
+                "already had, never the one in the message announcing the "
                 "change, nor the one printed on the suspicious document.",
             ],
         ),

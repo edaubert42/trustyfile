@@ -242,12 +242,12 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>Comment vérifier une facture électronique Factur-X</h1>
     <p class="updated"><time datetime="2026-12-30">Mis à jour le 30 décembre 2026</time></p>
-    <p class="intro">Une facture Factur-X est un fichier hybride : un PDF/A-3 lisible par un humain qui embarque un fichier XML structuré lisible par un logiciel comptable. Cette double représentation complique la vie des fraudeurs — mais crée aussi une faille classique lorsqu'un attaquant retouche le montant ou l'IBAN sur la page visible sans mettre à jour le XML, ou supprime le XML en laissant ses traces dans les métadonnées.</p>
+    <p class="intro">Une facture Factur-X est un fichier hybride : un PDF/A-3 lisible par un humain qui embarque un fichier XML structuré lisible par un logiciel comptable. Cette double représentation complique la vie des fraudeurs, mais crée aussi une faille classique lorsqu'un attaquant retouche le montant ou l'IBAN sur la page visible sans mettre à jour le XML, ou supprime le XML en laissant ses traces dans les métadonnées.</p>
     <aside class="key-points">
         <p>En bref</p>
         <ul>
             <li>Une facture Factur-X (ou ZUGFeRD) stocke ses données deux fois : sur la page PDF visible et dans une pièce jointe XML conforme à la norme européenne EN 16931.</li>
-            <li>Si un fraudeur modifie le total TTC ou l&#x27;IBAN dans un éditeur PDF, la page visible contredit le XML embarqué — et souvent aussi le QR code de paiement EPC069-12.</li>
+            <li>Si un fraudeur modifie le total TTC ou l&#x27;IBAN dans un éditeur PDF, la page visible contredit le XML embarqué, et souvent aussi le QR code de paiement EPC069-12.</li>
             <li>Retirer ou remplacer le fichier XML laisse fréquemment des traces : nom du fichier encore annoncé dans les métadonnées XMP, ou empreinte /CheckSum et taille /Size qui ne correspondent plus.</li>
             <li>Un XML cohérent ne garantit pas l&#x27;identité du bénéficiaire : vérifiez toujours le SIRET, le numéro de TVA et la clé de l&#x27;IBAN, et contre-appelez le fournisseur pour tout changement de RIB.</li>
         </ul>
@@ -262,10 +262,10 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#verifier-le-fichier-avec-trustyfile-et-confirmer-hors-ligne">Vérifier le fichier avec trustyfile et confirmer hors ligne</a></li>
     </ol>
     <h2 id="ce-qu-est-une-facture-factur-x-ou-zugferd">Ce qu&#x27;est une facture Factur-X ou ZUGFeRD</h2>
-    <p>Le standard <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> — développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé <code>factur-x.xml</code> ou <code>zugferd-invoice.xml</code>). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol. Une facture Peppol UBL n'est pas un fichier hybride : c'est un fichier XML seul, sans page PDF à comparer.</p>
+    <p>Le standard <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a>, développé conjointement par la France et l'Allemagne, où il s'appelle ZUGFeRD, repose sur la norme européenne EN 16931. Il encapsule dans un même fichier PDF/A-3 la facture lisible à l'écran et un fichier XML structuré en syntaxe UN/CEFACT CII (généralement nommé <code>factur-x.xml</code> ou <code>zugferd-invoice.xml</code>). En Europe, l'autre syntaxe EN 16931 largement déployée est OASIS UBL, utilisée notamment sur le réseau Peppol. Une facture Peppol UBL n'est pas un fichier hybride : c'est un fichier XML seul, sans page PDF à comparer.</p>
     <p>Dans le cadre de la <a href="https://www.impots.gouv.fr/professionnel/la-facturation-electronique">réforme française de la facturation électronique</a>, Factur-X fait partie des formats socles échangés entre entreprises assujetties à la TVA. En pratique, la pièce jointe XML porte les mêmes montants, taxes, dates, identifiants d'entreprise et coordonnées bancaires que la page imprimée.</p>
     <h2 id="pourquoi-la-double-couche-pdf-xml-trahit-les-retouches">Pourquoi la double couche PDF + XML trahit les retouches</h2>
-    <p>Pour détourner un virement ou gonfler une facture, un attaquant ouvre presque toujours le PDF dans un éditeur visuel. Il change le total TTC ou remplace l'IBAN à l'écran et réenregistre le fichier. L'éditeur modifie le flux graphique de la page, mais laisse intact le XML embarqué — deux versions de la même facture coexistent alors dans un seul fichier.</p>
+    <p>Pour détourner un virement ou gonfler une facture, un attaquant ouvre presque toujours le PDF dans un éditeur visuel. Il change le total TTC ou remplace l'IBAN à l'écran et réenregistre le fichier. L'éditeur modifie le flux graphique de la page, mais laisse intact le XML embarqué : deux versions de la même facture coexistent alors dans un seul fichier.</p>
     <p>Un fraudeur plus averti tente de contourner cette contradiction en supprimant la pièce jointe XML ou en la remplaçant par un XML réécrit. Là encore, la structure PDF trahit souvent la manœuvre : les métadonnées XMP du document continuent d'annoncer le fichier via la propriété <code>DocumentFileName</code> alors qu'aucun XML de facture n'est plus attaché, ou bien les paramètres de la pièce jointe (<code>/CheckSum</code> MD5 ou <code>/Size</code>) conservent les valeurs du fichier d'origine.</p>
     <p>Comme pour tout indice technique, ces signaux demandent du discernement : certains outils de compression PDF suppriment les pièces jointes sans intention malveillante, ou réécrivent un flux sans recalculer son <code>/CheckSum</code>. Ils doivent déclencher une vérification, jamais une accusation automatique.</p>
     <h2 id="les-contradictions-a-chercher-entre-le-pdf-et-le-xml">Les contradictions à chercher entre le PDF et le XML</h2>
@@ -290,7 +290,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="verifier-le-fichier-avec-trustyfile-et-confirmer-hors-ligne">Vérifier le fichier avec trustyfile et confirmer hors ligne</h2>
     <p>Déposer le PDF d'une facture Factur-X ou ZUGFeRD sur trustyfile (qui n'accepte pas un fichier XML seul) permet d'exécuter automatiquement ces contrôles en une passe : lecture sécurisée du XML embarqué, cohérence arithmétique interne et croisée avec le total visible, vérification de l'IBAN et du QR code EPC069-12, détection d'un XML retiré ou remplacé, ainsi que l'ensemble des contrôles décrits dans notre guide pour <a href="/guides/verifier-une-facture-falsifiee">vérifier une facture falsifiée</a>.</p>
-    <p>Si la facture introduit de nouvelles coordonnées bancaires, aucune conformité Factur-X ne remplace un contre-appel au fournisseur sur un numéro déjà présent dans votre référentiel — jamais celui figurant sur la facture reçue.</p>
+    <p>Si la facture introduit de nouvelles coordonnées bancaires, aucune conformité Factur-X ne remplace un contre-appel au fournisseur sur un numéro déjà présent dans votre référentiel, jamais celui figurant sur la facture reçue.</p>
     <h2>Questions fréquentes</h2>
     <dl class="faq">
         <dt>Qu&#x27;est-ce qu&#x27;une facture Factur-X ?</dt>

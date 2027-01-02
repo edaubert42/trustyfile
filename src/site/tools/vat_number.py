@@ -37,8 +37,8 @@ FR = Tool(
             "Ce que ce contrôle prouve",
             paragraphs=[
                 "Qu'un numéro de TVA français est cohérent avec lui-même : la clé "
-                "se calcule à partir du SIREN — (12 + 3 × (SIREN modulo 97)) "
-                "modulo 97 — et le SIREN porte sa propre clé de Luhn. Un numéro "
+                "se calcule à partir du SIREN, par la formule (12 + 3 × (SIREN modulo 97)) "
+                "modulo 97, et le SIREN porte sa propre clé de Luhn. Un numéro "
                 "recopié avec une faute, ou inventé pour habiller une fausse "
                 "facture, échoue presque toujours.",
                 "Sur une facture, le numéro de TVA doit correspondre au "
@@ -75,7 +75,7 @@ FR = Tool(
                 "Clé valide : le numéro est cohérent. Comparez-le au SIRET de la "
                 "facture et, pour un nouveau fournisseur, vérifiez-le dans VIES.",
                 "Clé invalide, SIREN bien formé : la clé attendue est affichée. "
-                "Une seule faute de frappe suffit à l'expliquer — un numéro "
+                "Une seule faute de frappe suffit à l'expliquer, un numéro "
                 "fabriqué aussi.",
                 "SIREN invalide : le cœur du numéro est faux ; recopiez-le depuis "
                 "le document original avant de conclure.",
@@ -160,7 +160,7 @@ EN = Tool(
             "What this check proves",
             paragraphs=[
                 "That a French VAT number is self-consistent: the key is computed "
-                "from the SIREN — (12 + 3 × (SIREN mod 97)) mod 97 — and the "
+                "from the SIREN, as (12 + 3 × (SIREN mod 97)) mod 97, and the "
                 "SIREN carries its own Luhn digit. A number copied with a typo, "
                 "or invented to dress up a fake invoice, almost always fails.",
                 "On an invoice the VAT number must match the "
@@ -194,7 +194,7 @@ EN = Tool(
                 "Key valid: the number is consistent. Compare it with the SIRET "
                 "on the invoice and, for a new supplier, look it up in VIES.",
                 "Key invalid, SIREN well-formed: the expected key is shown. A "
-                "single typo explains it — so does a fabricated number.",
+                "single typo explains it, and so does a fabricated number.",
                 "SIREN invalid: the core of the number is wrong; copy it again "
                 "from the original document before concluding.",
             ],

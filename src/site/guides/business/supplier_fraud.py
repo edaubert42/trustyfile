@@ -58,7 +58,7 @@ FR = Guide(
                 "professionnels et, de plus en plus souvent, une boîte mail "
                 "compromise chez le fournisseur lui-même fournissent tout cela.",
                 "Vient ensuite l'usurpation. Dans la version la plus simple, le "
-                "message part d'un domaine sosie — une lettre doublée, un "
+                "message part d'un domaine sosie : une lettre doublée, un "
                 "<em>.co</em> à la place d'un <em>.com</em>, un tiret ajouté. "
                 "Dans la version la plus dangereuse, il part de la vraie boîte "
                 "mail du fournisseur, piratée, en réponse à un échange réel : "
@@ -109,7 +109,7 @@ FR = Guide(
                 "La <strong>clé de l'IBAN</strong> (<a href=\"https://www.iso.org/standard/81090.html\">norme ISO 13616</a>, testable avec le "
                 '<a href="/outils/verifier-un-iban">vérificateur d\'IBAN</a>) '
                 "et la clé RIB pour un compte français : une clé fausse "
-                "condamne le document. Une clé valide ne l'innocente pas — les "
+                "condamne le document. Une clé valide ne l'innocente pas : les "
                 "fraudeurs ouvrent de vrais comptes.",
                 "La <strong>cohérence bancaire</strong> : selon la structure "
                 "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">décrite par la Banque de France</a>, "
@@ -131,8 +131,8 @@ FR = Guide(
                 "Aucun contrôle du document ne peut établir à qui appartient le "
                 "compte. Une seule chose le peut : demander au fournisseur, par "
                 "un canal que le fraudeur ne contrôle pas.",
-                "Rappelez à un <strong>numéro que vous possédiez déjà</strong> — "
-                "contrat, ancienne facture, fiche fournisseur, site officiel — "
+                "Rappelez à un <strong>numéro que vous possédiez déjà</strong> ("
+                "contrat, ancienne facture, fiche fournisseur, site officiel), "
                 "jamais celui du message ni celui imprimé sur le RIB reçu. "
                 "Parlez à une personne que vous connaissez, ou à défaut au "
                 "service comptable, et faites-lui lire l'IBAN. Si la boîte mail "
@@ -186,7 +186,7 @@ FR = Guide(
                 "traces de retouche, révisions et texte recouvert. Il repère le "
                 "RIB fabriqué ou modifié, cas le plus fréquent. Il ne peut pas "
                 "savoir à qui appartient un compte parfaitement réel : ce "
-                "dernier maillon reste le coup de téléphone — et il n'est pas "
+                "dernier maillon reste le coup de téléphone, et il n'est pas "
                 "remplaçable.",
             ],
             table=(
@@ -256,8 +256,8 @@ EN = Guide(
     ),
     heading="Supplier bank-detail change fraud: what to do with a new IBAN",
     intro=(
-        "Supplier impersonation fraud — also called invoice redirection or "
-        "payment diversion fraud — consists of posing as a regular supplier "
+        "Supplier impersonation fraud (also called invoice redirection or "
+        "payment diversion fraud) consists of posing as a regular supplier "
         "to hijack its payments: a message announces a \"change of bank "
         "details\", accounts payable updates the vendor record, and the "
         "next payment lands in the fraudster's account. The real supplier "
@@ -295,7 +295,7 @@ EN = Guide(
                 "increasingly, a compromised mailbox at the supplier itself "
                 "provide all of it.",
                 "Then comes the impersonation. In the simplest version the "
-                "message comes from a look-alike domain — a doubled letter, "
+                "message comes from a look-alike domain: a doubled letter, "
                 "<em>.co</em> instead of <em>.com</em>, an added hyphen. In the "
                 "most dangerous version it comes from the supplier's real, "
                 "hacked mailbox, as a reply inside a genuine thread: sender, "
@@ -345,7 +345,7 @@ EN = Guide(
                 "The <strong>IBAN check digits</strong> (<a href=\"https://www.iso.org/standard/81090.html\">ISO 13616</a>, testable in our "
                 '<a href="/en/tools/iban-checker">IBAN checker</a>) '
                 "and the RIB key for a French account: a wrong key condemns "
-                "the document. A valid key does not clear it — fraudsters "
+                "the document. A valid key does not clear it: fraudsters "
                 "open real accounts.",
                 "<strong>Bank consistency</strong>: following the structure "
                 "<a href=\"https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic\">documented by Banque de France</a>, "
@@ -366,8 +366,8 @@ EN = Guide(
                 "No check of the document can establish who owns the account. "
                 "Only one thing can: asking the supplier, through a channel the "
                 "fraudster does not control.",
-                "Call a <strong>number you already had</strong> — the contract, "
-                "an old invoice, the vendor record, the official website — never "
+                "Call a <strong>number you already had</strong> (the contract, "
+                "an old invoice, the vendor record, the official website), never "
                 "the one in the message or the one printed on the document you "
                 "just received. Speak to someone you know, or failing that to "
                 "the accounts department, and have them read the IBAN back. If "
@@ -416,7 +416,7 @@ EN = Guide(
                 "traces of editing, revisions, covered text. It catches the "
                 "fabricated or altered bank-detail document, which is the most "
                 "common case. It cannot know who owns a perfectly real account: "
-                "that last link remains the phone call — and nothing replaces it.",
+                "that last link remains the phone call, and nothing replaces it.",
             ],
             table=(
                 ("Control layer", "What it stops", "What slips past it"),

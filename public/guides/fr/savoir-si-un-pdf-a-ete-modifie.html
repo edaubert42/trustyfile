@@ -253,7 +253,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#une-modification-n-est-pas-une-fraude">Une modification n&#x27;est pas une fraude</a></li>
     </ol>
     <h2 id="les-revisions-incrementales">Les révisions incrémentales</h2>
-    <p>Quand un logiciel enregistre une modification, il peut réécrire tout le fichier, ou bien ajouter les objets modifiés à la fin en laissant intact ce qui précède. Le second mode — <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">la mise à jour incrémentale</a> — est le mode par défaut de plusieurs éditeurs, et c'est une aubaine pour l'analyse : chaque révision est un instantané conservé.</p>
+    <p>Quand un logiciel enregistre une modification, il peut réécrire tout le fichier, ou bien ajouter les objets modifiés à la fin en laissant intact ce qui précède. Le second mode, <a href="https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml">la mise à jour incrémentale</a>, est le mode par défaut de plusieurs éditeurs, et c'est une aubaine pour l'analyse : chaque révision est un instantané conservé.</p>
     <p>Un fichier à trois révisions a donc été enregistré trois fois. On peut le tronquer à la fin de la première pour obtenir l'état d'origine, puis comparer.</p>
     <ul>
         <li>Une révision unique : le fichier n'a été écrit qu'une fois.</li>
@@ -264,12 +264,12 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Supprimer un élément dans un éditeur PDF le retire de l'affichage, pas nécessairement du fichier. L'objet devient orphelin : plus référencé, toujours présent. Retrouver dans les octets un ancien montant, une ancienne adresse ou un logo qui n'apparaît plus est un indice fort, fréquent sur <a href="/guides/verifier-une-facture-falsifiee">une facture falsifiée</a>.</p>
     <h2 id="les-deux-jeux-de-metadonnees">Les deux jeux de métadonnées</h2>
     <p>Un PDF peut porter ses métadonnées à deux endroits : le dictionnaire <em>Info</em>, historique, et un flux <em>XMP</em> en XML. Beaucoup d'outils mettent à jour l'un et oublient l'autre.</p>
-    <p>Une divergence entre les deux — dates différentes, producteurs différents — révèle un traitement par un outil qui n'a pas nettoyé derrière lui. XMP conserve parfois un <em>DocumentID</em> et un historique de versions plus bavards que le champ Producer.</p>
+    <p>Une divergence entre les deux (dates différentes, producteurs différents) révèle un traitement par un outil qui n'a pas nettoyé derrière lui. XMP conserve parfois un <em>DocumentID</em> et un historique de versions plus bavards que le champ Producer.</p>
     <h2 id="ce-que-les-metadonnees-ne-prouvent-pas">Ce que les métadonnées ne prouvent pas</h2>
     <p>Les champs de métadonnées sont du texte libre : n'importe qui peut écrire le producteur de son choix. Un fraudeur averti remet la bonne valeur après modification.</p>
     <p>C'est pourquoi les indices <em>structurels</em> définis par la <a href="https://www.iso.org/standard/75839.html">norme ISO 32000-2 (PDF 2.0)</a> comptent davantage : l'ordre des objets, le style de compression, la façon dont la table de références croisées est écrite. Ces détails-là sont produits par le code de la bibliothèque qui a écrit le fichier, et un fraudeur ne les reproduit pas en changeant une chaîne de caractères. La page <a href="/guides/comment-fonctionne-trustyfile">comment fonctionne trustyfile</a> détaille comment cette empreinte binaire est comparée au producteur déclaré.</p>
     <h2 id="une-modification-n-est-pas-une-fraude">Une modification n&#x27;est pas une fraude</h2>
-    <p>Il faut le dire clairement : la plupart des PDF modifiés le sont pour des raisons parfaitement banales — compression avant envoi, ajout d'une signature, fusion de plusieurs documents, aplatissement d'un formulaire, passage par un outil d'archivage.</p>
+    <p>Il faut le dire clairement : la plupart des PDF modifiés le sont pour des raisons parfaitement banales (compression avant envoi, ajout d'une signature, fusion de plusieurs documents, aplatissement d'un formulaire, passage par un outil d'archivage).</p>
     <p>Détecter une modification ne fait donc que déplacer la question : <em>qu'est-ce qui</em> a été modifié, et est-ce que cela porte sur une donnée qui compte ? Quand le document porte <a href="/guides/2d-doc-verifier-un-document-officiel">un code 2D-Doc signé</a>, la cryptographie tranche pour les seuls champs encodés dans le code ; pour le reste, c'est la conjonction de plusieurs signaux sur la même zone qui fait un dossier.</p>
     <div class="table-wrap"><table>
         <thead><tr><th>Trace dans le PDF</th><th>Explication bénigne fréquente</th><th>Indice de falsification</th></tr></thead>

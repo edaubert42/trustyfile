@@ -52,8 +52,8 @@ FR = Tool(
             paragraphs=[
                 "Que le compte existe, qu'il est ouvert, ou qu'il appartient à "
                 "l'entreprise dont le nom figure sur la facture. La fraude au "
-                "faux fournisseur — un e-mail annonçant un « changement de "
-                "coordonnées bancaires » — utilise des IBAN parfaitement "
+                "faux fournisseur (un e-mail annonçant un « changement de "
+                "coordonnées bancaires ») utilise des IBAN parfaitement "
                 "valides : le compte est simplement celui du fraudeur.",
                 "La seule vérification qui vaille avant de payer sur un nouvel "
                 "IBAN : rappeler le fournisseur à un numéro que vous connaissiez "
@@ -71,7 +71,7 @@ FR = Tool(
         Section(
             "Comment lire le résultat",
             bullets=[
-                "Clé valide, longueur conforme : le numéro est bien formé — rien "
+                "Clé valide, longueur conforme : le numéro est bien formé, rien "
                 "de plus.",
                 "Clé invalide : recopiez le numéro depuis le document original ; "
                 "si l'erreur persiste, le RIB a été mal saisi ou trafiqué.",
@@ -182,8 +182,8 @@ EN = Tool(
             "What it does not prove",
             paragraphs=[
                 "That the account exists, is open, or belongs to the company "
-                "named on the invoice. Vendor-impersonation fraud — an e-mail "
-                "announcing “new bank details” — uses perfectly valid IBANs: "
+                "named on the invoice. Vendor-impersonation fraud (an e-mail "
+                "announcing “new bank details”) uses perfectly valid IBANs: "
                 "the account simply belongs to the fraudster.",
                 "The only check that matters before paying a new IBAN: call the "
                 "supplier on a number you already had, never the one in the "
@@ -201,8 +201,8 @@ EN = Tool(
         Section(
             "How to read the result",
             bullets=[
-                "Valid check digits, expected length: the number is well-formed "
-                "— nothing more.",
+                "Valid check digits, expected length: the number is well-formed, "
+                "nothing more.",
                 "Invalid check digits: copy the number again from the original "
                 "document; if it still fails, the IBAN was mistyped or tampered "
                 "with.",

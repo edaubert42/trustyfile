@@ -78,7 +78,7 @@ FR = Guide(
                 ),
                 [
                     (
-                        "TD1 — Carte d'identité format carte bancaire (depuis 2021)",
+                        "TD1 : Carte d'identité format carte bancaire (depuis 2021)",
                         "3 lignes × 30 caractères",
                         "Numéro du titre, date de naissance, date d'expiration et clé composite globale",
                     ),
@@ -88,7 +88,7 @@ FR = Guide(
                         "Numéro du document, date de naissance et clé composite (sans date d'expiration en MRZ)",
                     ),
                     (
-                        "TD3 — Passeport biométrique ou électronique",
+                        "TD3 : Passeport biométrique ou électronique",
                         "2 lignes × 44 caractères",
                         "Numéro de passeport, date de naissance, date d'expiration, zone optionnelle et clé composite",
                     ),
@@ -273,7 +273,7 @@ EN = Guide(
                 ),
                 [
                     (
-                        "TD1 — New French ID card (since 2021, credit-card size)",
+                        "TD1: New French ID card (since 2021, credit-card size)",
                         "3 lines × 30 characters",
                         "Document number, date of birth, expiry date and overall composite check digit",
                     ),
@@ -283,7 +283,7 @@ EN = Guide(
                         "Document number, date of birth and composite check digit (no expiry date in the MRZ)",
                     ),
                     (
-                        "TD3 — Biometric or machine-readable passport",
+                        "TD3: Biometric or machine-readable passport",
                         "2 lines × 44 characters",
                         "Passport number, date of birth, expiry date, optional data field and composite digit",
                     ),

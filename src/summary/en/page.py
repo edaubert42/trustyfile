@@ -161,7 +161,7 @@ SENTENCES: dict[str, callable] = {
         f"An invisible copy of a value disagrees with what is shown on the "
         f"page: hidden text reads \"{f.details.get('instances', [{}])[0].get('hidden', '')}\" "
         f"while the visible text reads "
-        f"\"{f.details.get('instances', [{}])[0].get('visible', '')}\" — a reader "
+        f"\"{f.details.get('instances', [{}])[0].get('visible', '')}\". A reader "
         f"extracting the text would get a different value than what a human sees."
         if f.details and f.details.get('instances')
         else "An invisible copy of a value disagrees with what is shown on the page."
@@ -187,11 +187,11 @@ SENTENCES: dict[str, callable] = {
     ),
     "FORENSICS_ELA_MAJOR_EDIT": lambda f: (
         "Error-level analysis shows a region whose compression history differs "
-        "sharply from the rest of the page — consistent with a pasted or "
+        "sharply from the rest of the page, consistent with a pasted or "
         "edited area."),
     "FORENSICS_ELA_MINOR_EDIT": lambda f: (
         "Error-level analysis shows a small region with a different "
-        "compression history — possibly an edited area."),
+        "compression history, possibly an edited area."),
     "VISUAL_QR_URL_SHORTENER": lambda f: (
         f"A QR code uses a URL shortener ({f.details.get('domain', 'unknown')}), "
         f"which can hide the real destination."
@@ -246,7 +246,7 @@ SENTENCES: dict[str, callable] = {
         "unusual for a professional document."),
     "IMAGES_EXIF_DATE_AFTER_DOC": lambda f: (
         "An embedded image carries an EXIF timestamp LATER than the document's "
-        "creation date — it was made after the document supposedly existed."),
+        "creation date: it was made after the document supposedly existed."),
     "IMAGES_EXIF_EDITOR_SOFTWARE": lambda f: (
         "An embedded image was saved by an image editor (per its EXIF data). "
         "Common for logos; meaningful only alongside other findings."),

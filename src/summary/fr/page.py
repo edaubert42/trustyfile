@@ -163,7 +163,7 @@ SENTENCES: dict[str, callable] = {
         f"affiché sur la page : le texte caché indique "
         f"« {f.details.get('instances', [{}])[0].get('hidden', '')} » alors que le "
         f"texte visible indique "
-        f"« {f.details.get('instances', [{}])[0].get('visible', '')} » — un lecteur "
+        f"« {f.details.get('instances', [{}])[0].get('visible', '')} ». Un lecteur "
         f"extrayant le texte obtiendrait une valeur différente de celle vue par "
         f"un humain."
         if f.details and f.details.get('instances')
@@ -193,11 +193,11 @@ SENTENCES: dict[str, callable] = {
     ),
     "FORENSICS_ELA_MAJOR_EDIT": lambda f: (
         "L'analyse des niveaux d'erreur révèle une zone dont l'historique de "
-        "compression diffère nettement du reste de la page — compatible avec "
+        "compression diffère nettement du reste de la page, ce qui est compatible avec "
         "un collage ou une retouche."),
     "FORENSICS_ELA_MINOR_EDIT": lambda f: (
         "L'analyse des niveaux d'erreur révèle une petite zone à l'historique "
-        "de compression différent — possible retouche."),
+        "de compression différent : retouche possible."),
     "VISUAL_QR_URL_SHORTENER": lambda f: (
         f"Un QR code utilise un raccourcisseur d'URL ({f.details.get('domain', 'inconnu')}), "
         f"ce qui peut masquer la vraie destination."
@@ -248,12 +248,12 @@ SENTENCES: dict[str, callable] = {
         "Le document est principalement composé d'images avec très peu de texte."
     ),
     "IMAGES_NO_IMAGES": lambda f: (
-        "Le document ne contient aucune image (pas de logo ni d'en-tête) — "
+        "Le document ne contient aucune image (pas de logo ni d'en-tête), ce qui est "
         "inhabituel pour un document professionnel."
     ),
     "IMAGES_EXIF_DATE_AFTER_DOC": lambda f: (
         "Une image intégrée porte une date EXIF POSTÉRIEURE à la date de "
-        "création du document — elle a été créée après le document lui-même."),
+        "création du document : elle a été créée après le document lui-même."),
     "IMAGES_EXIF_EDITOR_SOFTWARE": lambda f: (
         "Une image intégrée a été enregistrée par un éditeur d'images (selon "
         "ses données EXIF). Courant pour un logo ; significatif seulement "

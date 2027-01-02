@@ -34,7 +34,7 @@ def _build_bullets(
     """
     Build a concise list of issues found.
 
-    Only shows problems — no positive signals. Keeps it short: the 2 most
+    Only shows problems, no positive signals. Keeps it short: the 2 most
     severe findings per theme, one per code. At equal severity, a finding that
     names the changed value comes first; a critical one is always shown.
 
