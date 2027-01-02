@@ -48,7 +48,7 @@ FR = Guide(
                 "Quand un logiciel enregistre une modification, il peut "
                 "réécrire tout le fichier, ou bien ajouter les objets "
                 "modifiés à la fin en laissant intact ce qui précède. Le "
-                "second mode — <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">la mise à jour incrémentale</a> — est le mode par "
+                "second mode, <a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">la mise à jour incrémentale</a>, est le mode par "
                 "défaut de plusieurs éditeurs, et c'est une aubaine pour "
                 "l'analyse : chaque révision est un instantané conservé.",
                 "Un fichier à trois révisions a donc été enregistré trois "
@@ -82,8 +82,8 @@ FR = Guide(
                 "dictionnaire <em>Info</em>, historique, et un flux "
                 "<em>XMP</em> en XML. Beaucoup d'outils mettent à jour l'un "
                 "et oublient l'autre.",
-                "Une divergence entre les deux — dates différentes, "
-                "producteurs différents — révèle un traitement par un outil "
+                "Une divergence entre les deux (dates différentes, "
+                "producteurs différents) révèle un traitement par un outil "
                 "qui n'a pas nettoyé derrière lui. XMP conserve parfois un "
                 "<em>DocumentID</em> et un historique de versions plus "
                 "bavards que le champ Producer.",
@@ -111,10 +111,10 @@ FR = Guide(
             heading="Une modification n'est pas une fraude",
             paragraphs=[
                 "Il faut le dire clairement : la plupart des PDF modifiés le "
-                "sont pour des raisons parfaitement banales — compression "
+                "sont pour des raisons parfaitement banales (compression "
                 "avant envoi, ajout d'une signature, fusion de plusieurs "
                 "documents, aplatissement d'un formulaire, passage par un "
-                "outil d'archivage.",
+                "outil d'archivage).",
                 "Détecter une modification ne fait donc que déplacer la "
                 "question : <em>qu'est-ce qui</em> a été modifié, et est-ce "
                 "que cela porte sur une donnée qui compte ? Quand le document "
@@ -221,8 +221,8 @@ EN = Guide(
             paragraphs=[
                 "When software saves a change it can rewrite the whole file, "
                 "or append the changed objects to the end and leave "
-                "everything before untouched. The second mode — the "
-                "<a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">incremental update</a> — is the default in several editors, and "
+                "everything before untouched. The second mode, the "
+                "<a href=\"https://www.loc.gov/preservation/digital/formats/fdd/fdd000474.shtml\">incremental update</a>, is the default in several editors, and "
                 "it is a gift for analysis: every revision is a preserved "
                 "snapshot.",
                 "A file with three revisions was saved three times. Truncate "
@@ -256,8 +256,8 @@ EN = Guide(
                 "A PDF can carry metadata in two places: the legacy "
                 "<em>Info</em> dictionary, and an <em>XMP</em> stream in "
                 "XML. Many tools update one and forget the other.",
-                "A divergence between them — different dates, different "
-                "producers — reveals processing by a tool that did not clean "
+                "A divergence between them (different dates, different "
+                "producers) reveals processing by a tool that did not clean "
                 "up after itself. XMP sometimes keeps a <em>DocumentID</em> "
                 "and a version history more talkative than the Producer "
                 "field.",
@@ -284,9 +284,9 @@ EN = Guide(
             heading="Modified is not the same as fraudulent",
             paragraphs=[
                 "This deserves saying plainly: most modified PDFs were "
-                "modified for entirely mundane reasons — compression before "
+                "modified for entirely mundane reasons (compression before "
                 "sending, adding a signature, merging documents, flattening "
-                "a form, passing through an archiving tool.",
+                "a form, passing through an archiving tool).",
                 "Detecting a modification therefore only moves the question "
                 "along: <em>what</em> was modified, and does it touch data "
                 "that matters? When a document carries "

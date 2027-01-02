@@ -28,7 +28,7 @@ SENTENCES: dict[str, callable] = {
         "La date du document est dans le futur."
     ),
     "CONTENT_DATE_CREATION_MISMATCH": lambda f: (
-        "Le fichier a été créé après la date écrite dedans — en général un "
+        "Le fichier a été créé après la date écrite dedans, en général un "
         "duplicata ou un document retéléchargé plus tard."
         if f.details and f.details.get("direction") == "created_after"
         else "Le fichier a été créé avant la date écrite dedans : c'est "
@@ -94,18 +94,18 @@ SENTENCES: dict[str, callable] = {
     ),
     "CONTENT_INVALID_IBAN": lambda f: (
         f"L'IBAN {f.details['iban']} imprimé sur le document échoue à sa clé de "
-        "contrôle (mod 97) — faute de frappe ou numéro de compte inventé."
+        "contrôle (mod 97) : faute de frappe ou numéro de compte inventé."
         if f.details and f.details.get("iban")
         else "Un IBAN imprimé sur le document échoue à sa clé de contrôle."
     ),
     "CONTENT_INVALID_NIR": lambda f: (
         f"Le numéro de sécurité sociale {f.details['nir']} figurant sur le document "
-        "échoue à sa clé de contrôle — faute de frappe ou numéro inventé."
+        "échoue à sa clé de contrôle : faute de frappe ou numéro inventé."
         if f.details and f.details.get("nir")
         else "Un numéro de sécurité sociale figurant sur le document échoue à sa clé de contrôle."
     ),
     "EXTERNAL_IBAN_INVALID": lambda f: (
-        "Un IBAN imprimé sur le document échoue à sa somme de contrôle — ce "
+        "Un IBAN imprimé sur le document échoue à sa somme de contrôle : ce "
         "ne peut pas être un compte réel."),
     "EXTERNAL_IBAN_VERIFICATION_FAILED": lambda f: (
         "L'IBAN n'a pas pu être vérifié."),
@@ -113,18 +113,18 @@ SENTENCES: dict[str, callable] = {
     # serveur : illisible pour le lecteur, et elle expose des détails internes.
     "EXTERNAL_SIRET_VERIFICATION_FAILED": lambda f: (
         f"Le registre officiel des entreprises n'a pas pu être consulté pour "
-        f"vérifier le SIRET {(f.details or {}).get('siret', '')} — cela ne dit "
+        f"vérifier le SIRET {(f.details or {}).get('siret', '')}. Cela ne dit "
         f"rien du document ; réessayez plus tard."),
     "EXTERNAL_SIREN_VERIFICATION_FAILED": lambda f: (
         f"Le registre officiel des entreprises n'a pas pu être consulté pour "
-        f"vérifier le SIREN {(f.details or {}).get('siren', '')} — cela ne dit "
+        f"vérifier le SIREN {(f.details or {}).get('siren', '')}. Cela ne dit "
         f"rien du document ; réessayez plus tard."),
     "EXTERNAL_VAT_VERIFICATION_FAILED": lambda f: (
         f"Le service européen de la TVA (VIES) n'a pas pu être consulté pour "
-        f"vérifier le numéro {(f.details or {}).get('vat', '')} — cela ne dit "
+        f"vérifier le numéro {(f.details or {}).get('vat', '')}. Cela ne dit "
         f"rien du document ; réessayez plus tard."),
     "MRZ_DOC_NUMBER_CHECK_FAIL": lambda f: (
-        "Le numéro de document échoue à son chiffre de contrôle MRZ — un "
+        "Le numéro de document échoue à son chiffre de contrôle MRZ : un "
         "document authentique ne peut pas échouer à ce test."),
     "MRZ_DOB_CHECK_FAIL": lambda f: (
         "La date de naissance échoue à son chiffre de contrôle MRZ."),
@@ -137,7 +137,7 @@ SENTENCES: dict[str, callable] = {
     "MRZ_OPTIONAL_CHECK_FAIL": lambda f: (
         "Le champ optionnel de la MRZ échoue à son chiffre de contrôle."),
     "MRZ_FINAL_CHECK_FAIL": lambda f: (
-        "Le chiffre de contrôle global de la MRZ échoue — la zone de lecture "
+        "Le chiffre de contrôle global de la MRZ échoue : la zone de lecture "
         "automatique a été altérée ou mal saisie."),
     "MRZ_INVALID_SEX": lambda f: (
         "Le champ sexe de la MRZ contient une valeur invalide."),

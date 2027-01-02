@@ -20,7 +20,7 @@ FR = Guide(
     intro=(
         "Une attestation d'assurance décennale, de responsabilité civile "
         "professionnelle (RC Pro) ou d'assurance habitation est l'un des "
-        "documents les plus souvent retouchés — souvent par simple "
+        "documents les plus souvent retouchés, souvent par simple "
         "prolongation de date après une résiliation pour impayé. Or, en cas "
         "de sinistre, une attestation fausse ou incomplète ne couvre rien : "
         "il faut contrôler à la fois le fichier, les activités garanties et "
@@ -140,8 +140,8 @@ FR = Guide(
             heading="Repérer une attestation PDF retouchée",
             paragraphs=[
                 "La fraude la plus répandue consiste à reprendre l'attestation "
-                "de l'année précédente — souvent après une résiliation pour "
-                "cotisation impayée — et à changer uniquement l'année de "
+                "de l'année précédente (souvent après une résiliation pour "
+                "cotisation impayée) et à changer uniquement l'année de "
                 "validité ou le nom du client. Ces retouches rapides laissent "
                 "souvent des traces dans le fichier :",
             ],
@@ -153,7 +153,7 @@ FR = Guide(
                 "<strong>Révisions incrémentales ou éditeur PDF</strong> : un "
                 "champ <em>Producer</em> nommant un éditeur grand public ou "
                 "un convertisseur en ligne là où l'on attend le système de "
-                "l'assureur — voir <a href=\"/guides/savoir-si-un-pdf-a-ete-"
+                "l'assureur. Voir <a href=\"/guides/savoir-si-un-pdf-a-ete-"
                 "modifie\">comment savoir si un PDF a été modifié</a>.",
                 "<strong>Date d'émission incohérente</strong> : une "
                 "attestation couvrant toute l'année 2026 mais dont les "
@@ -170,9 +170,9 @@ FR = Guide(
                 "résilié pour défaut de paiement deux semaines après l'édition "
                 "de l'attestation.",
                 "Pour tout chantier ou contrat à enjeu, appelez directement "
-                "le service gestion de la compagnie d'assurance — en cherchant "
+                "le service gestion de la compagnie d'assurance (en cherchant "
                 "son numéro sur son site officiel, jamais sur l'attestation "
-                "reçue — et demandez confirmation avec le numéro de police, "
+                "reçue) et demandez confirmation avec le numéro de police, "
                 "le SIRET de l'entreprise et la date de validité. Un simple "
                 "appel de deux minutes évite un sinistre non indemnisé.",
             ],
@@ -230,9 +230,9 @@ EN = Guide(
     ),
     heading="How to verify a French insurance certificate",
     intro=(
-        "An insurance certificate — whether ten-year construction liability "
+        "An insurance certificate, whether ten-year construction liability "
         "(<em>assurance décennale</em>), professional indemnity (<em>RC Pro"
-        "</em>) or tenant home insurance — is one of the documents most "
+        "</em>) or tenant home insurance, is one of the documents most "
         "frequently edited, often by extending its expiry year after a "
         "policy lapsed for non-payment. In a claim, a forged or mismatched "
         "certificate covers nothing: you need to check the PDF, the covered "
@@ -326,7 +326,7 @@ EN = Guide(
             bullets=[
                 "<strong>Site opening date (DOC)</strong>: for "
                 "<em>décennale</em> cover, the policy in force on the site "
-                "opening date is the one that responds — not the date of the "
+                "opening date is the one that responds, not the date of the "
                 "quote or final invoice.",
                 "<strong>Exact covered activities</strong>: a contractor "
                 "insured only for painting or interior finishing is not "
@@ -347,8 +347,8 @@ EN = Guide(
         Section(
             heading="Spotting PDF tampering on an insurance certificate",
             paragraphs=[
-                "The most frequent forgery takes last year's certificate — "
-                "often after cancellation for unpaid premiums — and alters "
+                "The most frequent forgery takes last year's certificate, "
+                "often after cancellation for unpaid premiums, and alters "
                 "only the validity year or client name. Those quick edits "
                 "regularly leave forensic clues in the PDF:",
             ],
@@ -359,7 +359,7 @@ EN = Guide(
                 "<strong>Appended revisions or consumer editors</strong>: a "
                 "<em>Producer</em> field naming a consumer PDF editor or "
                 "online converter where an insurer's document system is "
-                "expected — see <a href=\"/en/guides/how-to-tell-if-a-pdf-"
+                "expected. See <a href=\"/en/guides/how-to-tell-if-a-pdf-"
                 "was-modified\">how to tell if a PDF was modified</a>.",
                 "<strong>Contradictory PDF dates</strong>: a certificate "
                 "claiming coverage for all of 2026 whose PDF creation date "
@@ -375,8 +375,8 @@ EN = Guide(
                 "insurer cancelled the policy for non-payment two weeks after "
                 "issuing the PDF.",
                 "For any construction site or material contract, phone the "
-                "insurer directly — using a number found on its official "
-                "website, never the number printed on the certificate — and "
+                "insurer directly (using a number found on its official "
+                "website, never the number printed on the certificate) and "
                 "verify the policy number, insured SIRET and live validity. "
                 "A two-minute call prevents an uninsured loss.",
             ],

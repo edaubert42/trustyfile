@@ -12,6 +12,7 @@ title and description length budgets.
 
 from __future__ import annotations
 
+import ast
 import dataclasses
 import html
 import json
@@ -173,6 +174,20 @@ def test_the_name_is_lower_case_everywhere_it_is_read():
     wrong = [str(f.relative_to(ROOT)) for f in files
              if re.search(r"Trusty ?[Ff]ile(?!Analyzer)", f.read_text(encoding="utf-8"))]
     assert not wrong
+
+
+def test_no_em_dash_in_what_visitors_read():
+    """A comma, a colon, parentheses or two sentences instead: many readers take
+    the em dash for the sign of a text written by an AI."""
+    files = [f for folder in ("public", "src/translations", "src/web/templates")
+             for f in (ROOT / folder).rglob("*") if f.suffix in {".html", ".json", ".txt"}]
+    wrong = [str(f.relative_to(ROOT)) for f in files if "—" in f.read_text(encoding="utf-8")]
+    # The sentences of the results page are Python strings; comments are not read.
+    for f in (ROOT / "src" / "summary").rglob("*.py"):
+        wrong += [f"{f.relative_to(ROOT)}:{node.lineno}"
+                  for node in ast.walk(ast.parse(f.read_text(encoding="utf-8")))
+                  if isinstance(node, ast.Constant) and "—" in str(node.value)]
+    assert files and not wrong
 
 
 def test_every_published_page_loads_analytics_once():

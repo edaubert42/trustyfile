@@ -23,7 +23,7 @@ FR = Guide(
         "Tout donneur d'ordre doit l'exiger de ses sous-traitants au-delà d'un "
         "certain montant, et la faire renouveler : c'est sa protection contre "
         "la solidarité financière en cas de travail dissimulé. C'est aussi, "
-        "pour cette raison même, un document que l'on falsifie — et l'un des "
+        "pour cette raison même, un document que l'on falsifie, et l'un des "
         "plus simples à vérifier, grâce au code de sécurité que l'Urssaf "
         "imprime dessus."
     ),
@@ -55,8 +55,8 @@ FR = Guide(
                 "contributions aux échéances, ou qui a souscrit un plan "
                 "d'apurement qu'il respecte, ou qui en conteste le montant dans "
                 "les formes. Elle se télécharge depuis l'espace en ligne de "
-                "l'entreprise — urssaf.fr, ou autoentrepreneur.urssaf.fr pour "
-                "un micro-entrepreneur — et vaut six mois.",
+                "l'entreprise (urssaf.fr, ou autoentrepreneur.urssaf.fr pour "
+                "un micro-entrepreneur) et vaut six mois.",
                 "Le document identifie l'entreprise (dénomination, SIRET, "
                 "adresse), indique sa date de délivrance et sa période de "
                 "validité et, pour un employeur, le nombre de salariés et le "
@@ -92,7 +92,7 @@ FR = Guide(
                 "https://www.urssaf.fr/accueil/outils-documentation/outils/"
                 "verification-attestation.html\">vérification des "
                 "attestations</a>. Saisissez le code de sécurité tel qu'il "
-                "figure sur le document — quinze caractères, sans espace. Si "
+                "figure sur le document : quinze caractères, sans espace. Si "
                 "l'Urssaf ne reconnaît pas le code, elle répond qu'il ne "
                 "correspond à aucune attestation en cours de validité : le code "
                 "est mal recopié, l'attestation est périmée, ou elle a été "
@@ -103,7 +103,7 @@ FR = Guide(
                 "établissement, la date de certification du document et la "
                 "dernière période analysée. Comparez-les ligne à ligne au document "
                 "reçu : un fraudeur peut coller le code authentique d'une autre "
-                "entreprise sur une attestation fabriquée à son nom — le code "
+                "entreprise sur une attestation fabriquée à son nom. Le code "
                 "passe, la comparaison ne passe pas.",
             ],
         ),
@@ -125,7 +125,7 @@ FR = Guide(
                 "sur deux attestations de dates différentes.",
                 "Des <strong>traces de retouche PDF</strong> : police différente "
                 "sur une date ou un chiffre, rectangle blanc, révision ajoutée "
-                "après la création, métadonnées d'éditeur — voir <a href=\""
+                "après la création, métadonnées d'éditeur. Voir <a href=\""
                 "/guides/savoir-si-un-pdf-a-ete-modifie\">le guide sur les PDF "
                 "modifiés</a>.",
             ],
@@ -137,7 +137,7 @@ FR = Guide(
                 "dans l'<a href=\"https://annuaire-entreprises.data.gouv.fr\">Annuaire des entreprises</a> "
                 "et correspondre à celui de <a href=\"/guides/verifier-un-extrait-kbis\">l'extrait "
                 "Kbis</a> et des factures ; le RIB doit être au nom de la même "
-                "dénomination — la <a href=\"/guides/fraude-au-faux-fournisseur-"
+                "dénomination : la <a href=\"/guides/fraude-au-faux-fournisseur-"
                 "changement-de-rib\">fraude au faux fournisseur</a> commence "
                 "souvent par un dossier de référencement impeccable. Et ne "
                 "confondez pas l'attestation de vigilance avec l'attestation de "
@@ -153,8 +153,8 @@ FR = Guide(
                 "personne qui vous écrit en son nom. L'attestation se périme en "
                 "six mois : inscrivez le renouvellement dans le suivi du contrat "
                 "plutôt que de compter sur le sous-traitant pour y penser. "
-                "trustyfile examine le fichier — révisions, retouches, clés "
-                "SIRET et TVA ; le code de sécurité, lui, se vérifie sur "
+                "trustyfile examine le fichier (révisions, retouches, clés "
+                "SIRET et TVA) ; le code de sécurité, lui, se vérifie sur "
                 "urssaf.fr, et rien ne remplace ce geste.",
             ],
         ),
@@ -211,7 +211,7 @@ EN = Guide(
         "from subcontractors above a certain contract value, and have it "
         "renewed: it is the client's protection against joint liability if "
         "the subcontractor turns out to use undeclared labour. For that very "
-        "reason it gets forged — and it is one of the easiest documents to "
+        "reason it gets forged, and it is one of the easiest documents to "
         "verify, thanks to the security code URSSAF prints on it."
     ),
     key_points=[
@@ -240,8 +240,8 @@ EN = Guide(
                 "URSSAF issues the certificate to a business or self-employed "
                 "person that has paid its contributions when due, or holds and "
                 "honours a payment plan, or formally disputes the amount. It is "
-                "downloaded from the business's online account — urssaf.fr, or "
-                "autoentrepreneur.urssaf.fr for a micro-entrepreneur — and is "
+                "downloaded from the business's online account (urssaf.fr, or "
+                "autoentrepreneur.urssaf.fr for a micro-entrepreneur) and is "
                 "valid for six months.",
                 "The document identifies the business (name, SIRET, address), "
                 "states its issue date and validity period and, for an employer, "
@@ -273,7 +273,7 @@ EN = Guide(
                 "URSSAF runs a public <a href=\"https://www.urssaf.fr/accueil/"
                 "outils-documentation/outils/verification-attestation.html\">"
                 "certificate verification tool</a>. Enter the security code "
-                "exactly as printed — fifteen characters, no spaces. If URSSAF "
+                "exactly as printed: fifteen characters, no spaces. If URSSAF "
                 "does not recognise it, it answers that the code matches no "
                 "certificate currently in force: the code was miscopied, the "
                 "certificate has expired, or it was altered or fabricated.",
@@ -283,7 +283,7 @@ EN = Guide(
                 "certification date and the last period analysed. Compare them line "
                 "by line with the document you received: a fraudster can paste "
                 "another company's genuine code onto a certificate fabricated in "
-                "their own name — the code passes, the comparison does not.",
+                "their own name. The code passes, the comparison does not.",
             ],
         ),
         Section(
@@ -303,7 +303,7 @@ EN = Guide(
                 "with different dates.",
                 "<strong>Traces of PDF editing</strong>: a different font on a "
                 "date or figure, a white rectangle, a revision added after "
-                "creation, editor metadata — see <a href=\"/en/guides/"
+                "creation, editor metadata. See <a href=\"/en/guides/"
                 "how-to-tell-if-a-pdf-was-modified\">the guide on modified "
                 "PDFs</a>.",
             ],
@@ -315,7 +315,7 @@ EN = Guide(
                 "active in the <a href=\"https://annuaire-entreprises.data.gouv.fr\">Annuaire des entreprises</a> "
                 "and match the one on the <a href=\"/en/guides/how-to-verify-a-kbis-extract\">Kbis "
                 "extract</a> and the invoices; the bank details must be in the "
-                "same company name — <a href=\"/en/guides/"
+                "same company name: <a href=\"/en/guides/"
                 "supplier-bank-detail-change-fraud\">supplier impersonation "
                 "fraud</a> often starts with a flawless onboarding file. And do "
                 "not confuse the vigilance certificate with the tax-compliance "
@@ -331,7 +331,7 @@ EN = Guide(
                 "writing to you in its name. The certificate expires in six "
                 "months: put the renewal in the contract's follow-up rather than "
                 "relying on the subcontractor to remember. trustyfile examines "
-                "the file — revisions, edits, SIRET and VAT check digits; the "
+                "the file (revisions, edits, SIRET and VAT check digits); the "
                 "security code is verified on urssaf.fr, and nothing replaces "
                 "that step.",
             ],

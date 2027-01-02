@@ -40,7 +40,7 @@ FR = Tool(
             paragraphs=[
                 "Que le numéro est bien formé. Les deux derniers chiffres sont une "
                 "clé calculée sur les treize autres : 97 moins le reste de leur "
-                "division par 97 — pour la Corse, 2A compte pour 19 et 2B pour 18. "
+                "division par 97. Pour la Corse, 2A compte pour 19 et 2B pour 18. "
                 "Un chiffre mal recopié, deux chiffres inversés ou un numéro tapé "
                 "au hasard échouent dans la quasi-totalité des cas.",
             ],
@@ -69,7 +69,7 @@ FR = Tool(
                 "mois de 20, ou de 30 à 99, correspond à une date incomplète ou à "
                 "un cas particulier, pas à une erreur.",
                 "<strong>Chiffres 6 et 7</strong> : département de naissance (2A ou "
-                "2B pour la Corse, 99 pour une naissance à l'étranger — les trois "
+                "2B pour la Corse, 99 pour une naissance à l'étranger ; les trois "
                 "chiffres suivants donnent alors le pays).",
                 "<strong>Chiffres 8 à 10</strong> : commune (ou pays), puis "
                 "<strong>11 à 13</strong> : numéro d'ordre dans le registre.",
@@ -170,7 +170,7 @@ EN = Tool(
             paragraphs=[
                 "That the number is well-formed. The last two digits are a key "
                 "computed from the other thirteen: 97 minus the remainder of their "
-                "division by 97 — for Corsica, 2A counts as 19 and 2B as 18. A "
+                "division by 97. For Corsica, 2A counts as 19 and 2B as 18. A "
                 "miscopied digit, two swapped digits or a number typed at random "
                 "fail in almost every case.",
             ],
@@ -198,7 +198,7 @@ EN = Tool(
                 "of 20, or 30 to 99, means an incomplete date or a special case, "
                 "not an error.",
                 "<strong>Digits 6 and 7</strong>: département of birth (2A or 2B "
-                "for Corsica, 99 for a birth abroad — the next three digits then "
+                "for Corsica, 99 for a birth abroad; the next three digits then "
                 "give the country).",
                 "<strong>Digits 8 to 10</strong>: municipality (or country), then "
                 "<strong>11 to 13</strong>: order number in the register.",
@@ -221,7 +221,7 @@ EN = Tool(
                 "trustyfile examines the PDF as a whole: successive revisions, "
                 "covered text, inconsistent fonts, online-generator metadata, "
                 "arithmetic consistency. A modern fake pay slip almost always has a "
-                "valid NIR key — and almost always one of these other defects.",
+                "valid NIR key, and almost always one of these other defects.",
             ],
             bullets=[
                 '<a href="/en/guides/how-to-tell-if-a-pdf-was-modified">How to '

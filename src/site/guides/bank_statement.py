@@ -19,7 +19,7 @@ FR = Guide(
     title="Vérifier un relevé bancaire : repérer un faux",
     description=(
         "Faux relevé de compte dans un dossier de crédit ou de vente : soldes, "
-        "logiciel d'origine, IBAN, virements de salaire — les contrôles qui "
+        "logiciel d'origine, IBAN, virements de salaire. Les contrôles qui "
         "trahissent la retouche."
     ),
     heading="Comment vérifier un relevé bancaire",
@@ -237,7 +237,7 @@ EN = Guide(
     title="How to Verify a Bank Statement and Spot a Fake",
     description=(
         "Fake bank statements in loan files and private sales: balances, the "
-        "software that made the PDF, the IBAN, salary credits — the checks "
+        "software that made the PDF, the IBAN, salary credits. The checks "
         "that expose an edit."
     ),
     heading="How to verify a bank statement",

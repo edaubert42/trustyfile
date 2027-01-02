@@ -20,7 +20,7 @@ FR = Guide(
         "La fraude à la facture ne demande plus de compétences "
         "particulières : un éditeur PDF gratuit suffit pour changer un "
         "montant ou un IBAN. En revanche, ces modifications laissent "
-        "presque toujours des traces dans le fichier — à condition de "
+        "presque toujours des traces dans le fichier, à condition de "
         "savoir où regarder."
     ),
     key_points=[
@@ -181,7 +181,7 @@ FR = Guide(
             paragraphs=[
                 "En cas de doute sur un RIB, aucune analyse de fichier ne "
                 "remplace un appel au fournisseur, sur un numéro que vous "
-                "connaissez déjà — jamais celui inscrit sur la facture "
+                "connaissez déjà, jamais celui inscrit sur la facture "
                 "suspecte. La <a href=\"/guides/detecter-un-faux-rib\">fraude au faux RIB</a> "
                 "et la <a href=\"/guides/fraude-au-faux-fournisseur-changement-de-rib\">fraude au faux fournisseur</a> "
                 "fonctionnent parce que la victime vérifie l'information "
@@ -234,7 +234,7 @@ EN = Guide(
     ),
     heading="How to check whether an invoice has been tampered with",
     intro=(
-        "Invoice fraud no longer takes any special skill — a free PDF "
+        "Invoice fraud no longer takes any special skill: a free PDF "
         "editor is enough to change an amount or a bank account number. "
         "The good news is that those edits almost always leave traces in "
         "the file, if you know where to look."
@@ -269,7 +269,7 @@ EN = Guide(
                 "carries that software's signature. If it carries a consumer "
                 "PDF editor's instead, the file was reopened and re-saved "
                 "after it was issued.",
-                "That is not proof of fraud on its own — plenty of people "
+                "That is not proof of fraud on its own: plenty of people "
                 "compress an oversized attachment before emailing it. It is "
                 "a signal to combine with the others.",
             ],
@@ -315,8 +315,8 @@ EN = Guide(
                 "hard to produce by accident.",
                 "A non-embedded font among embedded ones points to a late "
                 "addition.",
-                "Unusual font diversity on a single page — beyond five or "
-                "six on an invoice — is worth a look.",
+                "Unusual font diversity on a single page (beyond five or "
+                "six on an invoice) is worth a look.",
             ],
         ),
         Section(
@@ -328,8 +328,8 @@ EN = Guide(
                 "there, underneath.",
                 "Copying the PDF's text into a plain text editor is "
                 "sometimes enough to make the original value reappear. A "
-                "variant is text made invisible — invisible render mode, or "
-                "text coloured the same as the background — that contradicts "
+                "variant is text made invisible (invisible render mode, or "
+                "text coloured the same as the background) that contradicts "
                 "what is displayed.",
             ],
         ),
@@ -392,8 +392,8 @@ EN = Guide(
             heading="The habit that beats every technical check",
             paragraphs=[
                 "If you have any doubt about bank details, no file analysis "
-                "replaces phoning the supplier on a number you already have "
-                "— never the one printed on the suspicious invoice. Both "
+                "replaces phoning the supplier on a number you already have, "
+                "never the one printed on the suspicious invoice. Both "
                 '<a href="/en/guides/how-to-spot-a-fake-iban">fake IBAN fraud</a> '
                 "and "
                 '<a href="/en/guides/supplier-bank-detail-change-fraud">supplier bank-detail change fraud</a> '

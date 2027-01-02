@@ -234,7 +234,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>How to check whether an invoice has been tampered with</h1>
     <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
-    <p class="intro">Invoice fraud no longer takes any special skill — a free PDF editor is enough to change an amount or a bank account number. The good news is that those edits almost always leave traces in the file, if you know where to look.</p>
+    <p class="intro">Invoice fraud no longer takes any special skill: a free PDF editor is enough to change an amount or a bank account number. The good news is that those edits almost always leave traces in the file, if you know where to look.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
@@ -257,7 +257,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ol>
     <h2 id="1-look-at-what-produced-the-file">1. Look at what produced the file</h2>
     <p>A PDF records the software that wrote it in a field called <em>Producer</em>, and the originating application in <em>Creator</em>. An invoice issued by accounting software carries that software's signature. If it carries a consumer PDF editor's instead, the file was reopened and re-saved after it was issued.</p>
-    <p>That is not proof of fraud on its own — plenty of people compress an oversized attachment before emailing it. It is a signal to combine with the others.</p>
+    <p>That is not proof of fraud on its own: plenty of people compress an oversized attachment before emailing it. It is a signal to combine with the others.</p>
     <ul>
         <li><strong>Online converters</strong>: iLovePDF, Smallpdf, Sejda, PDF24, Canva, Nitro. They rewrite the file entirely and erase the original history along the way.</li>
         <li><strong>ModDate far later than CreationDate</strong>: the document was changed long after it was created.</li>
@@ -272,11 +272,11 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <ul>
         <li>A font change <strong>mid-line</strong> or mid-word is very hard to produce by accident.</li>
         <li>A non-embedded font among embedded ones points to a late addition.</li>
-        <li>Unusual font diversity on a single page — beyond five or six on an invoice — is worth a look.</li>
+        <li>Unusual font diversity on a single page (beyond five or six on an invoice) is worth a look.</li>
     </ul>
     <h2 id="4-look-for-covered-up-text">4. Look for covered-up text</h2>
     <p>The most common edit deletes nothing: it covers. A white rectangle over the old amount, the new amount typed on top. Visually flawless. In the file, the old text is still there, underneath.</p>
-    <p>Copying the PDF's text into a plain text editor is sometimes enough to make the original value reappear. A variant is text made invisible — invisible render mode, or text coloured the same as the background — that contradicts what is displayed.</p>
+    <p>Copying the PDF's text into a plain text editor is sometimes enough to make the original value reappear. A variant is text made invisible (invisible render mode, or text coloured the same as the background) that contradicts what is displayed.</p>
     <h2 id="5-check-what-can-be-checked-from-outside">5. Check what can be checked from outside</h2>
     <p>Some invoice data can be verified outside the file, which is exactly what makes this step valuable: it does not depend on the issuer's good faith.</p>
     <ul>
@@ -297,7 +297,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         </tbody>
     </table></div>
     <h2 id="the-habit-that-beats-every-technical-check">The habit that beats every technical check</h2>
-    <p>If you have any doubt about bank details, no file analysis replaces phoning the supplier on a number you already have — never the one printed on the suspicious invoice. Both <a href="/en/guides/how-to-spot-a-fake-iban">fake IBAN fraud</a> and <a href="/en/guides/supplier-bank-detail-change-fraud">supplier bank-detail change fraud</a> work precisely because the victim verifies the information using the information itself.</p>
+    <p>If you have any doubt about bank details, no file analysis replaces phoning the supplier on a number you already have, never the one printed on the suspicious invoice. Both <a href="/en/guides/how-to-spot-a-fake-iban">fake IBAN fraud</a> and <a href="/en/guides/supplier-bank-detail-change-fraud">supplier bank-detail change fraud</a> work precisely because the victim verifies the information using the information itself.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>How can I tell if an invoice PDF has been edited?</dt>

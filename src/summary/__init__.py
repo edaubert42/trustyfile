@@ -4,7 +4,7 @@ Rich Template-Based Summary Generator for trustyfile.
 Groups flags by user-facing themes (not modules) and produces a natural-feeling
 two-part summary: a short verdict + a multi-sentence explanation.
 
-All template-based — no LLM, free, instant, works offline.
+All template-based: no LLM, free, instant, works offline.
 
 The rest of the code imports what it needs from here (__all__). A new finding
 gets its theme in themes.py, and its sentence in the same file of en/ and fr/.

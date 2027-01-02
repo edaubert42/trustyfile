@@ -234,7 +234,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>Supplier bank-detail change fraud: what to do with a new IBAN</h1>
     <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
-    <p class="intro">Supplier impersonation fraud — also called invoice redirection or payment diversion fraud — consists of posing as a regular supplier to hijack its payments: a message announces a "change of bank details", accounts payable updates the vendor record, and the next payment lands in the fraudster's account. The real supplier only notices when it chases the unpaid invoice, often weeks later. This guide is for whoever handles payments: recognise the attack, check the document you received, and above all follow the one procedure that defeats it.</p>
+    <p class="intro">Supplier impersonation fraud (also called invoice redirection or payment diversion fraud) consists of posing as a regular supplier to hijack its payments: a message announces a "change of bank details", accounts payable updates the vendor record, and the next payment lands in the fraudster's account. The real supplier only notices when it chases the unpaid invoice, often weeks later. This guide is for whoever handles payments: recognise the attack, check the document you received, and above all follow the one procedure that defeats it.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
@@ -256,7 +256,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ol>
     <h2 id="how-the-attack-unfolds">How the attack unfolds</h2>
     <p>The fraudster starts with reconnaissance: who your suppliers are, who processes invoices on your side, when payments fall due. Websites, tender notices, professional networks and, increasingly, a compromised mailbox at the supplier itself provide all of it.</p>
-    <p>Then comes the impersonation. In the simplest version the message comes from a look-alike domain — a doubled letter, <em>.co</em> instead of <em>.com</em>, an added hyphen. In the most dangerous version it comes from the supplier's real, hacked mailbox, as a reply inside a genuine thread: sender, history and signature are all authentic. Only the bank details are not.</p>
+    <p>Then comes the impersonation. In the simplest version the message comes from a look-alike domain: a doubled letter, <em>.co</em> instead of <em>.com</em>, an added hyphen. In the most dangerous version it comes from the supplier's real, hacked mailbox, as a reply inside a genuine thread: sender, history and signature are all authentic. Only the bank details are not.</p>
     <p>The trigger is a mundane pretext: a change of bank, a merger, an accounting reorganisation, "following an audit". A bank details document is attached, sometimes an invoice. Then the pressure: a follow-up call, a close due date, a discount for fast payment. <a href="/en/guides/how-to-spot-a-fake-iban">Fake IBAN fraud</a> is the document side of this scenario; "CEO fraud", where the urgent transfer order comes from a supposed executive, is its cousin.</p>
     <h2 id="warning-signs-in-the-message">Warning signs in the message</h2>
     <p>None of these proves fraud; any one of them is enough to trigger the verification described below.</p>
@@ -271,13 +271,13 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <h2 id="what-the-attached-bank-detail-document-reveals">What the attached bank-detail document reveals</h2>
     <p>The document is the only tangible thing you hold. Three checks take a few minutes:</p>
     <ul>
-        <li>The <strong>IBAN check digits</strong> (<a href="https://www.iso.org/standard/81090.html">ISO 13616</a>, testable in our <a href="/en/tools/iban-checker">IBAN checker</a>) and the RIB key for a French account: a wrong key condemns the document. A valid key does not clear it — fraudsters open real accounts.</li>
+        <li>The <strong>IBAN check digits</strong> (<a href="https://www.iso.org/standard/81090.html">ISO 13616</a>, testable in our <a href="/en/tools/iban-checker">IBAN checker</a>) and the RIB key for a French account: a wrong key condemns the document. A valid key does not clear it: fraudsters open real accounts.</li>
         <li><strong>Bank consistency</strong>: following the structure <a href="https://www.banque-france.fr/fr/a-votre-service/particuliers/mieux-connaitre-moyens-paiement/rib-iban-bic">documented by Banque de France</a>, the bank code inside the IBAN, the BIC and the printed bank name must all point to the same institution; a major bank's logo over a payment institution's IBAN contradicts itself.</li>
         <li><strong>Traces of editing</strong>: a font change on the IBAN line, a white rectangle covering the old number, a PDF revision later than its creation, PDF-editor metadata on a document supposedly issued by a bank. The guide <a href="/en/guides/how-to-spot-a-tampered-invoice">on tampered invoices</a> details each of these signals.</li>
     </ul>
     <h2 id="the-procedure-that-actually-protects-you-the-call-back">The procedure that actually protects you: the call-back</h2>
     <p>No check of the document can establish who owns the account. Only one thing can: asking the supplier, through a channel the fraudster does not control.</p>
-    <p>Call a <strong>number you already had</strong> — the contract, an old invoice, the vendor record, the official website — never the one in the message or the one printed on the document you just received. Speak to someone you know, or failing that to the accounts department, and have them read the IBAN back. If the supplier's mailbox is compromised, this is also how they will find out.</p>
+    <p>Call a <strong>number you already had</strong> (the contract, an old invoice, the vendor record, the official website), never the one in the message or the one printed on the document you just received. Speak to someone you know, or failing that to the accounts department, and have them read the IBAN back. If the supplier's mailbox is compromised, this is also how they will find out.</p>
     <p>Write the call-back into a <strong>procedure</strong>: every change of bank details is approved by two people after a logged phone confirmation, and the first payment to a new account waits for that approval whatever urgency is claimed. Urgency is the fraudster's tool; the procedure is yours.</p>
     <p>Since 9 October 2025, banks in the euro area check that the payee name entered matches the IBAN holder before executing a transfer. That is an extra net, not a reason to skip the call: the fraudulent account is often opened under a name close to the supplier's, or in the name of a shell company.</p>
     <h2 id="if-the-payment-has-already-gone-out">If the payment has already gone out</h2>
@@ -290,7 +290,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><strong>Review the internal process</strong> that let the change through, and report the attack to your national cybercrime service (<a href="https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/fraude-au-faux-fournisseur">Cybermalveillance.gouv.fr</a> in France).</li>
     </ul>
     <h2 id="what-an-automated-check-can-and-cannot-do">What an automated check can and cannot do</h2>
-    <p>trustyfile checks the document: IBAN check digits, consistency of company identifiers (SIRET, VAT) against <a href="/en/guides/how-to-verify-a-kbis-extract">the supplier's Kbis extract</a>, traces of editing, revisions, covered text. It catches the fabricated or altered bank-detail document, which is the most common case. It cannot know who owns a perfectly real account: that last link remains the phone call — and nothing replaces it.</p>
+    <p>trustyfile checks the document: IBAN check digits, consistency of company identifiers (SIRET, VAT) against <a href="/en/guides/how-to-verify-a-kbis-extract">the supplier's Kbis extract</a>, traces of editing, revisions, covered text. It catches the fabricated or altered bank-detail document, which is the most common case. It cannot know who owns a perfectly real account: that last link remains the phone call, and nothing replaces it.</p>
     <div class="table-wrap"><table>
         <thead><tr><th>Control layer</th><th>What it stops</th><th>What slips past it</th></tr></thead>
         <tbody>

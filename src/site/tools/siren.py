@@ -69,7 +69,7 @@ FR = Tool(
                 'pour <a href="/outils/verifier-un-numero-de-tva">vérifier un '
                 "numéro de TVA intracommunautaire</a>. Un numéro de TVA dont la "
                 "clé ne correspond pas au SIREN imprimé à côté est un signal "
-                "d'alerte fort — l'une des incohérences que trustyfile recherche "
+                "d'alerte fort, l'une des incohérences que trustyfile recherche "
                 "dans une facture.",
             ],
         ),
@@ -175,7 +175,7 @@ EN = Tool(
                 "mod 97)) mod 97. You can validate a full printed VAT number "
                 'with the <a href="/en/tools/vat-number-checker">French VAT '
                 "number checker</a>. A VAT number whose key does not match the "
-                "SIREN printed next to it is a strong warning sign — one of the "
+                "SIREN printed next to it is a strong warning sign, one of the "
                 "inconsistencies trustyfile looks for in an invoice.",
             ],
         ),

@@ -21,7 +21,7 @@ FR = Guide(
         "Une facture Factur-X est un fichier hybride : un PDF/A-3 lisible par "
         "un humain qui embarque un fichier XML structuré lisible par un "
         "logiciel comptable. Cette double représentation complique la vie des "
-        "fraudeurs — mais crée aussi une faille classique lorsqu'un attaquant "
+        "fraudeurs, mais crée aussi une faille classique lorsqu'un attaquant "
         "retouche le montant ou l'IBAN sur la page visible sans mettre à jour "
         "le XML, ou supprime le XML en laissant ses traces dans les "
         "métadonnées."
@@ -34,7 +34,7 @@ FR = Guide(
         ),
         (
             "Si un fraudeur modifie le total TTC ou l'IBAN dans un éditeur "
-            "PDF, la page visible contredit le XML embarqué — et souvent "
+            "PDF, la page visible contredit le XML embarqué, et souvent "
             "aussi le QR code de paiement EPC069-12."
         ),
         (
@@ -55,8 +55,8 @@ FR = Guide(
             heading="Ce qu'est une facture Factur-X ou ZUGFeRD",
             paragraphs=[
                 "Le standard <a href=\"https://fnfe-mpe.org/factur-x/\">"
-                "Factur-X</a> — développé conjointement par la France et "
-                "l'Allemagne, où il s'appelle ZUGFeRD — repose sur la norme "
+                "Factur-X</a>, développé conjointement par la France et "
+                "l'Allemagne, où il s'appelle ZUGFeRD, repose sur la norme "
                 "européenne EN 16931. Il encapsule dans un même fichier "
                 "PDF/A-3 la facture lisible à l'écran et un fichier XML "
                 "structuré en syntaxe UN/CEFACT CII (généralement nommé "
@@ -81,7 +81,7 @@ FR = Guide(
                 "attaquant ouvre presque toujours le PDF dans un éditeur "
                 "visuel. Il change le total TTC ou remplace l'IBAN à l'écran "
                 "et réenregistre le fichier. L'éditeur modifie le flux "
-                "graphique de la page, mais laisse intact le XML embarqué — "
+                "graphique de la page, mais laisse intact le XML embarqué : "
                 "deux versions de la même facture coexistent alors dans un "
                 "seul fichier.",
                 "Un fraudeur plus averti tente de contourner cette "
@@ -192,7 +192,7 @@ FR = Guide(
                 "Si la facture introduit de nouvelles coordonnées bancaires, "
                 "aucune conformité Factur-X ne remplace un contre-appel au "
                 "fournisseur sur un numéro déjà présent dans votre "
-                "référentiel — jamais celui figurant sur la facture reçue.",
+                "référentiel, jamais celui figurant sur la facture reçue.",
             ],
         ),
     ],
@@ -252,7 +252,7 @@ EN = Guide(
     intro=(
         "A Factur-X invoice is a hybrid file: a human-readable PDF/A-3 "
         "carrying an embedded XML file for accounting software. That dual "
-        "representation makes tampering harder to hide — yet it creates a "
+        "representation makes tampering harder to hide, yet it creates a "
         "classic fraud vector when an attacker edits the visible total or "
         "IBAN without updating the XML, or strips the XML while leaving its "
         "footprint in the metadata."
@@ -265,7 +265,7 @@ EN = Guide(
         ),
         (
             "When someone edits the visible total or IBAN in a PDF editor, "
-            "the rendered page contradicts the embedded XML — and often the "
+            "the rendered page contradicts the embedded XML, and often the "
             "EPC069-12 payment QR code too."
         ),
         (
@@ -284,8 +284,8 @@ EN = Guide(
             heading="What Factur-X and ZUGFeRD invoices are",
             paragraphs=[
                 "The <a href=\"https://fnfe-mpe.org/factur-x/\">Factur-X</a> "
-                "specification — developed jointly by France and Germany, "
-                "where it is known as ZUGFeRD — implements the European "
+                "specification, developed jointly by France and Germany, "
+                "where it is known as ZUGFeRD, implements the European "
                 "EN 16931 e-invoicing standard. One PDF/A-3 file holds both "
                 "the visual invoice and a structured UN/CEFACT CII XML "
                 "attachment (typically named <code>factur-x.xml</code> or "
@@ -371,8 +371,8 @@ EN = Guide(
         Section(
             heading="Checking arithmetic, IBAN, payment QR and company IDs",
             paragraphs=[
-                "Even when the XML agrees with the page — or has been "
-                "removed — standard invoice checks remain essential because "
+                "Even when the XML agrees with the page, or has been "
+                "removed, standard invoice checks remain essential because "
                 "they test arithmetic rules and external registries an "
                 "attacker cannot rewrite:",
             ],
@@ -409,7 +409,7 @@ EN = Guide(
                 "tampered invoice guide</a>.",
                 "Whenever an invoice introduces new bank details, no Factur-X "
                 "consistency check replaces phoning the supplier on a number "
-                "you already hold — never the phone number printed on the "
+                "you already hold, never the phone number printed on the "
                 "invoice itself.",
             ],
         ),

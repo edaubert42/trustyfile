@@ -173,7 +173,7 @@
     "label_company": "Company",
     "bank_account": "Bank account",
 
-    "vt_no_threats": "Verified — No threats",
+    "vt_no_threats": "Verified: no threats",
     "vt_threats": "{malicious}/{total} engines detected threats",
     "vt_unknown": "Not in VirusTotal database",
 

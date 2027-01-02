@@ -34,7 +34,7 @@ SENTENCES: dict[str, callable] = {
         f"Le compte bancaire indiqué sur la page (IBAN "
         f"{', '.join(f.details.get('visible_ibans', []))}) ne correspond pas au "
         f"compte de paiement des données de facture électronique intégrées "
-        f"({', '.join(f.details.get('xml_ibans', []))}) — signature d'une "
+        f"({', '.join(f.details.get('xml_ibans', []))}) : c'est la signature d'une "
         f"redirection de paiement."
         if f.details else ("Le compte bancaire (IBAN) visible ne correspond pas "
                            "aux données de paiement de la facture électronique intégrée.")
@@ -110,7 +110,7 @@ SENTENCES: dict[str, callable] = {
     "TWOD_DOC_FIELD_MISMATCH": lambda f: (
         f"Le code 2D-Doc signé indique {f.details.get('field', 'un champ')} "
         f"= « {f.details.get('expected', '')} », mais le texte visible montre "
-        "autre chose — la valeur imprimée a pu être modifiée."
+        "autre chose : la valeur imprimée a pu être modifiée."
         if f.details else
         "Un champ du code 2D-Doc signé ne correspond pas au texte visible."),
     "TWOD_DOC_CONSISTENT": lambda f: (

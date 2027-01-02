@@ -57,21 +57,21 @@ FR = Guide(
             bullets=[
                 "<strong>Avis d'impôt</strong> (impôt sur le revenu, ASDIR, "
                 "taxe foncière) : numéro fiscal, référence de l'avis, revenu "
-                "fiscal de référence et nombre de parts — voir comment "
+                "fiscal de référence et nombre de parts. Voir comment "
                 '<a href="/guides/verifier-un-avis-d-imposition">vérifier un avis d\'imposition</a>.',
                 "<strong>Justificatifs de domicile</strong> (factures et "
                 "attestations de contrat d'électricité, de gaz, d'eau ou de "
                 "télécoms) : nom du titulaire, adresse du point de livraison "
-                "et date d'émission — voir comment "
+                "et date d'émission. Voir comment "
                 '<a href="/guides/verifier-un-justificatif-de-domicile">vérifier un justificatif de domicile</a>.',
                 "<strong>Bulletins de paie</strong> et relevés de prestations "
                 "sociales : identité du salarié, employeur, période et net "
-                "fiscal ou net à payer — voir comment "
+                "fiscal ou net à payer. Voir comment "
                 '<a href="/guides/verifier-un-bulletin-de-salaire">vérifier un bulletin de salaire</a>.',
                 "<strong>Cartes nationales d'identité électroniques "
                 "(CNIe)</strong>, titres de séjour et récépissés : état "
                 "civil, numéro de titre et date de délivrance imprimés au "
-                "verso en complément de la bande MRZ — voir comment "
+                "verso en complément de la bande MRZ. Voir comment "
                 '<a href="/guides/verifier-une-carte-d-identite">vérifier une carte d\'identité</a>.',
                 "<strong>Attestations administratives et professionnelles</strong> : "
                 "attestations de droits Assurance Maladie ou France Travail, "
@@ -257,20 +257,20 @@ EN = Guide(
             bullets=[
                 "<strong>French tax notices</strong> (<em>avis d'impôt</em>, "
                 "ASDIR, property tax): tax number, notice reference, "
-                "reference tax income and household shares — see "
+                "reference tax income and household shares. See "
                 '<a href="/en/guides/how-to-verify-a-french-tax-notice">how to verify a French tax notice</a>.',
                 "<strong>Proofs of address</strong> (electricity, gas, water "
                 "and telecom bills or contract certificates): account holder, "
-                "service address and issue date — see "
+                "service address and issue date. See "
                 '<a href="/en/guides/how-to-verify-a-proof-of-address">how to verify a proof of address</a>.',
                 "<strong>Pay slips</strong> and social-benefit statements: "
-                "employee name, employer, pay period and net or taxable pay "
-                "— see "
+                "employee name, employer, pay period and net or taxable pay. "
+                "See "
                 '<a href="/en/guides/how-to-verify-a-pay-slip">how to verify a pay slip</a>.',
                 "<strong>Electronic national identity cards (CNIe)</strong>, "
                 "residence permits and receipts: civil-status fields, card "
-                "number and issue date printed on the back alongside the MRZ "
-                "— see "
+                "number and issue date printed on the back alongside the MRZ. "
+                "See "
                 '<a href="/en/guides/how-to-verify-an-id-card-or-passport">how to verify an ID card or passport</a>.',
                 "<strong>Official and professional certificates</strong>: "
                 "health-insurance and France Travail entitlement "

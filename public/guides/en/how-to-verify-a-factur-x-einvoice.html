@@ -242,12 +242,12 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>How to verify a Factur-X hybrid e-invoice</h1>
     <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
-    <p class="intro">A Factur-X invoice is a hybrid file: a human-readable PDF/A-3 carrying an embedded XML file for accounting software. That dual representation makes tampering harder to hide — yet it creates a classic fraud vector when an attacker edits the visible total or IBAN without updating the XML, or strips the XML while leaving its footprint in the metadata.</p>
+    <p class="intro">A Factur-X invoice is a hybrid file: a human-readable PDF/A-3 carrying an embedded XML file for accounting software. That dual representation makes tampering harder to hide, yet it creates a classic fraud vector when an attacker edits the visible total or IBAN without updating the XML, or strips the XML while leaving its footprint in the metadata.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
             <li>A Factur-X (or ZUGFeRD) invoice stores its figures twice: on the visible PDF page and inside an embedded XML file following the European EN 16931 standard.</li>
-            <li>When someone edits the visible total or IBAN in a PDF editor, the rendered page contradicts the embedded XML — and often the EPC069-12 payment QR code too.</li>
+            <li>When someone edits the visible total or IBAN in a PDF editor, the rendered page contradicts the embedded XML, and often the EPC069-12 payment QR code too.</li>
             <li>Stripping or swapping the XML attachment often leaves internal traces: XMP metadata still announcing DocumentFileName, or attachment /CheckSum and /Size values that no longer match.</li>
             <li>A matching XML does not guarantee the payee is genuine: always check the SIRET, VAT number and IBAN checksum, and call the supplier on a known number before changing bank details.</li>
         </ul>
@@ -262,7 +262,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#running-the-check-and-confirming-bank-changes-out-of-band">Running the check and confirming bank changes out of band</a></li>
     </ol>
     <h2 id="what-factur-x-and-zugferd-invoices-are">What Factur-X and ZUGFeRD invoices are</h2>
-    <p>The <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> specification — developed jointly by France and Germany, where it is known as ZUGFeRD — implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named <code>factur-x.xml</code> or <code>zugferd-invoice.xml</code>). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol. A Peppol UBL invoice is not a hybrid file: it is an XML file on its own, with no PDF page to compare.</p>
+    <p>The <a href="https://fnfe-mpe.org/factur-x/">Factur-X</a> specification, developed jointly by France and Germany, where it is known as ZUGFeRD, implements the European EN 16931 e-invoicing standard. One PDF/A-3 file holds both the visual invoice and a structured UN/CEFACT CII XML attachment (typically named <code>factur-x.xml</code> or <code>zugferd-invoice.xml</code>). Across Europe, the other EN 16931 syntax is OASIS UBL, widely used over Peppol. A Peppol UBL invoice is not a hybrid file: it is an XML file on its own, with no PDF page to compare.</p>
     <p>Under <a href="https://www.impots.gouv.fr/professionnel/la-facturation-electronique">France's e-invoicing reform</a>, Factur-X is one of the core formats exchanged between VAT-registered businesses. Because the XML carries the invoice's totals, tax breakdown, dates, supplier identifiers and payment IBAN, it acts as a second witness inside the file.</p>
     <h2 id="how-the-pdf-xml-split-exposes-tampering">How the PDF + XML split exposes tampering</h2>
     <p>To divert a payment or inflate an invoice, an attacker almost always opens the file in a visual PDF editor, alters the grand total or swaps the IBAN on screen, and saves. The editor rewrites the page graphics but leaves the embedded XML untouched, leaving two conflicting versions of the invoice inside one file.</p>
@@ -281,7 +281,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         </tbody>
     </table></div>
     <h2 id="checking-arithmetic-iban-payment-qr-and-company-ids">Checking arithmetic, IBAN, payment QR and company IDs</h2>
-    <p>Even when the XML agrees with the page — or has been removed — standard invoice checks remain essential because they test arithmetic rules and external registries an attacker cannot rewrite:</p>
+    <p>Even when the XML agrees with the page, or has been removed, standard invoice checks remain essential because they test arithmetic rules and external registries an attacker cannot rewrite:</p>
     <ul>
         <li><strong>Net + VAT = Gross</strong>: verify line sums, VAT calculation and grand total both on the page and inside the XML (allowing a couple of cents for per-line rounding).</li>
         <li><strong>IBAN mod-97 check</strong>: test the bank account number with our <a href="/en/tools/iban-checker">IBAN checker</a>, verify it matches the XML and compare it against your existing vendor master data (<a href="/en/guides/how-to-spot-a-fake-iban">spotting a fake IBAN</a>).</li>
@@ -290,7 +290,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     </ul>
     <h2 id="running-the-check-and-confirming-bank-changes-out-of-band">Running the check and confirming bank changes out of band</h2>
     <p>Uploading the PDF of a Factur-X or ZUGFeRD invoice to trustyfile (which does not accept an XML file on its own) runs these checks in one pass: safe parsing of the embedded XML, internal and cross-layer total checks, IBAN and EPC069-12 QR comparison, missing or replaced XML detection, plus the PDF forensic checks detailed in our <a href="/en/guides/how-to-spot-a-tampered-invoice">tampered invoice guide</a>.</p>
-    <p>Whenever an invoice introduces new bank details, no Factur-X consistency check replaces phoning the supplier on a number you already hold — never the phone number printed on the invoice itself.</p>
+    <p>Whenever an invoice introduces new bank details, no Factur-X consistency check replaces phoning the supplier on a number you already hold, never the phone number printed on the invoice itself.</p>
     <h2>Frequently asked questions</h2>
     <dl class="faq">
         <dt>What is a Factur-X e-invoice?</dt>

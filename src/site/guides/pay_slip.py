@@ -18,7 +18,7 @@ FR = Guide(
     title="Vérifier un bulletin de salaire",
     description=(
         "Faux bulletins de salaire dans les dossiers de location ou de "
-        "crédit : logiciel de paie, calculs, code 2D-Doc — les contrôles "
+        "crédit : logiciel de paie, calculs, code 2D-Doc. Les contrôles "
         "qui révèlent une fiche retouchée."
     ),
     heading="Comment vérifier un bulletin de salaire",
@@ -26,7 +26,7 @@ FR = Guide(
         "Le bulletin de salaire falsifié est devenu un classique des "
         "dossiers de location et des demandes de crédit : un salaire "
         "gonflé sur sa propre fiche, ou un nom remplacé sur celle d'un "
-        "tiers. Comme toute retouche, elle laisse des traces — et la "
+        "tiers. Comme toute retouche, elle laisse des traces, et la "
         "fiche de paie française a une particularité qui la rend plus "
         "vérifiable que la plupart des documents."
     ),
@@ -57,7 +57,7 @@ FR = Guide(
                 "conforme au standard <a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">"
                 "2D-Doc de l'ANTS</a> sur le bulletin : un petit carré de "
                 "type DataMatrix, généralement en haut ou en bas de page. Il "
-                "contient les données clés — nom, période, montant net — "
+                "contient les données clés (nom, période, montant net) "
                 "signées cryptographiquement par l'émetteur.",
                 "Sa présence change tout : si le salaire affiché sur la "
                 "page ne correspond pas à celui encodé dans le code, "
@@ -74,7 +74,7 @@ FR = Guide(
             heading="Identifier le logiciel qui a produit la fiche",
             paragraphs=[
                 "Les bulletins de salaire sortent de chaînes de paie "
-                "industrielles — Silae, PayFit, ADP, Sage, Cegid — dont "
+                "industrielles (Silae, PayFit, ADP, Sage, Cegid) dont "
                 "l'empreinte technique est très stable : même producteur "
                 "PDF, mêmes polices embarquées, même structure d'un mois "
                 "sur l'autre.",
@@ -186,8 +186,8 @@ FR = Guide(
                 "texte, ni polices, ni métadonnées de paie. La plupart des "
                 "contrôles ci-dessus deviennent inapplicables, et "
                 "l'absence d'anomalie ne signifie alors rien. Quand vous "
-                "êtes en position d'exiger, demandez le PDF d'origine — "
-                "celui que le salarié télécharge depuis son espace RH — "
+                "êtes en position d'exiger, demandez le PDF d'origine, "
+                "celui que le salarié télécharge depuis son espace RH, "
                 "plutôt qu'une copie aplatie.",
             ],
         ),
@@ -256,7 +256,7 @@ EN = Guide(
         "The forged pay slip has become a staple of rental files and "
         "loan applications: an inflated salary on one's own slip, or a "
         "swapped name on somebody else's. Like every edit it leaves "
-        "traces — and the French pay slip has one feature that makes it "
+        "traces, and the French pay slip has one feature that makes it "
         "more verifiable than most documents."
     ),
     key_points=[
@@ -287,7 +287,7 @@ EN = Guide(
                 "<a href=\"https://ants.gouv.fr/Les-solutions/2D-Doc\">ANTS "
                 "2D-Doc standard</a> on the slip: a small DataMatrix square, "
                 "usually near the top or bottom of the page. It holds the "
-                "key data — name, period, net amount — cryptographically "
+                "key data (name, period, net amount) cryptographically "
                 "signed by the issuer.",
                 "Its presence changes everything: if the salary printed "
                 "on the page does not match the one encoded in the "
@@ -303,8 +303,8 @@ EN = Guide(
         Section(
             heading="Identify the software that produced the slip",
             paragraphs=[
-                "Pay slips come out of industrial payroll pipelines — "
-                "Silae, PayFit, ADP, Sage, Cegid — whose technical "
+                "Pay slips come out of industrial payroll pipelines ("
+                "Silae, PayFit, ADP, Sage, Cegid) whose technical "
                 "fingerprint is very stable: same PDF producer, same "
                 "embedded fonts, same structure month after month.",
                 "A slip whose metadata announces a word processor, an "
@@ -410,8 +410,8 @@ EN = Guide(
                 "fonts, no payroll metadata. Most of the checks above "
                 "become inapplicable, and the absence of anomalies then "
                 "means nothing. When you are in a position to insist, "
-                "ask for the original PDF — the one the employee "
-                "downloads from the HR portal — rather than a flattened "
+                "ask for the original PDF (the one the employee "
+                "downloads from the HR portal) rather than a flattened "
                 "copy.",
             ],
         ),

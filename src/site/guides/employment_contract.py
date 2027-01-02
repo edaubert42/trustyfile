@@ -25,9 +25,9 @@ FR = Guide(
     heading="Comment vérifier un contrat de travail ou une attestation employeur",
     intro=(
         "Dans un dossier de location ou une demande de crédit, le contrat de "
-        "travail (CDI ou CDD) — ou à défaut une attestation de l'employeur "
-        "précisant l'emploi, la rémunération et la date d'entrée en fonctions "
-        "— sert à apprécier la stabilité professionnelle du candidat. Comme "
+        "travail (CDI ou CDD), ou à défaut une attestation de l'employeur "
+        "précisant l'emploi, la rémunération et la date d'entrée en fonctions, "
+        "sert à apprécier la stabilité professionnelle du candidat. Comme "
         "ces documents n'ont pas de format standardisé ni de portail public "
         "de vérification, leur contrôle repose sur le registre des "
         "entreprises, le recoupement avec les autres pièces et l'analyse du "
@@ -168,7 +168,7 @@ FR = Guide(
                 "<strong>Mention de signature électronique sans signature "
                 "cryptographique</strong> : un contrat qui affirme être signé "
                 "électroniquement (eIDAS / PAdES) mais ne contient aucun "
-                "dictionnaire <code>/Sig</code> — voir notre <a href=\""
+                "dictionnaire <code>/Sig</code>. Voir notre <a href=\""
                 "/guides/verifier-une-signature-electronique-pdf\">guide sur "
                 "la signature électronique PDF</a>.",
                 "<strong>Révisions incrémentales après signature</strong> : "
@@ -260,8 +260,8 @@ EN = Guide(
     heading="How to verify a French employment contract or employer letter",
     intro=(
         "In a French rental application or mortgage file, an employment "
-        "contract (permanent <em>CDI</em> or fixed-term <em>CDD</em>) — or "
-        "an employer certificate (<em>attestation employeur</em>) — shows "
+        "contract (permanent <em>CDI</em> or fixed-term <em>CDD</em>), or "
+        "an employer certificate (<em>attestation employeur</em>), shows "
         "job stability and agreed pay. Because contracts have no standard "
         "government template or verification portal, checking one relies on "
         "public company records, cross-checking the rest of the file and "
@@ -394,7 +394,7 @@ EN = Guide(
                 "\"CDI\") or the start date.",
                 "<strong>Claimed electronic signature with no cryptographic "
                 "object</strong>: text claiming eIDAS or PAdES signing in a "
-                "file with no <code>/Sig</code> dictionary — see our <a href="
+                "file with no <code>/Sig</code> dictionary. See our <a href="
                 "\"/en/guides/how-to-verify-a-pdf-digital-signature\">PDF "
                 "digital signature guide</a>.",
                 "<strong>Edits appended after signing</strong>: incremental "
@@ -412,7 +412,7 @@ EN = Guide(
                 "duty to answer a landlord and must not share confidential "
                 "information about an employee without their consent.",
                 "If you do call with the applicant's permission, never use a "
-                "mobile or direct line printed on a suspicious letter — look "
+                "mobile or direct line printed on a suspicious letter; look "
                 "up the company's official switchboard independently. In most "
                 "cases, combining Annuaire des Entreprises, trustyfile's PDF "
                 "checks and the cross-checks in our <a href=\"/en/guides/"

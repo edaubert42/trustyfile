@@ -27,7 +27,7 @@ SENTENCES: dict[str, callable] = {
         "The document date is in the future."
     ),
     "CONTENT_DATE_CREATION_MISMATCH": lambda f: (
-        "The file was created after the date written in it — usually a "
+        "The file was created after the date written in it, usually a "
         "duplicate or a document downloaded again later."
         if f.details and f.details.get("direction") == "created_after"
         else "The file was created before the date written in it: unusual, "
@@ -93,39 +93,39 @@ SENTENCES: dict[str, callable] = {
     ),
     "CONTENT_INVALID_IBAN": lambda f: (
         f"The IBAN {f.details['iban']} printed on the document fails its mod-97 "
-        "check digits — a typo or a fabricated account number."
+        "check digits: a typo or a fabricated account number."
         if f.details and f.details.get("iban")
         else "An IBAN printed on the document fails its check digits."
     ),
     "CONTENT_INVALID_NIR": lambda f: (
         f"The social security number {f.details['nir']} on the document fails its "
-        "two-digit key — a typo or a fabricated number."
+        "two-digit key: a typo or a fabricated number."
         if f.details and f.details.get("nir")
         else "A social security number on the document fails its check key."
     ),
     "EXTERNAL_IBAN_INVALID": lambda f: (
         "A bank account number (IBAN) printed on the document fails its "
-        "checksum — it cannot be a real account."),
+        "checksum: it cannot be a real account."),
     "EXTERNAL_IBAN_VERIFICATION_FAILED": lambda f: (
         "The bank account number (IBAN) could not be verified."),
     # The raw API error (proxy, timeout, HTTP status) stays in the server log:
     # it is meaningless to the reader and leaks internals.
     "EXTERNAL_SIRET_VERIFICATION_FAILED": lambda f: (
         f"The official company register could not be reached to check SIRET "
-        f"{(f.details or {}).get('siret', '')} — this says nothing about the "
+        f"{(f.details or {}).get('siret', '')}. This says nothing about the "
         f"document; try again later."),
     "EXTERNAL_SIREN_VERIFICATION_FAILED": lambda f: (
         f"The official company register could not be reached to check SIREN "
-        f"{(f.details or {}).get('siren', '')} — this says nothing about the "
+        f"{(f.details or {}).get('siren', '')}. This says nothing about the "
         f"document; try again later."),
     "EXTERNAL_VAT_VERIFICATION_FAILED": lambda f: (
         f"The EU VAT service (VIES) could not be reached to check "
-        f"{(f.details or {}).get('vat', '')} — this says nothing about the "
+        f"{(f.details or {}).get('vat', '')}. This says nothing about the "
         f"document; try again later."),
     # The identity module writes its MRZ messages in French only: without these
     # sentences, English readers would see French.
     "MRZ_DOC_NUMBER_CHECK_FAIL": lambda f: (
-        "The ID document number fails its MRZ check digit — genuine documents "
+        "The ID document number fails its MRZ check digit: genuine documents "
         "cannot fail this."),
     "MRZ_DOB_CHECK_FAIL": lambda f: (
         "The date of birth fails its MRZ check digit."),
@@ -138,7 +138,7 @@ SENTENCES: dict[str, callable] = {
     "MRZ_OPTIONAL_CHECK_FAIL": lambda f: (
         "The MRZ optional-data field fails its check digit."),
     "MRZ_FINAL_CHECK_FAIL": lambda f: (
-        "The MRZ global check digit fails — the machine-readable zone has "
+        "The MRZ global check digit fails: the machine-readable zone has "
         "been altered or mistyped."),
     "MRZ_INVALID_SEX": lambda f: (
         "The MRZ sex field holds an invalid value."),

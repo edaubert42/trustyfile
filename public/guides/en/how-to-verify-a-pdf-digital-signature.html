@@ -242,7 +242,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
 
     <h1>How to verify a PDF digital signature</h1>
     <p class="updated"><time datetime="2026-12-30">Updated 30 December 2026</time></p>
-    <p class="intro">A visible "Digitally signed" stamp printed at the bottom of a PDF proves nothing on its own: anyone can paste an image or a line of text onto a page. A genuine PDF digital signature (PAdES) is a cryptographic object embedded in the file that seals its bytes and identifies the signer through a certificate — provided you check integrity, the certificate authority and who actually signed.</p>
+    <p class="intro">A visible "Digitally signed" stamp printed at the bottom of a PDF proves nothing on its own: anyone can paste an image or a line of text onto a page. A genuine PDF digital signature (PAdES) is a cryptographic object embedded in the file that seals its bytes and identifies the signer through a certificate, provided you check integrity, the certificate authority and who actually signed.</p>
     <aside class="key-points">
         <p>In short</p>
         <ul>
@@ -263,7 +263,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         <li><a href="#combining-pades-with-other-verification-signals">Combining PAdES with other verification signals</a></li>
     </ol>
     <h2 id="visual-stamp-versus-a-real-pades-signature">Visual stamp versus a real PAdES signature</h2>
-    <p>Two very different things travel under the label "electronic signature" in a PDF. The first is purely visual: a scanned signature, a box saying "Electronically signed (eIDAS, PAdES)", or an audit trail pasted on the last page. When the file contains no PDF signature field (<code>/FT /Sig</code>), that sentence protects zero bytes — it simply asks to be taken at its word.</p>
+    <p>Two very different things travel under the label "electronic signature" in a PDF. The first is purely visual: a scanned signature, a box saying "Electronically signed (eIDAS, PAdES)", or an audit trail pasted on the last page. When the file contains no PDF signature field (<code>/FT /Sig</code>), that sentence protects zero bytes: it simply asks to be taken at its word.</p>
     <p>The second is a cryptographic PAdES (<em>PDF Advanced Electronic Signatures</em>) signature. The signing software hashes every byte of the file except the placeholder hole declared in <code>/ByteRange</code>, signs that hash with its private key and stores the result in <code>/Contents</code> alongside its X.509 certificate. Any compatible validator can then test mathematically whether a single signed byte has changed.</p>
     <p>Mind the honest edge case: a legitimately signed PDF that someone re-printed to PDF loses its cryptographic signature while keeping the visible stamp. A missing signature next to an eIDAS or PAdES claim is therefore a prompt to request the original file, not automatic proof of forgery.</p>
     <h2 id="the-eidas-framework-and-the-eu-trusted-list">The eIDAS framework and the EU Trusted List</h2>
@@ -282,8 +282,8 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
         </tbody>
     </table></div>
     <h2 id="confirming-the-signer-is-the-issuer-not-the-customer">Confirming the signer is the issuer, not the customer</h2>
-    <p>A valid qualified signature proves only that its certificate holder sealed the file — not that they are the legitimate issuer printed at the top of the page. Someone holding any EU qualified certificate can sign a forged invoice in another company's name, and a customer whose name appears under "Billed to" can sign a tampered invoice themselves.</p>
-    <p>Always compare the certificate's subject — its organisation name (<code>O=</code>) and ETSI <code>organizationIdentifier</code> (carrying a VAT number or national company register number such as a French SIREN) — against the issuer details on the page, ignoring buyer blocks and customer VAT fields. For French issuers, you can cross-check the identifier with our <a href="/en/tools/siret-checker">SIRET checker</a>.</p>
+    <p>A valid qualified signature proves only that its certificate holder sealed the file, not that they are the legitimate issuer printed at the top of the page. Someone holding any EU qualified certificate can sign a forged invoice in another company's name, and a customer whose name appears under "Billed to" can sign a tampered invoice themselves.</p>
+    <p>Always compare the certificate's subject, its organisation name (<code>O=</code>) and ETSI <code>organizationIdentifier</code> (carrying a VAT number or national company register number such as a French SIREN), against the issuer details on the page, ignoring buyer blocks and customer VAT fields. For French issuers, you can cross-check the identifier with our <a href="/en/tools/siret-checker">SIRET checker</a>.</p>
     <h2 id="post-signing-revisions-and-removed-signatures">Post-signing revisions and removed signatures</h2>
     <p>The PDF specification allows certain incremental updates after signing, such as adding long-term validation data (LTV/LTA timestamps), filling designated form fields or applying a counter-signature. Appending a revision that changes an amount, a date or an IBAN breaks that guarantee. pyHanko's diff analysis separates permitted updates from real content changes and checks that viewers render the signed version.</p>
     <p>To avoid triggering a "document modified" banner, a forger may strip or empty the signature before editing. An editor that drops the field often leaves structural leftovers behind:</p>
@@ -297,7 +297,7 @@ p.privacy { color: var(--muted); font-size: 0.88rem; margin: 0 0 1rem; }
     <p>Offline validation queries no outside service, but it comes with two technical boundaries you should factor in when interpreting a green result:</p>
     <ul>
         <li><strong>Live revocation (CRL / OCSP)</strong>: checking whether a certificate was revoked early requires contacting the certificate authority over the network. Offline validation accepts a revoked certificate.</li>
-        <li><strong>Unproven signing time</strong>: unless a qualified timestamp token is embedded, the signing date comes solely from the signer's software clock. Because offline validators check certificates at that claimed time, an older document signed with a certificate that has since expired can still validate — claimed, not proven.</li>
+        <li><strong>Unproven signing time</strong>: unless a qualified timestamp token is embedded, the signing date comes solely from the signer's software clock. Because offline validators check certificates at that claimed time, an older document signed with a certificate that has since expired can still validate: the date is claimed, not proven.</li>
     </ul>
     <h2 id="combining-pades-with-other-verification-signals">Combining PAdES with other verification signals</h2>
     <p>A PDF signature is only one authenticity layer. Many French public documents such as tax notices and utility proofs rely on a signed <a href="/en/guides/2d-doc-verifying-official-documents">2D-Doc barcode</a> instead of PAdES. To see how trustyfile combines PAdES checks, removed-signature detection and PDF structural analysis, read <a href="/en/guides/how-trustyfile-works">how trustyfile works</a>.</p>

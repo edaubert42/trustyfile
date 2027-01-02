@@ -95,7 +95,7 @@ def health() -> dict:
 async def analyze(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
-    file: UploadFile = File(..., description="The PDF to analyse — 10 MB and 20 pages at most."),
+    file: UploadFile = File(..., description="The PDF to analyse: 10 MB and 20 pages at most."),
     lang: Literal["fr", "en"] = Query("fr", description="Language of the sentences and verdict."),
     external: bool = Query(
         True,
