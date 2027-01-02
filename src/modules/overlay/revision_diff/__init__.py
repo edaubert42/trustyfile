@@ -189,8 +189,8 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool,
       2. Pair the rows by their order (_rows_by_order), for a revision that also
          moved the page or its last lines. Identical token lists -> a STABLE row.
       3. Reflow guard: if fewer than MIN_STABLE_ROWS / MIN_STABLE_FRACTION of
-         the old rows are stable, the page was re-laid-out, not edited —
-         report nothing rather than guess.
+         the old rows are stable or had only their figures redone (_redone_rows),
+         the page was re-laid-out, not edited — report nothing rather than guess.
       4. In each non-stable row, find the replaced/deleted words, without those
          that merely moved or were placeholders (_row_changes).
       5. Value changes (amount, date) -> one critical flag each
@@ -219,7 +219,7 @@ def _diff_revision_page(old_page, new_page, page_num: int, confirmed: bool,
     used: list[tuple[float, float, tuple]] = []     # (old row, new row, box of a text it explains)
     for pair_rows in (_rows_by_order, _rows_by_height):
         stable, differing = pair_rows(old_rows, new_rows)
-        redone = _redone_rows(stable, old_rows, differing) if pair_rows is _rows_by_height else 0
+        redone = _redone_rows(differing) if pair_rows is _rows_by_height else 0
         if not _same_layout(stable, old_rows, redone):
             continue                      # reflowed page: a row diff would be noise
         for old_row, new_row in differing:

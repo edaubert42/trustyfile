@@ -187,6 +187,20 @@ _REDONE = [("27 480", "47 480"), ("2 748", "4 748"), ("24 732", "42 732"), ("24 
     ("Issued May 3, 2026", [("May 3", "May 17")], 0),
     ("Acompte 27 000", [("27 000", "47 480")], 6),                      # a round sum raised
     ("Acompte 27'000", [("27'000", "47'480")], 6),
+    ("Frais 18.74", [("18.74", "37.48")], 6),                           # cents after a dot, not a day and its month
+    ("Frais 12.05", [("12.05", "24.50")], 6),
+    ("Periode du 15.05", [("15.05", "15.06")], 0),
+    ("Periode 04.26", [("04.26", "05.26")], 0),                         # April 2026
+    ("Period ending 04.15", [("04.15", "04.30")], 0),
+    ("Frais 10.00", [("10.00", "12.00")], 6),
+    ("Semaine 14", [("14", "15")], 0),
+    ("KW 14 2026", [("KW 14", "KW 15")], 0),
+    ("Semaine no 52", [("52", "1")], 0),                                # the first week of the next year
+    ("Heures par semaine : 35", [("35", "39")], 6),                     # how many, not which one
+    ("Trimestre : 45,50", [("45,50", "91,00")], 6),                     # what it costs, not which one
+    ("Quarter Q1", [("Q1", "Q2")], 0),
+    ("2e trimestre", [("2e", "3e")], 0),
+    ("Releve du 15.05 : 18.40", [("15.05", "15.06"), ("18.40", "21.50")], 0),
 ])
 def test_every_sum_of_a_table_redone(tmp_path, line, more, reported):
     """Half of the rows change, each keeps its words: not a page laid out again."""
@@ -196,6 +210,17 @@ def test_every_sum_of_a_table_redone(tmp_path, line, more, reported):
             _replace(doc[0], old, new)
         doc.saveIncr()
     assert [flag.code for flag in _flags(path)] == ["OVERLAY_REVISION_VALUE_CHANGED"] * reported
+
+
+def test_nearly_every_row_of_the_page_redone(tmp_path):
+    """A price list whose sums are all doubled: only its title, its seller and its foot stay."""
+    rows = [f"Article {name} {10 + i},50" for i, name in enumerate("ABCDEFGHIJ")]
+    path = _base(tmp_path / "list.pdf", ["Devis Exemple", "Atelier Exemple", *rows, "Merci de votre confiance"])
+    with fitz.open(str(path)) as doc:
+        for i in range(10):
+            _replace(doc[0], f"{10 + i},50", f"{20 + 2 * i + 1},00")
+        doc.saveIncr()
+    assert [flag.code for flag in _flags(path)] == ["OVERLAY_REVISION_VALUE_CHANGED"] * 10
 
 
 def test_date_change_has_no_money_delta(tmp_path):
